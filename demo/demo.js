@@ -95,6 +95,12 @@
         }else{
             const box=clear("online-result");
             box.append(node("p",t("demo_no_"+page)));
+            if(page==="updates"){
+                text("system-update-status",no());const sys=clear("system-update-result");
+                row(sys,"X4 Manager",document.body.dataset.managerVersion);
+                fields(sys,["system_update_component","system_update_status_available","system_update_in_progress"]);
+                for(const name of ["operating_system","Klipper","Moonraker","Fluidd"])section(sys,name,["system_update_installed","system_update_cached_remote","status"]);
+            }
         }
     }
     function render(){

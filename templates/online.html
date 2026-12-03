@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>X4 Manager</title>
-<link rel="stylesheet" href="/static/style.css?v=080">
+<link rel="stylesheet" href="/static/style.css?v=0180">
 </head>
 <body>
 {% include "sidebar.html" %}
@@ -30,8 +30,19 @@
     <div id="online-result" aria-live="polite"></div>
     <button id="online-next" type="button" class="action-button" data-i18n="next_page" hidden>Следующая страница</button>
 </section>
+{% if page == 'updates' %}
+<section>
+    <h2 data-i18n="system_update_title">Системные обновления</h2>
+    <p data-i18n="system_update_help">Сохранённые данные Moonraker. Установка отключена.</p>
+    <button id="system-update-read" class="action-button" type="button" data-i18n="system_update_read">Прочитать локальный статус</button>
+    <p id="system-update-status" role="status"></p>
+    <div id="system-update-result"></div>
+    <button class="action-button" type="button" disabled data-i18n="system_update_apply">Установить обновления</button>
+</section>
+{% endif %}
 </main>
-<script src="/static/i18n.js?v=080"></script>
-<script src="/static/online.js?v=080"></script>
+<script src="/static/i18n.js?v=0180"></script>
+<script src="/static/online.js?v=0180"></script>
+<script src="/static/system_updates.js?v=0180"></script>
 </body>
 </html>
