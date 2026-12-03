@@ -13,7 +13,7 @@ from flask import Flask, jsonify, render_template, request
 
 app = Flask(__name__)
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 AUTH_ENABLED = os.environ.get("X4_AUTH_ENABLED", "0") == "1"
 
 SERVICES = [
@@ -168,7 +168,7 @@ def diagnostics_api(section):
         return jsonify({"error": "Diagnostics failed"}), 500
 
 
-from modules import network_settings, public_api
+from modules import network_settings, public_api, hardware
 
 
 @app.context_processor
@@ -258,6 +258,31 @@ def online_api(kind):
         return jsonify(items=func(model))
     except public_api.APIError:
         return jsonify(error="server_unavailable"), 502
+
+
+@app.route("/hardware")
+def hardware_page():
+    return render_template("hardware.html")
+
+
+@app.route("/api/hardware", methods=["GET", "POST"])
+def hardware_api():
+    model = network_settings.load_settings()["model"]
+    if request.method == "GET":
+        return jsonify(hardware.report(model))
+    if not local_json_request():
+        return jsonify(error="forbidden"), 403
+    if request.content_length is None or request.content_length > 4096:
+        return jsonify(error="invalid_settings"), 400
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or data.get("confirm") is not True:
+        return jsonify(error="invalid_settings"), 400
+    try:
+        return jsonify(hardware.confirm(model, data.get("token")))
+    except ValueError:
+        return jsonify(error="identity_stale"), 409
+    except OSError:
+        return jsonify(error="settings_write_failed"), 500
 
 
 if AUTH_ENABLED:
