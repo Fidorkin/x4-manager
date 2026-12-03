@@ -9,11 +9,11 @@ import urllib.request
 from pathlib import Path
 
 import psutil
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, send_file
 
 app = Flask(__name__)
 
-VERSION = "0.11.0"
+VERSION = "0.12.0"
 AUTH_ENABLED = os.environ.get("X4_AUTH_ENABLED", "0") == "1"
 
 SERVICES = [
@@ -168,7 +168,7 @@ def diagnostics_api(section):
         return jsonify({"error": "Diagnostics failed"}), 500
 
 
-from modules import network_settings, public_api, hardware, config_editor, package_store, config_check, device_info, package_import, preflight
+from modules import network_settings, public_api, hardware, config_editor, package_store, config_check, device_info, package_import, preflight, config_plan
 
 
 @app.context_processor
@@ -378,6 +378,31 @@ def package_import_api():
 @app.route("/api/configuration/preflight")
 def configuration_preflight_api():
     return jsonify(preflight.report())
+
+
+@app.route("/api/configuration/plan", methods=["GET", "POST"])
+def configuration_plan_api():
+    try:
+        if request.method == "GET":
+            return jsonify(config_plan.report())
+        if not local_json_request():
+            return jsonify(error="forbidden"), 403
+        if request.content_length is None or request.content_length > 4096:
+            return jsonify(error="invalid_settings"), 400
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return jsonify(error="invalid_settings"), 400
+        if data.get("action") == "verify":
+            result, _ = config_plan.verify(data.get("token"))
+            return jsonify(result)
+        if data.get("action") == "export":
+            return send_file(config_plan.export(data.get("token")), mimetype="application/zip",
+                             as_attachment=True, download_name="x4-config-plan.zip")
+        return jsonify(error="invalid_settings"), 400
+    except config_editor.EditorError as exc:
+        return jsonify(error=exc.code), exc.status
+    except OSError:
+        return jsonify(error="settings_write_failed"), 500
 
 
 if AUTH_ENABLED:

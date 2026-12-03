@@ -262,5 +262,21 @@
     "preflight_heaters": "Heater inventory confirmed",
     "preflight_heater": "Heater off and cooled",
     "preflight_yes": "Yes",
-    "preflight_no": "No"
+    "preflight_no": "No",
+    "plan_title": "CFG change plan",
+    "plan_help": "Record checksums of current CFGs and saved drafts. ZIP includes changed drafts and manifest.json only and may contain private data. Export neither installs files nor proves compatibility.",
+    "plan_create": "Prepare plan",
+    "plan_verify": "Recheck plan",
+    "plan_export": "Download plan ZIP",
+    "plan_ready": "Plan prepared. Installation unavailable.",
+    "plan_blocked": "Plan has blockers.",
+    "plan_incomplete": "Could not fully inspect the directory or drafts.",
+    "plan_changed": "Data changed after preparation. Create a new plan.",
+    "plan_empty": "No changed drafts.",
+    "plan_not_included": "Changed drafts outside include tree.",
+    "plan_before": "Current",
+    "plan_after": "Proposed",
+    "plan_token": "Plan ID",
+    "plan_exported": "Plan archive generated.",
+    "plan_export_question": "Download local ZIP with drafts? It may contain private printer settings."
 }

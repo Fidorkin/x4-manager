@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>X4 Manager — Configuration</title>
-<link rel="stylesheet" href="/static/style.css?v=0110">
+<link rel="stylesheet" href="/static/style.css?v=0120">
 </head>
 <body>
 {% include "sidebar.html" %}
@@ -25,6 +25,16 @@
         <p data-i18n="preflight_help">Предварительная проверка. Применение пока отключено.</p>
         <button id="preflight-refresh" class="action-button" type="button" data-i18n="preflight_run">Проверить готовность</button>
         <div id="preflight-result" aria-live="polite"></div>
+        <section>
+            <h2 data-i18n="plan_title">План изменений CFG</h2>
+            <p data-i18n="plan_help">Сравнение сохранённых черновиков и текущих файлов. Экспорт не является установкой.</p>
+            <div class="cfg-toolbar">
+                <button id="plan-create" class="action-button" type="button" data-i18n="plan_create">Подготовить план</button>
+                <button id="plan-verify" class="action-button" type="button" data-i18n="plan_verify" disabled>Проверить актуальность</button>
+                <button id="plan-export" class="action-button" type="button" data-i18n="plan_export" disabled>Скачать план ZIP</button>
+            </div>
+            <div id="plan-result" aria-live="polite"></div>
+        </section>
         <button class="action-button" type="button" disabled data-i18n="preflight_apply">Применить конфигурацию</button>
     </section>
     <div class="cfg-toolbar">
@@ -50,9 +60,10 @@
     </div>
 </section>
 </main>
-<script src="/static/i18n.js?v=0110"></script>
-<script src="/static/configuration.js?v=0110"></script>
-<script src="/static/config_check.js?v=0110"></script>
-<script src="/static/preflight.js?v=0110"></script>
+<script src="/static/i18n.js?v=0120"></script>
+<script src="/static/configuration.js?v=0120"></script>
+<script src="/static/config_check.js?v=0120"></script>
+<script src="/static/preflight.js?v=0120"></script>
+<script src="/static/config_plan.js?v=0120"></script>
 </body>
 </html>
