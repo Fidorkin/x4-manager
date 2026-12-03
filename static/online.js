@@ -9,6 +9,7 @@
     function sync() {
         refresh.disabled = busy || !settings?.online || (kind !== "health" && !settings?.model);
         next.disabled = refresh.disabled;
+        result.querySelectorAll("button[data-stage]").forEach(b=>b.disabled=busy || !settings?.online || b.dataset.blocked==="true");
         if ($("save-settings")) $("save-settings").disabled = busy || !settings;
     }
     function stateLabel() {
@@ -35,7 +36,23 @@
             const box = document.createElement("section");
             if (kind === "updates") {
                 box.append(node("h2", item.version), node("p", item.notes), node("p", t("metadata_only")));
-                for (const pkg of item.packages) box.append(node("p", pkg.name + " · " + pkg.version + " · " + pkg.size_bytes + " B"));
+                for (const pkg of item.packages) {
+                    const row=document.createElement("div");row.className="package-row";
+                    row.append(node("p",pkg.name+" · "+pkg.version+" · "+pkg.size_bytes+" B"),node("p","SHA-256: "+pkg.sha256));
+                    const b=node("button",t("package_stage"));b.type="button";b.className="action-button";b.dataset.stage="true";
+                    const blocked=pkg.category==="emmc"||pkg.size_bytes>8*1024*1024;
+                    b.dataset.blocked=String(blocked);b.disabled=blocked||busy;
+                    b.onclick=async()=>{
+                        if(busy||blocked||!confirm(t("package_stage_question")))return;
+                        busy=true;sync();status("loading");
+                        try{
+                            const data=await local("/api/packages",{action:"stage",release:item.id,package_id:pkg.id,model:pkg.model,sha256:pkg.sha256});
+                            status(data.verified?"package_verified":"package_ready");
+                        }catch(e){status(e.message in translations?e.message:"server_unavailable");}
+                        finally{busy=false;sync();}
+                    };
+                    row.append(b);if(blocked)row.append(node("p",t("package_too_large")));box.append(row);
+                }
             } else {
                 box.append(node("h2", item.title), node("p", item.description ?? item.body));
                 if (kind === "shops") {

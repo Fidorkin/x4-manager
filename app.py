@@ -13,7 +13,7 @@ from flask import Flask, jsonify, render_template, request
 
 app = Flask(__name__)
 
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 AUTH_ENABLED = os.environ.get("X4_AUTH_ENABLED", "0") == "1"
 
 SERVICES = [
@@ -168,7 +168,7 @@ def diagnostics_api(section):
         return jsonify({"error": "Diagnostics failed"}), 500
 
 
-from modules import network_settings, public_api, hardware, config_editor
+from modules import network_settings, public_api, hardware, config_editor, package_store
 
 
 @app.context_processor
@@ -304,6 +304,29 @@ def configuration_api():
         return jsonify(config_editor.change_draft(request.get_json(silent=True)))
     except config_editor.EditorError as exc:
         return jsonify(error=exc.code), exc.status
+    except OSError:
+        return jsonify(error="settings_write_failed"), 500
+
+
+@app.route("/packages")
+def packages_page():
+    return render_template("packages.html")
+
+
+@app.route("/api/packages", methods=["GET", "POST"])
+def packages_api():
+    try:
+        if request.method == "GET":
+            return jsonify(package_store.inventory())
+        if not local_json_request():
+            return jsonify(error="forbidden"), 403
+        if request.content_length is None or request.content_length > 4096:
+            return jsonify(error="invalid_settings"), 400
+        return jsonify(package_store.change(request.get_json(silent=True)))
+    except package_store.StoreError as exc:
+        return jsonify(error=exc.code), exc.status
+    except public_api.APIError:
+        return jsonify(error="package_unavailable"), 409
     except OSError:
         return jsonify(error="settings_write_failed"), 500
 
