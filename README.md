@@ -86,3 +86,7 @@ Built-in offline Help (`/help`) provides ten Russian/English topics with local n
 ## Manager 0.21.0
 
 Integration fixes: diagnostics now reports the actual Manager version; archive readers handle malformed DEFLATE data as a controlled error where applicable. GitHub Actions checks Python unit tests, JavaScript syntax, demo build and source package creation on Python 3.11 / Node 22. CI does not deploy to printers or publish releases. User-facing instructions are frozen until hardware testing is complete. Beta is not declared ready until test results are reviewed.
+
+## Manager 0.23.0
+
+The configuration plan UI can rehearse a currently exportable plan using private temporary directories only. It reads and hashes the live CFG snapshot without writing it, then tests replacement of all proposed files on copies and an intentionally injected failure after the first replacement on a separate copy. Both complete expected file sets are checked by hashes, and the original plan token is rechecked afterward. This is not a live installer, a Klipper parse, a crash/power-loss recovery implementation or proof of hardware compatibility. No service changes, motion or heating. Real apply remains disabled. User-facing instructions remain frozen until device testing.

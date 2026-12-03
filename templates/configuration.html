@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>X4 Manager — Configuration</title>
-<link rel="stylesheet" href="/static/style.css?v=0130">
+<link rel="stylesheet" href="/static/style.css?v=0230">
 </head>
 <body>
 {% include "sidebar.html" %}
@@ -34,6 +34,10 @@
                 <button id="plan-export" class="action-button" type="button" data-i18n="plan_export" disabled>Скачать план ZIP</button>
             </div>
             <div id="plan-result" aria-live="polite"></div>
+            <h3 data-i18n="simulation_title">Пробное применение CFG</h3>
+            <p data-i18n="simulation_help">Изменение только временных копий, затем проверка восстановления.</p>
+            <button id="plan-simulate" type="button" class="action-button" disabled data-i18n="simulation_run">Проверить на копиях</button>
+            <div id="simulation-result" aria-live="polite"></div>
             <button id="plan-register" type="button" class="action-button" disabled data-i18n="history_register">Сохранить план в журнале</button>
         </section>
         <section>
@@ -68,11 +72,11 @@
     </div>
 </section>
 </main>
-<script src="/static/i18n.js?v=0130"></script>
-<script src="/static/configuration.js?v=0130"></script>
-<script src="/static/config_check.js?v=0130"></script>
-<script src="/static/preflight.js?v=0130"></script>
-<script src="/static/config_plan.js?v=0130"></script>
-<script src="/static/config_history.js?v=0130"></script>
+<script src="/static/i18n.js?v=0230"></script>
+<script src="/static/configuration.js?v=0230"></script>
+<script src="/static/config_check.js?v=0230"></script>
+<script src="/static/preflight.js?v=0230"></script>
+<script src="/static/config_plan.js?v=0230"></script>
+<script src="/static/config_history.js?v=0230"></script>
 </body>
 </html>

@@ -434,5 +434,14 @@
     "help_feedback_3": "Do not include passwords, IP addresses, serial numbers or personal data. Logs and CFGs are not automatically attached. Receipt depends on Admin; retrying unconfirmed delivery may create a duplicate.",
     "help_shops": "Shops and news",
     "help_shops_1": "With a model selected and online mode enabled, Shops displays published spare-part links. Independently verify compatibility, price and delivery before ordering.",
-    "help_shops_2": "News displays X4 Admin announcements. Availability depends on publication and connection. Manager does not accept payments or place orders."
+    "help_shops_2": "News displays X4 Admin announcements. Availability depends on publication and connection. Manager does not accept payments or place orders.",
+    "simulation_title": "CFG rehearsal",
+    "simulation_help": "Check the plan on temporary copies of all CFGs: successful replacement and an injected failure after the first replacement followed by restoration. Live files are not changed.",
+    "simulation_run": "Test on copies",
+    "simulation_changes": "Changed files",
+    "simulation_apply": "Copy replacement",
+    "simulation_rollback": "Restoration after failure",
+    "simulation_pass": "Check passed",
+    "simulation_failed": "Rehearsal failed.",
+    "simulation_limit": "Does not establish Klipper loading, hardware compatibility or recovery after power loss. Live application is disabled."
 }
