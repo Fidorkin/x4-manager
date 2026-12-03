@@ -85,6 +85,9 @@ def _validate_package(item, model):
         raise APIError("Invalid package")
     name = item.get("name")
     category = item.get("category")
+    edition = item.get("edition")
+    if edition is not None and (category not in ("configs", "macros") or edition not in ("stock", "mod", "unclassified")):
+        raise APIError("Invalid configuration edition")
     if (item.get("model") != model
             or not _positive_int(item.get("id"), 2**53-1)
             or not isinstance(category, str) or category not in CATEGORIES

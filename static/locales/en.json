@@ -537,5 +537,8 @@
     "catalog_size_ok": "Local file size matches; SHA-256 not checked separately",
     "catalog_damaged": "Damaged storage records",
     "catalog_open_updates": "Open Updates to download",
-    "catalog_limit": "Filename convention: x4-pro-stock-cfg-1.0.0.zip, x4-plus-mod-macros-1.0.0.zip and similar. Names do not establish origin; hashes do not establish compatibility. Legacy names remain unclassified. Import is limited to drafts of existing CFGs."
+    "catalog_limit": "The edition is declared in Admin. Legacy records without an edition use the filename convention. Neither metadata nor filename establishes factory origin; hashes do not establish compatibility. Draft import only.",
+    "catalog_edition_admin": "Edition declared by administrator",
+    "catalog_edition_filename": "Edition inferred from legacy filename convention",
+    "catalog_edition_unknown": "Edition unspecified"
 }

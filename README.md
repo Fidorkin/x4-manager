@@ -106,3 +106,7 @@ The Hardware page includes a read-only possible eMMC transfer assessment. It com
 ## Manager 0.29.0
 
 The Packages page adds a read-only configuration catalog for X4 Pro and X4 Plus. Local records are grouped by model and declared stock/mod edition, with unclassified legacy packages. The existing Admin API has no edition field; the explicit filename convention is `<model>-<stock|mod>-<cfg|macros>-<package-version>.zip` (or `.cfg`), matching model, category and version metadata. Package and release versions are shown separately. Classification is not proof of factory origin. Local size status is not a new SHA-256 verification; inspect uses the existing verified draft-import mechanism. Online catalog reads one published release page only on explicit request, requires online mode and the selected model, and rechecks settings afterward. No new firmware, factory CFGs, MOD archives or Admin schema changes were published. No installation. User instructions remain frozen.
+
+## Manager 0.30.0
+
+The configuration catalog supports optional `edition` metadata from X4 Admin 0.9.0 / API 0.4.0. Valid explicit declarations (`stock`, `mod`, `unclassified`) take precedence over the legacy filename convention; absent/null fields remain backward compatible. Invalid declarations and declarations on other package categories are rejected. The catalog displays how the edition was determined, without claiming verified origin or compatibility. No real configuration archives are published and no installation is enabled.

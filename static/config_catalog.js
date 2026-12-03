@@ -20,6 +20,7 @@
                     const item=document.createElement("div");item.className="package-row";
                     item.append(node("p",pkg.name),node("p",t("version")+": "+pkg.version+" · "+t("catalog_release")+": "+pkg.release_version),
                         node("p",t("catalog_"+pkg.category)+" · "+pkg.size_bytes+" B"),
+                        node("p",t("catalog_edition_"+pkg.edition_source)),
                         node("p","SHA-256: "+pkg.sha256),node("p",pkg.description));
                     if(pkg.source==="local"){
                         item.append(node("p",t(pkg.size_ok?"catalog_size_ok":"package_integrity")));

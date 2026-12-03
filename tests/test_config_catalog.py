@@ -71,3 +71,22 @@ class CatalogTest(unittest.TestCase):
                 "X-X4-Request": "local", "Sec-Fetch-Site": "cross-site"})
             self.assertEqual(r.status_code, 403)
             remote.assert_not_called()
+
+    def test_explicit_metadata_precedes_filename(self):
+        for edition in ("mod", "unclassified", "stock"):
+            r = c.entry({**pkg(), "edition": edition}, "x4-pro", 3, "0.1.0")
+            self.assertEqual(r["edition"], edition)
+            self.assertEqual(r["edition_source"], "admin")
+            self.assertFalse(r["factory_origin_verified"])
+
+    def test_legacy_or_null_keeps_filename_fallback(self):
+        for p in (pkg(), {**pkg(), "edition": None}):
+            r = c.entry(p, "x4-pro", 3, "0.1.0")
+            self.assertEqual(r["edition"], "stock")
+            self.assertEqual(r["edition_source"], "filename")
+
+    def test_invalid_edition(self):
+        for p in ({**pkg(), "edition": "invalid"}, {**pkg(), "edition": []},
+                  {**pkg(category="firmware"), "edition": "stock"}):
+            with self.assertRaises(c.public_api.APIError):
+                c.public_api._validate_package(p, "x4-pro")

@@ -1,6 +1,7 @@
 """Read-only catalog of configuration packages, grouped by model and edition.
 
-A filename convention declares an edition, not authenticity. The existing
+Explicit Admin metadata takes precedence over the legacy filename convention.
+Neither establishes authenticity. The existing
 package store verifies payload hashes separately; no package is installed.
 """
 import re
@@ -27,7 +28,11 @@ def entry(pkg, model, release, release_version, local=None):
         if (declared_model.lower() == model and version == pkg["version"]
                 and (category.lower() == "cfg") == (pkg["category"] == "configs")):
             edition = declared_edition.lower()
+    edition_source = "filename" if edition != "unclassified" else "unknown"
+    if pkg.get("edition") is not None:
+        edition, edition_source = pkg["edition"], "admin"
     result = {"name": pkg["name"], "model": model, "edition": edition,
+              "edition_source": edition_source,
               "category": pkg["category"], "version": pkg["version"],
               "release": release, "release_version": release_version,
               "package_id": pkg["id"], "sha256": pkg["sha256"],
