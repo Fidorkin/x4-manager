@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>X4 Manager</title>
-<link rel="stylesheet" href="/static/style.css?v=0160">
+<link rel="stylesheet" href="/static/style.css?v=0170">
 </head>
 <body>
 {% include "sidebar.html" %}
@@ -31,9 +31,25 @@
     <button class="action-button" type="button" disabled data-i18n="fw_flash">Прошить MCU</button>
 </section>
 {% endif %}
+{% if page == 'display' %}
+<section>
+    <h2 data-i18n="display_inspect_title">Проверка пакета интерфейса</h2>
+    <p data-i18n="display_inspect_help">Проверка состава и целевой системы экрана.</p>
+    <label for="display-package" data-i18n="local_packages">Локальные пакеты</label>
+    <select id="display-package" class="cfg-list"></select>
+    <div class="cfg-toolbar">
+        <button id="display-refresh" class="action-button" type="button" data-i18n="refresh_now">Обновить</button>
+        <button id="display-inspect" class="action-button" type="button" disabled data-i18n="display_inspect">Проверить пакет</button>
+    </div>
+    <p id="display-status" role="status"></p>
+    <div id="display-result"></div>
+    <button class="action-button" type="button" disabled data-i18n="display_install">Установить интерфейс</button>
+</section>
+{% endif %}
 </main>
-<script src="/static/i18n.js?v=0160"></script>
-<script src="/static/device_info.js?v=0160"></script>
-<script src="/static/firmware_bundle.js?v=0160"></script>
+<script src="/static/i18n.js?v=0170"></script>
+<script src="/static/device_info.js?v=0170"></script>
+<script src="/static/firmware_bundle.js?v=0170"></script>
+<script src="/static/display_bundle.js?v=0170"></script>
 </body>
 </html>

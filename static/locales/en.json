@@ -329,5 +329,16 @@
     "fw_unknown": "Unknown",
     "fw_metadata_match": "Observable parameters match.",
     "fw_metadata_incomplete": "Mismatches or missing information.",
-    "fw_no_authorization": "Board revision, bootloader, signature and compatibility are not verified. Flashing disabled."
+    "fw_no_authorization": "Board revision, bootloader, signature and compatibility are not verified. Flashing disabled.",
+    "display_inspect_title": "Display interface package inspection",
+    "display_inspect_help": "Select a staged interface ZIP. File inventory, hashes and observable Linux parameters are checked. Installation disabled.",
+    "display_inspect": "Inspect package",
+    "display_install": "Install interface",
+    "display_bundle_invalid": "Invalid or damaged display interface package.",
+    "display_os_id": "Linux distribution",
+    "display_os_version": "Linux version",
+    "display_target_service": "Target service present",
+    "display_screen_model": "Physical screen model",
+    "display_resolution": "Panel resolution",
+    "display_no_authorization": "Physical screen, touch input, dependencies and package signature are unverified. Installation unavailable."
 }

@@ -13,7 +13,7 @@ from flask import Flask, jsonify, render_template, request, send_file
 
 app = Flask(__name__)
 
-VERSION = "0.16.0"
+VERSION = "0.17.0"
 AUTH_ENABLED = os.environ.get("X4_AUTH_ENABLED", "0") == "1"
 
 SERVICES = [
@@ -168,7 +168,7 @@ def diagnostics_api(section):
         return jsonify({"error": "Diagnostics failed"}), 500
 
 
-from modules import network_settings, public_api, hardware, config_editor, package_store, config_check, device_info, package_import, preflight, config_plan, config_history, manager_bundle, firmware_bundle
+from modules import network_settings, public_api, hardware, config_editor, package_store, config_check, device_info, package_import, preflight, config_plan, config_history, manager_bundle, firmware_bundle, display_bundle
 
 
 @app.context_processor
@@ -449,6 +449,23 @@ def firmware_inspect_api():
         return jsonify(error="invalid_settings"), 400
     try:
         return jsonify(firmware_bundle.inspect(data.get("key")))
+    except package_store.StoreError as exc:
+        return jsonify(error=exc.code), exc.status
+    except OSError:
+        return jsonify(error="settings_write_failed"), 500
+
+
+@app.route("/api/device/display/inspect", methods=["POST"])
+def display_inspect_api():
+    if not local_json_request():
+        return jsonify(error="forbidden"), 403
+    if request.content_length is None or request.content_length > 4096:
+        return jsonify(error="invalid_settings"), 400
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error="invalid_settings"), 400
+    try:
+        return jsonify(display_bundle.inspect(data.get("key")))
     except package_store.StoreError as exc:
         return jsonify(error=exc.code), exc.status
     except OSError:

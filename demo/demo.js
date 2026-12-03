@@ -68,6 +68,8 @@
             section(box,"services",["makerbase-client","KlipperScreen","lightdm","makerbase-webcam","makerbase-time-monitor"]);
             section(box,"display_connectors",["status","display_modes"]);
             section(box,"Framebuffer",["device","display_modes"]);
+            $("display-package").replaceChildren(node("option",no()));text("display-status",no());
+            fields(clear("display-result"),["model","architecture","display_os_id","display_os_version","board","display_target_service","display_screen_model","display_resolution"]);
         }
     }
     function configuration(){
