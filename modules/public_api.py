@@ -1,0 +1,157 @@
+"""Read-only client for the public X4 API. No hardware actions or telemetry."""
+import json
+import re
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+BASE_URL = "https://x4-api.fidorkin.workers.dev"
+MAX_RESPONSE = 8 * 1024 * 1024
+MAX_PACKAGE = 32 * 1024 ** 3
+MODEL = re.compile(r"[a-z0-9][a-z0-9-]{0,47}")
+VERSION = re.compile(r"[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}(?:-[a-zA-Z0-9][a-zA-Z0-9.-]{0,39})?")
+SHA256 = re.compile(r"[a-f0-9]{64}")
+CATEGORIES = {"firmware", "emmc", "configs", "macros", "interfaces", "other"}
+
+
+class APIError(Exception):
+    """Network, HTTP or response validation failure."""
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _get_json(path, params=None, timeout=10):
+    url = BASE_URL + path
+    if params:
+        url += "?" + urlencode(params)
+    req = Request(url, headers={"Accept": "application/json",
+                                "User-Agent": "X4-Manager"})
+    try:
+        with build_opener(_NoRedirect()).open(req, timeout=timeout) as response:
+            if response.headers.get_content_type() != "application/json":
+                raise APIError("Unexpected content type")
+            raw = response.read(MAX_RESPONSE + 1)
+        if len(raw) > MAX_RESPONSE:
+            raise APIError("Response too large")
+        data = json.loads(raw.decode("utf-8"))
+    except HTTPError as exc:
+        raise APIError("HTTP {}".format(exc.code)) from exc
+    except (URLError, OSError, UnicodeError, ValueError) as exc:
+        raise APIError("API request failed") from exc
+    if not isinstance(data, dict):
+        raise APIError("Invalid response")
+    return data
+
+
+def _model(value):
+    if not isinstance(value, str) or not MODEL.fullmatch(value):
+        raise APIError("Invalid printer model")
+    return value
+
+
+def _positive_int(value, maximum):
+    return type(value) is int and 0 < value <= maximum
+
+
+def _text(value, maximum):
+    return isinstance(value, str) and len(value) <= maximum
+
+
+def _package_url(value, category):
+    if not _text(value, 2048) or not value:
+        return False
+    try:
+        u = urlsplit(value)
+        if u.scheme != "https" or u.username or u.password or u.port or u.query or u.fragment:
+            return False
+        if category == "emmc":
+            return u.hostname == "sourceforge.net" and bool(re.fullmatch(
+                r"/projects/[a-z0-9_-]+/files/.+/download", u.path, re.I))
+        if u.hostname == "github.com":
+            return bool(re.fullmatch(
+                r"/fidorkin/x4-manager/releases/download/[^/]+/[^/]+", u.path, re.I))
+        return (category in {"configs", "macros"}
+                and u.hostname == "raw.githubusercontent.com"
+                and bool(re.fullmatch(r"/fidorkin/x4-manager/[a-f0-9]{40}/.+", u.path, re.I)))
+    except ValueError:
+        return False
+
+
+def _validate_package(item, model):
+    if not isinstance(item, dict):
+        raise APIError("Invalid package")
+    name = item.get("name")
+    category = item.get("category")
+    if (item.get("model") != model
+            or not _positive_int(item.get("id"), 2**53-1)
+            or not isinstance(category, str) or category not in CATEGORIES
+            or not _text(name, 240) or not name or name in (".", "..")
+            or any(c in name for c in "/\\") or any(ord(c) < 32 or ord(c) == 127 for c in name)
+            or not isinstance(item.get("version"), str) or not VERSION.fullmatch(item["version"])
+            or not isinstance(item.get("sha256"), str) or not SHA256.fullmatch(item["sha256"])
+            or not _positive_int(item.get("size_bytes"), MAX_PACKAGE)
+            or not _package_url(item.get("url"), category)
+            or not _text(item.get("description"), 4000)):
+        raise APIError("Invalid or incompatible package")
+    return item
+
+
+def get_health():
+    return _get_json("/v1/health")
+
+
+def get_models():
+    data = _get_json("/v1/models")
+    items = data.get("items")
+    if not isinstance(items, list):
+        raise APIError("Invalid model list")
+    return items
+
+
+def get_updates(model, before=None):
+    """Return one page of advertised releases. Never download or install packages."""
+    params = {"model": _model(model)}
+    if before is not None:
+        if not _positive_int(before, 2**53-1):
+            raise APIError("Invalid cursor")
+        params["before"] = before
+    data = _get_json("/v1/updates", params)
+    items = data.get("items")
+    cursor = data.get("before")
+    if type(data.get("enabled")) is not bool or not isinstance(items, list) or len(items) > 20:
+        raise APIError("Invalid update list")
+    if cursor is not None and not _positive_int(cursor, 2**53-1):
+        raise APIError("Invalid cursor")
+    if not data["enabled"] and (items or cursor is not None):
+        raise APIError("Unexpected disabled response")
+    for release in items:
+        if (not isinstance(release, dict) or type(release.get("schema")) is not int
+                or release["schema"] != 1
+                or not _positive_int(release.get("id"), 2**53-1)
+                or not isinstance(release.get("version"), str)
+                or not VERSION.fullmatch(release["version"])
+                or not _text(release.get("notes"), 8000)
+                or not isinstance(release.get("packages"), list)
+                or not 1 <= len(release["packages"]) <= 40):
+            raise APIError("Invalid release manifest")
+        for package in release["packages"]:
+            _validate_package(package, model)
+    return {"enabled": data["enabled"], "items": items, "before": cursor}
+
+
+def get_shops(model):
+    return _content("/v1/shops", model)
+
+
+def get_announcements(model):
+    return _content("/v1/announcements", model)
+
+
+def _content(path, model):
+    data = _get_json(path, {"model": _model(model)})
+    if not isinstance(data.get("items"), list):
+        raise APIError("Invalid content list")
+    return data["items"]
