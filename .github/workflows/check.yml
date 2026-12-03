@@ -1,0 +1,36 @@
+name: Check Manager
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      X4_AUTH_ENABLED: "0"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install test dependencies
+        run: python -m pip install "Flask>=3,<4" "psutil>=5,<8"
+      - name: Python tests
+        run: python -m unittest discover -s tests -v
+      - name: JavaScript syntax
+        run: |
+          for f in static/*.js demo/*.js demo/*.mjs; do node --check "$f"; done
+      - name: Static demo build
+        run: npm --prefix demo run build
+      - name: Test release packaging
+        run: python scripts/build_manager_bundle.py --ref HEAD --output /tmp/x4-release-check

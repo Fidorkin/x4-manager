@@ -13,7 +13,7 @@ from flask import Flask, jsonify, render_template, request, send_file
 
 app = Flask(__name__)
 
-VERSION = "0.20.0"
+VERSION = "0.21.0"
 AUTH_ENABLED = os.environ.get("X4_AUTH_ENABLED", "0") == "1"
 
 SERVICES = [
@@ -162,7 +162,10 @@ def diagnostics_api(section):
         return jsonify({"error": "Unknown section"}), 404
 
     try:
-        return jsonify(function())
+        data = function()
+        if section == "software":
+            data["manager_version"] = VERSION
+        return jsonify(data)
     except Exception:
         app.logger.exception("Diagnostics failed")
         return jsonify({"error": "Diagnostics failed"}), 500

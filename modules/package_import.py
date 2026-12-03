@@ -8,6 +8,7 @@ import json
 import os
 import stat
 import zipfile
+import zlib
 
 from modules import config_editor as ed, network_settings, package_store as store
 
@@ -84,7 +85,7 @@ def parse_payload(pkg, raw):
                 if len(data) != info.file_size:
                     fail("archive_invalid")
                 result[member] = decode_cfg(data)
-    except (OSError, zipfile.BadZipFile, RuntimeError, NotImplementedError, ValueError):
+    except (OSError, zipfile.BadZipFile, zlib.error, RuntimeError, NotImplementedError, ValueError):
         fail("archive_invalid")
     if not result:
         fail("archive_invalid")

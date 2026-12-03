@@ -253,13 +253,13 @@ const renderers = {
         row(p, "Klipper", t(d.klipper_state || "unknown"));
         row(p, "Moonraker", d.moonraker);
         row(p, "Moonraker API", d.moonraker_api);
-        row(p, "Fluidd", d.fluidd.version);
+        row(p, "Fluidd", d.fluidd?.version);
         row(p, "Python Linux", d.python_system);
         row(p, "Python Klipper", d.python_klipper);
         row(p, "Python Moonraker", d.python_moonraker);
         row(p, "Python Manager", d.python_manager);
         row(p, "Nginx", d.nginx);
-        row(p, "X4 Manager", "0.4.0");
+        row(p, "X4 Manager", d.manager_version || t("unknown"));
     },
 
     services(p, d) {

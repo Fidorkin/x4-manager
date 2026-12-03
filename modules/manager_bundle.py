@@ -7,6 +7,7 @@ import os
 import re
 import stat
 import zipfile
+import zlib
 
 from modules import network_settings, package_store as store
 
@@ -100,7 +101,7 @@ def parse(raw, current_version, expected_version, *, return_files=False):
                     and any(isinstance(t, ast.Name) and t.id == "VERSION" for t in n.targets)]
         if versions != [expected_version]:
             fail()
-    except (OSError, zipfile.BadZipFile, RuntimeError, NotImplementedError,
+    except (OSError, zipfile.BadZipFile, zlib.error, RuntimeError, NotImplementedError,
             ValueError, UnicodeError, KeyError, TypeError, SyntaxError, RecursionError):
         fail()
     result = {"version": expected_version, "current_version": current_version,

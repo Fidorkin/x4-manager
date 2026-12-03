@@ -82,3 +82,7 @@ Settings now contains voluntary usage statistics and independent manual bug repo
 ## Manager 0.20.0
 
 Built-in offline Help (`/help`) provides ten Russian/English topics with local navigation and distinguishes read-only/draft capabilities from disabled installation features. Help appears in desktop/mobile menus and the public demo. No printer changes or new permissions. Three tests cover rendering, translations and local links; Python tests pending execution.
+
+## Manager 0.21.0
+
+Integration fixes: diagnostics now reports the actual Manager version; archive readers handle malformed DEFLATE data as a controlled error where applicable. GitHub Actions checks Python unit tests, JavaScript syntax, demo build and source package creation on Python 3.11 / Node 22. CI does not deploy to printers or publish releases. User-facing instructions are frozen until hardware testing is complete. Beta is not declared ready until test results are reviewed.

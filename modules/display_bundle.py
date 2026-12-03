@@ -7,6 +7,7 @@ import platform
 import re
 import stat
 import zipfile
+import zlib
 
 from modules import device_info, hardware, network_settings, package_store as store
 
@@ -82,7 +83,7 @@ def parse(raw, package):
                     or entry["sha256"] != hashlib.sha256(data).hexdigest()):
                 fail("package_integrity", 409)
         return m
-    except (OSError, ValueError, TypeError, KeyError, zipfile.BadZipFile,
+    except (OSError, ValueError, TypeError, KeyError, zipfile.BadZipFile, zlib.error,
             RuntimeError, NotImplementedError, RecursionError):
         fail()
 

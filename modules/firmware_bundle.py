@@ -6,6 +6,7 @@ import os
 import re
 import stat
 import zipfile
+import zlib
 
 from modules import hardware, device_info, network_settings, package_store as store
 
@@ -58,7 +59,7 @@ def parse(raw, package):
                 or m["image_sha256"] != hashlib.sha256(image).hexdigest()):
             fail()
         return m
-    except (OSError, ValueError, TypeError, KeyError, zipfile.BadZipFile,
+    except (OSError, ValueError, TypeError, KeyError, zipfile.BadZipFile, zlib.error,
             RuntimeError, NotImplementedError, RecursionError):
         fail()
 
