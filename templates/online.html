@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>X4 Manager</title>
-<link rel="stylesheet" href="/static/style.css?v=0180">
+<link rel="stylesheet" href="/static/style.css?v=0190">
 </head>
 <body>
 {% include "sidebar.html" %}
@@ -30,6 +30,29 @@
     <div id="online-result" aria-live="polite"></div>
     <button id="online-next" type="button" class="action-button" data-i18n="next_page" hidden>Следующая страница</button>
 </section>
+{% if page == 'settings' %}
+<section>
+    <h2 data-i18n="feedback_stats_title">Статистика использования</h2>
+    <p data-i18n="feedback_stats_help">Добровольная отправка статистики. По умолчанию выключена.</p>
+    <label><input id="feedback-enabled" type="checkbox" disabled> <span data-i18n="feedback_optin">Разрешить отправку статистики</span></label>
+    <div class="cfg-toolbar">
+        <button id="feedback-save" class="action-button" type="button" disabled data-i18n="save">Сохранить</button>
+        <button id="feedback-send" class="action-button" type="button" disabled data-i18n="feedback_send_stats">Отправить статистику</button>
+        <button id="feedback-refresh" class="action-button" type="button" data-i18n="refresh_now">Обновить</button>
+    </div>
+    <p id="feedback-last"></p>
+    <p id="feedback-status" role="status"></p>
+</section>
+<section>
+    <h2 data-i18n="feedback_report_title">Сообщить об ошибке</h2>
+    <p data-i18n="feedback_report_help">Отправляется только введённый текст, модель и версия Manager.</p>
+    <label for="feedback-message" data-i18n="message">Сообщение</label>
+    <textarea id="feedback-message" rows="6" minlength="5" maxlength="2000"></textarea>
+    <label><input id="feedback-consent" type="checkbox"> <span data-i18n="feedback_report_consent">Согласен отправить это сообщение</span></label>
+    <button id="feedback-report" class="action-button" type="button" disabled data-i18n="feedback_submit">Отправить сообщение</button>
+    <p id="feedback-report-status" role="status"></p>
+</section>
+{% endif %}
 {% if page == 'updates' %}
 <section>
     <h2 data-i18n="system_update_title">Системные обновления</h2>
@@ -41,8 +64,9 @@
 </section>
 {% endif %}
 </main>
-<script src="/static/i18n.js?v=0180"></script>
-<script src="/static/online.js?v=0180"></script>
-<script src="/static/system_updates.js?v=0180"></script>
+<script src="/static/i18n.js?v=0190"></script>
+<script src="/static/online.js?v=0190"></script>
+<script src="/static/system_updates.js?v=0190"></script>
+<script src="/static/feedback.js?v=0190"></script>
 </body>
 </html>

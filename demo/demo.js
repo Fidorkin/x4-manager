@@ -92,6 +92,7 @@
             const model=$("printer-model");
             if(model)model.options[0].textContent=no();
             fields(clear("online-result"),["X4 API","status"]);
+            text("feedback-last",t("feedback_last")+": "+no());text("feedback-status",no());text("feedback-report-status",no());
         }else{
             const box=clear("online-result");
             box.append(node("p",t("demo_no_"+page)));
