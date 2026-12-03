@@ -80,6 +80,7 @@
         fields(readiness,["preflight_identity","preflight_drafts","preflight_structure","preflight_klipper","preflight_print","preflight_idle","preflight_sd","preflight_pause","preflight_queue","preflight_heaters"]);
         row(readiness,"preflight_heater",temp());
         fields(clear("plan-result"),["model","check_files","plan_before","plan_after","plan_token"]);
+        text("history-status",no());fields(clear("history-list"),["model","plan_token","preflight_checked","status"]);
     }
     function online(){
         text("online-state",no());

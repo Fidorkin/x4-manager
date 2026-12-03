@@ -1,11 +1,13 @@
 (() => {
     const $=id=>document.getElementById(id);
     const create=$("plan-create"),verify=$("plan-verify"),exportButton=$("plan-export"),result=$("plan-result");
+    const register=$("plan-register");
     let plan=null,busy=false,message="";
     function node(tag,value){const n=document.createElement(tag);n.textContent=String(value??"");return n;}
     function render(){
         create.disabled=busy;verify.disabled=busy||!plan;
         exportButton.disabled=busy||!plan?.can_export;
+        register.disabled=busy||!plan?.can_export;
         result.replaceChildren();
         if(message)result.append(node("p",t(message)));
         if(!plan)return;
@@ -38,5 +40,16 @@
     }
     create.onclick=()=>run("create");verify.onclick=()=>run("verify");
     exportButton.onclick=()=>{if(confirm(t("plan_export_question")))run("export");};
+    register.onclick=async()=>{
+        if(busy||!plan?.can_export)return;
+        busy=true;message="loading";render();
+        try{
+            const r=await fetch("/api/configuration/history",{method:"POST",headers:{"Content-Type":"application/json","X-X4-Request":"local"},body:JSON.stringify({action:"register",token:plan.token})});
+            if(r.status===401){location.replace("/login");return;}
+            const d=await r.json();if(!r.ok)throw Error(d.error||"server_unavailable");
+            message="history_registered";document.dispatchEvent(new Event("configHistoryChanged"));
+        }catch(e){message=e.message in translations?e.message:"server_unavailable";}
+        finally{busy=false;render();}
+    };
     document.addEventListener("languageChanged",render);
 })();
