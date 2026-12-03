@@ -34,3 +34,7 @@ The Updates page supports explicit small-package staging; the Local packages pag
 ## Manager 0.9.0
 
 Adds preliminary CFG structure/include inspection of current files or an overlay of saved drafts, without running Klipper or evaluating templates. It reports missing includes, cycles, unsupported include paths, duplicate-section warnings and common X4 sections. It does not implement Klipper's parser, validate values, Jinja, G-code, wiring or safety; unsupported layouts may be reported and warnings are not proof of errors. A successful inspection is never permission to apply a configuration. The Firmware page lists registered MCU versions and USB devices; the Display page reports service states and visible DRM/framebuffer information. Neither page writes firmware, changes interfaces, controls services or identifies physical display models. All checks are local and read-only. Real device and package download testing still required.
+
+## Public demo
+
+The static preview is built from shared UI templates in `demo/`. See `demo/README.md`. It does not expose a live printer or the Flask API; all hardware readings are placeholders. Deployment is separate from the printer and does not change installed Manager files.

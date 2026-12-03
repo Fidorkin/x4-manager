@@ -1,0 +1,68 @@
+// Static public preview; never bundle the Flask application or its API.
+import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, "..");
+const out = join(here, "dist");
+const read = p => readFileSync(join(root, p), "utf8");
+const version = read("app.py").match(/^VERSION = "([0-9.]+)"$/m)?.[1];
+if (!version) throw Error("Manager version not found");
+const routes = [
+    ["index","index","index",""],
+    ["diagnostics","diagnostics","diagnostics_page",""],
+    ["settings","online","settings_page","settings"],
+    ["updates","online","updates_page","updates"],
+    ["shops","online","shops_page","shops"],
+    ["announcements","online","announcements_page","announcements"],
+    ["hardware","hardware","hardware_page",""],
+    ["configuration","configuration","configuration_page",""],
+    ["packages","packages","packages_page",""],
+    ["firmware","device_info","firmware_page","firmware"],
+    ["display","device_info","display_page","display"]
+];
+const sidebar = read("templates/sidebar.html");
+
+function render(template, endpoint, page, route) {
+    let html = template.replace(/\{%\s*include "sidebar.html"\s*%\}/g, () => sidebar);
+    html = html.replace(/\{%\s*if auth_enabled\s*%\}[\s\S]*?\{%\s*endif\s*%\}/g, "");
+    html = html.replace(/\{%\s*if request\.endpoint == '([^']+)'\s*%\}([\s\S]*?)\{%\s*endif\s*%\}/g,
+                        (_, name, body) => name === endpoint ? body : "");
+    html = html.replace(/\{%\s*if page == '([^']+)'\s*%\}([\s\S]*?)\{%\s*endif\s*%\}/g,
+                        (_, name, body) => name === page ? body : "");
+    html = html.replace(/\{\{\s*'printer_model' if page == 'settings' else page\s*\}\}/g,
+                        page === "settings" ? "printer_model" : page);
+    html = html.replace(/\{\{\s*page\s*\}\}/g, page).replace(/\{\{\s*manager_version\s*\}\}/g, version);
+    if (/\{[{%#]/.test(html)) throw Error("Unrendered template on " + route);
+    // Only the shared translation script and the preview adapter may run.
+    html = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+    html = html.replace("<body>", '<body data-demo-page="'+route+'" data-manager-version="'+version+'">');
+    html = html.replace(/<main\b[^>]*>/, match => match +
+        '\n<div class="demo-banner" data-i18n="demo_banner">Демонстрационная версия — принтер не подключён</div>');
+    html = html.replace("</head>", '<link rel="stylesheet" href="/static/demo.css?v='+version+'">\n</head>');
+    html = html.replace("</body>", '<script src="/static/i18n.js?v='+version+'"></script>\n<script src="/static/demo.js?v='+version+'"></script>\n</body>');
+    if (!html.includes('data-demo-page=') || !html.includes('demo-banner')) throw Error("Missing demo shell");
+    return html;
+}
+
+rmSync(out, {recursive:true,force:true});
+mkdirSync(join(out,"static","locales"),{recursive:true});
+for (const [route,template,endpoint,page] of routes) {
+    const html = render(read("templates/"+template+".html"),endpoint,page,route);
+    writeFileSync(join(out,route+".html"),html);
+}
+copyFileSync(join(root,"static/style.css"),join(out,"static/style.css"));
+copyFileSync(join(root,"static/i18n.js"),join(out,"static/i18n.js"));
+for (const name of ["demo.js","demo.css"]) copyFileSync(join(here,name),join(out,"static",name));
+const extra = {
+    ru:{demo_banner:"Демонстрационная версия — принтер не подключён",demo_no_data:"Нет данных",demo_disabled:"Доступно только на принтере",demo_preview:"Просмотр интерфейса",demo_example:"Пример файла",demo_no_config:"Нет данных конфигурации",demo_no_packages:"Нет данных о пакетах",demo_no_updates:"Нет данных об обновлениях",demo_no_shops:"Нет данных о магазинах",demo_no_announcements:"Нет данных об уведомлениях",demo_no_passport:"Нет данных паспорта",demo_numeric:"##,#",demo_refresh:"Данные принтера недоступны в демо-режиме"},
+    en:{demo_banner:"Demo version — no printer connected",demo_no_data:"No data",demo_disabled:"Available on the printer only",demo_preview:"Interface preview",demo_example:"Example file",demo_no_config:"No configuration data",demo_no_packages:"No package data",demo_no_updates:"No update data",demo_no_shops:"No shop data",demo_no_announcements:"No announcement data",demo_no_passport:"No passport data",demo_numeric:"##.#",demo_refresh:"Printer data is unavailable in demo mode"}
+};
+for(const lang of ["ru","en"]){
+    const locale=JSON.parse(read("static/locales/"+lang+".json"));
+    writeFileSync(join(out,"static","locales",lang+".json"),JSON.stringify({...locale,...extra[lang]},null,2));
+}
+writeFileSync(join(out,"_headers"),read("demo/headers.txt"));
+writeFileSync(join(out,"404.html"),'<!doctype html><meta charset="utf-8"><title>X4 Manager — 404</title><p>404 — Page not found</p><a href="/">X4 Manager</a>');
+console.log("Built "+routes.length+" public preview pages for Manager "+version);

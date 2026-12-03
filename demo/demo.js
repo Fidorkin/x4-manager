@@ -1,0 +1,108 @@
+// Public preview adapter: no printer APIs, no fetch except shared locale files.
+(() => {
+    const $ = id => document.getElementById(id);
+    const page = document.body.dataset.demoPage;
+    const services = ["klipper","moonraker","nginx","makerbase-client","makerbase-webcam",
+                      "makerbase-wlan0","makerbase-time-monitor","KlipperScreen","xrdp","x4-manager"];
+    const no = () => t("demo_no_data");
+    const numeric = () => t("demo_numeric");
+    const temp = () => numeric()+"°C";
+    const text = (id,value) => {if($(id))$(id).textContent=value;};
+    function node(tag,value){const n=document.createElement(tag);n.textContent=value;return n;}
+    function label(key){return t(key);}
+    function row(box,key,value=no()){
+        if(!box)return;
+        const line=document.createElement("div");line.className="data-row";
+        line.append(node("span",label(key)),node("span",value));box.append(line);
+    }
+    function clear(id){const box=$(id);if(box)box.replaceChildren();return box;}
+    function fields(box,keys){for(const key of keys)row(box,key);}
+    function section(box,title,keys){
+        if(!box)return null;
+        const card=document.createElement("section");card.append(node("h2",t(title)));fields(card,keys);box.append(card);return card;
+    }
+    function dashboard(){
+        text("hostname",no());text("connection",t("demo_preview"));
+        text("cpu",numeric()+"%");text("temperature",temp());text("ram",numeric()+"%");text("disk",numeric()+"%");
+        text("ram_info",t("available")+" "+numeric()+" "+t("of")+" "+numeric()+" "+t("mb"));
+        text("disk_info",t("free")+" "+numeric()+" "+t("of")+" "+numeric()+" "+t("gb"));
+        fields(clear("system"),["operating_system","kernel","architecture","board","Python","cpu_cores","ip_address","uptime","Swap"]);
+        fields(clear("services"),services);row(clear("mcu"),"USB MCU");
+        fields(clear("klipper"),["status","version","configuration","message"]);
+        const footer=document.querySelector("main footer");if(footer)footer.textContent=t("demo_refresh");
+    }
+    function diagnostics(){
+        fields(clear("diag_cpu"),["model","architecture","cpu_cores"]);row($("diag_cpu"),"cpu_usage",numeric()+"%");
+        for(const key of ["frequency","minimum","maximum","governor"])row($("diag_cpu"),key);
+        row(clear("diag_temperatures"),"cpu_temperature",temp());
+        fields(clear("diag_emmc"),["device","capacity","manufactured","Manufacturer ID","Life Time A / B","wear","Pre EOL","health"]);
+        const mem=clear("diag_memory");mem.append(node("h3","RAM"));fields(mem,["total","used","available"]);row(mem,"memory",numeric()+"%");mem.append(node("h3","Swap"));fields(mem,["total","used"]);
+        fields(clear("diag_mcu"),["controller","version","clock","retransmit","invalid_bytes","USB Serial","usb_devices","usb_tree"]);
+        fields(clear("diag_network"),["Hostname","IPv4","IPv6","MAC","MTU","received","sent","routes"]);
+        fields(clear("diag_software"),["operating_system","kernel","Klipper","Moonraker","Moonraker API","Fluidd","Python Linux","Python Klipper","Python Moonraker","Python Manager","Nginx"]);
+        row($("diag_software"),"X4 Manager",document.body.dataset.managerVersion);
+        const box=clear("diag_services"),table=document.createElement("table");table.className="diag-table";
+        const head=table.insertRow();
+        for(const key of ["services","status","autostart","PID","RAM","cpu_time","restarts"])head.append(node("th",t(key)));
+        for(const name of services){const tr=table.insertRow();tr.insertCell().textContent=name;for(let i=0;i<6;i++)tr.insertCell().textContent=no();}
+        box.append(table);
+    }
+    function hardware(){
+        text("hardware-status",no());
+        const box=clear("hardware-result");
+        const current=section(box,"hardware_current",["model","board","hardware_serial","status","configuration","primary_mcu"]);
+        for(const axis of ["X","Y","Z"])row(current,axis,"### … ### mm");
+        section(box,"usb_devices",["device","model","hardware_serial","USB VID:PID"]);
+        section(box,"hardware_passport",["model","board","hardware_serial","primary_mcu","confirmed_at"]);
+    }
+    function device(){
+        text("device-status",no());
+        const box=clear("device-result");
+        if(page==="firmware"){
+            section(box,"Klipper",["version","status"]);
+            section(box,"connected_mcu",["controller","version","clock","build_info"]);
+            section(box,"usb_devices",["device","model","USB VID:PID"]);
+        }else{
+            section(box,"services",["makerbase-client","KlipperScreen","lightdm","makerbase-webcam","makerbase-time-monitor"]);
+            section(box,"display_connectors",["status","display_modes"]);
+            section(box,"Framebuffer",["device","display_modes"]);
+        }
+    }
+    function configuration(){
+        text("cfg-status",no());text("cfg-root",no());
+        const list=$("cfg-list");list.replaceChildren();
+        const option=node("option","printer.cfg — "+t("demo_example"));option.selected=true;list.append(option);
+        $("cfg-document").hidden=false;
+        text("cfg-name","printer.cfg — "+t("demo_example"));text("cfg-draft-state",no());
+        $("cfg-text").placeholder=t("demo_no_config");
+        text("cfg-macros",no());text("cfg-diff",no());
+    }
+    function online(){
+        text("online-state",no());
+        if(page==="settings"){
+            const model=$("printer-model");
+            if(model)model.options[0].textContent=no();
+            fields(clear("online-result"),["X4 API","status"]);
+        }else{
+            const box=clear("online-result");
+            box.append(node("p",t("demo_no_"+page)));
+        }
+    }
+    function render(){
+        if(page==="index")dashboard();
+        else if(page==="diagnostics")diagnostics();
+        else if(page==="hardware")hardware();
+        else if(page==="firmware"||page==="display")device();
+        else if(page==="configuration")configuration();
+        else if(page==="packages"){text("packages-status",no());text("packages-list",t("demo_no_packages"));}
+        else online();
+        // Keep only navigation and language controls interactive.
+        for(const control of document.querySelectorAll("main button, main input, main select, main textarea")){
+            control.disabled=true;control.title=t("demo_disabled");
+        }
+        for(const progress of document.querySelectorAll("progress"))progress.removeAttribute("value");
+    }
+    document.addEventListener("submit",event=>event.preventDefault());
+    document.addEventListener("languageChanged",render);
+    initLanguage().then(render).catch(()=>render());
+})();

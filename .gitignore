@@ -228,3 +228,7 @@ __marimo__/
 *.key
 *.pem
 *.tar.gz
+
+/demo/dist/
+/demo/node_modules/
+/demo/.wrangler/

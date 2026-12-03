@@ -1,0 +1,5 @@
+.demo-banner{border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:6px;padding:10px 14px;color:var(--muted);margin-bottom:20px;font-size:14px}
+[data-demo-page] progress{opacity:.5}
+[data-demo-page] .action-button:disabled{cursor:not-allowed;opacity:.5}
+[data-demo-page] #cfg-text::placeholder{color:var(--muted)}
+[data-demo-page] #cfg-document[hidden]{display:none}
