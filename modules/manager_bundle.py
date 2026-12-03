@@ -43,7 +43,7 @@ def version_tuple(version):
     return tuple(map(int, version.split(".")))
 
 
-def parse(raw, current_version, expected_version):
+def parse(raw, current_version, expected_version, *, return_files=False):
     files, seen, size = {}, set(), 0
     try:
         with zipfile.ZipFile(io.BytesIO(raw)) as z:
@@ -103,10 +103,11 @@ def parse(raw, current_version, expected_version):
     except (OSError, zipfile.BadZipFile, RuntimeError, NotImplementedError,
             ValueError, UnicodeError, KeyError, TypeError, SyntaxError, RecursionError):
         fail()
-    return {"version": expected_version, "current_version": current_version,
+    result = {"version": expected_version, "current_version": current_version,
             "commit": manifest["commit"], "files": sorted(files), "expanded_size": size,
             "syntax_checked": True, "tests_executed": False, "signature_verified": False,
             "can_install": False}
+    return (result, files) if return_files else result
 
 
 def inspect(key, current_version):

@@ -310,5 +310,6 @@
     "manager_bundle_invalid": "Invalid or damaged Manager bundle.",
     "manager_not_newer": "Package version is not newer than installed.",
     "manager_inspected": "Structure, hashes and Python syntax checked.",
-    "manager_validation_note": "Tests not run; signature not verified. Installation unavailable."
+    "manager_validation_note": "Tests not run; signature not verified. Installation unavailable.",
+    "manager_cli_note": "A separate local installer checks the package, runs tests, switches versions and restores the previous version on failure. Web installation remains unavailable."
 }
