@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X4 Manager</title>
+<link rel="stylesheet" href="/static/style.css?v=040">
+</head>
+
+<body class="auth-page">
+
+<div class="auth-container">
+
+    <div class="auth-logo">ARTILLERY</div>
+    <div class="auth-subtitle">SYSTEM MANAGER</div>
+
+    <section class="auth-card">
+
+        <h2 data-i18n="change_password">
+            Смена пароля
+        </h2>
+
+        {% if error %}
+        <p class="error" data-i18n="{{ error }}">
+            {{ error }}
+        </p>
+        {% endif %}
+
+        <form method="post">
+
+            <input type="hidden" name="csrf"
+                   value="{{ csrf_token() }}">
+
+            <label data-i18n="old_password">
+                Текущий пароль
+            </label>
+
+            <input type="password"
+                   name="old_password"
+                   autocomplete="current-password"
+                   maxlength="256"
+                   required>
+
+            <label data-i18n="new_password">
+                Новый пароль
+            </label>
+
+            <input type="password"
+                   name="new_password"
+                   autocomplete="new-password"
+                   minlength="8"
+                   maxlength="256"
+                   required>
+
+            <label data-i18n="confirm_password">
+                Повторите пароль
+            </label>
+
+            <input type="password"
+                   name="confirm_password"
+                   autocomplete="new-password"
+                   minlength="8"
+                   maxlength="256"
+                   required>
+
+            <button type="submit"
+                    class="action-button"
+                    data-i18n="save">
+                Сохранить
+            </button>
+
+        </form>
+
+        <a href="/" class="auth-back"
+           data-i18n="dashboard">Главная</a>
+
+        <div class="language-switch">
+            <button type="button" data-lang="ru">RU</button>
+            <button type="button" data-lang="en">EN</button>
+        </div>
+
+    </section>
+
+</div>
+
+<script src="/static/i18n.js?v=040"></script>
+<script>
+initLanguage().catch(console.error);
+</script>
+
+</body>
+</html>
