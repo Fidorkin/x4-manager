@@ -101,6 +101,7 @@
         else if(page==="configuration")configuration();
         else if(page==="packages"){
             text("packages-status",no());text("packages-list",t("demo_no_packages"));
+            fields(clear("manager-update-result"),["plan_before","plan_after","check_files","status"]);
             $("package-import-panel").hidden=false;
             text("package-import-status",no());text("package-preview-text",no());text("package-preview-diff",no());
             for(const id of ["package-member","package-target"]){const list=$(id);list.replaceChildren(node("option",no()));}

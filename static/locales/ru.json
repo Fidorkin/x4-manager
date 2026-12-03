@@ -302,5 +302,13 @@
     "history_after": "Соответствует черновику",
     "history_before": "Исходный файл",
     "history_unchanged": "Без изменений",
-    "history_other": "Другое содержимое"
+    "history_other": "Другое содержимое",
+    "manager_update_title": "Обновление Manager",
+    "manager_update_help": "Проверка отдельного пакета Manager из локального хранилища. Код не запускается и не устанавливается.",
+    "manager_inspect": "Проверить пакет Manager",
+    "manager_install": "Установить Manager",
+    "manager_bundle_invalid": "Пакет Manager не соответствует формату или повреждён.",
+    "manager_not_newer": "Версия пакета не новее установленной.",
+    "manager_inspected": "Структура, контрольные суммы и синтаксис Python проверены.",
+    "manager_validation_note": "Тесты не запускались, подпись не проверена. Установка недоступна."
 }

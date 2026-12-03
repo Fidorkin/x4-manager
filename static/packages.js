@@ -22,6 +22,10 @@
                 const b=node("button",t("package_inspect"));b.type="button";b.className="action-button";b.disabled=busy||!item.size_ok;
                 b.onclick=()=>window.inspectPackage(item.key);box.append(b);
             }
+            if(pkg && pkg.category==="other" && /^x4-manager-\d+\.\d+\.\d+\.zip$/.test(pkg.name)){
+                const b=node("button",t("manager_inspect"));b.type="button";b.className="action-button";b.disabled=busy||!item.size_ok;
+                b.onclick=()=>window.inspectManagerBundle(item.key);box.append(b);
+            }
             list.append(box);
         }
     }

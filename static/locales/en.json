@@ -302,5 +302,13 @@
     "history_after": "Matches draft",
     "history_before": "Original file",
     "history_unchanged": "Unchanged",
-    "history_other": "Different content"
+    "history_other": "Different content",
+    "manager_update_title": "Manager update",
+    "manager_update_help": "Inspect a separate Manager bundle from local storage. Code is not executed or installed.",
+    "manager_inspect": "Inspect Manager bundle",
+    "manager_install": "Install Manager",
+    "manager_bundle_invalid": "Invalid or damaged Manager bundle.",
+    "manager_not_newer": "Package version is not newer than installed.",
+    "manager_inspected": "Structure, hashes and Python syntax checked.",
+    "manager_validation_note": "Tests not run; signature not verified. Installation unavailable."
 }
