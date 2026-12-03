@@ -1,6 +1,6 @@
 {
     "dashboard": "Dashboard",
-    "printer_model": "Printer model",
+    "printer_model": "Printer model and mode",
     "firmware": "MCU & Firmware",
     "display": "Display",
     "configuration": "Configuration",
@@ -118,5 +118,24 @@
     "wrong_password": "Incorrect current password",
     "password_length": "Password must contain 8-256 characters",
     "password_mismatch": "Passwords do not match",
-    "too_many_attempts": "Too many attempts. Wait 5 minutes."
+    "too_many_attempts": "Too many attempts. Wait 5 minutes.",
+    "menu": "Menu",
+    "shops": "Shops",
+    "announcements": "News & announcements",
+    "select_model": "Select printer model",
+    "online_mode": "Online mode",
+    "online_explanation": "Offline mode prevents X4 Manager internet requests. Online requests run only when requested. No telemetry is sent.",
+    "manual_model": "Model selection is manual. Hardware compatibility is not verified yet.",
+    "offline": "Offline mode. External requests disabled.",
+    "online_ready": "Online mode. You can request data.",
+    "check_server": "Check server",
+    "refresh_online": "Fetch data",
+    "next_page": "Next page",
+    "server_unavailable": "Could not retrieve data.",
+    "settings_write_failed": "Could not save settings.",
+    "invalid_settings": "Invalid settings.",
+    "forbidden": "Request forbidden.",
+    "updates_disabled": "Public updates are currently disabled.",
+    "metadata_only": "Information only. Installation is unavailable.",
+    "no_items": "No entries yet."
 }

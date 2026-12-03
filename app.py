@@ -9,11 +9,12 @@ import urllib.request
 from pathlib import Path
 
 import psutil
-from flask import Flask, jsonify, render_template
+from flask import Flask, jsonify, render_template, request
 
 app = Flask(__name__)
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
+AUTH_ENABLED = os.environ.get("X4_AUTH_ENABLED", "0") == "1"
 
 SERVICES = [
     "klipper",
@@ -167,8 +168,101 @@ def diagnostics_api(section):
         return jsonify({"error": "Diagnostics failed"}), 500
 
 
-from modules.auth import init_auth
-init_auth(app)
+from modules import network_settings, public_api
+
+
+@app.context_processor
+def common_template_values():
+    return {"auth_enabled": AUTH_ENABLED, "manager_version": VERSION}
+
+
+@app.after_request
+def local_security_headers(response):
+    if request.endpoint != "static":
+        response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+def local_json_request():
+    # A browser on another origin cannot send this header without a
+    # successful CORS preflight. This app deliberately does not enable CORS.
+    return (request.headers.get("X-X4-Request") == "local"
+            and request.headers.get("Sec-Fetch-Site", "same-origin") == "same-origin"
+            and request.is_json)
+
+
+@app.route("/settings")
+def settings_page():
+    return render_template("online.html", page="settings")
+
+
+@app.route("/updates")
+def updates_page():
+    return render_template("online.html", page="updates")
+
+
+@app.route("/shops")
+def shops_page():
+    return render_template("online.html", page="shops")
+
+
+@app.route("/announcements")
+def announcements_page():
+    return render_template("online.html", page="announcements")
+
+
+@app.route("/api/settings", methods=["GET", "POST"])
+def manager_settings():
+    if request.method == "GET":
+        return jsonify(network_settings.load_settings())
+    if not local_json_request():
+        return jsonify(error="forbidden"), 403
+    if request.content_length is None or request.content_length > 4096:
+        return jsonify(error="invalid_settings"), 400
+    try:
+        return jsonify(network_settings.save_settings(request.get_json(silent=True)))
+    except ValueError:
+        return jsonify(error="invalid_settings"), 400
+    except OSError:
+        return jsonify(error="settings_write_failed"), 500
+
+
+@app.route("/api/online/<kind>", methods=["POST"])
+def online_api(kind):
+    if kind not in ("health", "updates", "shops", "announcements"):
+        return jsonify(error="unknown"), 404
+    if not local_json_request():
+        return jsonify(error="forbidden"), 403
+    if request.content_length is None or request.content_length > 4096:
+        return jsonify(error="invalid_settings"), 400
+    settings = network_settings.load_settings()
+    if not settings["online"]:
+        return jsonify(error="offline"), 403
+    model = settings["model"]
+    if kind != "health" and not model:
+        return jsonify(error="select_model"), 409
+    try:
+        if kind == "health":
+            data = public_api.get_health()
+            return jsonify(version=data.get("version"), status=data.get("status"),
+                           updates=data.get("updates") is True)
+        if kind == "updates":
+            body = request.get_json(silent=True)
+            if not isinstance(body, dict):
+                return jsonify(error="invalid_settings"), 400
+            return jsonify(public_api.get_updates(model, before=body.get("before")))
+        func = public_api.get_shops if kind == "shops" else public_api.get_announcements
+        return jsonify(items=func(model))
+    except public_api.APIError:
+        return jsonify(error="server_unavailable"), 502
+
+
+if AUTH_ENABLED:
+    from modules.auth import init_auth
+    init_auth(app)
 
 
 if __name__ == "__main__":

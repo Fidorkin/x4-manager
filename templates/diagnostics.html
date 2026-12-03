@@ -4,53 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>X4 Manager — Diagnostics</title>
-<link rel="stylesheet" href="/static/style.css?v=040">
+<link rel="stylesheet" href="/static/style.css?v=050">
 </head>
 
 <body>
 
-<aside>
-    <div class="logo">ARTILLERY</div>
-    <div class="subtitle">SYSTEM MANAGER</div>
-
-    <div class="language-switch">
-        <button type="button" data-lang="ru">RU</button>
-        <button type="button" data-lang="en">EN</button>
-    </div>
-
-    <nav>
-        <a href="/" data-i18n="dashboard">Главная</a>
-        <a class="disabled" data-i18n="printer_model">Модель принтера</a>
-        <a class="disabled" data-i18n="firmware">MCU и прошивки</a>
-        <a class="disabled" data-i18n="display">Дисплей</a>
-        <a class="disabled" data-i18n="configuration">Конфигурация</a>
-        <a class="disabled" data-i18n="updates">Обновления</a>
-        <a class="selected" href="/diagnostics" data-i18n="diagnostics">Диагностика</a>
-        <a class="disabled" data-i18n="power">Питание</a>
-    </nav>
-
-<div class="account-menu">
-
-    <a href="/account" data-i18n="account">
-        Учётная запись
-    </a>
-
-    <form method="post" action="/logout">
-        <input type="hidden" name="csrf"
-               value="{{ csrf_token() }}">
-
-        <button type="submit"
-                class="action-button"
-                data-i18n="logout">
-            Выйти
-        </button>
-    </form>
-
-</div>
-
-
-    <div class="version">Version 0.4.0</div>
-</aside>
+{% include "sidebar.html" %}
 
 <main>
 
@@ -119,8 +78,8 @@
 
 </main>
 
-<script src="/static/i18n.js?v=040"></script>
-<script src="/static/diagnostics.js?v=040"></script>
+<script src="/static/i18n.js?v=050"></script>
+<script src="/static/diagnostics.js?v=050"></script>
 
 </body>
 </html>

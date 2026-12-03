@@ -67,3 +67,6 @@ async function initLanguage() {
 
     await setLanguage(currentLanguage);
 }
+
+const mobileMenu = document.getElementById("mobile-menu");
+if (mobileMenu) mobileMenu.addEventListener("change", () => { if (mobileMenu.value) location.assign(mobileMenu.value); });

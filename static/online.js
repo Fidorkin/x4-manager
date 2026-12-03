@@ -1,0 +1,87 @@
+(() => {
+    const $ = id => document.getElementById(id);
+    const page = $("online-page").dataset.page;
+    const kind = page === "settings" ? "health" : page;
+    const result = $("online-result"), refresh = $("online-refresh"), next = $("online-next");
+    let settings = null, cursor = null, busy = false, message = "loading";
+    function node(tag, value) { const n = document.createElement(tag); n.textContent = String(value ?? ""); return n; }
+    function status(key) { message = key; $("online-state").textContent = t(key); }
+    function sync() {
+        refresh.disabled = busy || !settings?.online || (kind !== "health" && !settings?.model);
+        next.disabled = refresh.disabled;
+        if ($("save-settings")) $("save-settings").disabled = busy || !settings;
+    }
+    function stateLabel() {
+        return !settings ? "server_unavailable" : !settings.online ? "offline" : !settings.model && kind !== "health" ? "select_model" : "online_ready";
+    }
+    async function local(path, data) {
+        const response = await fetch(path, data === undefined ? {cache:"no-store"} : {
+            method:"POST", headers:{"Content-Type":"application/json","X-X4-Request":"local"}, body:JSON.stringify(data)
+        });
+        if (response.status === 401) { location.replace("/login"); throw Error("forbidden"); }
+        const payload = await response.json();
+        if (!response.ok) throw Error(payload.error || "server_unavailable");
+        return payload;
+    }
+    function showItems(data) {
+        if (kind === "health") {
+            result.append(node("p", "X4 API: " + (data.version || "—")));
+            result.append(node("p", t("status") + ": " + String(data.status || "—")));
+            return;
+        }
+        if (kind === "updates" && !data.enabled) { result.append(node("p", t("updates_disabled"))); return; }
+        if (!data.items.length) { result.append(node("p", t("no_items"))); return; }
+        for (const item of data.items) {
+            const box = document.createElement("section");
+            if (kind === "updates") {
+                box.append(node("h2", item.version), node("p", item.notes), node("p", t("metadata_only")));
+                for (const pkg of item.packages) box.append(node("p", pkg.name + " · " + pkg.version + " · " + pkg.size_bytes + " B"));
+            } else {
+                box.append(node("h2", item.title), node("p", item.description ?? item.body));
+                if (kind === "shops") {
+                    try {
+                        const u = new URL(item.url);
+                        if (u.protocol === "https:" && !u.username && !u.password) {
+                            const a = node("a", u.hostname);
+                            a.href = u.href; a.target = "_blank"; a.rel = "noopener noreferrer"; box.append(a);
+                        }
+                    } catch {}
+                }
+            }
+            result.append(box);
+        }
+    }
+    async function check(before = null) {
+        if (busy || refresh.disabled) return;
+        busy = true; sync(); result.replaceChildren(); next.hidden = true; cursor = null; status("loading");
+        try {
+            settings = await local("/api/settings");
+            if (!settings.online || (kind !== "health" && !settings.model)) {status(stateLabel());return;}
+            const data = await local("/api/online/" + kind, before === null ? {} : {before});
+            showItems(data); status("online_ready");
+            if (kind === "updates" && data.before !== null && data.before !== undefined) {cursor = data.before;next.hidden = false;}
+        } catch(e) {status(e.message in translations ? e.message : "server_unavailable");}
+        finally {busy = false;sync();}
+    }
+    refresh.onclick = () => check();
+    next.onclick = () => {if (cursor !== null) check(cursor);};
+    if (page !== "settings") refresh.dataset.i18n = "refresh_online";
+    if ($("manager-settings")) $("manager-settings").onsubmit = async event => {
+        event.preventDefault(); if(busy)return;
+        busy = true; sync(); result.replaceChildren();
+        try {
+            settings = await local("/api/settings", {model:$("printer-model").value, online:$("online-mode").checked});
+            status(stateLabel());
+        } catch(e) {status(e.message in translations ? e.message : "settings_write_failed");}
+        finally {busy = false;sync();}
+    };
+    document.addEventListener("languageChanged", () => {status(message);});
+    (async () => {
+        try {
+            await initLanguage();
+            settings = await local("/api/settings");
+            if ($("printer-model")) { $("printer-model").value = settings.model; $("online-mode").checked = settings.online; }
+            status(stateLabel()); sync();
+        } catch { status("server_unavailable"); }
+    })();
+})();
