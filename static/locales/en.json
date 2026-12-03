@@ -522,5 +522,20 @@
     "profile_shorter": "Travel shorter than nominal print dimension; review settings",
     "profile_equal": "Travel equals nominal print dimension",
     "profile_longer": "Travel exceeds nominal print dimension; service areas may account for this",
-    "profile_source": "Dimensions source — Artillery"
+    "profile_source": "Dimensions source — Artillery",
+    "catalog_title": "Configuration catalog",
+    "catalog_help": "Local catalog for both models and published packages for the selected model. Package version is independent of Manager and release version. Online requests run only on click.",
+    "catalog_local": "Local catalog",
+    "catalog_online": "X4 Admin catalog",
+    "catalog_next": "Next page",
+    "catalog_stock": "Declared factory packages",
+    "catalog_mod": "Declared modified packages",
+    "catalog_unclassified": "Unclassified",
+    "catalog_configs": "Configurations",
+    "catalog_macros": "Macros",
+    "catalog_release": "Release",
+    "catalog_size_ok": "Local file size matches; SHA-256 not checked separately",
+    "catalog_damaged": "Damaged storage records",
+    "catalog_open_updates": "Open Updates to download",
+    "catalog_limit": "Filename convention: x4-pro-stock-cfg-1.0.0.zip, x4-plus-mod-macros-1.0.0.zip and similar. Names do not establish origin; hashes do not establish compatibility. Legacy names remain unclassified. Import is limited to drafts of existing CFGs."
 }

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>X4 Manager — Packages</title>
-<link rel="stylesheet" href="/static/style.css?v=0150">
+<link rel="stylesheet" href="/static/style.css?v=0290">
 </head>
 <body>
 {% include "sidebar.html" %}
@@ -15,6 +15,18 @@
     <p id="packages-status" role="status" data-i18n="loading">Загрузка...</p>
     <button id="packages-refresh" type="button" class="action-button" data-i18n="refresh_now">Обновить</button>
     <div id="packages-list"></div>
+    <section>
+        <h2 data-i18n="catalog_title">Каталог конфигураций</h2>
+        <p data-i18n="catalog_help">Раздельные версии заводских и MOD-пакетов для двух моделей.</p>
+        <div class="cfg-toolbar">
+            <button type="button" class="action-button" id="catalog-local" data-i18n="catalog_local">Локальный каталог</button>
+            <button type="button" class="action-button" id="catalog-online" data-i18n="catalog_online">Каталог X4 Admin</button>
+            <button type="button" class="action-button" id="catalog-next" hidden data-i18n="catalog_next">Следующая страница</button>
+        </div>
+        <p id="catalog-status" role="status"></p>
+        <div id="catalog-result" aria-live="polite"></div>
+        <p data-i18n="catalog_limit">Название и хеш не подтверждают происхождение или совместимость. Установка отключена.</p>
+    </section>
     <section>
         <h2 data-i18n="manager_update_title">Обновление Manager</h2>
         <p data-i18n="manager_update_help">Проверка пакета обновления. Установка отключена.</p>
@@ -40,9 +52,10 @@
     </section>
 </section>
 </main>
-<script src="/static/i18n.js?v=0150"></script>
-<script src="/static/packages.js?v=0150"></script>
-<script src="/static/package_import.js?v=0150"></script>
-<script src="/static/manager_bundle.js?v=0150"></script>
+<script src="/static/i18n.js?v=0290"></script>
+<script src="/static/packages.js?v=0290"></script>
+<script src="/static/package_import.js?v=0290"></script>
+<script src="/static/manager_bundle.js?v=0290"></script>
+<script src="/static/config_catalog.js?v=0290"></script>
 </body>
 </html>

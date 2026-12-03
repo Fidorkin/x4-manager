@@ -116,6 +116,7 @@
         else if(page==="configuration")configuration();
         else if(page==="packages"){
             text("packages-status",no());text("packages-list",t("demo_no_packages"));
+            text("catalog-status",no());const catalog=clear("catalog-result");for(const model of ["Sidewinder X4 Pro","Sidewinder X4 Plus"])section(catalog,model,["catalog_stock","catalog_mod","catalog_unclassified"]);
             fields(clear("manager-update-result"),["plan_before","plan_after","check_files","status"]);
             $("package-import-panel").hidden=false;
             text("package-import-status",no());text("package-preview-text",no());text("package-preview-diff",no());
