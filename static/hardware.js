@@ -32,11 +32,29 @@
         }
         box.append(list);
     }
+    function renderProfile(){
+        const box=$("profile-result");box.replaceChildren();
+        const p=report?.profile;if(!p)return;
+        line(box,"model",p.name||t("unknown"));
+        const mm=v=>v===null||v===undefined?t("unknown"):v+" mm";
+        for(const a of p.axes){
+            const section=document.createElement("section");section.append(node("h3",a.axis));
+            line(section,"profile_nominal",mm(a.nominal));
+            line(section,"profile_loaded_min",mm(a.minimum));
+            line(section,"profile_loaded_max",mm(a.maximum));
+            line(section,"profile_travel",mm(a.travel));
+            line(section,"profile_factory_range",t("unknown"));
+            line(section,"status",t(a.state));box.append(section);
+        }
+        if(p.source){
+            const a=node("a",t("profile_source"));a.href=p.source;a.target="_blank";a.rel="noopener noreferrer";box.append(a);
+        }
+    }
     function render() {
         refresh.disabled = busy; confirmButton.disabled = busy || !report?.can_confirm;
         status.textContent = t(error || (busy ? "loading" : report?.status || "loading"));
         status.className = report?.status === "identity_match" ? "ok" : "inactive";
-        result.replaceChildren();renderTransfer();
+        result.replaceChildren();renderTransfer();renderProfile();
         if (!report) return;
         const s = report.snapshot, current = document.createElement("section");
         current.append(node("h2", t("hardware_current")));

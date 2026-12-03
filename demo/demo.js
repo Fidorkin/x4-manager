@@ -54,6 +54,7 @@
         for(const axis of ["X","Y","Z"])row(current,axis,"### … ### mm");
         section(box,"usb_devices",["device","model","hardware_serial","USB VID:PID"]);
         section(box,"hardware_passport",["model","board","hardware_serial","primary_mcu","confirmed_at"]);
+        const profile=clear("profile-result");for(const axis of ["X","Y","Z"])section(profile,axis,["profile_nominal","profile_loaded_min","profile_loaded_max","profile_travel","profile_factory_range","status"]);
         fields(clear("transfer-result"),["transfer_saved_model","transfer_selected_model","transfer_previous_mcu","transfer_configured_port","transfer_host_serial","transfer_klipper","transfer_usb_candidates","transfer_steps"]);
     }
     function device(){

@@ -508,5 +508,19 @@
     "transfer_step_firmware": "Check MCU type, PCB revision, bootloader and Klipper versions. Determine the need for flashing separately.",
     "transfer_step_display": "Check the screen, touch input and stock service.",
     "transfer_step_maintenance": "Check maintenance observations and Klipper state.",
-    "transfer_step_passport": "Confirm a new passport only after independent equipment verification; do not confirm merely to bypass a warning."
+    "transfer_step_passport": "Confirm a new passport only after independent equipment verification; do not confirm merely to bypass a warning.",
+    "profile_title": "Model reference profile",
+    "profile_help": "Artillery nominal print dimensions and axis limits loaded by Klipper. These are different parameters; service areas and modifications may change travel.",
+    "profile_limit": "Factory position_min/position_max, PCB revision and pin assignments are unverified. This does not identify the physical model, establish safe travel or modify CFG.",
+    "profile_nominal": "Nominal print dimension",
+    "profile_loaded_min": "Loaded position_min",
+    "profile_loaded_max": "Loaded position_max",
+    "profile_travel": "Difference max − min",
+    "profile_factory_range": "Factory CFG limits",
+    "profile_unknown": "No data for comparison",
+    "profile_invalid_range": "Invalid range",
+    "profile_shorter": "Travel shorter than nominal print dimension; review settings",
+    "profile_equal": "Travel equals nominal print dimension",
+    "profile_longer": "Travel exceeds nominal print dimension; service areas may account for this",
+    "profile_source": "Dimensions source — Artillery"
 }

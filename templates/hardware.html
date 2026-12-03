@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>X4 Manager — Hardware</title>
-<link rel="stylesheet" href="/static/style.css?v=0270">
+<link rel="stylesheet" href="/static/style.css?v=0280">
 </head>
 <body>
 {% include "sidebar.html" %}
@@ -18,13 +18,19 @@
     <button id="hardware-confirm" class="action-button" type="button" data-i18n="hardware_confirm" disabled>Подтвердить оборудование</button>
 </section>
 <section>
+    <h2 data-i18n="profile_title">Профиль модели</h2>
+    <p data-i18n="profile_help">Сравнение размеров печати с загруженными пределами осей.</p>
+    <div id="profile-result" aria-live="polite"></div>
+    <p data-i18n="profile_limit">Заводские пределы CFG не подтверждены. Сравнение не разрешает движение или изменение настроек.</p>
+</section>
+<section>
     <h2 data-i18n="transfer_title">Перенос eMMC</h2>
     <p data-i18n="transfer_help">Проверка возможного изменения оборудования по сохранённому паспорту и USB.</p>
     <div id="transfer-result" aria-live="polite"></div>
     <p data-i18n="transfer_limit">Физическая модель и совместимость не подтверждены. Автоматические изменения отключены.</p>
 </section>
 </main>
-<script src="/static/i18n.js?v=0270"></script>
-<script src="/static/hardware.js?v=0270"></script>
+<script src="/static/i18n.js?v=0280"></script>
+<script src="/static/hardware.js?v=0280"></script>
 </body>
 </html>
