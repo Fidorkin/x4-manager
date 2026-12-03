@@ -76,6 +76,9 @@
         text("cfg-name","printer.cfg — "+t("demo_example"));text("cfg-draft-state",no());
         $("cfg-text").placeholder=t("demo_no_config");
         text("cfg-macros",no());text("cfg-diff",no());
+        const readiness=clear("preflight-result");
+        fields(readiness,["preflight_identity","preflight_drafts","preflight_structure","preflight_klipper","preflight_print","preflight_idle","preflight_sd","preflight_pause","preflight_queue","preflight_heaters"]);
+        row(readiness,"preflight_heater",temp());
     }
     function online(){
         text("online-state",no());

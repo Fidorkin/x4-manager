@@ -13,7 +13,7 @@ from flask import Flask, jsonify, render_template, request
 
 app = Flask(__name__)
 
-VERSION = "0.10.0"
+VERSION = "0.11.0"
 AUTH_ENABLED = os.environ.get("X4_AUTH_ENABLED", "0") == "1"
 
 SERVICES = [
@@ -168,7 +168,7 @@ def diagnostics_api(section):
         return jsonify({"error": "Diagnostics failed"}), 500
 
 
-from modules import network_settings, public_api, hardware, config_editor, package_store, config_check, device_info, package_import
+from modules import network_settings, public_api, hardware, config_editor, package_store, config_check, device_info, package_import, preflight
 
 
 @app.context_processor
@@ -373,6 +373,11 @@ def package_import_api():
         return jsonify(error=exc.code), exc.status
     except OSError:
         return jsonify(error="settings_write_failed"), 500
+
+
+@app.route("/api/configuration/preflight")
+def configuration_preflight_api():
+    return jsonify(preflight.report())
 
 
 if AUTH_ENABLED:
