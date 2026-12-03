@@ -14,7 +14,7 @@ BASE = "http://127.0.0.1:8081"
 MAX_REPLY = 4 * 1024**2
 VERSION = re.compile(r"[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}")
 PAGES = ("/", "/settings", "/hardware", "/configuration", "/packages", "/firmware",
-         "/display", "/updates", "/diagnostics", "/shops", "/announcements", "/help")
+         "/display", "/updates", "/diagnostics", "/shops", "/announcements", "/help", "/maintenance")
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -130,6 +130,9 @@ def check(expected, fetch=get):
         and "installation_id" not in d))
     test("Diagnostics version", "/api/diagnostics/software",
          lambda d: result(d.get("manager_version") == expected))
+    test("Maintenance overview", "/api/maintenance", lambda d: result(
+        isinstance(d.get("groups"), list) and bool(d["groups"]) and all(d.get(k) is False for k in
+        ("can_apply", "can_restart", "can_flash", "can_install", "can_update"))))
     return rows
 
 

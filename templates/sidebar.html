@@ -15,6 +15,7 @@
         <option value="/configuration" {% if request.endpoint == 'configuration_page' %}selected{% endif %} data-i18n="configuration">Конфигурация</option>
         <option value="/updates" {% if request.endpoint == 'updates_page' %}selected{% endif %} data-i18n="updates">Обновления</option>
         <option value="/packages" {% if request.endpoint == 'packages_page' %}selected{% endif %} data-i18n="local_packages">Локальные пакеты</option>
+        <option value="/maintenance" {% if request.endpoint == 'maintenance_page' %}selected{% endif %} data-i18n="maintenance">Обслуживание</option>
         <option value="/diagnostics" {% if request.endpoint == 'diagnostics_page' %}selected{% endif %} data-i18n="diagnostics">Диагностика</option>
         <option value="/shops" {% if request.endpoint == 'shops_page' %}selected{% endif %} data-i18n="shops">Магазины</option>
         <option value="/announcements" {% if request.endpoint == 'announcements_page' %}selected{% endif %} data-i18n="announcements">Новости</option>
@@ -30,6 +31,7 @@
         <a href="/configuration" {% if request.endpoint == 'configuration_page' %}class="selected" aria-current="page"{% endif %} data-i18n="configuration">Конфигурация</a>
         <a href="/updates" {% if request.endpoint == 'updates_page' %}class="selected" aria-current="page"{% endif %} data-i18n="updates">Обновления</a>
         <a href="/packages" {% if request.endpoint == 'packages_page' %}class="selected" aria-current="page"{% endif %} data-i18n="local_packages">Локальные пакеты</a>
+        <a href="/maintenance" {% if request.endpoint == 'maintenance_page' %}class="selected" aria-current="page"{% endif %} data-i18n="maintenance">Обслуживание</a>
         <a href="/diagnostics" {% if request.endpoint == 'diagnostics_page' %}class="selected" aria-current="page"{% endif %} data-i18n="diagnostics">Диагностика</a>
         <a href="/shops" {% if request.endpoint == 'shops_page' %}class="selected" aria-current="page"{% endif %} data-i18n="shops">Магазины</a>
         <a href="/announcements" {% if request.endpoint == 'announcements_page' %}class="selected" aria-current="page"{% endif %} data-i18n="announcements">Новости</a>

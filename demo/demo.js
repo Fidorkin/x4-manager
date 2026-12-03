@@ -119,7 +119,16 @@
             text("package-import-status",no());text("package-preview-text",no());text("package-preview-diff",no());
             for(const id of ["package-member","package-target"]){const list=$(id);list.replaceChildren(node("option",no()));}
         }
-        else if(page!=="help")online();
+        else if(page==="maintenance"){
+            text("maintenance-status",no());
+            const box=clear("maintenance-result");
+            section(box,"maintenance_identity",["model","preflight_identity"]);
+            section(box,"maintenance_runtime",["preflight_print","preflight_idle","preflight_queue","preflight_heaters"]);
+            section(box,"maintenance_configuration",["maintenance_current_cfg","preflight_drafts","preflight_structure"]);
+            section(box,"restart_title",["restart_connection","restart_ready","restart_config","restart_pending","restart_warnings"]);
+            section(box,"system_update_title",["maintenance_update_idle","operating_system","Klipper","Moonraker","Fluidd"]);
+            section(box,"maintenance_storage",["maintenance_free_space"]);
+        }else if(page!=="help")online();
         // Keep only navigation and language controls interactive.
         for(const control of document.querySelectorAll("main button, main input, main select, main textarea")){
             control.disabled=true;control.title=t("demo_disabled");

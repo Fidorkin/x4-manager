@@ -20,12 +20,14 @@ class SmokeTest(unittest.TestCase):
             "/api/system/updates": {"can_update": False, "cached_only": True, "status_available": True},
             "/api/feedback": {"enabled": False, "automatic": False},
             "/api/diagnostics/software": {"manager_version": "0.22.0"},
+            "/api/maintenance": {"groups": [{}], "can_apply": False, "can_restart": False,
+                "can_flash": False, "can_install": False, "can_update": False},
         }
         return data[path]
 
     def test_all_pass(self):
         rows = smoke.check("0.22.0", self.fetch)
-        self.assertEqual(len(rows), 25)
+        self.assertEqual(len(rows), 27)
         self.assertEqual({r["state"] for r in rows}, {"PASS"})
 
     def test_expected_version(self):

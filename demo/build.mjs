@@ -21,7 +21,8 @@ const routes = [
     ["packages","packages","packages_page",""],
     ["firmware","device_info","firmware_page","firmware"],
     ["display","device_info","display_page","display"],
-    ["help","help","help_page",""]
+    ["help","help","help_page",""],
+    ["maintenance","maintenance","maintenance_page",""]
 ];
 const sidebar = read("templates/sidebar.html");
 
