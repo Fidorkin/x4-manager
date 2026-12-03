@@ -13,7 +13,7 @@ from flask import Flask, jsonify, render_template, request
 
 app = Flask(__name__)
 
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 AUTH_ENABLED = os.environ.get("X4_AUTH_ENABLED", "0") == "1"
 
 SERVICES = [
@@ -168,7 +168,7 @@ def diagnostics_api(section):
         return jsonify({"error": "Diagnostics failed"}), 500
 
 
-from modules import network_settings, public_api, hardware
+from modules import network_settings, public_api, hardware, config_editor
 
 
 @app.context_processor
@@ -281,6 +281,29 @@ def hardware_api():
         return jsonify(hardware.confirm(model, data.get("token")))
     except ValueError:
         return jsonify(error="identity_stale"), 409
+    except OSError:
+        return jsonify(error="settings_write_failed"), 500
+
+
+@app.route("/configuration")
+def configuration_page():
+    return render_template("configuration.html")
+
+
+@app.route("/api/configuration", methods=["GET", "POST"])
+def configuration_api():
+    try:
+        if request.method == "GET":
+            name = request.args.get("path")
+            return jsonify(config_editor.list_configs() if name is None
+                           else config_editor.get_document(name))
+        if not local_json_request():
+            return jsonify(error="forbidden"), 403
+        if request.content_length is None or request.content_length > 2 * 1024 * 1024:
+            return jsonify(error="config_too_large"), 413
+        return jsonify(config_editor.change_draft(request.get_json(silent=True)))
+    except config_editor.EditorError as exc:
+        return jsonify(error=exc.code), exc.status
     except OSError:
         return jsonify(error="settings_write_failed"), 500
 

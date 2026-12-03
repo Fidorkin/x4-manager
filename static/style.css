@@ -419,3 +419,5 @@ body.auth-page {
 #online-result{margin-top:16px;white-space:pre-wrap}
 #online-result a{color:var(--accent)}
 @media(max-width:760px){body{display:block}aside{width:100%;padding:16px}aside nav{display:none}.mobile-menu-label{display:block;margin-top:12px}.mobile-menu{display:block;width:100%;margin-top:6px}}
+
+.cfg-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}.cfg-toolbar input,.cfg-list,#cfg-text{color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px}.cfg-list,#cfg-text{width:100%;margin:8px 0;font-family:monospace;font-size:13px}.cfg-list{min-height:120px}.cfg-list option{padding:5px}#cfg-text{resize:vertical;min-height:260px;white-space:pre;tab-size:4}#cfg-diff{white-space:pre;overflow:auto;background:var(--bg);padding:12px;max-height:420px;font-size:12px}#cfg-document[hidden]{display:none}
