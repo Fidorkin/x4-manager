@@ -62,6 +62,8 @@
             section(box,"Klipper",["version","status"]);
             section(box,"connected_mcu",["controller","version","clock","build_info"]);
             section(box,"usb_devices",["device","model","USB VID:PID"]);
+            $("fw-package").replaceChildren(node("option",no()));text("fw-status",no());
+            fields(clear("fw-result"),["model","controller","fw_current","fw_usb","fw_host_klipper","fw_board_revision","fw_bootloader"]);
         }else{
             section(box,"services",["makerbase-client","KlipperScreen","lightdm","makerbase-webcam","makerbase-time-monitor"]);
             section(box,"display_connectors",["status","display_modes"]);
