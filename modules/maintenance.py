@@ -105,7 +105,7 @@ def report(version):
     # observations, not a simultaneous snapshot or a lock on other clients.
     with ThreadPoolExecutor(max_workers=4) as executor:
         futures = [(name, executor.submit(guarded, fn)) for name, fn in tasks]
-        groups = [{"key": name, "checks": future.result()} for name, future in futures]
+        groups = [{"key": name, "checks": list(future.result())} for name, future in futures]
     # Do not silently use the first model if settings changed during the scan.
     if network_settings.load_settings()["model"] != model:
         groups[0]["checks"].append(row("model_changed", REVIEW))
