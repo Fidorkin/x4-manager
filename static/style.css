@@ -425,3 +425,5 @@ body.auth-page {
 .package-row{border-top:1px solid var(--border);padding:10px 0;overflow-wrap:anywhere}.package-row p{margin:6px 0}#packages-list{margin-top:16px}#packages-list .action-button{margin-right:8px;margin-bottom:8px}
 
 #device-result,#check-result{margin-top:16px;overflow-wrap:anywhere}#check-result p{white-space:pre-wrap}
+
+#package-import-panel{margin-top:16px}#package-import-panel[hidden]{display:none}#package-import-panel select{min-height:0}#package-preview-text,#package-preview-diff{white-space:pre;overflow:auto;max-height:400px;padding:12px;background:var(--bg);font-size:12px}

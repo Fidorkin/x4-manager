@@ -94,7 +94,12 @@
         else if(page==="hardware")hardware();
         else if(page==="firmware"||page==="display")device();
         else if(page==="configuration")configuration();
-        else if(page==="packages"){text("packages-status",no());text("packages-list",t("demo_no_packages"));}
+        else if(page==="packages"){
+            text("packages-status",no());text("packages-list",t("demo_no_packages"));
+            $("package-import-panel").hidden=false;
+            text("package-import-status",no());text("package-preview-text",no());text("package-preview-diff",no());
+            for(const id of ["package-member","package-target"]){const list=$(id);list.replaceChildren(node("option",no()));}
+        }
         else online();
         // Keep only navigation and language controls interactive.
         for(const control of document.querySelectorAll("main button, main input, main select, main textarea")){

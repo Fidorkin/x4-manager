@@ -229,5 +229,18 @@
     "device_read_only": "Read-only information. Flashing, interface switching and service control are unavailable.",
     "build_info": "Build",
     "display_connectors": "Display connectors (DRM)",
-    "display_modes": "Modes / size"
+    "display_modes": "Modes / size",
+    "package_inspect": "Inspect CFG package",
+    "package_import_help": "Verified CFG or ZIP containing CFG only. Import one file into a separate draft of an existing CFG. No Klipper installation.",
+    "package_member": "Package member",
+    "package_target": "Target CFG",
+    "package_preview": "Compare with current file",
+    "package_import_draft": "Import as draft",
+    "package_import_question": "Save this file as a separate draft? The live CFG will remain unchanged.",
+    "package_imported": "Draft saved. Open Configuration.",
+    "package_close": "Close",
+    "archive_invalid": "Archive has invalid paths or file types, or is damaged.",
+    "archive_format": "Only CFG and ZIP containing CFG for configs/macros are supported.",
+    "archive_limit": "Archive size or member count limit exceeded.",
+    "import_conflict": "A draft already exists or the source changed. Review configuration and compare again."
 }

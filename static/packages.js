@@ -18,6 +18,10 @@
                 b.onclick=()=>{if(action==="delete"&&!confirm(t("package_delete_question")))return;run(action,item.key);};
                 box.append(b);
             }
+            if(pkg && ["configs","macros"].includes(pkg.category) && /\.(cfg|zip)$/i.test(pkg.name)){
+                const b=node("button",t("package_inspect"));b.type="button";b.className="action-button";b.disabled=busy||!item.size_ok;
+                b.onclick=()=>window.inspectPackage(item.key);box.append(b);
+            }
             list.append(box);
         }
     }

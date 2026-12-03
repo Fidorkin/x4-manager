@@ -38,3 +38,7 @@ Adds preliminary CFG structure/include inspection of current files or an overlay
 ## Public demo
 
 The static preview is built from shared UI templates in `demo/`. See `demo/README.md`. It does not expose a live printer or the Flask API; all hardware readings are placeholders. Deployment is separate from the printer and does not change installed Manager files.
+
+## Manager 0.10.0
+
+Verified packages in configs/macros categories can be inspected offline, as UTF-8 CFG or ZIP containing only CFG files. ZIP members are read in memory, never extracted; paths, duplicate names, symlinks, encryption, compression types, file count (80), per-file size (256 KiB) and total expanded size (2 MiB) are checked. The package bytes are rehashed before use. Users select one member and an existing target CFG, review contents and diff, then explicitly import it as a separate draft. Existing drafts are not overwritten and changed live files invalidate previews. No automatic creation of new CFG files, apply, restart, hardware compatibility or signature check; the local model must match, and offline import cannot verify current release publication. The public demo shows the new controls disabled. Printer testing remains pending.

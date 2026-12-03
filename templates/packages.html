@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>X4 Manager — Packages</title>
-<link rel="stylesheet" href="/static/style.css?v=080">
+<link rel="stylesheet" href="/static/style.css?v=0100">
 </head>
 <body>
 {% include "sidebar.html" %}
@@ -15,9 +15,26 @@
     <p id="packages-status" role="status" data-i18n="loading">Загрузка...</p>
     <button id="packages-refresh" type="button" class="action-button" data-i18n="refresh_now">Обновить</button>
     <div id="packages-list"></div>
+    <section id="package-import-panel" hidden>
+        <h2 data-i18n="package_inspect">Просмотр пакета CFG</h2>
+        <p data-i18n="package_import_help">Импорт только в отдельный черновик существующего CFG.</p>
+        <p id="package-import-status" role="status"></p>
+        <label for="package-member" data-i18n="package_member">Файл в пакете</label>
+        <select id="package-member" class="cfg-list"></select>
+        <label for="package-target" data-i18n="package_target">Целевой CFG</label>
+        <select id="package-target" class="cfg-list"></select>
+        <div class="cfg-toolbar">
+            <button type="button" class="action-button" id="package-preview" data-i18n="package_preview">Сравнить</button>
+            <button type="button" class="action-button" id="package-import" data-i18n="package_import_draft" disabled>Импортировать в черновик</button>
+            <button type="button" class="action-button" id="package-close" data-i18n="package_close">Закрыть</button>
+        </div>
+        <pre id="package-preview-text"></pre>
+        <pre id="package-preview-diff"></pre>
+    </section>
 </section>
 </main>
-<script src="/static/i18n.js?v=080"></script>
-<script src="/static/packages.js?v=080"></script>
+<script src="/static/i18n.js?v=0100"></script>
+<script src="/static/packages.js?v=0100"></script>
+<script src="/static/package_import.js?v=0100"></script>
 </body>
 </html>

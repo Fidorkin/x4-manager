@@ -13,7 +13,7 @@ from flask import Flask, jsonify, render_template, request
 
 app = Flask(__name__)
 
-VERSION = "0.9.0"
+VERSION = "0.10.0"
 AUTH_ENABLED = os.environ.get("X4_AUTH_ENABLED", "0") == "1"
 
 SERVICES = [
@@ -168,7 +168,7 @@ def diagnostics_api(section):
         return jsonify({"error": "Diagnostics failed"}), 500
 
 
-from modules import network_settings, public_api, hardware, config_editor, package_store, config_check, device_info
+from modules import network_settings, public_api, hardware, config_editor, package_store, config_check, device_info, package_import
 
 
 @app.context_processor
@@ -359,6 +359,20 @@ def device_info_api(kind):
     if kind == "display":
         return jsonify(device_info.display())
     return jsonify(error="unknown"), 404
+
+
+@app.route("/api/packages/import", methods=["POST"])
+def package_import_api():
+    if not local_json_request():
+        return jsonify(error="forbidden"), 403
+    if request.content_length is None or request.content_length > 4096:
+        return jsonify(error="invalid_settings"), 400
+    try:
+        return jsonify(package_import.change(request.get_json(silent=True)))
+    except (package_store.StoreError, config_editor.EditorError) as exc:
+        return jsonify(error=exc.code), exc.status
+    except OSError:
+        return jsonify(error="settings_write_failed"), 500
 
 
 if AUTH_ENABLED:
