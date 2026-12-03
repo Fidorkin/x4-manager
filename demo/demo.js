@@ -117,7 +117,7 @@
             text("package-import-status",no());text("package-preview-text",no());text("package-preview-diff",no());
             for(const id of ["package-member","package-target"]){const list=$(id);list.replaceChildren(node("option",no()));}
         }
-        else online();
+        else if(page!=="help")online();
         // Keep only navigation and language controls interactive.
         for(const control of document.querySelectorAll("main button, main input, main select, main textarea")){
             control.disabled=true;control.title=t("demo_disabled");

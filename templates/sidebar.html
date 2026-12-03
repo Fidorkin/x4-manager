@@ -18,6 +18,7 @@
         <option value="/diagnostics" {% if request.endpoint == 'diagnostics_page' %}selected{% endif %} data-i18n="diagnostics">Диагностика</option>
         <option value="/shops" {% if request.endpoint == 'shops_page' %}selected{% endif %} data-i18n="shops">Магазины</option>
         <option value="/announcements" {% if request.endpoint == 'announcements_page' %}selected{% endif %} data-i18n="announcements">Новости</option>
+        <option value="/help" {% if request.endpoint == 'help_page' %}selected{% endif %} data-i18n="help">Инструкции</option>
         <option value="" disabled data-i18n="power">Питание</option>
     </select>
     <nav>
@@ -32,6 +33,7 @@
         <a href="/diagnostics" {% if request.endpoint == 'diagnostics_page' %}class="selected" aria-current="page"{% endif %} data-i18n="diagnostics">Диагностика</a>
         <a href="/shops" {% if request.endpoint == 'shops_page' %}class="selected" aria-current="page"{% endif %} data-i18n="shops">Магазины</a>
         <a href="/announcements" {% if request.endpoint == 'announcements_page' %}class="selected" aria-current="page"{% endif %} data-i18n="announcements">Новости</a>
+        <a href="/help" {% if request.endpoint == 'help_page' %}class="selected" aria-current="page"{% endif %} data-i18n="help">Инструкции</a>
         <a class="disabled" data-i18n="power">Питание</a>
     </nav>
     {% if auth_enabled %}

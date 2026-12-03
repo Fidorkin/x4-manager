@@ -427,3 +427,5 @@ body.auth-page {
 #device-result,#check-result{margin-top:16px;overflow-wrap:anywhere}#check-result p{white-space:pre-wrap}
 
 #package-import-panel{margin-top:16px}#package-import-panel[hidden]{display:none}#package-import-panel select{min-height:0}#package-preview-text,#package-preview-diff{white-space:pre;overflow:auto;max-height:400px;padding:12px;background:var(--bg);font-size:12px}
+
+.help-page{max-width:1100px}.help-page p{line-height:1.55;overflow-wrap:anywhere}.help-page a{color:var(--accent);text-decoration:underline}.help-toc{padding-left:24px;line-height:1.9}.help-topic{scroll-margin-top:16px}.help-links{display:flex;flex-wrap:wrap;gap:16px;margin-top:16px}.help-page a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}

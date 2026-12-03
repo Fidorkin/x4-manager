@@ -78,3 +78,7 @@ The Updates page adds read-only system update status for Linux packages, Klipper
 ## Manager 0.19.0
 
 Settings now contains voluntary usage statistics and independent manual bug reports, matching Admin API 0.3.0. Default off; enabling creates a random UUID locally, not a hardware identifier. A separate manual click sends model, Manager version, UUID and consent to /v1/heartbeat only when online and enabled. Confirmed submissions are limited locally to one UTC day; recorded:false is not interpreted as successful recording. No timer or background sender. Reports send only explicitly entered text (5–2000 UTF-16 units), model, version and consent, without UUID or auto-attached logs/configuration. Disabling local consent stops future statistics but does not erase existing server records. API feature switches remain controlled by Admin; no switches were changed. Requests use fixed HTTPS destinations and no redirects; timeouts have unknown delivery and reports may duplicate if retried. Demo is inert. Python tests pending execution.
+
+## Manager 0.20.0
+
+Built-in offline Help (`/help`) provides ten Russian/English topics with local navigation and distinguishes read-only/draft capabilities from disabled installation features. Help appears in desktop/mobile menus and the public demo. No printer changes or new permissions. Three tests cover rendering, translations and local links; Python tests pending execution.

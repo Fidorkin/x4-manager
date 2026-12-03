@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>X4 Manager — Help</title><link rel="stylesheet" href="/static/style.css?v=0200"></head>
+<body>
+{% include "sidebar.html" %}
+<main class="help-page"><header><h1 data-i18n="help">Инструкции</h1></header>
+<section id="help-contents"><p data-i18n="help_intro">Встроенная справка X4 Manager. Доступна без интернета. Отключённые функции не являются готовыми инструментами установки.</p><h2 data-i18n="help_contents">Содержание</h2><ol class="help-toc"><li><a href="#start" data-i18n="help_start">Первый запуск</a></li>
+<li><a href="#hardware" data-i18n="help_hardware">Оборудование и перенос eMMC</a></li>
+<li><a href="#cfg" data-i18n="help_cfg">Конфигурации и макросы Klipper</a></li>
+<li><a href="#packages" data-i18n="help_packages">Пакеты и обновление Manager</a></li>
+<li><a href="#firmware" data-i18n="help_firmware">MCU и прошивки</a></li>
+<li><a href="#display" data-i18n="help_display">Дисплей</a></li>
+<li><a href="#system" data-i18n="help_system">Системные обновления</a></li>
+<li><a href="#diagnostics" data-i18n="help_diagnostics">Диагностика</a></li>
+<li><a href="#feedback" data-i18n="help_feedback">Статистика и сообщения об ошибках</a></li>
+<li><a href="#shops" data-i18n="help_shops">Магазины и новости</a></li>
+</ol></section>
+<section class="help-topic" id="start"><h2 data-i18n="help_start">Первый запуск</h2>
+<p data-i18n="help_start_1">Откройте локальный адрес Manager с компьютера или телефона в доверенной сети принтера. Выберите RU или EN, затем модель X4 Pro или X4 Plus и сохраните настройки.</p>
+<p data-i18n="help_start_2">Офлайн-режим запрещает обращения Manager к X4 API. Онлайн-режим разрешает запросы каталога и пакетов, но не включает статистику автоматически.</p>
+<p data-i18n="help_start_3">Авторизация по умолчанию отключена: не открывайте локальный Manager в интернет. Демо-сайт не управляет принтером.</p>
+<div class="help-links"><a href="/settings" data-i18n="help_open">Открыть раздел</a><a href="#help-contents" data-i18n="help_top">К содержанию</a></div></section>
+<section class="help-topic" id="hardware"><h2 data-i18n="help_hardware">Оборудование и перенос eMMC</h2>
+<p data-i18n="help_hardware_1">Сравните обнаруженный хост, основной MCU, USB-идентификаторы и пределы осей с фактическим принтером. Подтвердите паспорт только после проверки устройства.</p>
+<p data-i18n="help_hardware_2">После переноса eMMC при изменении паспорта или отсутствии данных остановитесь на диагностике. Не подтверждайте новое устройство лишь для устранения предупреждения.</p>
+<p data-i18n="help_hardware_3">Совпадение паспорта не проверяет разводку, нагреватели, ревизию платы или все дополнительные MCU. Автоматическая смена CFG и прошивка пока недоступны.</p>
+<div class="help-links"><a href="/hardware" data-i18n="help_open">Открыть раздел</a><a href="#help-contents" data-i18n="help_top">К содержанию</a></div></section>
+<section class="help-topic" id="cfg"><h2 data-i18n="help_cfg">Конфигурации и макросы Klipper</h2>
+<p data-i18n="help_cfg_1">Выберите существующий CFG. Редактируйте и сохраняйте черновик: рабочий файл не изменяется. Если исходный файл изменился, сначала разберите различия. Удаление черновика не удаляет исходный CFG.</p>
+<p data-i18n="help_cfg_2">Проверка структуры выявляет некоторые ошибки include, циклы и повторные секции. Она не заменяет парсер Klipper и проверку Jinja/G-code или электрических настроек.</p>
+<p data-i18n="help_cfg_3">Предварительная проверка требует Idle, пустой очереди, отсутствия печати, нулевых целей и мощности нагревателей, температуры не выше 50 °C. Длительный idle_timeout может задерживать Idle.</p>
+<p data-i18n="help_cfg_4">Подготовьте план, сравните SHA-256, проверьте актуальность и при необходимости скачайте ZIP. Журнал сравнивает состояние файлов с планом, но не доказывает загрузку CFG Klipper. Применение и перезапуск Klipper отключены.</p>
+<div class="help-links"><a href="/configuration" data-i18n="help_open">Открыть раздел</a><a href="#help-contents" data-i18n="help_top">К содержанию</a></div></section>
+<section class="help-topic" id="packages"><h2 data-i18n="help_packages">Пакеты и обновление Manager</h2>
+<p data-i18n="help_packages_1">Выберите модель и онлайн-режим. В «Обновлениях» проверьте опубликованные пакеты. Подтвердите скачивание вручную. Скачивание не является установкой.</p>
+<p data-i18n="help_packages_2">Локальные пакеты проверяются по размеру и SHA-256. Лимиты: 8 МиБ на пакет, 128 МиБ на хранилище. Большие образы eMMC не скачиваются этим способом.</p>
+<p data-i18n="help_packages_3">Для CFG или макросов выберите файл архива и существующий целевой CFG. Сравните и импортируйте в черновик. Существующий черновик не перезаписывается.</p>
+<p data-i18n="help_packages_4">Пакет Manager проверяется по версии, составу, хешам и синтаксису. Это не заменяет цифровую подпись и испытания. CLI-установщик экспериментальный, не используйте его до испытаний на принтере.</p>
+<div class="help-links"><a href="/packages" data-i18n="help_open">Открыть раздел</a><a href="#help-contents" data-i18n="help_top">К содержанию</a></div></section>
+<section class="help-topic" id="firmware"><h2 data-i18n="help_firmware">MCU и прошивки</h2>
+<p data-i18n="help_firmware_1">Просмотрите версии, типы MCU, частоты и USB-идентификаторы, если их сообщает Klipper.</p>
+<p data-i18n="help_firmware_2">Выберите скачанный ZIP прошивки основного MCU и выполните проверку. Сравниваются модель, тип MCU, USB ID и версия Klipper.</p>
+<p data-i18n="help_firmware_3">Физическая ревизия платы и загрузчик требуют независимой проверки. Прошивка отключена даже при совпадении наблюдаемых параметров.</p>
+<div class="help-links"><a href="/firmware" data-i18n="help_open">Открыть раздел</a><a href="#help-contents" data-i18n="help_top">К содержанию</a></div></section>
+<section class="help-topic" id="display"><h2 data-i18n="help_display">Дисплей</h2>
+<p data-i18n="help_display_1">Проверьте состояние Makerbase Client, KlipperScreen и связанных служб, DRM и framebuffer.</p>
+<p data-i18n="help_display_2">ZIP интерфейса проверяется по составу, SHA-256, архитектуре, Linux и целевой службе. Размер framebuffer не подтверждает физическое разрешение панели.</p>
+<p data-i18n="help_display_3">Совместимость экрана, сенсора и библиотек пока не подтверждается. Замена интерфейса отключена.</p>
+<div class="help-links"><a href="/display" data-i18n="help_open">Открыть раздел</a><a href="#help-contents" data-i18n="help_top">К содержанию</a></div></section>
+<section class="help-topic" id="system"><h2 data-i18n="help_system">Системные обновления</h2>
+<p data-i18n="help_system_1">Нажмите «Прочитать локальный статус». Manager читает сохранённые данные Moonraker о Linux, Klipper, Moonraker и Fluidd без принудительного сетевого обновления.</p>
+<p data-i18n="help_system_2">Различие версий или хешей в кэше не означает, что удалённая версия новее. Отсутствие данных не означает отсутствие обновлений.</p>
+<p data-i18n="help_system_3">Локальные изменения Git и предупреждения требуют отдельной проверки. Не перезаписывайте дополнения только для устранения предупреждения. Установка отключена.</p>
+<p data-i18n="help_system_4">Офлайн-режим Manager не изменяет собственное расписание обновлений Moonraker.</p>
+<div class="help-links"><a href="/updates" data-i18n="help_open">Открыть раздел</a><a href="#help-contents" data-i18n="help_top">К содержанию</a></div></section>
+<section class="help-topic" id="diagnostics"><h2 data-i18n="help_diagnostics">Диагностика</h2>
+<p data-i18n="help_diagnostics_1">Главная показывает общее состояние. Диагностика показывает CPU, температуры, память, eMMC, сеть, MCU, версии ПО и службы.</p>
+<p data-i18n="help_diagnostics_2">Если Klipper недоступен, проверьте Moonraker и Klipper. Не запускайте движения или нагреватели до выяснения причины.</p>
+<p data-i18n="help_diagnostics_3">Если пакеты или новости недоступны, проверьте модель, онлайн-режим, соединение и X4 API. Публикация может быть отключена администратором.</p>
+<p data-i18n="help_diagnostics_4">На демо отсутствие данных нормально; на принтере проверьте источник данных.</p>
+<div class="help-links"><a href="/diagnostics" data-i18n="help_open">Открыть раздел</a><a href="#help-contents" data-i18n="help_top">К содержанию</a></div></section>
+<section class="help-topic" id="feedback"><h2 data-i18n="help_feedback">Статистика и сообщения об ошибках</h2>
+<p data-i18n="help_feedback_1">Статистика по умолчанию выключена. При ручной отправке передаются модель, версия и случайный ID установки, не серийный номер.</p>
+<p data-i18n="help_feedback_2">Опишите шаги, ожидаемое поведение и фактическую ошибку. Проверьте текст, подтвердите согласие и отправьте.</p>
+<p data-i18n="help_feedback_3">Не включайте пароли, IP-адреса, серийные номера и личные данные. Логи и CFG не прикрепляются автоматически. Приём зависит от Admin; повторная отправка при неопределённой доставке может создать дубликат.</p>
+<div class="help-links"><a href="/settings" data-i18n="help_open">Открыть раздел</a><a href="#help-contents" data-i18n="help_top">К содержанию</a></div></section>
+<section class="help-topic" id="shops"><h2 data-i18n="help_shops">Магазины и новости</h2>
+<p data-i18n="help_shops_1">При выбранной модели и онлайн-режиме в «Магазинах» доступны опубликованные ссылки на запчасти. Перед заказом отдельно проверяйте совместимость, цену и доставку.</p>
+<p data-i18n="help_shops_2">В «Новостях» отображаются объявления X4 Admin. Доступность зависит от публикации и подключения. Manager не принимает платежи и не оформляет покупки.</p>
+<div class="help-links"><a href="/shops" data-i18n="help_open">Открыть раздел</a><a href="#help-contents" data-i18n="help_top">К содержанию</a></div></section>
+</main>
+<script src="/static/i18n.js?v=0200"></script><script src="/static/help.js?v=0200"></script>
+</body></html>

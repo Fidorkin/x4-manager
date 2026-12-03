@@ -13,7 +13,7 @@ from flask import Flask, jsonify, render_template, request, send_file
 
 app = Flask(__name__)
 
-VERSION = "0.19.0"
+VERSION = "0.20.0"
 AUTH_ENABLED = os.environ.get("X4_AUTH_ENABLED", "0") == "1"
 
 SERVICES = [
@@ -491,6 +491,11 @@ def feedback_api():
         return jsonify(error=exc.code), exc.status
     except OSError:
         return jsonify(error="settings_write_failed"), 500
+
+
+@app.route("/help")
+def help_page():
+    return render_template("help.html")
 
 
 if AUTH_ENABLED:
