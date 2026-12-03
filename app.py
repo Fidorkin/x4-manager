@@ -13,7 +13,7 @@ from flask import Flask, jsonify, render_template, request, send_file
 
 app = Flask(__name__)
 
-VERSION = "0.26.0"
+VERSION = "0.27.0"
 AUTH_ENABLED = os.environ.get("X4_AUTH_ENABLED", "0") == "1"
 
 SERVICES = [
@@ -171,7 +171,7 @@ def diagnostics_api(section):
         return jsonify({"error": "Diagnostics failed"}), 500
 
 
-from modules import network_settings, public_api, hardware, config_editor, package_store, config_check, device_info, package_import, preflight, config_plan, config_history, manager_bundle, firmware_bundle, display_bundle, system_updates, feedback, config_simulation, klipper_validation, maintenance
+from modules import network_settings, public_api, hardware, config_editor, package_store, config_check, device_info, package_import, preflight, config_plan, config_history, manager_bundle, firmware_bundle, display_bundle, system_updates, feedback, config_simulation, klipper_validation, maintenance, emmc_transfer
 
 
 @app.context_processor
@@ -272,7 +272,7 @@ def hardware_page():
 def hardware_api():
     model = network_settings.load_settings()["model"]
     if request.method == "GET":
-        return jsonify(hardware.report(model))
+        return jsonify(emmc_transfer.attach(hardware.report(model)))
     if not local_json_request():
         return jsonify(error="forbidden"), 403
     if request.content_length is None or request.content_length > 4096:
@@ -281,7 +281,7 @@ def hardware_api():
     if not isinstance(data, dict) or data.get("confirm") is not True:
         return jsonify(error="invalid_settings"), 400
     try:
-        return jsonify(hardware.confirm(model, data.get("token")))
+        return jsonify(emmc_transfer.attach(hardware.confirm(model, data.get("token"))))
     except ValueError:
         return jsonify(error="identity_stale"), 409
     except OSError:

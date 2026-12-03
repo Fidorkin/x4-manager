@@ -8,11 +8,35 @@
         const row = document.createElement("div"); row.className = "data-row";
         row.append(node("span", t(key)), node("span", value || "—")); container.append(row);
     }
+    function renderTransfer() {
+        const box=$("transfer-result");box.replaceChildren();
+        const d=report?.transfer;if(!d)return;
+        box.append(node("h3",t(d.situation)));
+        for(const c of d.checks)line(box,c.key,c.value===null?t("unknown"):t(c.value));
+        const devices=document.createElement("section");devices.append(node("h3",t("transfer_usb_candidates")));
+        for(const c of d.candidates){
+            const item=document.createElement("div");
+            line(item,"device",c.by_id);line(item,"USB VID:PID",c.vid+":"+c.pid);
+            line(item,"transfer_previous_mcu",t(c.previous?"transfer_yes":"transfer_no"));
+            line(item,"transfer_configured_port",t(c.configured?"transfer_yes":"transfer_no"));
+            devices.append(item);
+        }
+        if(!d.candidates.length)devices.append(node("p",t("not_detected")));
+        if(d.inventory_truncated)devices.append(node("p",t("transfer_truncated")));
+        box.append(devices,node("h3",t("transfer_steps")));
+        const list=document.createElement("ol");
+        for(const step of d.steps){
+            const li=node("li",t(step.key));
+            if(step.href){const link=node("a",t("transfer_open"));link.href=step.href;li.append(document.createTextNode(" — "),link);}
+            list.append(li);
+        }
+        box.append(list);
+    }
     function render() {
         refresh.disabled = busy; confirmButton.disabled = busy || !report?.can_confirm;
         status.textContent = t(error || (busy ? "loading" : report?.status || "loading"));
         status.className = report?.status === "identity_match" ? "ok" : "inactive";
-        result.replaceChildren();
+        result.replaceChildren();renderTransfer();
         if (!report) return;
         const s = report.snapshot, current = document.createElement("section");
         current.append(node("h2", t("hardware_current")));
