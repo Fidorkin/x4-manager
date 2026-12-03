@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>X4 Manager — Configuration</title>
-<link rel="stylesheet" href="/static/style.css?v=080">
+<link rel="stylesheet" href="/static/style.css?v=090">
 </head>
 <body>
 {% include "sidebar.html" %}
@@ -14,6 +14,12 @@
     <p data-i18n="draft_explanation">Редактор работает с черновиками. Действующие CFG не изменяются.</p>
     <p id="cfg-status" role="status" data-i18n="loading">Загрузка...</p>
     <p id="cfg-root"></p>
+    <div class="cfg-toolbar">
+        <button id="check-current" class="action-button" type="button" data-i18n="check_current">Проверить структуру CFG</button>
+        <button id="check-drafts" class="action-button" type="button" data-i18n="check_drafts">Проверить с черновиками</button>
+    </div>
+    <p data-i18n="check_explanation">Только проверка структуры. Не проверка Klipper.</p>
+    <div id="check-result" aria-live="polite"></div>
     <div class="cfg-toolbar">
         <label for="cfg-filter" data-i18n="cfg_filter">Поиск CFG</label>
         <input id="cfg-filter" type="search" autocomplete="off">
@@ -37,7 +43,8 @@
     </div>
 </section>
 </main>
-<script src="/static/i18n.js?v=080"></script>
-<script src="/static/configuration.js?v=080"></script>
+<script src="/static/i18n.js?v=090"></script>
+<script src="/static/configuration.js?v=090"></script>
+<script src="/static/config_check.js?v=090"></script>
 </body>
 </html>

@@ -13,7 +13,7 @@ from flask import Flask, jsonify, render_template, request
 
 app = Flask(__name__)
 
-VERSION = "0.8.0"
+VERSION = "0.9.0"
 AUTH_ENABLED = os.environ.get("X4_AUTH_ENABLED", "0") == "1"
 
 SERVICES = [
@@ -168,7 +168,7 @@ def diagnostics_api(section):
         return jsonify({"error": "Diagnostics failed"}), 500
 
 
-from modules import network_settings, public_api, hardware, config_editor, package_store
+from modules import network_settings, public_api, hardware, config_editor, package_store, config_check, device_info
 
 
 @app.context_processor
@@ -329,6 +329,36 @@ def packages_api():
         return jsonify(error="package_unavailable"), 409
     except OSError:
         return jsonify(error="settings_write_failed"), 500
+
+
+@app.route("/api/configuration/check")
+def configuration_check_api():
+    mode = request.args.get("mode", "current")
+    if mode not in ("current", "drafts"):
+        return jsonify(error="invalid_settings"), 400
+    try:
+        return jsonify(config_check.inspect_configs(mode == "drafts"))
+    except config_editor.EditorError as exc:
+        return jsonify(error=exc.code), exc.status
+
+
+@app.route("/firmware")
+def firmware_page():
+    return render_template("device_info.html", page="firmware")
+
+
+@app.route("/display")
+def display_page():
+    return render_template("device_info.html", page="display")
+
+
+@app.route("/api/device/<kind>")
+def device_info_api(kind):
+    if kind == "firmware":
+        return jsonify(device_info.firmware())
+    if kind == "display":
+        return jsonify(device_info.display())
+    return jsonify(error="unknown"), 404
 
 
 if AUTH_ENABLED:

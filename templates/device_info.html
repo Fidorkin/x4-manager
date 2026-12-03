@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X4 Manager</title>
+<link rel="stylesheet" href="/static/style.css?v=090">
+</head>
+<body>
+{% include "sidebar.html" %}
+<main id="device-page" data-page="{{ page }}">
+<header><h1 data-i18n="{{ page }}">{{ page }}</h1></header>
+<section>
+    <p data-i18n="device_read_only">Только информация. Управление пока отключено.</p>
+    <p id="device-status" role="status" data-i18n="loading">Загрузка...</p>
+    <button id="device-refresh" class="action-button" type="button" data-i18n="refresh_now">Обновить</button>
+    <div id="device-result"></div>
+</section>
+</main>
+<script src="/static/i18n.js?v=090"></script>
+<script src="/static/device_info.js?v=090"></script>
+</body>
+</html>
