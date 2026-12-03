@@ -7,7 +7,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from modules import config_editor as ed, config_plan
+from modules import config_editor as ed, config_plan, config_transaction
 
 
 class InjectedFailure(Exception):
@@ -125,8 +125,9 @@ def run(token):
     original, proposed = snapshot(result, payloads)
     try:
         scenarios = [_scenario(original, proposed, False),
-                     _scenario(original, proposed, True)]
-    except OSError as exc:
+                     _scenario(original, proposed, True),
+                     config_transaction.rehearse(original, proposed)]
+    except (OSError, config_transaction.TransactionError) as exc:
         raise ed.EditorError("simulation_failed", 409) from exc
     # Compare against a fresh plan again after rehearsal. No live lock against
     # external writers and no claim that the result remains current afterward.

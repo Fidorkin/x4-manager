@@ -38,7 +38,8 @@ class SimulationTest(unittest.TestCase):
         self.assertTrue(result["passed"])
         self.assertEqual(result["scenarios"], [
             {"scenario": "apply", "passed": True, "replaced": 2},
-            {"scenario": "rollback", "passed": True, "replaced": 1}])
+            {"scenario": "rollback", "passed": True, "replaced": 1},
+            {"scenario": "journal_recovery", "passed": True, "replaced": 1}])
         self.assertFalse(result["live_files_written"])
         self.assertFalse(result["can_apply"])
         for path, data in self.original.items():

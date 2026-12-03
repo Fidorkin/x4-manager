@@ -90,3 +90,7 @@ Integration fixes: diagnostics now reports the actual Manager version; archive r
 ## Manager 0.23.0
 
 The configuration plan UI can rehearse a currently exportable plan using private temporary directories only. It reads and hashes the live CFG snapshot without writing it, then tests replacement of all proposed files on copies and an intentionally injected failure after the first replacement on a separate copy. Both complete expected file sets are checked by hashes, and the original plan token is rechecked afterward. This is not a live installer, a Klipper parse, a crash/power-loss recovery implementation or proof of hardware compatibility. No service changes, motion or heating. Real apply remains disabled. User-facing instructions remain frozen until device testing.
+
+## Manager 0.24.0
+
+The CFG rehearsal adds a private lab transaction with an fsynced journal, original/proposed content and per-file atomic replacement. Recovery reads persisted state, verifies hashes, rejects unexpected edits and can repeat a partially interrupted restoration. A committed transaction is verified rather than reversed. CI exercises abrupt child process termination using os._exit after a replacement. The lab is created only under a private temporary directory; there is no live apply entry point or automatic boot recovery. Power-loss behavior on actual eMMC, metadata preservation, concurrent writers, and Klipper coordination remain unverified. Instructions remain frozen until device testing.

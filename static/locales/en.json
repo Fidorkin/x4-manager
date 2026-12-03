@@ -443,5 +443,6 @@
     "simulation_rollback": "Restoration after failure",
     "simulation_pass": "Check passed",
     "simulation_failed": "Rehearsal failed.",
-    "simulation_limit": "Does not establish Klipper loading, hardware compatibility or recovery after power loss. Live application is disabled."
+    "simulation_limit": "Checks copies including recovery using a saved journal. Does not verify Klipper loading, hardware compatibility or physical power loss. Live application is disabled.",
+    "simulation_journal_recovery": "Journal-based recovery"
 }
