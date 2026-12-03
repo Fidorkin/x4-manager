@@ -85,6 +85,7 @@
         row(readiness,"preflight_heater",temp());
         fields(clear("plan-result"),["model","check_files","plan_before","plan_after","plan_token"]);
         fields(clear("simulation-result"),["check_files","simulation_changes","simulation_apply","simulation_rollback","simulation_journal_recovery"]);
+        text("loaded-status",no());fields(clear("loaded-result"),["status","restart_server_state","restart_config_sha","restart_sections","restart_pending","restart_warning_count"]);
         text("history-status",no());fields(clear("history-list"),["model","plan_token","preflight_checked","status"]);
     }
     function online(){

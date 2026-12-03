@@ -444,5 +444,20 @@
     "simulation_pass": "Check passed",
     "simulation_failed": "Rehearsal failed.",
     "simulation_limit": "Checks copies including recovery using a saved journal. Does not verify Klipper loading, hardware compatibility or physical power loss. Live application is disabled.",
-    "simulation_journal_recovery": "Journal-based recovery"
+    "simulation_journal_recovery": "Journal-based recovery",
+    "restart_title": "Loaded Klipper configuration",
+    "restart_help": "Read Moonraker and Klipper status, startup settings and warnings. No printer commands are sent.",
+    "restart_check": "Check Klipper status",
+    "restart_action": "Restart Klipper",
+    "restart_connection": "Klipper connection",
+    "restart_ready": "Consistent Ready state",
+    "restart_config": "Loaded configuration data",
+    "restart_config_sha": "Loaded parameter SHA-256",
+    "restart_sections": "Configuration sections",
+    "restart_pending": "Pending SAVE_CONFIG changes",
+    "restart_warnings": "No warnings",
+    "restart_warning_count": "Warning count",
+    "restart_server_state": "Moonraker reported state",
+    "restart_observation_pass": "Observed parameters are normal.",
+    "restart_limit": "The startup parameter hash is not a disk CFG hash. Plan correspondence and a restart event are unverified. Actual restart is disabled."
 }

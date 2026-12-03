@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>X4 Manager — Configuration</title>
-<link rel="stylesheet" href="/static/style.css?v=0230">
+<link rel="stylesheet" href="/static/style.css?v=0250">
 </head>
 <body>
 {% include "sidebar.html" %}
@@ -47,6 +47,14 @@
             <p id="history-status" role="status"></p>
             <div id="history-list"></div>
         </section>
+        <section>
+            <h2 data-i18n="restart_title">Загруженная конфигурация Klipper</h2>
+            <p data-i18n="restart_help">Только чтение состояния и настроек последнего запуска.</p>
+            <button id="loaded-check" class="action-button" type="button" data-i18n="restart_check">Проверить состояние Klipper</button>
+            <p id="loaded-status" role="status"></p>
+            <div id="loaded-result"></div>
+            <button class="action-button" type="button" disabled data-i18n="restart_action">Перезапустить Klipper</button>
+        </section>
         <button class="action-button" type="button" disabled data-i18n="preflight_apply">Применить конфигурацию</button>
     </section>
     <div class="cfg-toolbar">
@@ -72,11 +80,12 @@
     </div>
 </section>
 </main>
-<script src="/static/i18n.js?v=0230"></script>
-<script src="/static/configuration.js?v=0230"></script>
-<script src="/static/config_check.js?v=0230"></script>
-<script src="/static/preflight.js?v=0230"></script>
-<script src="/static/config_plan.js?v=0230"></script>
-<script src="/static/config_history.js?v=0230"></script>
+<script src="/static/i18n.js?v=0250"></script>
+<script src="/static/configuration.js?v=0250"></script>
+<script src="/static/config_check.js?v=0250"></script>
+<script src="/static/preflight.js?v=0250"></script>
+<script src="/static/config_plan.js?v=0250"></script>
+<script src="/static/config_history.js?v=0250"></script>
+<script src="/static/klipper_validation.js?v=0250"></script>
 </body>
 </html>

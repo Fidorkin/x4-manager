@@ -13,7 +13,7 @@ from flask import Flask, jsonify, render_template, request, send_file
 
 app = Flask(__name__)
 
-VERSION = "0.24.0"
+VERSION = "0.25.0"
 AUTH_ENABLED = os.environ.get("X4_AUTH_ENABLED", "0") == "1"
 
 SERVICES = [
@@ -171,7 +171,7 @@ def diagnostics_api(section):
         return jsonify({"error": "Diagnostics failed"}), 500
 
 
-from modules import network_settings, public_api, hardware, config_editor, package_store, config_check, device_info, package_import, preflight, config_plan, config_history, manager_bundle, firmware_bundle, display_bundle, system_updates, feedback, config_simulation
+from modules import network_settings, public_api, hardware, config_editor, package_store, config_check, device_info, package_import, preflight, config_plan, config_history, manager_bundle, firmware_bundle, display_bundle, system_updates, feedback, config_simulation, klipper_validation
 
 
 @app.context_processor
@@ -516,6 +516,11 @@ def configuration_simulation_api():
         return jsonify(error=exc.code), exc.status
     except OSError:
         return jsonify(error="simulation_failed"), 409
+
+
+@app.route("/api/configuration/loaded")
+def configuration_loaded_api():
+    return jsonify(klipper_validation.report())
 
 
 if AUTH_ENABLED:

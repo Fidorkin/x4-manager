@@ -444,5 +444,20 @@
     "simulation_pass": "Проверка пройдена",
     "simulation_failed": "Пробное применение не удалось.",
     "simulation_limit": "Проверяются копии, включая восстановление по сохранённому журналу. Это не проверка загрузки Klipper, совместимости или физического отключения питания. Реальное применение отключено.",
-    "simulation_journal_recovery": "Восстановление по журналу"
+    "simulation_journal_recovery": "Восстановление по журналу",
+    "restart_title": "Загруженная конфигурация Klipper",
+    "restart_help": "Чтение состояния Moonraker и Klipper, настроек последнего запуска и предупреждений. Команды принтеру не отправляются.",
+    "restart_check": "Проверить состояние Klipper",
+    "restart_action": "Перезапустить Klipper",
+    "restart_connection": "Соединение с Klipper",
+    "restart_ready": "Согласованное состояние Ready",
+    "restart_config": "Данные загруженной конфигурации",
+    "restart_config_sha": "SHA-256 загруженных параметров",
+    "restart_sections": "Разделов конфигурации",
+    "restart_pending": "Несохранённые изменения SAVE_CONFIG",
+    "restart_warnings": "Отсутствие предупреждений",
+    "restart_warning_count": "Количество предупреждений",
+    "restart_server_state": "Состояние по Moonraker",
+    "restart_observation_pass": "Наблюдаемые параметры в норме.",
+    "restart_limit": "Хеш параметров последнего запуска не является хешем CFG на диске. Совпадение с планом и факт перезапуска не подтверждены. Реальный перезапуск отключён."
 }
