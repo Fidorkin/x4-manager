@@ -86,7 +86,7 @@ def context(version):
 
 
 def post(kind, payload):
-    if kind not in ("heartbeat", "report"):
+    if kind not in ("heartbeat", "report", "download-complete"):
         raise FeedbackError("invalid_settings")
     req = Request(public_api.BASE_URL + "/v1/" + kind,
                   data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
@@ -196,3 +196,27 @@ def change(data, version):
         state["last_day"] = day
         save(state)
         return {**public_state(state), "recorded": True}
+
+
+def report_download(metadata):
+    """One explicitly consented report; never retry or block local success on failure."""
+    try:
+        with locked(), network_settings.settings_lock():
+            settings = network_settings.load_settings()
+            if not settings["online"] or settings["model"] != metadata["model"]:
+                return False
+            state = load()
+            if state["installation_id"] is None:
+                state["installation_id"] = str(uuid.uuid4())
+                save(state)
+            package = metadata["package"]
+            result = post("download-complete", {
+                "consent": True, "model": metadata["model"],
+                "event_id": str(uuid.uuid4()), "installation_id": state["installation_id"],
+                "release": metadata["release"], "package_id": package["id"],
+                "sha256": package["sha256"],
+            })
+            return result.get("recorded") is True
+    except (FeedbackError, OSError, ValueError):
+        return False
+

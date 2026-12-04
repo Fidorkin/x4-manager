@@ -150,3 +150,7 @@ The ONLINE confirmation is a local modal with optional statistics consent initia
 ## Manager 0.40.0
 
 The existing movable dashboard and diagnostics cards can now collapse independently via a separate disclosure button. Their live-data nodes stay mounted; nine-dot handles remain available. Collapsed state is stored per page in the browser independently of column order, and Reset restores the default layout and expands all cards. The demo supports the same visual controls without enabling device actions. No printer/API changes.
+
+## Manager 0.41.0
+
+Each explicit package download offers separate optional reporting consent, including indefinite retention disclosure. Only newly staged SHA-256-verified packages are reported, not cached packages, local imports or verification actions. A random installation UUID is reused from local feedback state; event UUID is generated once. No automatic retries or background reporting. A failed report does not undo a successful download. The server switch remains disabled until deployment and testing. No printer installation.

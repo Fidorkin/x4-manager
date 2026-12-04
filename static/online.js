@@ -48,7 +48,8 @@
                         if(busy||blocked||!confirm(t("package_stage_question")))return;
                         busy=true;sync();status("loading");
                         try{
-                            const data=await local("/api/packages",{action:"stage",release:item.id,package_id:pkg.id,model:pkg.model,sha256:pkg.sha256});
+                            const downloadConsent=confirm(t("download_report_consent"));
+                            const data=await local("/api/packages",{action:"stage",release:item.id,package_id:pkg.id,model:pkg.model,sha256:pkg.sha256,download_consent:downloadConsent});
                             status(data.verified?"package_verified":"package_ready");
                         }catch(e){status(e.message in translations?e.message:"server_unavailable");}
                         finally{busy=false;sync();}

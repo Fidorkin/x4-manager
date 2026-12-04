@@ -196,6 +196,7 @@
     "package_explanation": "Files are stored separately without extraction or installation. Rechecking SHA-256 does not prove hardware compatibility or current publication status.",
     "package_stage": "Download and verify SHA-256",
     "package_stage_question": "Download this package to local storage? It will not be installed.",
+    "download_report_consent": "Allow reporting this download after SHA-256 verification? Random installation and event IDs, model, release and package IDs, SHA-256 and UTC date are retained indefinitely on the server. Cancel does not cancel the download.",
     "package_verified": "Size and SHA-256 verified.",
     "package_staged": "File staged. SHA-256 can be checked again.",
     "package_verify": "Verify SHA-256",

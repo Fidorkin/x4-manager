@@ -14,7 +14,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import build_opener, ProxyHandler, Request, HTTPRedirectHandler
 
-from modules import network_settings, public_api
+from modules import network_settings, public_api, feedback
 
 ROOT = Path(__file__).resolve().parent.parent / "config" / "packages"
 MAX_FILE = 8 * 1024**2
@@ -249,7 +249,10 @@ def stage(data):
                 file.flush()
                 os.fsync(file.fileno())
             os.rename(temp, final)
-            return {**metadata, "size_ok": True, "verified": True}
+            result = {**metadata, "size_ok": True, "verified": True}
+            if data.get("download_consent") is True:
+                result["download_reported"] = feedback.report_download(metadata)
+            return result
         finally:
             if temp.exists():
                 shutil.rmtree(temp)

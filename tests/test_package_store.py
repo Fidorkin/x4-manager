@@ -49,6 +49,19 @@ class PackageStoreTest(unittest.TestCase):
         store.change({"action": "delete", "key": data["key"]})
         self.assertFalse(store.inventory()["items"])
 
+    def test_download_report_only_new_verified_and_consented(self):
+        with patch.object(store.feedback, "report_download", return_value=True) as report:
+            result = store.stage({**REQUEST, "download_consent": True})
+            self.assertTrue(result["download_reported"])
+            report.assert_called_once()
+            store.stage({**REQUEST, "download_consent": True})
+            report.assert_called_once()
+
+    def test_download_without_consent(self):
+        with patch.object(store.feedback, "report_download") as report:
+            store.stage(REQUEST)
+            report.assert_not_called()
+
     def test_offline(self):
         store.network_settings.load_settings.return_value = {"online": False, "model": "x4-plus"}
         with self.assertRaises(store.StoreError):
