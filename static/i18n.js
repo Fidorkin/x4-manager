@@ -93,3 +93,68 @@ if (mobileMenu) mobileMenu.addEventListener("change", () => { if (mobileMenu.val
     document.addEventListener("languageChanged",renderTheme);
     renderTheme();
 })();
+
+/* Collapsible navigation rail and mobile overlay. Browser preference only. */
+(() => {
+    const paths={
+        home:"M3 10 12 3l9 7v11h-6v-7H9v7H3z",settings:"M4 7h16M4 17h16M8 4v6M16 14v6",hardware:"M6 6h12v12H6zM9 9h6v6H9zM3 9h3M3 15h3M18 9h3M18 15h3M9 3v3M15 3v3M9 18v3M15 18v3",firmware:"M12 3 5 13h6l-1 8 9-12h-7z",display:"M3 4h18v13H3zM8 21h8M12 17v4",config:"M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6",updates:"M20 7v5h-5M4 17v-5h5M5 8a8 8 0 0 1 13-3l2 3M4 16l2 3a8 8 0 0 0 13-3",packages:"M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 5 9-5M12 12v9",maintenance:"m14 6 4-4 4 4-4 4-3-1-8 12-4-4 12-8z",diagnostics:"M3 12h4l3-7 4 14 3-7h4",shops:"M3 4h2l3 11h10l3-8H6M9 21h.1M18 21h.1",announcements:"M3 9h4l12-5v16L7 15H3zM7 15l2 6h3l-2-5",help:"M4 4h7v16H4zM13 4h7v16h-7z",power:"M12 3v9M6 5a9 9 0 1 0 12 0",printers:"M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6z",emmc:"M4 5h16v14H4zM7 9h10M7 13h10",stats:"M4 20V4M4 20h17M8 16v-4M13 16V6M18 16V9",errors:"M12 3 2 21h20zM12 9v5M12 17v.1",activity:"M4 4h16v16H4zM8 8h8M8 12h8M8 16h5",menu:"M4 6h16M4 12h16M4 18h16",close:"M6 6l12 12M18 6 6 18"};
+    function icon(name){
+        const ns="http://www.w3.org/2000/svg",s=document.createElementNS(ns,"svg"),p=document.createElementNS(ns,"path");
+        s.setAttribute("viewBox","0 0 24 24");s.setAttribute("class","nav-icon");s.setAttribute("aria-hidden","true");s.setAttribute("fill","none");s.setAttribute("stroke","currentColor");s.setAttribute("stroke-width","1.7");s.setAttribute("stroke-linecap","round");s.setAttribute("stroke-linejoin","round");p.setAttribute("d",paths[name]||paths.config);s.append(p);return s;
+    }
+    function mount({drawer,nav,toggle,main,backdrop,key,icons,selected}){
+        if(!drawer||!nav||!toggle||!main||!backdrop)return null;
+        const mq=matchMedia("(max-width:760px)");
+        let collapsed=false,opened=false;
+        try{collapsed=localStorage.getItem(key)==="collapsed";}catch{}
+        document.body.classList.add("nav-enhanced");
+        function label(ru,en){return document.documentElement.lang==="ru"?ru:en;}
+        function decorate(){
+            [...nav.children].forEach((item,i)=>{
+                if(!item.matches("a,button"))return;
+                let span=item.querySelector(".nav-label");
+                if(!span){
+                    span=document.createElement("span");span.className="nav-label";span.textContent=item.textContent;
+                    if(item.dataset.i18n){span.dataset.i18n=item.dataset.i18n;delete item.dataset.i18n;}
+                    item.replaceChildren(icon(icons[i]),span);
+                }
+                item.title=span.textContent;item.setAttribute("aria-label",span.textContent);
+            });
+        }
+        function render(){
+            const mobile=mq.matches;
+            document.body.classList.toggle("nav-collapsed",!mobile&&collapsed);
+            document.body.classList.toggle("nav-open",mobile&&opened);
+            drawer.inert=mobile&&!opened;
+            main.inert=mobile&&opened;
+            backdrop.hidden=!(mobile&&opened);
+            toggle.replaceChildren(icon(mobile&&opened?"close":"menu"));
+            const text=mobile?(opened?label("Закрыть меню","Close menu"):label("Открыть меню","Open menu")):(collapsed?label("Развернуть меню","Expand menu"):label("Свернуть меню","Collapse menu"));
+            toggle.title=text;toggle.setAttribute("aria-label",text);toggle.setAttribute("aria-expanded",String(mobile?opened:!collapsed));
+            const current=selected();const title=document.getElementById("nav-current");
+            if(title)title.textContent=current||"";
+        }
+        function close(focus=true){if(!opened)return;opened=false;render();if(focus)toggle.focus();}
+        toggle.addEventListener("click",()=>{
+            if(mq.matches){opened=!opened;render();if(opened)(nav.querySelector('[aria-current="page"]')||nav.querySelector("a,button"))?.focus();else toggle.focus();}
+            else{collapsed=!collapsed;try{localStorage.setItem(key,collapsed?"collapsed":"expanded");}catch{}render();}
+        });
+        backdrop.addEventListener("click",()=>close());
+        nav.addEventListener("click",e=>{const target=e.target.closest("a,button");if(target&&!target.classList.contains("disabled")&&!target.disabled)close(false);});
+        document.addEventListener("keydown",e=>{if(e.key==="Escape"&&opened){e.preventDefault();close();}});
+        mq.addEventListener("change",()=>{opened=false;render();});
+        const refresh=()=>{decorate();render();};
+        refresh();
+        return {refresh,close};
+    }
+    window.X4Navigation={mount,icon};
+})();
+
+(() => {
+    const drawer=document.getElementById("x4-drawer"),main=document.querySelector("main");
+    if(!drawer||!main)return;
+    const shell=document.createElement("div");shell.className="nav-shell";drawer.before(shell);shell.append(drawer,main);
+    const nav=drawer.querySelector("nav");
+    const controller=window.X4Navigation.mount({drawer,nav,main,toggle:document.getElementById("nav-toggle"),backdrop:document.getElementById("nav-backdrop"),key:"x4_manager_nav",icons:["home","settings","hardware","firmware","display","config","updates","packages","maintenance","diagnostics","shops","announcements","help","power"],selected:()=>nav.querySelector('[aria-current="page"] .nav-label')?.textContent||""});
+    document.addEventListener("languageChanged",()=>controller?.refresh());
+})();

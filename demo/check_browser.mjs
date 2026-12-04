@@ -48,23 +48,32 @@ try{
             await page.waitForFunction(()=>Array.from(document.querySelectorAll("main button,main input,main select,main textarea")).every(el=>el.disabled||el.dataset.layoutControl==="true"));
             assert.equal(await page.locator(".demo-banner").innerText(),lang==="ru"?"Демонстрационная версия — принтер не подключён":"Demo version — no printer connected");
             assert.equal(await page.locator("#mobile-menu").inputValue(),path);
-            assert.equal(await page.locator("#mobile-menu").isEnabled(),true);
+            assert.equal(await page.locator("#nav-toggle").isVisible(),true);
+            assert.equal(await page.locator("#x4-drawer").evaluate(e=>e.inert),true);
             const missing=await page.evaluate(()=>[...document.querySelectorAll("[data-i18n]")].map(e=>e.dataset.i18n).filter(k=>!(k in translations)));
             assert.deepEqual(missing,[],path+" missing translations");
         }
     }
+    await page.locator("#nav-toggle").click();
     const theme=page.locator("#theme-switch");
     assert.equal(await page.locator("html").getAttribute("data-theme"),"dark");
     await theme.click();
     assert.equal(await page.locator("html").getAttribute("data-theme"),"light");
     await page.reload();
     await page.waitForFunction(()=>document.documentElement.dataset.theme==="light");
+    await page.locator("#nav-toggle").click();
     await page.locator("#theme-switch").click();
     assert.equal(await page.locator("html").getAttribute("data-theme"),"dark");
-    await page.locator("#mobile-menu").selectOption("/hardware");
+    await page.locator("#x4-drawer nav a[href=\"/hardware\"]").click();
     await page.waitForURL(origin+"/hardware");
     await page.setViewportSize({width:1400,height:1000});
     await page.goto(origin+"/");
+    await page.locator("#nav-toggle").click();
+    assert.equal(await page.locator("body").evaluate(e=>e.classList.contains("nav-collapsed")),true);
+    assert.equal(await page.locator("#x4-drawer nav a").first().locator("svg").count(),1);
+    await page.reload();
+    assert.equal(await page.locator("body").evaluate(e=>e.classList.contains("nav-collapsed")),true);
+    await page.locator("#nav-toggle").click();
     const board=page.locator("[data-layout-id=manager-dashboard]");
     const first=board.locator('[data-card-id="cpu"] .card-grip');
     const target=board.locator('[data-card-id="temperature"]');
@@ -83,6 +92,10 @@ try{
     await page.setViewportSize({width:393,height:873});
     const cols=await board.locator(".card-column").evaluateAll(es=>es.map(e=>e.getBoundingClientRect().x));
     assert.equal(cols[0],cols[1]);
+    await page.locator("#nav-toggle").click();
+    assert.equal(await page.locator("main").evaluate(e=>e.inert),true);
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator("main").evaluate(e=>e.inert),false);
     assert.deepEqual(errors,[]);
     assert.deepEqual(unexpected,[]);
     console.log("Browser preview: 13 pages × 2 languages, mobile navigation, disabled hardware controls, no external requests");

@@ -134,3 +134,7 @@ User-requested visual phase 1: a Fluidd-inspired shared light/dark color palette
 ## Manager 0.36.0
 
 Dashboard and Diagnostics use independent flex columns (one stacked column on narrow screens). Nine-dot handles support pointer drag/drop across and within columns, with a drop marker, keyboard alternative, per-page localStorage preferences and reset. Visual preferences work in the public demo without enabling device controls. Existing data IDs and device logic are preserved. Other forms and lists are unchanged; no printer changes.
+
+## Manager 0.37.0
+
+User-requested navigation: collapsible desktop rail with icons, active page label and stored local preference; mobile overlay drawer with backdrop, Escape and inert background. Native select retained for no-script fallback. Theme, languages and existing routes remain unchanged; no printer changes.
