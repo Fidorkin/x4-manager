@@ -40,7 +40,7 @@ try{
     page.on("response",response=>{if(response.status()>=400)errors.push(response.status()+" "+response.url());});
     await page.goto(origin+"/");
     await page.waitForFunction(()=>document.querySelector("[data-lang][aria-pressed=true]"));
-    assert.equal(await page.locator("#extra-language").isVisible(),false);
+    assert.equal(await page.locator("#extra-language").count(),0);
     for(const lang of ["ru","en"]){
         await page.goto(origin+"/");
         await page.waitForFunction(()=>!!document.querySelector("[data-lang][aria-pressed=true]"));

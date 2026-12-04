@@ -37,6 +37,7 @@ function render(template, endpoint, page, route) {
                         page === "settings" ? "printer_model" : page);
     html = html.replace(/\{\{\s*page\s*\}\}/g, page).replace(/\{\{\s*manager_version\s*\}\}/g, version);
     if (/\{[{%#]/.test(html)) throw Error("Unrendered template on " + route);
+    html = html.replace(/<select id="extra-language"[^>]*><\/select>/g, "");
     // Only the shared translation script and the preview adapter may run.
     html = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
     html = html.replace("<body>", '<body data-demo-page="'+route+'" data-manager-version="'+version+'">');
