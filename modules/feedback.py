@@ -73,7 +73,7 @@ def public_state(data=None):
     if data is None:
         data = load()
     return {"enabled": data["enabled"], "last_day": data["last_day"],
-            "automatic": False, "online": network_settings.load_settings()["online"]}
+            "automatic": data.get("presence_enabled") is True and data["enabled"], "online": network_settings.load_settings()["online"]}
 
 
 def context(version):
@@ -132,6 +132,8 @@ def enable_online(data):
         # turning online on can never precede a requested withdrawal.
         if state["enabled"] != data["enabled"]:
             state["enabled"] = data["enabled"]
+            if not state["enabled"]:
+                state["presence_enabled"] = False
             if state["enabled"] and state["installation_id"] is None:
                 state["installation_id"] = str(uuid.uuid4())
             save(state)
@@ -172,7 +174,11 @@ def change(data, version):
         if action == "settings":
             if type(data.get("enabled")) is not bool or (data["enabled"] and data.get("consent") is not True):
                 raise FeedbackError("feedback_consent")
+            if "automatic" in data and (type(data["automatic"]) is not bool or (data["automatic"] and not data["enabled"])):
+                raise FeedbackError("feedback_consent")
             state["enabled"] = data["enabled"]
+            if "automatic" in data or not state["enabled"]:
+                state["presence_enabled"] = data.get("automatic", False)
             if state["installation_id"] is None:
                 if not state["enabled"]:
                     return public_state(state)

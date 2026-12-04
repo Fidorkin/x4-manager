@@ -610,5 +610,6 @@
   "language_import_failed": "Translation import failed",
   "dashboard_updates_hint": "Check available updates",
   "dashboard_announcements_hint": "Project news and warnings",
-  "dashboard_check": "Check"
+  "dashboard_check": "Check",
+  "feedback_presence_optin": "Allow a background signal every 5 minutes (model, version and random installation ID)"
 }

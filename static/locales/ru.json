@@ -610,5 +610,6 @@
   "language_import_failed": "Не удалось импортировать перевод",
   "dashboard_updates_hint": "Проверка доступных обновлений",
   "dashboard_announcements_hint": "Новости проекта и предупреждения",
-  "dashboard_check": "Проверить"
+  "dashboard_check": "Проверить",
+  "feedback_presence_optin": "Разрешить фоновый сигнал каждые 5 минут (модель, версия и случайный ID установки)"
 }

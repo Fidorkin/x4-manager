@@ -1,10 +1,12 @@
 (() => {
     const $=id=>document.getElementById(id);
     const enabled=$("feedback-enabled");if(!enabled)return;
+    const automatic=$("feedback-automatic");
     const save=$("feedback-save"),send=$("feedback-send"),refresh=$("feedback-refresh"),
         report=$("feedback-report"),message=$("feedback-message"),consent=$("feedback-consent");
     let state=null,busy=false,status="",reportStatus="";
     function render(){
+        if(automatic){automatic.disabled=busy||!state||!enabled.checked;if(!enabled.checked)automatic.checked=false;}
         enabled.disabled=busy||!state;save.disabled=busy||!state;
         send.disabled=busy||!state?.enabled||!state?.online||enabled.checked!==state.enabled;
         refresh.disabled=busy;
@@ -26,13 +28,13 @@
                 await api({action,message:message.value,consent:consent.checked});
                 message.value="";consent.checked=false;reportStatus="feedback_sent";
             }else if(action==="settings"){
-                state=await api({action,enabled:enabled.checked,consent:enabled.checked});
-                enabled.checked=state.enabled;status="feedback_saved";
+                state=await api({action,enabled:enabled.checked,consent:enabled.checked,automatic:!!automatic?.checked&&enabled.checked});
+                enabled.checked=state.enabled;if(automatic)automatic.checked=state.automatic===true;status="feedback_saved";
             }else if(action==="heartbeat"){
                 state=await api({action,consent:true});
                 status=state.already_sent?"feedback_already":state.recorded?"feedback_sent":"feedback_not_recorded";
             }else{
-                state=await api();enabled.checked=state.enabled;status="";
+                state=await api();enabled.checked=state.enabled;if(automatic)automatic.checked=state.automatic===true;status="";
             }
         }catch(e){
             const key=e.message in translations?e.message:"feedback_delivery_unknown";
@@ -48,7 +50,7 @@
         if(state&&typeof event.detail?.online==="boolean"){state={...state,online:event.detail.online};render();}
     });
     document.addEventListener("x4-feedback-changed",event=>{
-        if(typeof event.detail?.enabled==="boolean"){state=event.detail;enabled.checked=state.enabled;render();}
+        if(typeof event.detail?.enabled==="boolean"){state=event.detail;enabled.checked=state.enabled;if(automatic)automatic.checked=state.automatic===true;render();}
     });
     // Shared header updates the persisted mode and consent.
     run("refresh");
