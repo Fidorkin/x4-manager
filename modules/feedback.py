@@ -259,10 +259,13 @@ def sync_statistics_consent(version):
             marker = [enabled, model]
             if state.get("consent_synced") == marker:
                 return True
+            if not enabled and state.get("consent_synced") is None and not state.get("consent_ever_sent"):
+                return True
             if enabled and model not in ("x4-pro", "x4-plus"):
                 return False
             post("statistics-consent", {"installation_id": state["installation_id"],
                                         "consent": enabled, "model": model})
+            state["consent_ever_sent"] = True
             state["consent_synced"] = marker
             save(state)
             return True
