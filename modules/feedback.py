@@ -86,7 +86,7 @@ def context(version):
 
 
 def post(kind, payload):
-    if kind not in ("heartbeat", "report", "download-complete"):
+    if kind not in ("heartbeat", "report", "download-complete", "presence"):
         raise FeedbackError("invalid_settings")
     req = Request(public_api.BASE_URL + "/v1/" + kind,
                   data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
@@ -221,3 +221,18 @@ def report_download(metadata):
     except (FeedbackError, OSError, ValueError):
         return False
 
+
+
+def send_presence(version):
+    """Separate explicit opt-in; no network when offline or consent withdrawn."""
+    try:
+        with locked(), network_settings.settings_lock():
+            state = load()
+            if not state["enabled"] or state.get("presence_enabled") is not True:
+                return False
+            payload = context(version)
+            payload["installation_id"] = state["installation_id"]
+            post("presence", payload)
+            return True
+    except (FeedbackError, OSError, ValueError):
+        return False

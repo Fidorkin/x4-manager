@@ -1,0 +1,11 @@
+[Unit]
+Description=X4 Manager opt-in presence signal
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=mks
+WorkingDirectory=/opt/x4-manager
+ExecStart=/opt/x4-manager/venv/bin/python /opt/x4-manager/scripts/send_presence.py
+NoNewPrivileges=true
+TimeoutStartSec=20
