@@ -609,5 +609,6 @@
   "language_import_done": "Translation imported",
   "language_import_failed": "Translation import failed",
   "dashboard_updates_hint": "Check available updates",
-  "dashboard_announcements_hint": "Project news and warnings"
+  "dashboard_announcements_hint": "Project news and warnings",
+  "dashboard_check": "Check"
 }
