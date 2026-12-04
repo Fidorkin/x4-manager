@@ -77,6 +77,20 @@
     wrap.append(button("↓",(lang()==="ru"?"Переместить ниже: ":"Move down: ")+labelText,index===list.length-1,()=>move(list,index,1)));
     return wrap;
   }
+  function bindDropRow(row,list,item){
+    row.addEventListener("dragover",e=>{
+      if(!window.__x4MenuDrag||window.__x4MenuDrag.list!==list)return;
+      e.preventDefault();e.dataTransfer.dropEffect="move";
+      document.querySelectorAll(".menu-layout-row.drag-over").forEach(x=>x.classList.remove("drag-over"));
+      row.classList.add("drag-over");
+    });
+    row.addEventListener("drop",e=>{
+      if(!window.__x4MenuDrag||window.__x4MenuDrag.list!==list)return;
+      e.preventDefault();
+      const from=list.indexOf(window.__x4MenuDrag.item),to=list.indexOf(item);
+      row.classList.remove("drag-over");moveTo(list,from,to);window.__x4MenuDrag=null;
+    });
+  }
   function settingsUI(){
     const root=document.getElementById("menu-layout-manager");if(!root)return;
     root.replaceChildren();
@@ -163,4 +177,5 @@
     document.getElementById("mobile-menu").addEventListener("change",e=>{if(e.target.value)location.href=e.target.value;});
   }
   window.X4MenuLayout={reset:()=>{state=copy();persist();renderAll();}};
-})();
+})()    const row=handle.closest(".menu-layout-row");
+;
