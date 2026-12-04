@@ -138,3 +138,7 @@ Dashboard and Diagnostics use independent flex columns (one stacked column on na
 ## Manager 0.37.0
 
 User-requested navigation: collapsible desktop rail with icons, active page label and stored local preference; mobile overlay drawer with backdrop, Escape and inert background. Native select retained for no-script fallback. Theme, languages and existing routes remain unchanged; no printer changes.
+
+## Manager 0.38.0
+
+The global header shows the saved ONLINE/OFFLINE mode in green/red and prompts before a change. The demo displays no data and performs no settings requests. The mode is not internet connectivity; OFFLINE blocks new Manager requests, not Linux networking or an already-started request. Partial model/mode updates are serialized via a local file lock and compare the expected previous field, preserving the other setting. The existing settings page now changes model only; online controls react to the saved mode. No automatic statistics, downloads or other remote operations on mode switching. Statistics consent in the warning is a separate follow-up. No printer installation.

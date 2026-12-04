@@ -49,6 +49,8 @@ try{
             assert.equal(await page.locator(".demo-banner").innerText(),lang==="ru"?"Демонстрационная версия — принтер не подключён":"Demo version — no printer connected");
             assert.equal(await page.locator("#mobile-menu").inputValue(),path);
             assert.equal(await page.locator("#nav-toggle").isVisible(),true);
+            assert.equal(await page.locator("#mode-switch").isDisabled(),true);
+            assert.equal(await page.locator("#mode-switch").getAttribute("data-mode"),"unknown");
             assert.equal(await page.locator("#x4-drawer").evaluate(e=>e.inert),true);
             const missing=await page.evaluate(()=>[...document.querySelectorAll("[data-i18n]")].map(e=>e.dataset.i18n).filter(k=>!(k in translations)));
             assert.deepEqual(missing,[],path+" missing translations");

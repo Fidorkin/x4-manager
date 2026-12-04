@@ -4,6 +4,7 @@
     const kind = page === "settings" ? "health" : page;
     const result = $("online-result"), refresh = $("online-refresh"), next = $("online-next");
     let settings = null, cursor = null, busy = false, message = "loading";
+    const publishSettings=()=>document.dispatchEvent(new CustomEvent("x4-settings-changed",{detail:settings}));
     function node(tag, value) { const n = document.createElement(tag); n.textContent = String(value ?? ""); return n; }
     function status(key) { message = key; $("online-state").textContent = t(key); }
     function sync() {
@@ -76,6 +77,7 @@
             settings = await local("/api/settings");
             if (!settings.online || (kind !== "health" && !settings.model)) {status(stateLabel());return;}
             const data = await local("/api/online/" + kind, before === null ? {} : {before});
+            if(!settings.online){status(stateLabel());return;}
             showItems(data); status("online_ready");
             if (kind === "updates" && data.before !== null && data.before !== undefined) {cursor = data.before;next.hidden = false;}
         } catch(e) {status(e.message in translations ? e.message : "server_unavailable");}
@@ -88,17 +90,27 @@
         event.preventDefault(); if(busy)return;
         busy = true; sync(); result.replaceChildren();
         try {
-            settings = await local("/api/settings", {model:$("printer-model").value, online:$("online-mode").checked});
+            settings = await local("/api/settings", {action:"model",model:$("printer-model").value,expected:settings.model});
+            publishSettings();
             status(stateLabel());
         } catch(e) {status(e.message in translations ? e.message : "settings_write_failed");}
         finally {busy = false;sync();}
     };
     document.addEventListener("languageChanged", () => {status(message);});
+    document.addEventListener("x4-settings-changed", event=>{
+        const current=event.detail;
+        if(!current||typeof current.online!=="boolean")return;
+        const changed=settings&&(settings.online!==current.online||settings.model!==current.model);
+        settings=current;
+        if(changed){result.replaceChildren();cursor=null;next.hidden=true;status(stateLabel());}
+        sync();
+    });
     (async () => {
         try {
             await initLanguage();
             settings = await local("/api/settings");
-            if ($("printer-model")) { $("printer-model").value = settings.model; $("online-mode").checked = settings.online; }
+            if ($("printer-model")) $("printer-model").value = settings.model;
+            publishSettings();
             status(stateLabel()); sync();
         } catch { status("server_unavailable"); }
     })();

@@ -13,7 +13,7 @@ from flask import Flask, jsonify, render_template, request, send_file
 
 app = Flask(__name__)
 
-VERSION = "0.37.0"
+VERSION = "0.38.0"
 AUTH_ENABLED = os.environ.get("X4_AUTH_ENABLED", "0") == "1"
 
 SERVICES = [
@@ -226,7 +226,9 @@ def manager_settings():
     if request.content_length is None or request.content_length > 4096:
         return jsonify(error="invalid_settings"), 400
     try:
-        return jsonify(network_settings.save_settings(request.get_json(silent=True)))
+        return jsonify(network_settings.update_settings(request.get_json(silent=True)))
+    except network_settings.SettingsConflict:
+        return jsonify(error="settings_changed"), 409
     except ValueError:
         return jsonify(error="invalid_settings"), 400
     except OSError:

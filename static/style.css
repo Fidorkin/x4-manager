@@ -543,3 +543,12 @@ header {margin-bottom:18px}
     .nav-enhanced .nav-shell{display:block}
 }
 @media(prefers-reduced-motion:reduce){.nav-enhanced #x4-drawer{transition:none}}
+
+/* Saved Manager access mode: not connectivity or printer state. */
+.mode-switch{margin-left:auto;flex:0 0 auto;min-width:94px;padding:8px 12px;border-radius:6px;border:1px solid var(--border);background:var(--panel);color:var(--muted);font:700 12px/1.5 system-ui;letter-spacing:.5px;cursor:pointer}
+.mode-switch[data-mode="online"]{color:var(--success);border-color:var(--success);background:color-mix(in srgb,var(--success) 12%,var(--panel));box-shadow:0 0 8px color-mix(in srgb,var(--success) 25%,transparent)}
+.mode-switch[data-mode="offline"]{color:var(--danger);border-color:var(--danger);background:color-mix(in srgb,var(--danger) 10%,var(--panel));box-shadow:0 0 8px color-mix(in srgb,var(--danger) 25%,transparent)}
+.mode-notice{position:absolute;top:100%;right:12px;max-width:min(340px,90vw);font-size:12px;color:var(--muted);background:var(--panel);border-radius:5px;padding:5px 8px;box-shadow:var(--shadow)}
+.mode-notice:empty{display:none}
+#nav-current{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-open .mode-switch{visibility:hidden}

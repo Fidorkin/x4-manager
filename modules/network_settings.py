@@ -1,5 +1,7 @@
 """Local-only settings for opt-in internet access."""
+import fcntl
 import json
+from contextlib import contextmanager
 import os
 import tempfile
 from pathlib import Path
@@ -25,7 +27,7 @@ def load_settings():
         return {"online": False, "model": ""}
 
 
-def save_settings(data):
+def _write_settings(data):
     data = validate_settings(data)
     SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
     fd, name = tempfile.mkstemp(prefix=".network-", dir=SETTINGS_FILE.parent)
@@ -40,3 +42,46 @@ def save_settings(data):
         if os.path.exists(name):
             os.unlink(name)
     return data
+
+
+
+@contextmanager
+def settings_lock():
+    SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(SETTINGS_FILE.parent / ".network.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+
+def save_settings(data):
+    with settings_lock():
+        return _write_settings(data)
+
+
+class SettingsConflict(ValueError):
+    pass
+
+
+def update_settings(data):
+    if not isinstance(data, dict):
+        raise ValueError("invalid_settings")
+    action = data.get("action")
+    if action is None:
+        return save_settings(data)
+    if action not in ("mode", "model"):
+        raise ValueError("invalid_settings")
+    with settings_lock():
+        current = load_settings()
+        field = "online" if action == "mode" else "model"
+        expected = data.get("expected")
+        value = data.get(field)
+        if type(expected) is not type(current[field]) or type(value) is not type(current[field]):
+            raise ValueError("invalid_settings")
+        if action == "mode" and data.get("confirm") is not True:
+            raise ValueError("invalid_settings")
+        if expected != current[field]:
+            raise SettingsConflict("settings_changed")
+        return _write_settings({**current, field: value})

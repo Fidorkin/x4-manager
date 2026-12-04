@@ -34,3 +34,22 @@ class NetworkSettingsTest(unittest.TestCase):
     def test_invalid_model(self):
         with self.assertRaises(ValueError):
             settings.save_settings({"online": True, "model": "../x4-pro"})
+
+
+    def test_partial_mode_preserves_model(self):
+        settings.save_settings({"online": False, "model": "x4-plus"})
+        result = settings.update_settings({"action": "mode", "online": True, "expected": False, "confirm": True})
+        self.assertEqual(result, {"online": True, "model": "x4-plus"})
+
+    def test_model_preserves_mode(self):
+        settings.save_settings({"online": True, "model": "x4-plus"})
+        result = settings.update_settings({"action": "model", "model": "x4-pro", "expected": "x4-plus"})
+        self.assertEqual(result, {"online": True, "model": "x4-pro"})
+
+    def test_confirmation_and_stale_mode(self):
+        settings.save_settings({"online": False, "model": "x4-plus"})
+        with self.assertRaises(ValueError):
+            settings.update_settings({"action": "mode", "online": True, "expected": False})
+        with self.assertRaises(settings.SettingsConflict):
+            settings.update_settings({"action": "mode", "online": False, "expected": True, "confirm": True})
+        self.assertEqual(settings.load_settings(), {"online": False, "model": "x4-plus"})

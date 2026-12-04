@@ -44,6 +44,9 @@
     report.onclick=()=>{if(confirm(t("feedback_report_question")))run("report");};
     enabled.onchange=consent.onchange=message.oninput=render;
     document.addEventListener("languageChanged",render);
-    // Shared settings form can change online mode. Explicit refresh re-reads it.
+    document.addEventListener("x4-settings-changed",event=>{
+        if(state&&typeof event.detail?.online==="boolean"){state={...state,online:event.detail.online};render();}
+    });
+    // Shared header updates online mode without changing the consent preference.
     run("refresh");
 })();

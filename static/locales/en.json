@@ -580,5 +580,14 @@
     "version_observation_changed": "Files changed during inspection",
     "versions_select_package": "Select package",
     "theme_light": "Light theme",
-    "theme_dark": "Dark theme"
+    "theme_dark": "Dark theme",
+    "mode_header_hint": "Switch ONLINE/OFFLINE in the upper-right corner.",
+    "mode_demo": "Demo: actual printer mode is unknown",
+    "mode_unknown": "Could not determine Manager's saved mode",
+    "mode_online_hint": "ONLINE — Manager online requests are allowed; click for OFFLINE",
+    "mode_offline_hint": "OFFLINE — Manager online requests are blocked; click for ONLINE",
+    "mode_confirm_online": "Enable ONLINE? On request, Manager can contact X4 API, retrieve updates, shops and news, download packages, and send separately authorized statistics or reports. Switching itself sends or downloads nothing.",
+    "mode_confirm_offline": "Enable OFFLINE? Admin updates, shops, news, package downloads and sending statistics or reports will be unavailable. Local functions remain available. An in-flight request may finish; this does not disable Linux networking.",
+    "mode_saved": "Mode saved",
+    "settings_changed": "Settings changed in another window. Check the current mode and retry."
 }

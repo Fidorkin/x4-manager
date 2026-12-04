@@ -158,3 +158,57 @@ if (mobileMenu) mobileMenu.addEventListener("change", () => { if (mobileMenu.val
     const controller=window.X4Navigation.mount({drawer,nav,main,toggle:document.getElementById("nav-toggle"),backdrop:document.getElementById("nav-backdrop"),key:"x4_manager_nav",icons:["home","settings","hardware","firmware","display","config","updates","packages","maintenance","diagnostics","shops","announcements","help","power"],selected:()=>nav.querySelector('[aria-current="page"] .nav-label')?.textContent||""});
     document.addEventListener("languageChanged",()=>controller?.refresh());
 })();
+
+
+// The global network mode is the server's saved setting, not a ping result.
+// Public preview never reads or writes real settings.
+(() => {
+    const button=document.getElementById("mode-switch"),notice=document.getElementById("mode-notice");
+    if(!button)return;
+    const demo=Boolean(document.body.dataset.demoPage);
+    let state=null,busy=false,message="";
+    function render(){
+        const mode=state?.online===true?"online":state?.online===false?"offline":"unknown";
+        button.dataset.mode=mode;
+        button.textContent=mode==="unknown"?t(demo?"demo_no_data":"unknown"):mode.toUpperCase();
+        button.disabled=demo||busy||!state;
+        button.title=t(demo?"mode_demo":mode==="online"?"mode_online_hint":mode==="offline"?"mode_offline_hint":"mode_unknown");
+        button.setAttribute("aria-label",button.title);
+        button.setAttribute("aria-pressed",String(mode==="online"));
+        notice.textContent=message?t(message):"";
+    }
+    function accept(value,notify=true){
+        if(!value||typeof value.online!=="boolean"||!["","x4-pro","x4-plus"].includes(value.model))throw Error("server_unavailable");
+        state=value;
+        if(notify)document.dispatchEvent(new CustomEvent("x4-settings-changed",{detail:state}));
+    }
+    async function request(data){
+        const r=await fetch("/api/settings",data?{method:"POST",headers:{"Content-Type":"application/json","X-X4-Request":"local"},body:JSON.stringify(data)}:{cache:"no-store"});
+        if(r.status===401){location.replace("/login");throw Error("forbidden");}
+        const d=await r.json();if(!r.ok)throw Error(d.error||"server_unavailable");return d;
+    }
+    async function refresh(){
+        if(demo||busy)return;
+        busy=true;render();
+        try{accept(await request());message="";}
+        catch{state=null;message="mode_unknown";}
+        finally{busy=false;render();}
+    }
+    button.onclick=async()=>{
+        if(demo||busy||!state)return;
+        const expected=state.online,online=!expected;
+        if(!confirm(t(online?"mode_confirm_online":"mode_confirm_offline")))return;
+        busy=true;message="";render();
+        try{accept(await request({action:"mode",online,expected,confirm:true}));message="mode_saved";}
+        catch(e){
+            const failure=e.message in translations?e.message:"settings_write_failed";
+            try{accept(await request());}catch{state=null;}
+            message=failure;
+        }
+        finally{busy=false;render();}
+    };
+    document.addEventListener("x4-settings-changed",e=>{try{accept(e.detail,false);render();}catch{}});
+    document.addEventListener("languageChanged",render);
+    window.addEventListener("focus",refresh);
+    render();refresh();
+})();
