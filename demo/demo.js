@@ -135,6 +135,7 @@
         }else if(page!=="help")online();
         // Keep only navigation and language controls interactive.
         for(const control of document.querySelectorAll("main button, main input, main select, main textarea")){
+            if(control.dataset.layoutControl==="true")continue;
             control.disabled=true;control.title=t("demo_disabled");
         }
         for(const progress of document.querySelectorAll("progress"))progress.removeAttribute("value");

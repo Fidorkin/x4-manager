@@ -130,3 +130,7 @@ Expanded the printer-side read-only smoke script to 31 observations (including m
 ## Manager 0.35.0
 
 User-requested visual phase 1: a Fluidd-inspired shared light/dark color palette, persistent local browser theme, compact card spacing and non-stretching grid items. No printer/API state changes; the theme toggle works in the public preview too. Menu restructuring, independent masonry columns, nine-dot rearrangement and the online mode redesign are separate follow-up phases. Instructions remain frozen.
+
+## Manager 0.36.0
+
+Dashboard and Diagnostics use independent flex columns (one stacked column on narrow screens). Nine-dot handles support pointer drag/drop across and within columns, with a drop marker, keyboard alternative, per-page localStorage preferences and reset. Visual preferences work in the public demo without enabling device controls. Existing data IDs and device logic are preserved. Other forms and lists are unchanged; no printer changes.

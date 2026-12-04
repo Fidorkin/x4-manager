@@ -43,7 +43,7 @@ function render(template, endpoint, page, route) {
     html = html.replace(/<main\b[^>]*>/, match => match +
         '\n<div class="demo-banner" data-i18n="demo_banner">Демонстрационная версия — принтер не подключён</div>');
     html = html.replace("</head>", '<link rel="stylesheet" href="/static/demo.css?v='+version+'">\n</head>');
-    html = html.replace("</body>", '<script src="/static/i18n.js?v='+version+'"></script>\n<script src="/static/demo.js?v='+version+'"></script>\n</body>');
+    html = html.replace("</body>", '<script src="/static/i18n.js?v='+version+'"></script>\n<script src="/static/card_layout.js?v='+version+'"></script>\n<script src="/static/demo.js?v='+version+'"></script>\n</body>');
     if (!html.includes('data-demo-page=') || !html.includes('demo-banner')) throw Error("Missing demo shell");
     return html;
 }
@@ -56,6 +56,7 @@ for (const [route,template,endpoint,page] of routes) {
 }
 copyFileSync(join(root,"static/style.css"),join(out,"static/style.css"));
 copyFileSync(join(root,"static/i18n.js"),join(out,"static/i18n.js"));
+copyFileSync(join(root,"static/card_layout.js"),join(out,"static/card_layout.js"));
 for (const name of ["demo.js","demo.css"]) copyFileSync(join(here,name),join(out,"static",name));
 const extra = {
     ru:{demo_banner:"Демонстрационная версия — принтер не подключён",demo_no_data:"Нет данных",demo_disabled:"Доступно только на принтере",demo_preview:"Просмотр интерфейса",demo_example:"Пример файла",demo_no_config:"Нет данных конфигурации",demo_no_packages:"Нет данных о пакетах",demo_no_updates:"Нет данных об обновлениях",demo_no_shops:"Нет данных о магазинах",demo_no_announcements:"Нет данных об уведомлениях",demo_no_passport:"Нет данных паспорта",demo_numeric:"##,#",demo_refresh:"Данные принтера недоступны в демо-режиме"},

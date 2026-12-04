@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>X4 Manager</title>
-<link rel="stylesheet" href="/static/style.css?v=080">
+<link rel="stylesheet" href="/static/style.css?v=0360">
 </head>
 
 <body>
@@ -21,58 +21,49 @@
     <span id="connection" data-i18n="waiting">Ожидание</span>
 </header>
 
-<div class="metrics">
-
-    <section>
+<div class="card-board" data-layout-id="manager-dashboard">
+<div class="card-column">
+<section data-card-id="cpu" class="metric-card">
         <label data-i18n="cpu_usage">Загрузка CPU</label>
         <strong id="cpu">—</strong>
         <progress id="cpu_bar" max="100"></progress>
     </section>
-
-    <section>
-        <label data-i18n="cpu_temperature">Температура CPU</label>
-        <strong id="temperature">—</strong>
-    </section>
-
-    <section>
+<section data-card-id="ram" class="metric-card">
         <label data-i18n="memory">Оперативная память</label>
         <strong id="ram">—</strong>
         <progress id="ram_bar" max="100"></progress>
         <small id="ram_info"></small>
     </section>
-
-    <section>
+<section data-card-id="system">
+        <h2 data-i18n="system_info">Информация о системе</h2>
+        <div id="system"></div>
+    </section>
+<section data-card-id="mcu">
+    <h2 data-i18n="connected_mcu">Подключённые MCU</h2>
+    <div id="mcu"></div>
+</section>
+</div>
+<div class="card-column">
+<section data-card-id="temperature" class="metric-card">
+        <label data-i18n="cpu_temperature">Температура CPU</label>
+        <strong id="temperature">—</strong>
+    </section>
+<section data-card-id="disk" class="metric-card">
         <label data-i18n="storage">Накопитель eMMC</label>
         <strong id="disk">—</strong>
         <progress id="disk_bar" max="100"></progress>
         <small id="disk_info"></small>
     </section>
-
-</div>
-
-<div class="columns">
-
-    <section>
-        <h2 data-i18n="system_info">Информация о системе</h2>
-        <div id="system"></div>
-    </section>
-
-    <section>
+<section data-card-id="services">
         <h2 data-i18n="services">Системные службы</h2>
         <div id="services"></div>
     </section>
-
-</div>
-
-<section>
-    <h2 data-i18n="connected_mcu">Подключённые MCU</h2>
-    <div id="mcu"></div>
-</section>
-
-<section>
+<section data-card-id="klipper">
     <h2>Klipper</h2>
     <div id="klipper"></div>
 </section>
+</div>
+</div>
 
 <footer data-i18n="refresh">
     Автоматическое обновление каждые 5 секунд
@@ -80,8 +71,9 @@
 
 </main>
 
-<script src="/static/i18n.js?v=080"></script>
-<script src="/static/app.js?v=080"></script>
+<script src="/static/i18n.js?v=0360"></script>
+<script src="/static/app.js?v=0360"></script>
 
+<script src="/static/card_layout.js?v=0360"></script>
 </body>
 </html>

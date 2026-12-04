@@ -492,3 +492,23 @@ header {margin-bottom:18px}
 .data-row:last-child {border-bottom:0}
 .auth-card input,.cfg-toolbar input,.cfg-list,#cfg-text {background:var(--input);color:var(--text)}
 @media(max-width:760px){aside{padding:12px 16px}.language-switch{margin-top:10px}.theme-switch{margin-top:6px}main{padding:12px}}
+
+/* Independent columns: no shared row heights. */
+.card-board {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.card-column {display:flex;flex-direction:column;gap:12px;min-width:0;min-height:44px}
+.card-column>[data-card-id] {margin:0;min-width:0;position:relative;align-self:stretch}
+.card-heading {display:flex;align-items:center;gap:10px;margin-bottom:10px;min-width:0}
+.card-heading h2,.card-heading h3,.card-heading label {margin:0;min-width:0}
+.card-grip {display:inline-flex;align-items:center;justify-content:center;flex:0 0 34px;width:34px;height:34px;padding:5px;border:1px solid var(--border);border-radius:6px;color:var(--muted);background:var(--input);cursor:grab;touch-action:none;user-select:none}
+.card-grip:hover,.card-grip:focus-visible {color:var(--accent);border-color:var(--accent)}
+.nine-dots {display:grid;grid-template-columns:repeat(3,3px);grid-template-rows:repeat(3,3px);gap:3px;pointer-events:none}
+.nine-dots i {background:currentColor;border-radius:50%}
+.card-layout-toolbar {display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;color:var(--muted);font-size:12px;margin:0 0 12px}
+.card-reset {background:var(--panel);color:var(--text);border:1px solid var(--border);padding:7px 10px;border-radius:6px;cursor:pointer}
+.card-moving {opacity:.55;outline:1px dashed var(--accent)}
+.card-drop-before {box-shadow:0 -4px 0 var(--accent)}
+.card-drop-after {box-shadow:0 4px 0 var(--accent)}
+.card-drop-column {outline:2px dashed var(--accent);outline-offset:3px}
+.card-board .metric-card strong {display:block;font-size:26px;margin:8px 0}
+.card-board .metric-card small {display:block}
+@media(max-width:1000px){.card-board {grid-template-columns:minmax(0,1fr)}.card-column{min-height:24px}}

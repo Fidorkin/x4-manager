@@ -45,7 +45,7 @@ try{
         for(const path of pages){
             await page.goto(origin+path);
             await page.waitForFunction(lang=>document.documentElement.lang===lang&&document.querySelector('[data-lang="'+lang+'"]')?.getAttribute("aria-pressed")==="true",lang);
-            await page.waitForFunction(()=>Array.from(document.querySelectorAll("main button,main input,main select,main textarea")).every(el=>el.disabled));
+            await page.waitForFunction(()=>Array.from(document.querySelectorAll("main button,main input,main select,main textarea")).every(el=>el.disabled||el.dataset.layoutControl==="true"));
             assert.equal(await page.locator(".demo-banner").innerText(),lang==="ru"?"Демонстрационная версия — принтер не подключён":"Demo version — no printer connected");
             assert.equal(await page.locator("#mobile-menu").inputValue(),path);
             assert.equal(await page.locator("#mobile-menu").isEnabled(),true);
@@ -63,6 +63,26 @@ try{
     assert.equal(await page.locator("html").getAttribute("data-theme"),"dark");
     await page.locator("#mobile-menu").selectOption("/hardware");
     await page.waitForURL(origin+"/hardware");
+    await page.setViewportSize({width:1400,height:1000});
+    await page.goto(origin+"/");
+    const board=page.locator("[data-layout-id=manager-dashboard]");
+    const first=board.locator('[data-card-id="cpu"] .card-grip');
+    const target=board.locator('[data-card-id="temperature"]');
+    assert.equal(await first.locator("i").count(),9);
+    const before=await first.boundingBox(),dest=await target.boundingBox();
+    await page.mouse.move(before.x+before.width/2,before.y+before.height/2);
+    await page.mouse.down();await page.mouse.move(dest.x+dest.width/2,dest.y+dest.height/2+5,{steps:10});await page.mouse.up();
+    assert.equal(await board.locator(".card-column").nth(1).locator('[data-card-id="cpu"]').count(),1);
+    await page.reload();
+    assert.equal(await board.locator(".card-column").nth(1).locator('[data-card-id="cpu"]').count(),1);
+    await page.locator(".card-reset").click();
+    assert.equal(await board.locator(".card-column").nth(0).locator('[data-card-id="cpu"]').count(),1);
+    await first.focus();await page.keyboard.press("Space");await page.keyboard.press("ArrowRight");await page.keyboard.press("Enter");
+    assert.equal(await board.locator(".card-column").nth(1).locator('[data-card-id="cpu"]').count(),1);
+    await page.locator(".card-reset").click();
+    await page.setViewportSize({width:393,height:873});
+    const cols=await board.locator(".card-column").evaluateAll(es=>es.map(e=>e.getBoundingClientRect().x));
+    assert.equal(cols[0],cols[1]);
     assert.deepEqual(errors,[]);
     assert.deepEqual(unexpected,[]);
     console.log("Browser preview: 13 pages × 2 languages, mobile navigation, disabled hardware controls, no external requests");
