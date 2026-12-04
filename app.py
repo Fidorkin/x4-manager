@@ -13,7 +13,7 @@ from flask import Flask, jsonify, render_template, request, send_file
 
 app = Flask(__name__)
 
-VERSION = "0.32.0"
+VERSION = "0.33.0"
 AUTH_ENABLED = os.environ.get("X4_AUTH_ENABLED", "0") == "1"
 
 SERVICES = [
@@ -171,7 +171,7 @@ def diagnostics_api(section):
         return jsonify({"error": "Diagnostics failed"}), 500
 
 
-from modules import network_settings, public_api, hardware, config_editor, package_store, config_check, device_info, package_import, preflight, config_plan, config_history, manager_bundle, firmware_bundle, display_bundle, system_updates, feedback, config_simulation, klipper_validation, maintenance, emmc_transfer, model_profiles, config_catalog, package_status
+from modules import network_settings, public_api, hardware, config_editor, package_store, config_check, device_info, package_import, preflight, config_plan, config_history, manager_bundle, firmware_bundle, display_bundle, system_updates, feedback, config_simulation, klipper_validation, maintenance, emmc_transfer, model_profiles, config_catalog, package_status, version_inventory
 
 
 @app.context_processor
@@ -256,9 +256,13 @@ def online_api(kind):
             body = request.get_json(silent=True)
             if not isinstance(body, dict):
                 return jsonify(error="invalid_settings"), 400
-            return jsonify(public_api.get_updates(model, before=body.get("before")))
+            page = public_api.get_updates(model, before=body.get("before"))
+            package_store.still_online(model)
+            return jsonify(version_inventory.annotate(page, VERSION))
         func = public_api.get_shops if kind == "shops" else public_api.get_announcements
         return jsonify(items=func(model))
+    except package_store.StoreError as exc:
+        return jsonify(error=exc.code), exc.status
     except public_api.APIError:
         return jsonify(error="server_unavailable"), 502
 
@@ -567,6 +571,25 @@ def package_status_api():
         return jsonify(error=exc.code), exc.status
     except OSError:
         return jsonify(error="settings_write_failed"), 500
+
+
+@app.route("/api/versions", methods=["GET", "POST"])
+def versions_api():
+    if request.method == "GET":
+        return jsonify(version_inventory.local(VERSION))
+    if not local_json_request():
+        return jsonify(error="forbidden"), 403
+    if request.content_length is None or request.content_length > 4096:
+        return jsonify(error="invalid_settings"), 400
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error="invalid_settings"), 400
+    try:
+        return jsonify(version_inventory.compare(data.get("key")))
+    except (package_store.StoreError, config_editor.EditorError) as exc:
+        return jsonify(error=exc.code), exc.status
+    except OSError:
+        return jsonify(error="config_unavailable"), 503
 
 
 if AUTH_ENABLED:

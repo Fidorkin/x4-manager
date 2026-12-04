@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>X4 Manager</title>
-<link rel="stylesheet" href="/static/style.css?v=0190">
+<link rel="stylesheet" href="/static/style.css?v=0330">
 </head>
 <body>
 {% include "sidebar.html" %}
@@ -55,6 +55,18 @@
 {% endif %}
 {% if page == 'updates' %}
 <section>
+    <h2 data-i18n="versions_title">Версии компонентов</h2>
+    <p data-i18n="versions_help">Сравнение с локальными пакетами без изменения файлов.</p>
+    <button id="versions-read" class="action-button" type="button" data-i18n="refresh_now">Обновить</button>
+    <p id="versions-status" role="status"></p>
+    <div id="versions-current"></div>
+    <label for="versions-package" data-i18n="versions_package">Пакет для сравнения</label>
+    <select id="versions-package" class="cfg-list"></select>
+    <button id="versions-compare" class="action-button" type="button" disabled data-i18n="versions_compare">Сравнить CFG на диске</button>
+    <div id="versions-result" aria-live="polite"></div>
+    <p data-i18n="versions_limit">Совпадение файлов не подтверждает установленную версию.</p>
+</section>
+<section>
     <h2 data-i18n="system_update_title">Системные обновления</h2>
     <p data-i18n="system_update_help">Сохранённые данные Moonraker. Установка отключена.</p>
     <button id="system-update-read" class="action-button" type="button" data-i18n="system_update_read">Прочитать локальный статус</button>
@@ -64,9 +76,10 @@
 </section>
 {% endif %}
 </main>
-<script src="/static/i18n.js?v=0190"></script>
-<script src="/static/online.js?v=0190"></script>
-<script src="/static/system_updates.js?v=0190"></script>
-<script src="/static/feedback.js?v=0190"></script>
+<script src="/static/i18n.js?v=0330"></script>
+<script src="/static/online.js?v=0330"></script>
+<script src="/static/system_updates.js?v=0330"></script>
+<script src="/static/feedback.js?v=0330"></script>
+<script src="/static/version_inventory.js?v=0330"></script>
 </body>
 </html>

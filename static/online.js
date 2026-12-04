@@ -39,6 +39,7 @@
                 for (const pkg of item.packages) {
                     const row=document.createElement("div");row.className="package-row";
                     row.append(node("p",pkg.name+" · "+pkg.version+" · "+pkg.size_bytes+" B"),node("p","SHA-256: "+pkg.sha256));
+                    if(pkg.version_comparison&&pkg.version_comparison!=="version_unknown")row.append(node("p",t(pkg.version_comparison)));
                     const b=node("button",t("package_stage"));b.type="button";b.className="action-button";b.dataset.stage="true";
                     const blocked=pkg.category==="emmc"||pkg.size_bytes>8*1024*1024;
                     b.dataset.blocked=String(blocked);b.disabled=blocked||busy;

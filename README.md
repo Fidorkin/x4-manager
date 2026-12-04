@@ -118,3 +118,7 @@ Adds configuration bundles with manifest schema 1 (`x4-config-bundle`), model, e
 ## Manager 0.32.0
 
 Manual exact release/package status checks use API 0.5.0 and respect the selected model and online mode. Each local package stores the last 12 observations, with timestamps and sticky revocation until package deletion. Missing/disabled/unavailable API results are not revocations, and listed status is not installation approval. The existing CFG draft import flow refuses known revoked packages; inspection remains possible, and existing drafts are not modified. Corrupt status history blocks new imports. No automatic checks, live CFG writes, deletion, or installation. This is local observation history, not a cryptographically authenticated revocation list. Production API 0.5.0 deployment remains unverified.
+
+## Manager 0.33.0
+
+Updates now labels the numerical version relation of explicitly named Manager bundles only. Other categories are not ordered against unrelated installed components. A local versions panel lists staged CFG/macro candidates for the selected model and compares every file in an explicitly selected verified package against disk paths, rechecking observed hashes and model/root. The comparison never claims a full installed version or loaded configuration, even when every file matches; package versions of CFG/macros/MCU/display remain unknown. System version observations remain in the existing Moonraker section. No online requests in the local comparison, no installation, no printer changes. User instructions remain frozen.

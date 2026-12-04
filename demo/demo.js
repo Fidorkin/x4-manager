@@ -101,6 +101,7 @@
             const box=clear("online-result");
             box.append(node("p",t("demo_no_"+page)));
             if(page==="updates"){
+                text("versions-status",no());const versions=clear("versions-current");row(versions,"X4 Manager",document.body.dataset.managerVersion);fields(versions,["model","versions_cfg","versions_macros","versions_firmware","versions_display"]);$("versions-package").replaceChildren(node("option",no()));text("versions-result",no());
                 text("system-update-status",no());const sys=clear("system-update-result");
                 row(sys,"X4 Manager",document.body.dataset.managerVersion);
                 fields(sys,["system_update_component","system_update_status_available","system_update_in_progress"]);
