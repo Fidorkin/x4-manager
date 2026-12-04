@@ -80,6 +80,16 @@ try{
     const first=board.locator('[data-card-id="cpu"] .card-grip');
     const target=board.locator('[data-card-id="temperature"]');
     assert.equal(await first.locator("i").count(),9);
+    const fold=board.locator('[data-card-id="cpu"] .card-fold');
+    await fold.click();
+    assert.equal(await fold.getAttribute("aria-expanded"),"false");
+    assert.equal(await board.locator('[data-card-id="cpu"] .card-content').isVisible(),false);
+    assert.equal(await first.isVisible(),true);
+    await page.reload();
+    assert.equal(await fold.getAttribute("aria-expanded"),"false");
+    await page.locator(".card-reset").click();
+    assert.equal(await fold.getAttribute("aria-expanded"),"true");
+    assert.equal(await board.locator('[data-card-id="cpu"] .card-content').isVisible(),true);
     const before=await first.boundingBox(),dest=await target.boundingBox();
     await page.mouse.move(before.x+before.width/2,before.y+before.height/2);
     await page.mouse.down();await page.mouse.move(dest.x+dest.width/2,dest.y+dest.height/2+5,{steps:10});await page.mouse.up();

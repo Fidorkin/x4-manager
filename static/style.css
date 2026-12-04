@@ -559,3 +559,10 @@ header {margin-bottom:18px}
 .mode-consent input{width:20px;height:20px;accent-color:var(--accent)}
 .mode-consent-help{color:var(--muted);font-size:13px}
 .mode-dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:18px}
+
+/* Collapse content without removing live-data nodes or the drag grip. */
+.card-heading .card-fold{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;flex:0 0 34px;width:34px;height:34px;padding:0;border:1px solid var(--border);border-radius:6px;color:var(--text);background:var(--input);cursor:pointer;font-size:20px;line-height:1}
+.card-heading .card-fold:hover{border-color:var(--accent)}
+.card-content{min-width:0}
+.card-content[hidden]{display:none!important}
+.card-collapsed .card-heading{margin-bottom:0}

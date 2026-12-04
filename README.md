@@ -146,3 +146,7 @@ The global header shows the saved ONLINE/OFFLINE mode in green/red and prompts b
 ## Manager 0.39.0
 
 The ONLINE confirmation is a local modal with optional statistics consent initialized from the saved server preference (default off). Confirm saves explicit consent before enabling online mode, under feedback and network settings locks with stale-state checks; cancelling changes nothing. OFFLINE preserves consent. No heartbeat/report is sent automatically, no server-side telemetry switch is modified. Consent and network mode still use separate files; if mode persistence fails after consent was saved, the API reports a partial outcome and the UI reloads both states. Demo never reads or writes real settings. Unit tests use temporary storage and browser tests mock local API responses. No printer installation.
+
+## Manager 0.40.0
+
+The existing movable dashboard and diagnostics cards can now collapse independently via a separate disclosure button. Their live-data nodes stay mounted; nine-dot handles remain available. Collapsed state is stored per page in the browser independently of column order, and Reset restores the default layout and expands all cards. The demo supports the same visual controls without enabling device actions. No printer/API changes.
