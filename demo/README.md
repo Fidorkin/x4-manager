@@ -21,3 +21,5 @@ Cloudflare Access. No R2 or D1 required. Local preview: cd demo, npm install,
 npm run build, npx wrangler dev. The version is taken from app.py; new sections
 must be added to the build route map and demo adapter. Real printer installs
 still use the separately tested Python application.
+
+Optional demo analytics: explicit browser consent, random browser/visit IDs, 30-minute navigation inactivity, no IP stored by application. Reports go to X4 API; collection is disabled server-side until Admin enables demo_visits. Withdrawal stops future reporting and clears local IDs; historical records remain. No D1 binding on demo.
