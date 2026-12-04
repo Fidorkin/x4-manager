@@ -14,8 +14,13 @@
 .menu-layout-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--border);min-width:0}
 .menu-layout-row:first-of-type{border-top:0}
 .menu-layout-name{flex:1;min-width:0;overflow-wrap:anywhere}
-.menu-layout-actions{display:flex;gap:5px;flex-shrink:0}
-.menu-layout-actions button{min-width:36px;min-height:34px;padding:4px 9px}
+.menu-layout-drag-handle{width:36px;height:36px;flex:0 0 36px;border:1px solid var(--border);border-radius:7px;background:transparent;display:grid;grid-template-columns:repeat(3,3px);grid-template-rows:repeat(3,3px);align-content:center;justify-content:center;gap:3px;cursor:grab;touch-action:none;padding:0}
+.menu-layout-drag-handle span{width:3px;height:3px;border-radius:50%;background:var(--muted)}
+.menu-layout-drag-handle:hover{border-color:var(--accent);background:var(--surface)}
+.menu-layout-drag-handle:active{cursor:grabbing}
+.menu-layout-row.is-dragging{opacity:.4}
+.menu-layout-row.drag-over{background:color-mix(in srgb,var(--accent) 12%,transparent);outline:1px dashed var(--accent);border-radius:7px}
+.menu-layout-row{user-select:none}
 .menu-layout-fixed{opacity:.82}
 .menu-layout-extension{padding-left:16px}
 .menu-layout-extension .menu-layout-name:before{content:"↳ ";color:var(--muted)}
