@@ -12,6 +12,18 @@
             box.append(node("h2",pkg?.name || item.key),node("p",pkg ? item.model+" · "+item.release_version+" · "+pkg.size_bytes+" B" : t("package_integrity")));
             if (pkg) box.append(node("p","SHA-256: "+pkg.sha256));
             box.append(node("p",verified===item.key?t("package_verified"):item.size_ok?t("package_staged"):t("package_integrity")));
+            if(pkg){
+                const d=item.distribution;
+                box.append(node("p",t(d?.invalid?"package_status_invalid":d?.revoked?"package_revoked":d?.last?"package_status_"+d.last.status:"package_status_not_checked")));
+                if(d?.last)box.append(node("p",d.last.checked_at));
+                if(d?.history?.length){
+                    const details=document.createElement("details");details.append(node("summary",t("package_status_history")));
+                    for(const row of d.history)details.append(node("p",row.checked_at+" — "+t("package_status_"+row.status)));
+                    box.append(details);
+                }
+                const check=node("button",t("package_status_check"));check.type="button";check.className="action-button";check.disabled=busy;
+                check.onclick=()=>run("status",item.key);box.append(check);
+            }
             for (const action of ["verify","delete"]) {
                 const b=node("button",t(action==="verify"?"package_verify":"package_delete"));
                 b.type="button";b.className="action-button";b.disabled=busy||(action==="verify"&&item.damaged);
@@ -37,7 +49,11 @@
     async function run(action,key) {
         if(busy)return;busy=true;verified=null;render();status("loading");
         try{
-            if(action){const d=await api({action,key});if(d.verified)verified=key;}
+            if(action==="status"){
+                const response=await fetch("/api/packages/status",{method:"POST",headers:{"Content-Type":"application/json","X-X4-Request":"local"},body:JSON.stringify({key})});
+                if(response.status===401){location.replace("/login");return;}
+                const data=await response.json();if(!response.ok)throw Error(data.error||"server_unavailable");
+            }else if(action){const d=await api({action,key});if(d.verified)verified=key;}
             items=(await api()).items;status(verified?"package_verified":"package_ready");
         }catch(e){status(e.message in translations?e.message:"server_unavailable");}
         finally{busy=false;render();}

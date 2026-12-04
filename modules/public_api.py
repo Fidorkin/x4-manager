@@ -102,6 +102,24 @@ def _validate_package(item, model):
     return item
 
 
+def get_package_status(model, release, package_id, sha256):
+    params = {"model": _model(model), "release": release, "package_id": package_id, "sha256": sha256}
+    if (not _positive_int(release, 2**53-1) or not _positive_int(package_id, 2**53-1)
+            or not isinstance(sha256, str) or not SHA256.fullmatch(sha256)):
+        raise APIError("Invalid package identity")
+    data = _get_json("/v1/package-status", params, timeout=5)
+    if (any(data.get(k) != v or type(data.get(k)) is not type(v) for k, v in params.items())
+            or data.get("status") not in ("listed", "revoked", "disabled", "unavailable")):
+        raise APIError("Invalid package status")
+    if data["status"] == "listed":
+        package = _validate_package(data.get("package"), model)
+        if (package["id"] != package_id or package["sha256"] != sha256
+                or not isinstance(data.get("release_version"), str)
+                or not VERSION.fullmatch(data["release_version"])):
+            raise APIError("Invalid listed package")
+    return data
+
+
 def get_health():
     return _get_json("/v1/health")
 

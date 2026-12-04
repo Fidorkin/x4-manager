@@ -10,7 +10,7 @@ import stat
 import zipfile
 import zlib
 
-from modules import config_editor as ed, network_settings, package_store as store, config_bundle
+from modules import config_editor as ed, network_settings, package_store as store, config_bundle, package_status
 
 MAX_MEMBERS = 80
 MAX_EXPANDED = 2 * 1024**2
@@ -154,9 +154,10 @@ def preview_locked(key, member, target):
             "root": current["root"], "base_sha": current["base_sha"],
             "revision": current["revision"], "content_sha": ed.digest(text.encode("utf-8"))}
     token = ed.digest(json.dumps(base, sort_keys=True).encode("utf-8"))
-    return {**base, "token": token, "text": text,
+    blocker = package_status.import_blocker(key, record)
+    return {**base, "token": token, "text": text, "import_blocker": blocker,
             "diff": ed.make_diff(current["current"], text),
-            "can_import": not current["has_draft"] and text != current["current"],
+            "can_import": not blocker and not current["has_draft"] and text != current["current"],
             "has_draft": current["has_draft"], "can_apply": False}
 
 
@@ -172,6 +173,8 @@ def change(data):
         p = preview_locked(key, data.get("member"), data.get("target"))
         if action == "preview":
             return p
+        if p["import_blocker"]:
+            fail(p["import_blocker"], 409)
         if data.get("confirm") is not True or data.get("token") != p["token"] or not p["can_import"]:
             fail("import_conflict", 409)
         # Recheck the local model and let change_draft recheck the active

@@ -44,7 +44,7 @@
         plan=await api({action:"preview",key:info.key,member:member.value,target:target.value});
         $("package-preview-text").textContent=plan.text;
         $("package-preview-diff").textContent=plan.diff===null?t("diff_limit"):plan.diff||t("diff_empty");
-        status(plan.has_draft?"import_conflict":plan.can_import?"package_preview":"diff_empty");
+        status(plan.import_blocker|| (plan.has_draft?"import_conflict":plan.can_import?"package_preview":"diff_empty"));
     });
     importButton.onclick=()=>{if(!plan?.can_import||!confirm(t("package_import_question")))return;
         run(async()=>{

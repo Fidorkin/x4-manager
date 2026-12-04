@@ -545,5 +545,17 @@
     "config_bundle_mismatch": "Archive model, edition or version differs from package metadata",
     "config_bundle_verified": "Manifest and file hashes verified; compatibility not established",
     "config_bundle_files": "files",
-    "config_bundle_legacy": "Legacy format without a manifest; no internal file hashes"
+    "config_bundle_legacy": "Legacy format without a manifest; no internal file hashes",
+    "package_status_help": "Check release status manually in online mode for the selected model. Stores the last 12 observations. Known revoked packages cannot be imported into new drafts. Connection failure does not mean revocation.",
+    "package_status_check": "Check release status",
+    "package_status_history": "Status check history",
+    "package_status_not_checked": "Release status not checked",
+    "package_status_listed": "Package listed at check time",
+    "package_status_revoked": "Release revoked at check time",
+    "package_status_disabled": "Listing disabled",
+    "package_status_unavailable": "Exact package identity not found",
+    "package_status_error": "Unknown status: API unavailable or incompatible",
+    "package_status_mismatch": "Published package metadata differs",
+    "package_status_invalid": "Local status history damaged",
+    "package_revoked": "Release revoked. New draft import blocked."
 }
