@@ -245,7 +245,7 @@ if (mobileMenu) mobileMenu.addEventListener("change", () => { if (mobileMenu.val
 
 async function refreshInstalledLanguages() {
     const selector = document.getElementById("extra-language");
-    if (!selector || document.body.dataset.demoPage) return;
+    if (!selector || document.body.hasAttribute("data-demo-page")) return;
     try {
         const response = await fetch("/api/languages", {cache:"no-store"});
         if (!response.ok) return;

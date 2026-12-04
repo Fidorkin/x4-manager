@@ -38,6 +38,9 @@ try{
     const page=await context.newPage();
     page.on("pageerror",error=>errors.push(String(error)));
     page.on("response",response=>{if(response.status()>=400)errors.push(response.status()+" "+response.url());});
+    await page.goto(origin+"/");
+    await page.waitForFunction(()=>document.querySelector("[data-lang][aria-pressed=true]"));
+    assert.equal(await page.locator("#extra-language").isVisible(),false);
     for(const lang of ["ru","en"]){
         await page.goto(origin+"/");
         await page.waitForFunction(()=>!!document.querySelector("[data-lang][aria-pressed=true]"));
