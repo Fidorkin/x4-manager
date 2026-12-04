@@ -607,5 +607,7 @@
   "language_target": "Language",
   "language_import_confirm": "Import or replace this translation?",
   "language_import_done": "Translation imported",
-  "language_import_failed": "Translation import failed"
+  "language_import_failed": "Translation import failed",
+  "dashboard_updates_hint": "Check available updates",
+  "dashboard_announcements_hint": "Project news and warnings"
 }

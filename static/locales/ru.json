@@ -607,5 +607,7 @@
   "language_target": "Язык",
   "language_import_confirm": "Импортировать или заменить перевод?",
   "language_import_done": "Перевод импортирован",
-  "language_import_failed": "Не удалось импортировать перевод"
+  "language_import_failed": "Не удалось импортировать перевод",
+  "dashboard_updates_hint": "Проверка доступных обновлений",
+  "dashboard_announcements_hint": "Новости проекта и предупреждения"
 }
