@@ -30,3 +30,41 @@ def validate_pack(raw, language, base):
 def preview_pack(raw, language):
     base = json.loads((Path(__file__).resolve().parents[1] / "static/locales/en.json").read_text(encoding="utf-8"))
     return validate_pack(raw, language, base)
+
+# Store only the validated partial dictionary; rebuild fallback on every read.
+import os
+import tempfile
+
+PACK_DIR = Path(__file__).resolve().parents[1] / "config" / "languages"
+
+def import_pack(raw, language):
+    result = preview_pack(raw, language)
+    PACK_DIR.mkdir(parents=True, exist_ok=True)
+    fd, name = tempfile.mkstemp(prefix=".language-", dir=PACK_DIR)
+    try:
+        with os.fdopen(fd, "wb") as file:
+            file.write(raw)
+            file.flush()
+            os.fsync(file.fileno())
+        os.replace(name, PACK_DIR / (language + ".json"))
+    finally:
+        if os.path.exists(name):
+            os.unlink(name)
+    return {"language": language, "translated": result["translated"], "total": result["total"]}
+
+def load_pack(language):
+    if language not in LANGUAGES:
+        raise ValueError("invalid_language_pack")
+    with (PACK_DIR / (language + ".json")).open("rb") as file:
+        raw = file.read(MAX_BYTES + 1)
+    return preview_pack(raw, language)
+
+def installed_languages():
+    result = []
+    for language in sorted(LANGUAGES):
+        try:
+            pack = load_pack(language)
+            result.append({"language": language, "translated": pack["translated"], "total": pack["total"]})
+        except (OSError, ValueError):
+            continue
+    return result

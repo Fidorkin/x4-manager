@@ -163,3 +163,6 @@ Contribute menu and local landing page. Optional X4_CONTRIBUTE_URL environment v
 
 ### Manager 0.42.1
 Offline language pack validation helper accepts the Admin exported partial JSON dictionary, rejects duplicate or unknown keys and invalid values, and merges with English fallback. Eight provisional additional languages. No installation, activation or network retrieval yet.
+
+### Manager 0.42.2
+Validated partial language dictionaries can be stored atomically under config/languages and listed or read with current English fallback. Invalid replacements preserve the previous file. No HTTP import or activation UI yet.
