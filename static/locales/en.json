@@ -611,5 +611,8 @@
   "dashboard_updates_hint": "Check available updates",
   "dashboard_announcements_hint": "Project news and warnings",
   "dashboard_check": "Check",
-  "feedback_presence_optin": "Allow a background signal every 5 minutes (model, version and random installation ID)"
+  "feedback_presence_optin": "Allow a background signal every 5 minutes (model, version and random installation ID)",
+  "manager_settings": "Manager settings",
+  "menu_order_intro": "Arrange the order of menu items.",
+  "menu_order_rules": "Home is always at the top and Manager Settings is always at the bottom. These two items cannot be removed or moved. Other modules and their items can be reordered by dragging the nine-dot handle."
 }
