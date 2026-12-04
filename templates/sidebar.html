@@ -1,4 +1,16 @@
 <div class="nav-compact-bar"><button id="nav-toggle" class="nav-toggle" type="button" aria-controls="x4-drawer" aria-expanded="false" aria-label="Меню">☰</button><span id="nav-current"></span><button id="mode-switch" class="mode-switch" type="button" disabled data-mode="unknown" aria-label="Режим Manager">—</button><span id="mode-notice" class="mode-notice" role="status"></span></div>
+<dialog id="mode-dialog" class="mode-dialog" aria-labelledby="mode-dialog-title">
+    <form method="dialog">
+        <h2 id="mode-dialog-title" data-i18n="mode_dialog_title">Включение ONLINE</h2>
+        <p data-i18n="mode_confirm_online">Разрешить онлайн-функции?</p>
+        <label class="mode-consent"><input type="checkbox" id="mode-statistics"> <span data-i18n="mode_statistics">Отправлять статистику</span></label>
+        <p class="mode-consent-help" data-i18n="mode_statistics_help">Добровольная статистика. Автоматической отправки нет.</p>
+        <div class="mode-dialog-actions">
+            <button type="submit" value="cancel" class="action-button" data-i18n="mode_cancel" autofocus>Отмена</button>
+            <button type="submit" value="online" class="action-button" data-i18n="mode_enable">Включить ONLINE</button>
+        </div>
+    </form>
+</dialog>
 <div id="nav-backdrop" class="nav-backdrop" hidden aria-hidden="true"></div>
 <aside id="x4-drawer">
     <div class="logo">ARTILLERY</div>

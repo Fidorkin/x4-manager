@@ -552,3 +552,10 @@ header {margin-bottom:18px}
 .mode-notice:empty{display:none}
 #nav-current{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nav-open .mode-switch{visibility:hidden}
+
+.mode-dialog{width:min(480px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:20px;box-shadow:0 12px 40px #0006}
+.mode-dialog::backdrop{background:#0009}
+.mode-consent{display:flex;align-items:center;gap:10px;color:var(--text);font-weight:600;margin:18px 0 6px}
+.mode-consent input{width:20px;height:20px;accent-color:var(--accent)}
+.mode-consent-help{color:var(--muted);font-size:13px}
+.mode-dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:18px}

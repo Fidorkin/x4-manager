@@ -589,5 +589,11 @@
     "mode_confirm_online": "Enable ONLINE? On request, Manager can contact X4 API, retrieve updates, shops and news, download packages, and send separately authorized statistics or reports. Switching itself sends or downloads nothing.",
     "mode_confirm_offline": "Enable OFFLINE? Admin updates, shops, news, package downloads and sending statistics or reports will be unavailable. Local functions remain available. An in-flight request may finish; this does not disable Linux networking.",
     "mode_saved": "Mode saved",
-    "settings_changed": "Settings changed in another window. Check the current mode and retry."
+    "settings_changed": "Settings changed in another window. Check the current mode and retry.",
+    "mode_dialog_title": "Enable ONLINE",
+    "mode_statistics": "Send statistics (optional)",
+    "mode_statistics_help": "I authorize the printer model, Manager version and a random persistent installation ID to be sent when I manually submit statistics. Network infrastructure uses IP addresses for rate limiting. No automatic sending yet. This choice is remembered until changed. Disabling does not delete previously submitted records.",
+    "mode_cancel": "Cancel",
+    "mode_enable": "Enable ONLINE",
+    "mode_consent_partial": "Could not save ONLINE. The statistics choice may have been saved separately. Check the current settings."
 }

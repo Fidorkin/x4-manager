@@ -116,10 +116,40 @@ def post(kind, payload):
         raise FeedbackError("feedback_delivery_unknown", 502)
 
 
+def enable_online(data):
+    """Save explicit consent before enabling network access; never send data."""
+    if (data.get("confirm") is not True or data.get("expected_online") is not False
+            or type(data.get("enabled")) is not bool
+            or type(data.get("expected_enabled")) is not bool
+            or data.get("consent") is not data["enabled"]):
+        raise FeedbackError("feedback_consent")
+    with locked(), network_settings.settings_lock():
+        settings = network_settings.load_settings()
+        state = load()
+        if settings["online"] or state["enabled"] != data["expected_enabled"]:
+            raise FeedbackError("settings_changed", 409)
+        # Consent has its own existing persistent store. Save it first so
+        # turning online on can never precede a requested withdrawal.
+        if state["enabled"] != data["enabled"]:
+            state["enabled"] = data["enabled"]
+            if state["enabled"] and state["installation_id"] is None:
+                state["installation_id"] = str(uuid.uuid4())
+            save(state)
+        try:
+            settings = network_settings._write_settings({**settings, "online": True})
+        except OSError as exc:
+            # Two independent files are not an atomic transaction. Consent
+            # may already be saved; the client must re-read both states.
+            raise FeedbackError("mode_consent_partial", 500) from exc
+        return {**settings, "feedback": public_state(state)}
+
+
 def change(data, version):
     if not isinstance(data, dict):
         raise FeedbackError("invalid_settings")
     action = data.get("action")
+    if action == "online_mode":
+        return enable_online(data)
     if action == "report":
         message = data.get("message")
         if data.get("consent") is not True or not isinstance(message, str):

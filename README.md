@@ -142,3 +142,7 @@ User-requested navigation: collapsible desktop rail with icons, active page labe
 ## Manager 0.38.0
 
 The global header shows the saved ONLINE/OFFLINE mode in green/red and prompts before a change. The demo displays no data and performs no settings requests. The mode is not internet connectivity; OFFLINE blocks new Manager requests, not Linux networking or an already-started request. Partial model/mode updates are serialized via a local file lock and compare the expected previous field, preserving the other setting. The existing settings page now changes model only; online controls react to the saved mode. No automatic statistics, downloads or other remote operations on mode switching. Statistics consent in the warning is a separate follow-up. No printer installation.
+
+## Manager 0.39.0
+
+The ONLINE confirmation is a local modal with optional statistics consent initialized from the saved server preference (default off). Confirm saves explicit consent before enabling online mode, under feedback and network settings locks with stale-state checks; cancelling changes nothing. OFFLINE preserves consent. No heartbeat/report is sent automatically, no server-side telemetry switch is modified. Consent and network mode still use separate files; if mode persistence fails after consent was saved, the API reports a partial outcome and the UI reloads both states. Demo never reads or writes real settings. Unit tests use temporary storage and browser tests mock local API responses. No printer installation.

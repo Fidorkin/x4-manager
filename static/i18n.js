@@ -182,8 +182,8 @@ if (mobileMenu) mobileMenu.addEventListener("change", () => { if (mobileMenu.val
         state=value;
         if(notify)document.dispatchEvent(new CustomEvent("x4-settings-changed",{detail:state}));
     }
-    async function request(data){
-        const r=await fetch("/api/settings",data?{method:"POST",headers:{"Content-Type":"application/json","X-X4-Request":"local"},body:JSON.stringify(data)}:{cache:"no-store"});
+    async function request(data,path="/api/settings"){
+        const r=await fetch(path,data?{method:"POST",headers:{"Content-Type":"application/json","X-X4-Request":"local"},body:JSON.stringify(data)}:{cache:"no-store"});
         if(r.status===401){location.replace("/login");throw Error("forbidden");}
         const d=await r.json();if(!r.ok)throw Error(d.error||"server_unavailable");return d;
     }
@@ -194,15 +194,38 @@ if (mobileMenu) mobileMenu.addEventListener("change", () => { if (mobileMenu.val
         catch{state=null;message="mode_unknown";}
         finally{busy=false;render();}
     }
+    const dialog=document.getElementById("mode-dialog"),checkbox=document.getElementById("mode-statistics");
+    async function chooseStatistics(){
+        const previous=await request(null,"/api/feedback");
+        if(typeof previous.enabled!=="boolean")throw Error("feedback_state_invalid");
+        checkbox.checked=previous.enabled;
+        dialog.returnValue="";
+        const decision=new Promise(resolve=>dialog.addEventListener("close",()=>resolve(dialog.returnValue==="online"?checkbox.checked:null),{once:true}));
+        dialog.showModal();
+        return {enabled:await decision,expected_enabled:previous.enabled};
+    }
     button.onclick=async()=>{
         if(demo||busy||!state)return;
         const expected=state.online,online=!expected;
-        if(!confirm(t(online?"mode_confirm_online":"mode_confirm_offline")))return;
+        if(!online&&!confirm(t("mode_confirm_offline")))return;
         busy=true;message="";render();
-        try{accept(await request({action:"mode",online,expected,confirm:true}));message="mode_saved";}
-        catch(e){
+        try{
+            if(online){
+                const selection=await chooseStatistics();
+                if(selection.enabled===null)return;
+                const result=await request({action:"online_mode",confirm:true,expected_online:false,
+                    ...selection,consent:selection.enabled},"/api/feedback");
+                accept({online:result.online,model:result.model});
+                document.dispatchEvent(new CustomEvent("x4-feedback-changed",{detail:result.feedback}));
+            }else accept(await request({action:"mode",online:false,expected,confirm:true}));
+            message="mode_saved";
+        }catch(e){
             const failure=e.message in translations?e.message:"settings_write_failed";
             try{accept(await request());}catch{state=null;}
+            try{
+                const feedback=await request(null,"/api/feedback");
+                document.dispatchEvent(new CustomEvent("x4-feedback-changed",{detail:feedback}));
+            }catch{}
             message=failure;
         }
         finally{busy=false;render();}

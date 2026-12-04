@@ -47,6 +47,9 @@
     document.addEventListener("x4-settings-changed",event=>{
         if(state&&typeof event.detail?.online==="boolean"){state={...state,online:event.detail.online};render();}
     });
-    // Shared header updates online mode without changing the consent preference.
+    document.addEventListener("x4-feedback-changed",event=>{
+        if(typeof event.detail?.enabled==="boolean"){state=event.detail;enabled.checked=state.enabled;render();}
+    });
+    // Shared header updates the persisted mode and consent.
     run("refresh");
 })();
