@@ -86,7 +86,7 @@ def context(version):
 
 
 def post(kind, payload):
-    if kind not in ("heartbeat", "report", "download-complete", "presence"):
+    if kind not in ("heartbeat", "report", "download-complete", "presence", "statistics-consent"):
         raise FeedbackError("invalid_settings")
     req = Request(public_api.BASE_URL + "/v1/" + kind,
                   data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
@@ -131,6 +131,8 @@ def enable_online(data):
         # Consent has its own existing persistent store. Save it first so
         # turning online on can never precede a requested withdrawal.
         if state["enabled"] != data["enabled"]:
+            if state["enabled"] != data["enabled"]:
+                state.pop("consent_synced", None)
             state["enabled"] = data["enabled"]
             if not state["enabled"]:
                 state["presence_enabled"] = False
@@ -239,6 +241,30 @@ def send_presence(version):
             payload = context(version)
             payload["installation_id"] = state["installation_id"]
             post("presence", payload)
+            return True
+    except (FeedbackError, OSError, ValueError):
+        return False
+
+
+def sync_statistics_consent(version):
+    """Synchronize explicit saved consent only while ONLINE; retry on timer."""
+    try:
+        with locked(), network_settings.settings_lock():
+            state = load()
+            settings = network_settings.load_settings()
+            if not settings["online"] or not state["installation_id"]:
+                return False
+            enabled = state["enabled"]
+            model = settings["model"]
+            marker = [enabled, model]
+            if state.get("consent_synced") == marker:
+                return True
+            if enabled and model not in ("x4-pro", "x4-plus"):
+                return False
+            post("statistics-consent", {"installation_id": state["installation_id"],
+                                        "consent": enabled, "model": model})
+            state["consent_synced"] = marker
+            save(state)
             return True
     except (FeedbackError, OSError, ValueError):
         return False
