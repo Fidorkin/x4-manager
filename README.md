@@ -157,3 +157,6 @@ Each explicit package download offers separate optional reporting consent, inclu
 
 ### 0.41.1
 Manual heartbeat and error-report delivery now hold the network settings lock during the online check and request, preventing a concurrent mode/model change from overtaking delivery. Mode changes may wait for an in-flight request. No new telemetry or automatic sending.
+
+### Manager 0.42.0
+Contribute menu and local landing page. Optional X4_CONTRIBUTE_URL environment variable must be an HTTPS origin; default unset. User opens the portal manually in a new browser tab, without sending printer identifiers or automatic network requests to the portal. Browser access is independent of Manager's offline mode.

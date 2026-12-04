@@ -155,7 +155,7 @@ if (mobileMenu) mobileMenu.addEventListener("change", () => { if (mobileMenu.val
     if(!drawer||!main)return;
     const shell=document.createElement("div");shell.className="nav-shell";drawer.before(shell);shell.append(drawer,main);
     const nav=drawer.querySelector("nav");
-    const controller=window.X4Navigation.mount({drawer,nav,main,toggle:document.getElementById("nav-toggle"),backdrop:document.getElementById("nav-backdrop"),key:"x4_manager_nav",icons:["home","settings","hardware","firmware","display","config","updates","packages","maintenance","diagnostics","shops","announcements","help","power"],selected:()=>nav.querySelector('[aria-current="page"] .nav-label')?.textContent||""});
+    const controller=window.X4Navigation.mount({drawer,nav,main,toggle:document.getElementById("nav-toggle"),backdrop:document.getElementById("nav-backdrop"),key:"x4_manager_nav",icons:["home","settings","hardware","firmware","display","config","updates","packages","maintenance","diagnostics","shops","announcements","help","activity","power"],selected:()=>nav.querySelector('[aria-current="page"] .nav-label')?.textContent||""});
     document.addEventListener("languageChanged",()=>controller?.refresh());
 })();
 

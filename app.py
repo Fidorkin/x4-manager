@@ -7,13 +7,14 @@ import time
 import json
 import urllib.request
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import psutil
 from flask import Flask, jsonify, render_template, request, send_file
 
 app = Flask(__name__)
 
-VERSION = "0.41.1"
+VERSION = "0.42.0"
 AUTH_ENABLED = os.environ.get("X4_AUTH_ENABLED", "0") == "1"
 
 SERVICES = [
@@ -172,6 +173,24 @@ def diagnostics_api(section):
 
 
 from modules import network_settings, public_api, hardware, config_editor, package_store, config_check, device_info, package_import, preflight, config_plan, config_history, manager_bundle, firmware_bundle, display_bundle, system_updates, feedback, config_simulation, klipper_validation, maintenance, emmc_transfer, model_profiles, config_catalog, package_status, version_inventory
+
+
+def contribute_url():
+    value = os.environ.get("X4_CONTRIBUTE_URL", "")
+    try:
+        parsed = urlsplit(value)
+        if (parsed.scheme == "https" and parsed.hostname and not parsed.username
+                and not parsed.password and not parsed.query and not parsed.fragment
+                and parsed.path in ("", "/") and not any(c.isspace() for c in value)):
+            return value.rstrip("/") + "/"
+    except ValueError:
+        pass
+    return ""
+
+
+@app.route("/contribute")
+def contribute_page():
+    return render_template("contribute.html", portal_url=contribute_url())
 
 
 @app.context_processor
