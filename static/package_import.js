@@ -4,7 +4,12 @@
     const preview=$("package-preview"), importButton=$("package-import"), close=$("package-close");
     let info=null, plan=null, busy=false, message="";
     function status(key){message=key;$("package-import-status").textContent=key?t(key):"";}
+    function bundleSummary(){
+        const b=info?.bundle;
+        $("package-bundle-summary").textContent=!b?"":b.manifest_verified?t("config_bundle_verified")+" · "+b.model+" · "+t("catalog_"+b.edition)+" · "+b.version+" · "+b.file_count+" "+t("config_bundle_files"):t("config_bundle_legacy");
+    }
     function sync(){
+        bundleSummary();
         member.disabled=target.disabled=close.disabled=busy;
         preview.disabled=busy||!info||!member.value||!target.value;
         importButton.disabled=busy||!plan?.can_import;
@@ -48,5 +53,5 @@
         });
     };
     close.onclick=()=>{if(!busy){panel.hidden=true;info=null;reset();}};
-    document.addEventListener("languageChanged",()=>status(message));
+    document.addEventListener("languageChanged",()=>{status(message);bundleSummary();});
 })();

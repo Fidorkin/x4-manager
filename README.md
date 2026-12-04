@@ -110,3 +110,7 @@ The Packages page adds a read-only configuration catalog for X4 Pro and X4 Plus.
 ## Manager 0.30.0
 
 The configuration catalog supports optional `edition` metadata from X4 Admin 0.9.0 / API 0.4.0. Valid explicit declarations (`stock`, `mod`, `unclassified`) take precedence over the legacy filename convention; absent/null fields remain backward compatible. Invalid declarations and declarations on other package categories are rejected. The catalog displays how the edition was determined, without claiming verified origin or compatibility. No real configuration archives are published and no installation is enabled.
+
+## Manager 0.31.0
+
+Adds configuration bundles with manifest schema 1 (`x4-config-bundle`), model, edition, category, independent package version and a size/SHA-256 map covering every CFG. `scripts/build_config_bundle.py` builds deterministic ZIPs from explicitly selected files in a trusted developer source directory, prints metadata for Admin, refuses overwrite and validates the produced archive. Inspection verifies the outer package hash through the existing import flow, then checks the manifest, all internal files and matching metadata. Legacy ZIP/CFG packages remain supported and are visibly marked as lacking a manifest. No live config changes or new installation privileges. A manifest is not a digital signature, proof of origin, a Klipper parse, or hardware approval. No real factory or MOD configuration was included, downloaded or published. Instructions remain frozen until device testing.

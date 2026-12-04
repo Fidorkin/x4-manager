@@ -119,7 +119,7 @@
             text("catalog-status",no());const catalog=clear("catalog-result");for(const model of ["Sidewinder X4 Pro","Sidewinder X4 Plus"])section(catalog,model,["catalog_stock","catalog_mod","catalog_unclassified"]);
             fields(clear("manager-update-result"),["plan_before","plan_after","check_files","status"]);
             $("package-import-panel").hidden=false;
-            text("package-import-status",no());text("package-preview-text",no());text("package-preview-diff",no());
+            text("package-import-status",no());text("package-bundle-summary",no());text("package-preview-text",no());text("package-preview-diff",no());
             for(const id of ["package-member","package-target"]){const list=$(id);list.replaceChildren(node("option",no()));}
         }
         else if(page==="maintenance"){

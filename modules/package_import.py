@@ -10,7 +10,7 @@ import stat
 import zipfile
 import zlib
 
-from modules import config_editor as ed, network_settings, package_store as store
+from modules import config_editor as ed, network_settings, package_store as store, config_bundle
 
 MAX_MEMBERS = 80
 MAX_EXPANDED = 2 * 1024**2
@@ -34,7 +34,7 @@ def decode_cfg(raw):
 
 
 def validate_member(name, directory=False):
-    if not isinstance(name, str) or "\\" in name:
+    if not isinstance(name, str) or "\\" in name or ":" in name:
         fail("archive_invalid")
     if directory:
         name = name.rstrip("/") + "/placeholder.cfg"
@@ -44,7 +44,7 @@ def validate_member(name, directory=False):
         fail("archive_invalid")
 
 
-def parse_payload(pkg, raw):
+def parse_legacy(pkg, raw):
     name = pkg["name"]
     if name.lower().endswith(".cfg"):
         validate_member(name)
@@ -92,6 +92,23 @@ def parse_payload(pkg, raw):
     return result
 
 
+def parse_with_info(pkg, raw):
+    if pkg["name"].lower().endswith(".zip"):
+        try:
+            with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+                has_manifest = any(i.filename.casefold() == "manifest.json" for i in archive.infolist())
+        except (OSError, zipfile.BadZipFile, ValueError):
+            fail("archive_invalid")
+        if has_manifest:
+            manifest, entries = config_bundle.parse(raw, pkg)
+            return entries, config_bundle.summary(manifest)
+    return parse_legacy(pkg, raw), config_bundle.summary()
+
+
+def parse_payload(pkg, raw):
+    return parse_with_info(pkg, raw)[0]
+
+
 def read_package(key):
     record = store.record(key)
     pkg = record["package"]
@@ -111,7 +128,8 @@ def read_package(key):
         fail("package_integrity", 409)
     if len(raw) != pkg["size_bytes"] or hashlib.sha256(raw).hexdigest() != pkg["sha256"]:
         fail("package_integrity", 409)
-    return record, parse_payload(pkg, raw)
+    entries, bundle = parse_with_info({**pkg, "model": record["model"]}, raw)
+    return {**record, "bundle": bundle}, entries
 
 
 def inventory(key):
@@ -122,7 +140,7 @@ def inventory(key):
         return {"key": key, "model": record["model"], "name": record["package"]["name"],
                 "members": [{"path": p, "size": len(s.encode("utf-8")), "matching": p in targets}
                             for p, s in sorted(entries.items())],
-                "targets": sorted(targets), "can_apply": False}
+                "targets": sorted(targets), "bundle": record["bundle"], "can_apply": False}
 
 
 def preview_locked(key, member, target):

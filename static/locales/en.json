@@ -540,5 +540,10 @@
     "catalog_limit": "The edition is declared in Admin. Legacy records without an edition use the filename convention. Neither metadata nor filename establishes factory origin; hashes do not establish compatibility. Draft import only.",
     "catalog_edition_admin": "Edition declared by administrator",
     "catalog_edition_filename": "Edition inferred from legacy filename convention",
-    "catalog_edition_unknown": "Edition unspecified"
+    "catalog_edition_unknown": "Edition unspecified",
+    "config_bundle_invalid": "Invalid CFG archive or manifest",
+    "config_bundle_mismatch": "Archive model, edition or version differs from package metadata",
+    "config_bundle_verified": "Manifest and file hashes verified; compatibility not established",
+    "config_bundle_files": "files",
+    "config_bundle_legacy": "Legacy format without a manifest; no internal file hashes"
 }
