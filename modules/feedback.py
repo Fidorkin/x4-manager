@@ -162,11 +162,12 @@ def change(data, version):
             raise FeedbackError("feedback_message")
         if not 5 <= units <= 2000 or "\x00" in message:
             raise FeedbackError("feedback_message")
-        payload = context(version)
-        payload["message"] = message
-        post("report", payload)
+        with network_settings.settings_lock():
+            payload = context(version)
+            payload["message"] = message
+            post("report", payload)
         return {"sent": True}
-    with locked():
+    with locked(), network_settings.settings_lock():
         state = load()
         if action == "settings":
             if type(data.get("enabled")) is not bool or (data["enabled"] and data.get("consent") is not True):

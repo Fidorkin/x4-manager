@@ -11,6 +11,9 @@ class FeedbackTest(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.root = patch.object(f, "ROOT", Path(self.temp.name))
         self.root.start()
+        lock_path = patch.object(f.network_settings, "SETTINGS_FILE", Path(self.temp.name) / "network.json")
+        lock_path.start()
+        self.addCleanup(lock_path.stop)
         self.addCleanup(self.root.stop)
         self.addCleanup(self.temp.cleanup)
         self.settings = patch.object(f.network_settings, "load_settings", return_value={"online": True, "model": "x4-plus"})
@@ -84,3 +87,16 @@ class FeedbackTest(unittest.TestCase):
             headers={"X-X4-Request": "local", "Sec-Fetch-Site": "cross-site"})
         self.assertEqual(r.status_code, 403)
         self.remote.assert_not_called()
+
+    def test_network_lock_held_during_send(self):
+        import fcntl
+        def check_lock(*args):
+            with (Path(self.temp.name) / ".network.lock").open("a") as lock:
+                with self.assertRaises(BlockingIOError):
+                    fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return {"ok": True}
+        self.remote.side_effect = check_lock
+        self.enable()
+        self.send()
+        f.change({"action": "report", "message": "test report", "consent": True}, "0.19.0")
+        self.assertEqual(self.remote.call_count, 2)

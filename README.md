@@ -154,3 +154,6 @@ The existing movable dashboard and diagnostics cards can now collapse independen
 ## Manager 0.41.0
 
 Each explicit package download offers separate optional reporting consent, including indefinite retention disclosure. Only newly staged SHA-256-verified packages are reported, not cached packages, local imports or verification actions. A random installation UUID is reused from local feedback state; event UUID is generated once. No automatic retries or background reporting. A failed report does not undo a successful download. The server switch remains disabled until deployment and testing. No printer installation.
+
+### 0.41.1
+Manual heartbeat and error-report delivery now hold the network settings lock during the online check and request, preventing a concurrent mode/model change from overtaking delivery. Mode changes may wait for an in-flight request. No new telemetry or automatic sending.
