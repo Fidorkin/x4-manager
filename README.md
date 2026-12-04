@@ -160,3 +160,6 @@ Manual heartbeat and error-report delivery now hold the network settings lock du
 
 ### Manager 0.42.0
 Contribute menu and local landing page. Optional X4_CONTRIBUTE_URL environment variable must be an HTTPS origin; default unset. User opens the portal manually in a new browser tab, without sending printer identifiers or automatic network requests to the portal. Browser access is independent of Manager's offline mode.
+
+### Manager 0.42.1
+Offline language pack validation helper accepts the Admin exported partial JSON dictionary, rejects duplicate or unknown keys and invalid values, and merges with English fallback. Eight provisional additional languages. No installation, activation or network retrieval yet.
