@@ -12,6 +12,7 @@ const mime={".html":"text/html; charset=utf-8",".js":"application/javascript",".
 const errors=[],unexpected=[];
 const server=createServer(async(req,res)=>{
     const path=new URL(req.url,"http://localhost").pathname;
+    if(req.method==="GET"&&path==="/favicon.ico"){res.writeHead(204);res.end();return;}
     if(req.method!=="GET"||(!pages.includes(path)&&!path.startsWith("/static/"))){
         unexpected.push(req.method+" "+path);res.writeHead(404);res.end();return;
     }
@@ -39,6 +40,7 @@ try{
     page.on("response",response=>{if(response.status()>=400)errors.push(response.status()+" "+response.url());});
     for(const lang of ["ru","en"]){
         await page.goto(origin+"/");
+        await page.waitForFunction(()=>!!document.querySelector("[data-lang][aria-pressed=true]"));
         await page.evaluate(lang=>setLanguage(lang),lang);
         for(const path of pages){
             await page.goto(origin+path);
