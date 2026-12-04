@@ -11,7 +11,7 @@ class LanguageStoreTest(unittest.TestCase):
             packs.import_pack(b'{"dashboard":"Start"}',"de")
             self.assertEqual(packs.load_pack("de")["translations"]["dashboard"],"Start")
             with self.assertRaises(ValueError):
-                packs.import_pack(b'{"unknown":"bad"}',"de")
+                packs.import_pack(b'{"__nonexistent_test_key__":"bad"}',"de")
             self.assertEqual(packs.load_pack("de")["translations"]["dashboard"],"Start")
             packs.import_pack(b'{"dashboard":"Startseite"}',"de")
             self.assertEqual(packs.installed_languages()[0]["translated"],1)

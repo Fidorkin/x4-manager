@@ -166,3 +166,6 @@ Offline language pack validation helper accepts the Admin exported partial JSON 
 
 ### Manager 0.42.2
 Validated partial language dictionaries can be stored atomically under config/languages and listed or read with current English fallback. Invalid replacements preserve the previous file. No HTTP import or activation UI yet.
+
+### Manager 0.42.3
+Local language API lists installed dictionaries and reads merged translations. Explicit confirmed same-origin JSON POST imports a partial dictionary. No automatic download or UI activation yet. Corrected unknown-key test fixture.

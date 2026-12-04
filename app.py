@@ -14,7 +14,7 @@ from flask import Flask, jsonify, render_template, request, send_file
 
 app = Flask(__name__)
 
-VERSION = "0.42.2"
+VERSION = "0.42.3"
 AUTH_ENABLED = os.environ.get("X4_AUTH_ENABLED", "0") == "1"
 
 SERVICES = [
@@ -214,6 +214,35 @@ def local_json_request():
     return (request.headers.get("X-X4-Request") == "local"
             and request.headers.get("Sec-Fetch-Site", "same-origin") == "same-origin"
             and request.is_json)
+
+
+from modules import language_pack
+
+@app.route("/api/languages")
+def languages_api():
+    return jsonify(items=language_pack.installed_languages())
+
+@app.route("/api/languages/<language>", methods=["GET", "POST"])
+def language_api(language):
+    if language not in language_pack.LANGUAGES:
+        return jsonify(error="invalid_language_pack"), 400
+    if request.method == "GET":
+        try:
+            return jsonify(language_pack.load_pack(language))
+        except (OSError, ValueError):
+            return jsonify(error="language_unavailable"), 404
+    if not local_json_request():
+        return jsonify(error="forbidden"), 403
+    if request.content_length is None or request.content_length > language_pack.MAX_BYTES:
+        return jsonify(error="invalid_language_pack"), 400
+    if request.headers.get("X-X4-Confirm") != "import":
+        return jsonify(error="confirmation_required"), 400
+    try:
+        return jsonify(language_pack.import_pack(request.get_data(), language))
+    except ValueError:
+        return jsonify(error="invalid_language_pack"), 400
+    except OSError:
+        return jsonify(error="language_write_failed"), 503
 
 
 @app.route("/settings")
@@ -620,3 +649,4 @@ if AUTH_ENABLED:
 
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=8081)
+
