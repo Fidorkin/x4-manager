@@ -122,3 +122,7 @@ Manual exact release/package status checks use API 0.5.0 and respect the selecte
 ## Manager 0.33.0
 
 Updates now labels the numerical version relation of explicitly named Manager bundles only. Other categories are not ordered against unrelated installed components. A local versions panel lists staged CFG/macro candidates for the selected model and compares every file in an explicitly selected verified package against disk paths, rechecking observed hashes and model/root. The comparison never claims a full installed version or loaded configuration, even when every file matches; package versions of CFG/macros/MCU/display remain unknown. System version observations remain in the existing Moonraker section. No online requests in the local comparison, no installation, no printer changes. User instructions remain frozen.
+
+## Manager 0.34.0 — pre-device integration checks
+
+Expanded the printer-side read-only smoke script to 31 observations (including model/eMMC, catalog, package distribution records, component inventory and loaded Klipper observation). Added all-page Flask template and locale checks, route method checks, and Chromium tests for 13 demo pages in two languages, mobile navigation and disabled hardware actions. Local package metadata now requires a valid release version; corrected numeric zero rendering and the package chooser label. No new installation capability or device changes. Production Cloudflare deployment and real X4 Plus test results are still required. Instructions remain frozen until device testing.

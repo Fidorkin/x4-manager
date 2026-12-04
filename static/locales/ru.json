@@ -577,5 +577,6 @@
     "version_content_match": "Все файлы пакета совпадают с файлами на диске",
     "version_content_diff": "Есть отличающиеся файлы",
     "version_content_unknown": "Не все файлы удалось проверить",
-    "version_observation_changed": "Файлы изменились во время проверки"
+    "version_observation_changed": "Файлы изменились во время проверки",
+    "versions_select_package": "Выберите пакет"
 }

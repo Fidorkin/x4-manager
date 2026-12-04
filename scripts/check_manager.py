@@ -80,6 +80,10 @@ def check(expected, fetch=get):
         return ("PASS" if state == "identity_match" else "REVIEW"), state
 
     test("Hardware", "/api/hardware", identity)
+    test("eMMC and model assessment", "/api/hardware", lambda d: result(
+        isinstance(d.get("transfer"), dict) and isinstance(d.get("profile"), dict)
+        and all(d["transfer"].get(k) is False for k in ("can_apply", "can_flash", "can_restart", "transfer_confirmed"))
+        and all(d["profile"].get(k) is False for k in ("can_apply", "hardware_compatible", "physical_model_detected"))))
 
     def configs(d):
         items = d.get("items")
@@ -109,7 +113,21 @@ def check(expected, fetch=get):
 
     test("Maintenance preflight", "/api/configuration/preflight", readiness)
     test("Plan journal", "/api/configuration/history", lambda d: result(isinstance(d.get("items"), list)))
-    test("Package storage", "/api/packages", lambda d: result(isinstance(d.get("items"), list)))
+    test("Package storage", "/api/packages", lambda d: result(isinstance(d.get("items"), list)
+        and all(i.get("damaged") is True or (isinstance(i.get("distribution"), dict)
+            and i["distribution"].get("can_install") is False) for i in d["items"])))
+    test("Configuration catalog", "/api/packages/catalog", lambda d: result(
+        d.get("source") == "local" and d.get("can_install") is False
+        and isinstance(d.get("groups"), list)
+        and {g.get("model") for g in d["groups"]} == {"x4-pro", "x4-plus"}))
+    test("Component version inventory", "/api/versions", lambda d: result(
+        d.get("manager_version") == expected and isinstance(d.get("candidates"), list)
+        and d.get("can_install") is False))
+    test("Loaded Klipper observation", "/api/configuration/loaded", lambda d: (
+        ("FAIL", "Unexpected loaded config response") if any(d.get(k) is not False for k in
+            ("can_restart", "can_apply", "loaded_config_verified", "restart_observed"))
+        or not isinstance(d.get("checks"), list) else
+        ("PASS" if d.get("observation_passed") is True else "REVIEW", "Read-only Klipper observation")))
     test("MCU page API", "/api/device/firmware", lambda d: (
         ("FAIL", "Unexpected firmware response") if d.get("flash_available") is not False
         or not isinstance(d.get("controllers"), list) else

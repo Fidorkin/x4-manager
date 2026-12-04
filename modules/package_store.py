@@ -196,6 +196,8 @@ def record(key):
         public_api._validate_package(package, data["model"])
         if (key_for(data["model"], data["release"], package) != key
                 or data["key"] != key or not valid_id(data["release"])
+                or not isinstance(data.get("release_version"), str)
+                or not public_api.VERSION.fullmatch(data["release_version"])
                 or package["size_bytes"] > MAX_FILE or package["category"] == "emmc"):
             raise ValueError()
         payload = path / "payload.pkg"

@@ -6,7 +6,7 @@
     function node(tag, value) {const n = document.createElement(tag); n.textContent = String(value ?? "—");return n;}
     function line(container, key, value) {
         const row = document.createElement("div"); row.className = "data-row";
-        row.append(node("span", t(key)), node("span", value || "—")); container.append(row);
+        row.append(node("span", t(key)), node("span", value === null || value === undefined || value === "" ? "—" : value)); container.append(row);
     }
     function renderTransfer() {
         const box=$("transfer-result");box.replaceChildren();

@@ -10,7 +10,7 @@
         $("versions-status").textContent=message?t(message):"";
         box.replaceChildren();result.replaceChildren();
         const previous=select.value;
-        select.replaceChildren(node("option",t("select_model")));
+        select.replaceChildren(node("option",t("versions_select_package")));
         select.options[0].value="";
         if(info){
             row(box,"model",info.model||t("unknown"));row(box,"X4 Manager",info.manager_version);

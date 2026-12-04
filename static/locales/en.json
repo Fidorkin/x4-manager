@@ -577,5 +577,6 @@
     "version_content_match": "All package files match on-disk files",
     "version_content_diff": "Some files differ",
     "version_content_unknown": "Not all files could be checked",
-    "version_observation_changed": "Files changed during inspection"
+    "version_observation_changed": "Files changed during inspection",
+    "versions_select_package": "Select package"
 }
