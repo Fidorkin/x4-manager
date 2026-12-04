@@ -38,6 +38,7 @@
         <option value="/help" {% if request.endpoint == 'help_page' %}selected{% endif %} data-i18n="help">Инструкции</option>
         <option value="/contribute" {% if request.endpoint == 'contribute_page' %}selected{% endif %} data-i18n="contribute">Помощь в разработке</option>
         <option value="" disabled data-i18n="power">Питание</option>
+        <option value="/manager-settings" data-i18n="manager_settings">Настройки менеджера</option>
     </select>
     <nav>
         <a href="/" {% if request.endpoint == 'index' %}class="selected" aria-current="page"{% endif %} data-i18n="dashboard">Главная</a>
@@ -55,6 +56,7 @@
         <a href="/help" {% if request.endpoint == 'help_page' %}class="selected" aria-current="page"{% endif %} data-i18n="help">Инструкции</a>
         <a href="/contribute" {% if request.endpoint == 'contribute_page' %}class="selected" aria-current="page"{% endif %} data-i18n="contribute">Помощь в разработке</a>
         <a class="disabled" data-i18n="power">Питание</a>
+        <a href="/manager-settings" data-i18n="manager_settings">Настройки менеджера</a>
     </nav>
     {% if auth_enabled %}
     <div class="account-menu">

@@ -132,6 +132,8 @@
             section(box,"restart_title",["restart_connection","restart_ready","restart_config","restart_pending","restart_warnings"]);
             section(box,"system_update_title",["maintenance_update_idle","operating_system","Klipper","Moonraker","Fluidd"]);
             section(box,"maintenance_storage",["maintenance_free_space"]);
+        }else if(page==="manager-settings"){
+            // Menu order is managed locally by menu-layout.js in the demo.
         }else if(page!=="help")online();
         // Keep only navigation and language controls interactive.
         for(const control of document.querySelectorAll("main button, main input, main select, main textarea")){
