@@ -601,5 +601,11 @@
   "contribute_intro": "Help improve interface label translations and suggest improvements.",
   "contribute_external": "The portal opens in your browser. Manager does not transmit printer data.",
   "contribute_open": "Open portal",
-  "contribute_unavailable": "The portal is not configured yet."
+  "contribute_unavailable": "The portal is not configured yet.",
+  "language_import": "Import language",
+  "language_import_hint": "Select a translation JSON file. Untranslated labels use English.",
+  "language_target": "Language",
+  "language_import_confirm": "Import or replace this translation?",
+  "language_import_done": "Translation imported",
+  "language_import_failed": "Translation import failed"
 }

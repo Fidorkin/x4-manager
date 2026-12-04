@@ -1,10 +1,12 @@
 let currentLanguage = "ru";
 let translations = {};
+const extraLanguages = ["lv","lt","et","de","fr","es","pl","uk"];
+let installedLanguages = [];
 
 try {
     const saved = localStorage.getItem("asm_language");
 
-    if (["ru", "en"].includes(saved)) {
+    if (["ru", "en", ...extraLanguages].includes(saved)) {
         currentLanguage = saved;
     }
 } catch (error) {
@@ -16,12 +18,12 @@ function t(key) {
 }
 
 async function setLanguage(language) {
-    if (!["ru", "en"].includes(language)) {
+    if (!["ru", "en", ...installedLanguages].includes(language)) {
         language = "ru";
     }
 
     const response = await fetch(
-        `/static/locales/${language}.json`,
+        extraLanguages.includes(language) ? `/api/languages/${language}` : `/static/locales/${language}.json`,
         { cache: "no-store" }
     );
 
@@ -29,7 +31,10 @@ async function setLanguage(language) {
         throw new Error("Translation loading failed");
     }
 
-    translations = await response.json();
+    const data = await response.json();
+    translations = extraLanguages.includes(language) ? data.translations : data;
+    const selector = document.getElementById("extra-language");
+    if (selector) selector.value = extraLanguages.includes(language) ? language : "";
     currentLanguage = language;
 
     try {
@@ -65,7 +70,9 @@ async function initLanguage() {
         });
     });
 
-    await setLanguage(currentLanguage);
+    await refreshInstalledLanguages();
+    try { await setLanguage(currentLanguage); }
+    catch (error) { if (!extraLanguages.includes(currentLanguage)) throw error; await setLanguage("ru"); }
 }
 
 const mobileMenu = document.getElementById("mobile-menu");
@@ -235,3 +242,23 @@ if (mobileMenu) mobileMenu.addEventListener("change", () => { if (mobileMenu.val
     window.addEventListener("focus",refresh);
     render();refresh();
 })();
+
+async function refreshInstalledLanguages() {
+    const selector = document.getElementById("extra-language");
+    if (!selector || document.body.dataset.demoPage) return;
+    try {
+        const response = await fetch("/api/languages", {cache:"no-store"});
+        if (!response.ok) return;
+        const data = await response.json();
+        installedLanguages = extraLanguages.filter(code => data.items.some(item => item.language === code));
+        selector.replaceChildren(new Option("＋", ""));
+        for (const code of installedLanguages) selector.add(new Option(code.toUpperCase(),code));
+        selector.hidden = !installedLanguages.length;
+        selector.value = installedLanguages.includes(currentLanguage) ? currentLanguage : "";
+    } catch {}
+}
+document.getElementById("extra-language")?.addEventListener("change", async event => {
+    if (!event.target.value) return;
+    try { await setLanguage(event.target.value); }
+    catch { await setLanguage("ru"); }
+});

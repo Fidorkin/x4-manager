@@ -601,5 +601,11 @@
   "contribute_intro": "Помогите улучшить переводы названий интерфейса и предложите улучшения.",
   "contribute_external": "Портал откроется в браузере. Manager не передаёт данные принтера.",
   "contribute_open": "Открыть портал",
-  "contribute_unavailable": "Портал пока не настроен."
+  "contribute_unavailable": "Портал пока не настроен.",
+  "language_import": "Импорт языка",
+  "language_import_hint": "Выберите JSON-файл перевода. Непереведённые строки будут на английском.",
+  "language_target": "Язык",
+  "language_import_confirm": "Импортировать или заменить перевод?",
+  "language_import_done": "Перевод импортирован",
+  "language_import_failed": "Не удалось импортировать перевод"
 }

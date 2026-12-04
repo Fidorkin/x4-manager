@@ -169,3 +169,6 @@ Validated partial language dictionaries can be stored atomically under config/la
 
 ### Manager 0.42.3
 Local language API lists installed dictionaries and reads merged translations. Explicit confirmed same-origin JSON POST imports a partial dictionary. No automatic download or UI activation yet. Corrected unknown-key test fixture.
+
+### Manager 0.43.0
+Manual JSON import on Contribute page and installed language selector. Browser preference persists; unavailable additional language falls back to Russian. English fallback for untranslated strings. No automatic download. Demo has no additional language API.
