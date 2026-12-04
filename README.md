@@ -126,3 +126,7 @@ Updates now labels the numerical version relation of explicitly named Manager bu
 ## Manager 0.34.0 — pre-device integration checks
 
 Expanded the printer-side read-only smoke script to 31 observations (including model/eMMC, catalog, package distribution records, component inventory and loaded Klipper observation). Added all-page Flask template and locale checks, route method checks, and Chromium tests for 13 demo pages in two languages, mobile navigation and disabled hardware actions. Local package metadata now requires a valid release version; corrected numeric zero rendering and the package chooser label. No new installation capability or device changes. Production Cloudflare deployment and real X4 Plus test results are still required. Instructions remain frozen until device testing.
+
+## Manager 0.35.0
+
+User-requested visual phase 1: a Fluidd-inspired shared light/dark color palette, persistent local browser theme, compact card spacing and non-stretching grid items. No printer/API state changes; the theme toggle works in the public preview too. Menu restructuring, independent masonry columns, nine-dot rearrangement and the online mode redesign are separate follow-up phases. Instructions remain frozen.

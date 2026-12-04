@@ -70,3 +70,26 @@ async function initLanguage() {
 
 const mobileMenu = document.getElementById("mobile-menu");
 if (mobileMenu) mobileMenu.addEventListener("change", () => { if (mobileMenu.value) location.assign(mobileMenu.value); });
+
+
+// Visual preference only; never contacts Manager or changes printer settings.
+(() => {
+    const button=document.getElementById("theme-switch");
+    let theme="dark";
+    try {if(localStorage.getItem("x4_theme")==="light")theme="light";} catch {}
+    function renderTheme(){
+        document.documentElement.dataset.theme=theme;
+        if(!button)return;
+        const key=theme==="dark"?"theme_light":"theme_dark";
+        button.dataset.i18n=key;
+        button.textContent=t(key);
+        button.setAttribute("aria-pressed",String(theme==="light"));
+    }
+    if(button)button.addEventListener("click",()=>{
+        theme=theme==="dark"?"light":"dark";
+        try{localStorage.setItem("x4_theme",theme);}catch{}
+        renderTheme();
+    });
+    document.addEventListener("languageChanged",renderTheme);
+    renderTheme();
+})();

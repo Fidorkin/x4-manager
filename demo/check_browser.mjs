@@ -53,6 +53,14 @@ try{
             assert.deepEqual(missing,[],path+" missing translations");
         }
     }
+    const theme=page.locator("#theme-switch");
+    assert.equal(await page.locator("html").getAttribute("data-theme"),"dark");
+    await theme.click();
+    assert.equal(await page.locator("html").getAttribute("data-theme"),"light");
+    await page.reload();
+    await page.waitForFunction(()=>document.documentElement.dataset.theme==="light");
+    await page.locator("#theme-switch").click();
+    assert.equal(await page.locator("html").getAttribute("data-theme"),"dark");
     await page.locator("#mobile-menu").selectOption("/hardware");
     await page.waitForURL(origin+"/hardware");
     assert.deepEqual(errors,[]);

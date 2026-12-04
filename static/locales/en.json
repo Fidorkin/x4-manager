@@ -578,5 +578,7 @@
     "version_content_diff": "Some files differ",
     "version_content_unknown": "Not all files could be checked",
     "version_observation_changed": "Files changed during inspection",
-    "versions_select_package": "Select package"
+    "versions_select_package": "Select package",
+    "theme_light": "Light theme",
+    "theme_dark": "Dark theme"
 }

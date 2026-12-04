@@ -5,6 +5,7 @@
         <button type="button" data-lang="ru">RU</button>
         <button type="button" data-lang="en">EN</button>
     </div>
+    <button id="theme-switch" class="theme-switch" type="button" aria-pressed="false" data-i18n="theme_light">Светлая тема</button>
     <label class="mobile-menu-label" for="mobile-menu" data-i18n="menu">Меню</label>
     <select id="mobile-menu" class="mobile-menu">
         <option value="/" {% if request.endpoint == 'index' %}selected{% endif %} data-i18n="dashboard">Главная</option>
