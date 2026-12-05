@@ -4,13 +4,19 @@
     const page = document.body.dataset.demoPage;
     const services = ["klipper","moonraker","nginx","makerbase-client","makerbase-webcam",
                       "makerbase-wlan0","makerbase-time-monitor","KlipperScreen","xrdp","x4-manager"];
+    if(document.body.classList.contains("demo-removed")){initLanguage().catch(()=>{});return;}
+    const profiles={"x4-pro":{name:"Sidewinder X4 Pro",volume:[240,240,260]},"x4-plus":{name:"Sidewinder X4 Plus",volume:[300,300,400]}};
+    let profile=null;
+    const simulated=()=>document.documentElement.lang==="ru"?"Имитация":"Simulated";
+    const sample=(base,range=2)=> (base+Math.random()*range).toFixed(1);
     const no = () => t("demo_no_data");
-    const numeric = () => t("demo_numeric");
-    const temp = () => numeric()+"°C";
+    const numeric = () => "##.#";
+    const temp = () => (profile?sample(42,4):numeric())+" °C";
     const text = (id,value) => {if($(id))$(id).textContent=value;};
     function node(tag,value){const n=document.createElement(tag);n.textContent=value;return n;}
     function label(key){return t(key);}
-    function row(box,key,value=no()){
+    function row(box,key,value){
+        if(value===undefined)value=profile&&key==="model"?profile.name:no();
         if(!box)return;
         const line=document.createElement("div");line.className="data-row";
         line.append(node("span",label(key)),node("span",value));box.append(line);
@@ -22,8 +28,8 @@
         const card=document.createElement("section");card.append(node("h2",t(title)));fields(card,keys);box.append(card);return card;
     }
     function dashboard(){
-        text("hostname",no());text("connection",t("demo_preview"));
-        text("cpu",numeric()+"%");text("temperature",temp());text("ram",numeric()+"%");text("disk",numeric()+"%");
+        text("hostname",profile?"mkspi":no());text("connection",profile?profile.name+" — "+simulated():t("demo_preview"));
+        text("cpu",(profile?sample(12,8):numeric())+"%");text("temperature",temp());text("ram",(profile?sample(35,3):numeric())+"%");text("disk",(profile?"62.0":numeric())+"%");
         text("ram_info",t("available")+" "+numeric()+" "+t("of")+" "+numeric()+" "+t("mb"));
         text("disk_info",t("free")+" "+numeric()+" "+t("of")+" "+numeric()+" "+t("gb"));
         fields(clear("system"),["operating_system","kernel","architecture","board","Python","cpu_cores","ip_address","uptime","Swap"]);
@@ -54,7 +60,7 @@
         for(const axis of ["X","Y","Z"])row(current,axis,"### … ### mm");
         section(box,"usb_devices",["device","model","hardware_serial","USB VID:PID"]);
         section(box,"hardware_passport",["model","board","hardware_serial","primary_mcu","confirmed_at"]);
-        const profile=clear("profile-result");for(const axis of ["X","Y","Z"])section(profile,axis,["profile_nominal","profile_loaded_min","profile_loaded_max","profile_travel","profile_factory_range","status"]);
+        const profile=clear("profile-result");for(const [i,axis] of ["X","Y","Z"].entries()){const card=section(profile,axis,["profile_loaded_min","profile_loaded_max","profile_travel","profile_factory_range","status"]);row(card,"profile_nominal",selectedProfile()?.volume[i] ? selectedProfile().volume[i]+" mm":"### mm");}
         fields(clear("transfer-result"),["transfer_saved_model","transfer_selected_model","transfer_previous_mcu","transfer_configured_port","transfer_host_serial","transfer_klipper","transfer_usb_candidates","transfer_steps"]);
     }
     function device(){
@@ -143,7 +149,9 @@
     },true);
     modeDialog.addEventListener("close",()=>{if(modeDialog.returnValue==="online"){demoStats=modeStats.checked;saveMode(true);}});
     modeDialog.querySelector("form").addEventListener("submit",event=>{event.preventDefault();event.stopPropagation();modeDialog.close(event.submitter?.value||"cancel");});
+    function selectedProfile(){try{return profiles[localStorage.getItem("x4_demo_printer")]||null;}catch{return null;}}
     function render(){
+        profile=selectedProfile();
         if(page==="index")dashboard();
         else if(page==="diagnostics")diagnostics();
         else if(page==="hardware")hardware();
@@ -174,10 +182,12 @@
             if(control.dataset.layoutControl==="true")continue;
             control.disabled=true;control.title=t("demo_disabled");
         }
-        for(const progress of document.querySelectorAll("progress"))progress.removeAttribute("value");
+        for(const progress of document.querySelectorAll("progress")){if(profile){const value=Number.parseFloat(progress.parentElement?.textContent?.match(/([0-9.]+)%/)?.[1]);progress.value=Number.isFinite(value)?value:35;}else progress.removeAttribute("value");}
         paintMode();
     }
     document.addEventListener("submit",event=>event.preventDefault());
     document.addEventListener("languageChanged",render);
+    document.addEventListener("demoPrinterChanged",render);
+    setInterval(()=>{if(selectedProfile()&&page==="index"){text("cpu",sample(12,8)+"%");text("temperature",temp());}},3000);
     initLanguage().then(render).catch(()=>render());
 })();

@@ -200,7 +200,7 @@
     }
     button.onclick=()=>{paintPrinter();dialog.showModal();};
     cancel.onclick=()=>dialog.close();
-    apply.onclick=()=>{selected=select.value;try{localStorage.setItem("x4_demo_printer",selected);}catch{}paintPrinter();dialog.close();};
+    apply.onclick=()=>{selected=select.value;try{localStorage.setItem("x4_demo_printer",selected);}catch{}paintPrinter();dialog.close();document.dispatchEvent(new Event("demoPrinterChanged"));};
     bar.querySelector(".demo-brand")?.after(button);
     document.addEventListener("languageChanged",paintPrinter);paintPrinter();
   }
