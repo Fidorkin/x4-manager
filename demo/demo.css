@@ -88,3 +88,6 @@ body[data-demo-page]{--rail:56px}
 .extension-preview-heading h3{margin:0;font-size:14px}
 .extension-preview-heading .menu-layout-drag-handle{margin-left:auto}
 @media(max-width:760px){.extension-card-grid{grid-template-columns:1fr}}
+
+/* Card ordering is available only in Manager Settings. */
+body[data-demo-page]:not([data-demo-page="manager-settings"]) .card-grip,body[data-demo-page]:not([data-demo-page="manager-settings"]) .card-layout-toolbar{display:none!important}
