@@ -170,6 +170,35 @@
                 heading.append(button);
             }
             let status=selectedProfile()?(heading.closest("section")?.dataset.extensionStatus||"none"):"none";if(!demoOnline&&status!=="error")status="unknown";
+            let actions=heading.querySelector(".demo-error-actions");
+            if(status!=="error"){if(actions)actions.remove();}
+            else{
+                if(!actions){
+                    actions=document.createElement("span");actions.className="demo-error-actions";
+                    for(const kind of ["fix","report"]){
+                        const wrap=document.createElement("span");wrap.className="demo-error-action-wrap";wrap.dataset.kind=kind;
+                        const action=document.createElement("button");action.type="button";action.dataset.layoutControl="true";action.className="demo-error-action";
+                        const hint=document.createElement("span");hint.className="demo-card-status-tip";hint.setAttribute("role","tooltip");
+                        wrap.append(action,hint);actions.append(wrap);
+                        action.addEventListener("click",event=>{
+                            event.stopPropagation();if(kind==="report"&&!demoOnline)return;
+                            const ru=document.documentElement.lang==="ru";
+                            const dialog=document.createElement("dialog");dialog.className="mode-dialog";
+                            const title=node("h2",kind==="fix"?(ru?"Исправить":"Repair"):(ru?"Отправить отчёт":"Send report"));
+                            const message=node("p",kind==="fix"?(ru?"Демонстрационный режим: исправление не выполняется.":"Demo mode: no repair is performed."):(ru?"Демонстрационный режим: отчёт не отправляется.":"Demo mode: no report is sent."));
+                            const close=node("button",ru?"Закрыть":"Close");close.type="button";close.onclick=()=>dialog.close();dialog.append(title,message,close);document.body.append(dialog);dialog.addEventListener("close",()=>dialog.remove(),{once:true});dialog.showModal();
+                        });
+                    }
+                    heading.insertBefore(actions,button);
+                }
+                for(const wrap of actions.children){
+                    const report=wrap.dataset.kind==="report",action=wrap.querySelector("button"),hint=wrap.querySelector(".demo-card-status-tip");
+                    const caption=report?(ru?"Отправить отчёт":"Send report"):(ru?"Исправить":"Repair");
+                    if(action.textContent!==caption)action.textContent=caption;
+                    const blocked=report&&!demoOnline;action.disabled=blocked;wrap.classList.toggle("is-disabled",blocked);wrap.tabIndex=blocked?0:-1;
+                    const message=ru?"Недоступно в офлайн-режиме":"Unavailable in offline mode";if(hint.textContent!==message)hint.textContent=message;
+                }
+            }
             button.dataset.status=labels[status]?status:"none";button.setAttribute("aria-label",labels[button.dataset.status]);const tip=button.querySelector("span");if(tip.textContent!==labels[button.dataset.status])tip.textContent=labels[button.dataset.status];
         }
     }
