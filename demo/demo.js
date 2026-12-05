@@ -217,7 +217,7 @@
                 button.addEventListener("click",event=>{event.stopPropagation();if(button.dataset.status==="update"){window.X4DemoOpenUpdates([{href:heading.closest("[data-extension-href]")?.dataset.extensionHref,name:heading.querySelector("h2,h3")?.textContent||"Extension"}]);return;}const open=button.classList.contains("is-open");document.querySelectorAll(".demo-card-status.is-open").forEach(b=>b.classList.remove("is-open"));button.classList.toggle("is-open",!open);});
                 heading.append(button);
             }
-            const extension=heading.closest("[data-extension-href]");let status=selectedProfile()?(extension?window.X4DemoExtensionStatus(extension.dataset.extensionHref):heading.closest("section")?.dataset.extensionStatus||"none"):"none";if(!demoOnline&&status!=="error")status="unknown";
+            const extension=heading.closest("[data-extension-href]");let status=extension?window.X4DemoExtensionStatus(extension.dataset.extensionHref):heading.closest("section")?.dataset.extensionStatus||"none";if(!selectedProfile()&&status==="update")status="none";if(!demoOnline&&status!=="error")status="unknown";
             let inline=heading.querySelector(".demo-inline-update");
             if(status==="update"&&extension&&!inline){
                 inline=document.createElement("span");inline.className="demo-inline-update";button.before(inline);

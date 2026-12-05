@@ -21,8 +21,7 @@
   document.addEventListener("demoUpdatesInstalled",()=>{buildNavigation();settingsUI();});
   function moduleStatus(row,id){
     let connected=false;try{connected=["x4-pro","x4-plus"].includes(localStorage.getItem("x4_demo_printer"));}catch{}
-    if(!connected)return;
-    const statuses=groups[id].items.map(x=>window.X4DemoExtensionStatus(x[1]));
+    const statuses=groups[id].items.map(x=>window.X4DemoExtensionStatus(x[1])).map(status=>!connected&&status==="update"?"none":status);
     try{if(localStorage.getItem("x4_demo_online")==="false"){for(let i=0;i<statuses.length;i++)if(statuses[i]==="update")statuses[i]="unknown";}}catch{}
     for(const status of ["error","update"]){
       if(!statuses.includes(status))continue;
@@ -172,7 +171,6 @@
       else {const button=makeButton(ru?"Загрузить":"Download","Download",()=>{});button.disabled=true;controls.append(button);}
       content.append(label,desc,controls);card.append(head,content);board.append(card);
     }
-    if(!board.children.length){const p=document.createElement("p");p.textContent=online?(ru?"Новых модулей и обновлений нет.":"No new modules or updates."):(ru?"Проверка недоступна в офлайн-режиме.":"Checking is unavailable offline.");board.append(p);}
     root.append(board);
     if(activeModule){const catalog=board;legacySettingsUI();for(const child of [...root.children])if(!child.classList.contains("menu-layout-group"))child.remove();root.prepend(catalog);}
   }
@@ -198,7 +196,7 @@
     }
     if(collapse)nav.prepend(collapse);
     const home=document.createElement("a");home.href="/";home.dataset.i18n="dashboard";home.textContent=t("dashboard");
-    if(current==="/"){home.className="selected";home.setAttribute("aria-current","page");}decorate(home,"home");nav.append(home);
+    if(current==="/"){home.className="selected";home.setAttribute("aria-current","page");}decorate(home,"home");const homeRow=document.createElement("div");homeRow.className="nav-module menu-layout-row demo-home-nav";homeRow.append(home);nav.append(homeRow);
     const editing=current.replace(/\/$/,"")==="/manager-settings";
     nav.classList.toggle("menu-editing",editing);
     state.modules.forEach((id,index)=>{
