@@ -11,6 +11,21 @@
     help: {ru:"Справка",en:"Help",items:[["help","/help"],["contribute","/contribute"]]}
   };
   const defaults = Object.keys(groups);
+  window.X4DemoExtensionStatus=href=>({"/moonraker":"error","/emmc":"update","/klipper":"update"})[href]||"none";
+  function moduleStatus(row,id){
+    let connected=false;try{connected=["x4-pro","x4-plus"].includes(localStorage.getItem("x4_demo_printer"));}catch{}
+    if(!connected)return;
+    const statuses=groups[id].items.map(x=>window.X4DemoExtensionStatus(x[1]));
+    for(const status of ["error","update"]){
+      if(!statuses.includes(status))continue;
+      const icon=document.createElement("span");icon.className="demo-module-status";icon.dataset.status=status;
+      icon.title=status==="error"?(lang()==="ru"?"В расширении есть ошибки":"Extension has errors"):(lang()==="ru"?"Доступны обновления расширения":"Extension updates available");
+      icon.setAttribute("aria-label",icon.title);
+      icon.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg>';
+      row.append(icon);
+    }
+  }
+  document.addEventListener("demoPrinterChanged",()=>buildNavigation());
   const lang = () => document.documentElement.lang === "ru" ? "ru" : "en";
   const t = key => typeof window.t === "function" ? window.t(key) : key;
   const copy = () => ({modules:defaults.slice(),extensions:Object.fromEntries(defaults.map(id=>[id,groups[id].items.map(x=>x[1])]))});
@@ -106,7 +121,7 @@
       const grid=document.createElement("div");grid.className="extension-card-grid";
       state.extensions[activeModule].forEach((href,index)=>{
         const row=document.createElement("section");row.className="menu-layout-row extension-preview-card";
-        row.dataset.dragList="extensions:"+activeModule;row.dataset.dragIndex=String(index);
+        row.dataset.extensionStatus=window.X4DemoExtensionStatus(href);row.dataset.dragList="extensions:"+activeModule;row.dataset.dragIndex=String(index);
         const name=document.createElement("h3");name.className="menu-layout-name";name.textContent=itemName(href);
         const head=document.createElement("div");head.className="extension-preview-heading";const gear=document.createElement("button");gear.type="button";gear.className="menu-module-gear extension-card-gear";gear.dataset.layoutControl="true";gear.title=lang()==="ru"?"Настройки карточки":"Card settings";gear.setAttribute("aria-label",gear.title);gear.append(window.X4Navigation.icon("settings"));gear.setAttribute("aria-expanded","false");gear.addEventListener("click",()=>{const existing=row.querySelector(".extension-card-settings");if(existing){existing.remove();gear.setAttribute("aria-expanded","false");return;}const panel=document.createElement("div");panel.className="extension-card-settings";panel.textContent=lang()==="ru"?"Настройки расширения пока не добавлены.":"Extension settings are not available yet.";row.append(panel);gear.setAttribute("aria-expanded","true");});head.append(name,gear,makeHandle("extensions:"+activeModule,index,itemName(href)));row.append(head);grid.append(row);
       });
@@ -137,7 +152,7 @@
       const href=groups[id].items[0][1];
       const link=document.createElement("a");link.href=href;link.textContent=moduleName(id);
       if(groups[id].items.some(x=>x[1]===current)){link.classList.add("selected");link.setAttribute("aria-current","page");}
-      decorate(link,({system:"config",equipment:"hardware",diagnostics:"diagnostics",configuration:"config",maintenance:"maintenance",online:"shops",help:"help"})[id]);row.append(link);
+      decorate(link,({system:"config",equipment:"hardware",diagnostics:"diagnostics",configuration:"config",maintenance:"maintenance",online:"shops",help:"help"})[id]);row.append(link);moduleStatus(row,id);
       if(editing){
         const gear=document.createElement("button");gear.type="button";gear.className="menu-module-gear";
         gear.append(window.X4Navigation.icon("settings"));

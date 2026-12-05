@@ -27,7 +27,7 @@
         if(value===undefined)value=key==="cpu_temperature"?temp():profile&&key==="model"?profile.name:stock()[key]||no();
         if(!box)return;
         const line=document.createElement("div");line.className="data-row";
-        line.append(node("span",label(key)),node("span",value));box.append(line);
+        line.append(node("span",label(key)),node("span",value));if(profile&&key==="Python Moonraker"){line.classList.add("demo-field-error");line.title=document.documentElement.lang==="ru"?"Ошибка Python Moonraker (демо)":"Python Moonraker error (demo)";}box.append(line);
     }
     function clear(id){const box=$(id);if(box)box.replaceChildren();return box;}
     function fields(box,keys){for(const key of keys)row(box,key);}
@@ -169,7 +169,7 @@
                 button.addEventListener("click",event=>{event.stopPropagation();const open=button.classList.contains("is-open");document.querySelectorAll(".demo-card-status.is-open").forEach(b=>b.classList.remove("is-open"));button.classList.toggle("is-open",!open);});
                 heading.append(button);
             }
-            const status=heading.closest("section")?.dataset.extensionStatus||"none";
+            const status=selectedProfile()?(heading.closest("section")?.dataset.extensionStatus||"none"):"none";
             button.dataset.status=labels[status]?status:"none";button.setAttribute("aria-label",labels[button.dataset.status]);const tip=button.querySelector("span");if(tip.textContent!==labels[button.dataset.status])tip.textContent=labels[button.dataset.status];
         }
     }
@@ -183,7 +183,7 @@
         const board=document.createElement("div");board.className="card-board";
         const columns=[0,1].map(()=>{const col=document.createElement("div");col.className="card-column";board.append(col);return col;});
         const keys={"/linux":["operating_system","kernel","architecture","Python Linux"],"/klipper":["Klipper"],"/moonraker":["Moonraker","Python Moonraker"],"/fluidd":["Fluidd"],"/firmware":["controller","primary_mcu"],"/emmc":["capacity","device","health"],"/display":["display_target_service","display_resolution"],"/hardware":["model","board","primary_mcu"],"/cpu-ram":["cpu_model","cpu_cores","architecture","frequency","ram_total","Swap"],"/usb":["USB Serial","usb_devices"],"/diagnostics":["status","cpu_temperature","ip_address","uptime"],"/settings":["model"]};
-        module.items.forEach((item,i)=>{const card=document.createElement("section");card.className="card";const heading=document.createElement("div");heading.className="card-heading";heading.append(node("h2",item.name));const content=document.createElement("div");content.className="card-content";if(keys[item.href])fields(content,keys[item.href]);else content.append(node("p",t("demo_extension_pending")));card.append(heading,content);columns[i%2].append(card);});
+        module.items.forEach((item,i)=>{const card=document.createElement("section");card.className="card";card.dataset.extensionStatus=window.X4DemoExtensionStatus?.(item.href)||"none";const heading=document.createElement("div");heading.className="card-heading";heading.append(node("h2",item.name));const content=document.createElement("div");content.className="card-content";if(keys[item.href])fields(content,keys[item.href]);else content.append(node("p",t("demo_extension_pending")));card.append(heading,content);columns[i%2].append(card);});
         main.replaceChildren(header,board);return true;
     }
     function render(){
