@@ -127,8 +127,16 @@
         try{localStorage.setItem("x4_demo_online",String(value));localStorage.setItem("x4_demo_stats",String(demoStats));}catch{}
         paintMode();
     }
+    const offlineDialog=document.createElement("dialog");offlineDialog.className="mode-dialog";offlineDialog.id="demo-offline-dialog";
+    const offlineTitle=node("h2",""),offlineNote=node("p",""),offlineActions=document.createElement("div");
+    offlineActions.className="mode-dialog-actions";
+    const offlineCancel=node("button",""),offlineApply=node("button","");
+    for(const b of [offlineCancel,offlineApply]){b.type="button";b.className="action-button";}
+    offlineActions.append(offlineCancel,offlineApply);offlineDialog.append(offlineTitle,offlineNote,offlineActions);document.body.append(offlineDialog);
+    offlineCancel.onclick=()=>offlineDialog.close();
+    offlineApply.onclick=()=>{saveMode(false);offlineDialog.close();};
     modeButton.onclick=()=>{
-        if(demoOnline){if(confirm(t("mode_confirm_offline")))saveMode(false);return;}
+        if(demoOnline){offlineTitle.textContent=document.documentElement.lang==="ru"?"Включение OFFLINE":"Enable OFFLINE";offlineNote.textContent=t("mode_confirm_offline");offlineCancel.textContent=t("mode_cancel");offlineApply.textContent="OFFLINE";offlineDialog.showModal();return;}
         modeStats.checked=demoStats;modeDialog.returnValue="";
         modeDialog.showModal();
     };

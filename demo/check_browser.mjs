@@ -73,8 +73,8 @@ try{
     await page.locator("#demo-printer-select").selectOption("x4-pro");
     await page.locator("dialog[open] .mode-dialog-actions button").last().click();
     assert.equal(await page.locator(".demo-printer-switch").innerText(),"Sidewinder X4 Pro");
-    page.once("dialog",d=>d.accept());
     await page.locator("#mode-switch").click();
+    await page.locator("#demo-offline-dialog .mode-dialog-actions button").last().click();
     assert.equal(await page.locator("#mode-switch").getAttribute("data-mode"),"offline");
     await page.locator(".demo-reset-data").click();
     await page.locator("dialog[open] .mode-dialog-actions button").last().click();
