@@ -181,7 +181,7 @@
                         const hint=document.createElement("span");hint.className="demo-card-status-tip";hint.setAttribute("role","tooltip");
                         wrap.append(action,hint);actions.append(wrap);
                         action.addEventListener("click",event=>{
-                            event.stopPropagation();if(kind==="report"&&!demoOnline)return;
+                            event.stopPropagation();if(!demoOnline)return;
                             const ru=document.documentElement.lang==="ru";
                             const dialog=document.createElement("dialog");dialog.className="mode-dialog";
                             const title=node("h2",kind==="fix"?(ru?"Исправить":"Repair"):(ru?"Отправить отчёт":"Send report"));
@@ -195,7 +195,7 @@
                     const report=wrap.dataset.kind==="report",action=wrap.querySelector("button"),hint=wrap.querySelector(".demo-card-status-tip");
                     const caption=report?(ru?"Отправить отчёт":"Send report"):(ru?"Исправить":"Repair");
                     if(action.textContent!==caption)action.textContent=caption;
-                    const blocked=report&&!demoOnline;action.disabled=blocked;wrap.classList.toggle("is-disabled",blocked);wrap.tabIndex=blocked?0:-1;
+                    const blocked=!demoOnline;action.disabled=blocked;wrap.classList.toggle("is-disabled",blocked);wrap.tabIndex=blocked?0:-1;
                     const message=ru?"Недоступно в офлайн-режиме":"Unavailable in offline mode";if(hint.textContent!==message)hint.textContent=message;
                 }
             }
