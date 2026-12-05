@@ -158,18 +158,18 @@
     modeDialog.addEventListener("close",()=>{if(modeDialog.returnValue==="online"){demoStats=modeStats.checked;saveMode(true);}});
     modeDialog.querySelector("form").addEventListener("submit",event=>{event.preventDefault();event.stopPropagation();modeDialog.close(event.submitter?.value||"cancel");});
     function selectedProfile(){try{return profiles[localStorage.getItem("x4_demo_printer")]||null;}catch{return null;}}
-    window.X4DemoOpenUpdates=function(names){
+    window.X4DemoOpenUpdates=function(items){
         if(!demoOnline)return;
         const ru=document.documentElement.lang==="ru";
         const dialog=document.createElement("dialog");dialog.className="mode-dialog demo-update-dialog";
         const title=node("h2",ru?"Доступны обновления":"Updates available");
-        const info=node("p",names.join(", "));
+        const info=node("p",items.map(x=>x.name).join(", "));
         const details=node("p",ru?"Новая версия: исправления ошибок, улучшение стабильности и совместимости. Демонстрационное обновление.":"New version: bug fixes, stability and compatibility improvements. Demonstration update.");
         const actions=document.createElement("div");actions.className="mode-dialog-actions demo-update-actions";
         const download=node("button",ru?"Загрузить":"Download"),install=node("button",ru?"Установить":"Install"),close=node("button",ru?"Закрыть":"Close");
         for(const b of [download,install,close]){b.type="button";b.className="action-button";}
         download.classList.add("demo-download-progress");install.disabled=true;
-        let timer=null,done=false;
+        let timer=null,done=false,installed=false;install.classList.add("demo-install-progress");
         download.onclick=()=>{
             if(timer||done||!demoOnline)return;
             download.disabled=true;close.textContent=ru?"Отменить":"Cancel";
@@ -178,7 +178,15 @@
                 if(p>=100){clearInterval(timer);timer=null;done=true;download.textContent=ru?"Загружено 100%":"Downloaded 100%";install.disabled=false;close.textContent=ru?"Закрыть":"Close";}
             };tick();timer=setInterval(tick,50);
         };
-        install.onclick=()=>{if(!done||!demoOnline)return;install.disabled=true;details.textContent=ru?"Демонстрационная установка завершена. Реальные файлы не изменены.":"Demo installation complete. No real files were changed.";};
+        install.onclick=()=>{
+            if(!done||!demoOnline||timer||installed)return;
+            install.disabled=true;close.disabled=true;
+            const start=performance.now();
+            const tick=()=>{const p=Math.min(100,Math.floor((performance.now()-start)/30));install.style.setProperty("--download-progress",p+"%");install.textContent=(ru?"Установка":"Installing")+" "+p+"%";
+                if(p>=100){clearInterval(timer);timer=null;installed=true;install.textContent=ru?"Установлено":"Installed";close.disabled=false;details.textContent=ru?"Демонстрационная установка завершена. Реальные файлы не изменены.":"Demo installation complete. No real files were changed.";window.X4DemoMarkInstalled?.(items.map(x=>x.href));}
+            };tick();timer=setInterval(tick,30);
+        };
+        dialog.addEventListener("cancel",event=>{if(close.disabled)event.preventDefault();});
         close.onclick=()=>dialog.close();dialog.addEventListener("close",()=>{if(timer)clearInterval(timer);dialog.remove();},{once:true});
         actions.append(download,install,close);dialog.append(title,info,details,actions);document.body.append(dialog);dialog.showModal();
     };
@@ -190,10 +198,10 @@
             if(!button){
                 button=document.createElement("button");button.type="button";button.className="demo-card-status";button.dataset.layoutControl="true";
                 button.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg><span class="demo-card-status-tip" role="tooltip"></span>';
-                button.addEventListener("click",event=>{event.stopPropagation();if(button.dataset.status==="update"){window.X4DemoOpenUpdates([heading.querySelector("h2,h3")?.textContent||"Extension"]);return;}const open=button.classList.contains("is-open");document.querySelectorAll(".demo-card-status.is-open").forEach(b=>b.classList.remove("is-open"));button.classList.toggle("is-open",!open);});
+                button.addEventListener("click",event=>{event.stopPropagation();if(button.dataset.status==="update"){window.X4DemoOpenUpdates([{href:heading.closest("[data-extension-href]")?.dataset.extensionHref,name:heading.querySelector("h2,h3")?.textContent||"Extension"}]);return;}const open=button.classList.contains("is-open");document.querySelectorAll(".demo-card-status.is-open").forEach(b=>b.classList.remove("is-open"));button.classList.toggle("is-open",!open);});
                 heading.append(button);
             }
-            let status=selectedProfile()?(heading.closest("section")?.dataset.extensionStatus||"none"):"none";if(!demoOnline&&status!=="error")status="unknown";
+            const extension=heading.closest("[data-extension-href]");let status=selectedProfile()?(extension?window.X4DemoExtensionStatus(extension.dataset.extensionHref):heading.closest("section")?.dataset.extensionStatus||"none"):"none";if(!demoOnline&&status!=="error")status="unknown";
             let actions=heading.querySelector(".demo-error-actions");
             if(status!=="error"){if(actions)actions.remove();}
             else{
@@ -236,7 +244,7 @@
         const board=document.createElement("div");board.className="card-board";
         const columns=[0,1].map(()=>{const col=document.createElement("div");col.className="card-column";board.append(col);return col;});
         const keys={"/linux":["operating_system","kernel","architecture","Python Linux"],"/klipper":["Klipper"],"/moonraker":["Moonraker","Python Moonraker"],"/fluidd":["Fluidd"],"/firmware":["controller","primary_mcu"],"/emmc":["capacity","device","health"],"/display":["display_target_service","display_resolution"],"/hardware":["model","board","primary_mcu"],"/cpu-ram":["cpu_model","cpu_cores","architecture","frequency","ram_total","Swap"],"/usb":["USB Serial","usb_devices"],"/diagnostics":["status","cpu_temperature","ip_address","uptime"],"/settings":["model"]};
-        module.items.forEach((item,i)=>{const card=document.createElement("section");card.className="card";card.dataset.extensionStatus=window.X4DemoExtensionStatus?.(item.href)||"none";const heading=document.createElement("div");heading.className="card-heading";heading.append(node("h2",item.name));const content=document.createElement("div");content.className="card-content";if(keys[item.href])fields(content,keys[item.href]);else content.append(node("p",t("demo_extension_pending")));card.append(heading,content);columns[i%2].append(card);});
+        module.items.forEach((item,i)=>{const card=document.createElement("section");card.className="card";card.dataset.extensionHref=item.href;card.dataset.extensionStatus=window.X4DemoExtensionStatus?.(item.href)||"none";const heading=document.createElement("div");heading.className="card-heading";heading.append(node("h2",item.name));const content=document.createElement("div");content.className="card-content";if(keys[item.href])fields(content,keys[item.href]);else content.append(node("p",t("demo_extension_pending")));card.append(heading,content);columns[i%2].append(card);});
         main.replaceChildren(header,board);return true;
     }
     function render(){
@@ -283,6 +291,7 @@
     document.addEventListener("languageChanged",render);
     document.addEventListener("demoPrinterChanged",render);
     document.addEventListener("demoModeChanged",paintCardStatuses);
+    document.addEventListener("demoUpdatesInstalled",paintCardStatuses);
     setInterval(()=>{if(selectedProfile()&&page==="index"){text("cpu",sample(12,8)+"%");text("temperature",temp());}},3000);
     initLanguage().then(render).catch(()=>render());
 })();

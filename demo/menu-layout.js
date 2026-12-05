@@ -11,7 +11,10 @@
     help: {ru:"Справка",en:"Help",items:[["help","/help"],["contribute","/contribute"]]}
   };
   const defaults = Object.keys(groups);
-  window.X4DemoExtensionStatus=href=>({"/moonraker":"error","/emmc":"update","/klipper":"update"})[href]||"none";
+  const installedKey=()=> "x4_demo_installed_"+(localStorage.getItem("x4_demo_printer")||"none");
+  window.X4DemoExtensionStatus=href=>{let installed=[];try{installed=JSON.parse(localStorage.getItem(installedKey())||"[]");}catch{}return installed.includes(href)?"none":({"/moonraker":"error","/emmc":"update","/klipper":"update"})[href]||"none";};
+  window.X4DemoMarkInstalled=hrefs=>{try{const key=installedKey();localStorage.setItem(key,JSON.stringify([...new Set([...JSON.parse(localStorage.getItem(key)||"[]"),...hrefs])]));}catch{}document.dispatchEvent(new Event("demoUpdatesInstalled"));};
+  document.addEventListener("demoUpdatesInstalled",()=>buildNavigation());
   function moduleStatus(row,id){
     let connected=false;try{connected=["x4-pro","x4-plus"].includes(localStorage.getItem("x4_demo_printer"));}catch{}
     if(!connected)return;
@@ -24,7 +27,7 @@
       icon.setAttribute("aria-label",message);
       icon.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg>';
       const tip=document.createElement("span");tip.className="demo-card-status-tip";tip.setAttribute("role","tooltip");tip.textContent=message;icon.append(tip);
-      icon.addEventListener("click",event=>{event.stopPropagation();if(status==="update"){window.X4DemoOpenUpdates?.(groups[id].items.filter(x=>window.X4DemoExtensionStatus(x[1])==="update").map(x=>itemName(x[1])));return;}const open=icon.classList.contains("is-open");document.querySelectorAll(".demo-card-status.is-open").forEach(b=>b.classList.remove("is-open"));icon.classList.toggle("is-open",!open);});
+      icon.addEventListener("click",event=>{event.stopPropagation();if(status==="update"){window.X4DemoOpenUpdates?.(groups[id].items.filter(x=>window.X4DemoExtensionStatus(x[1])==="update").map(x=>({href:x[1],name:itemName(x[1])})));return;}const open=icon.classList.contains("is-open");document.querySelectorAll(".demo-card-status.is-open").forEach(b=>b.classList.remove("is-open"));icon.classList.toggle("is-open",!open);});
       row.append(icon);
     }
   }
@@ -125,7 +128,7 @@
       const grid=document.createElement("div");grid.className="extension-card-grid";
       state.extensions[activeModule].forEach((href,index)=>{
         const row=document.createElement("section");row.className="menu-layout-row extension-preview-card";
-        row.dataset.extensionStatus=window.X4DemoExtensionStatus(href);row.dataset.dragList="extensions:"+activeModule;row.dataset.dragIndex=String(index);
+        row.dataset.extensionHref=href;row.dataset.extensionStatus=window.X4DemoExtensionStatus(href);row.dataset.dragList="extensions:"+activeModule;row.dataset.dragIndex=String(index);
         const name=document.createElement("h3");name.className="menu-layout-name";name.textContent=itemName(href);
         const head=document.createElement("div");head.className="extension-preview-heading";const gear=document.createElement("button");gear.type="button";gear.className="menu-module-gear extension-card-gear";gear.dataset.layoutControl="true";gear.title=lang()==="ru"?"Настройки карточки":"Card settings";gear.setAttribute("aria-label",gear.title);gear.append(window.X4Navigation.icon("settings"));gear.setAttribute("aria-expanded","false");gear.addEventListener("click",()=>{const existing=row.querySelector(".extension-card-settings");if(existing){existing.remove();gear.setAttribute("aria-expanded","false");return;}const panel=document.createElement("div");panel.className="extension-card-settings";panel.textContent=lang()==="ru"?"Настройки расширения пока не добавлены.":"Extension settings are not available yet.";row.append(panel);gear.setAttribute("aria-expanded","true");});head.append(name,gear,makeHandle("extensions:"+activeModule,index,itemName(href)));row.append(head);grid.append(row);
       });
