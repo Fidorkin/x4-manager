@@ -174,10 +174,13 @@
   }
   const bar=document.querySelector(".nav-compact-bar");
   if(bar){const brand=document.createElement("a");brand.className="demo-brand";brand.href="/";brand.textContent="X4 Manager ";const suffix=document.createElement("small");suffix.className="demo-brand-suffix";suffix.textContent="demo";brand.append(suffix);bar.insertBefore(brand,document.getElementById("nav-current"));}
+  const language=document.querySelector(".language-switch");
+  const navigation=document.querySelector("#x4-drawer nav");
+  if(language&&navigation)navigation.after(language);
   const prefs=document.createElement("div");prefs.className="demo-preferences";
   if(location.pathname.replace(/\/$/,"")==="/manager-settings"){
     const main=document.querySelector("main");main.querySelector("header")?.after(prefs);
-    for(const selector of [".language-switch",".theme-switch"]){const el=document.querySelector(selector);if(el)prefs.append(el);}
+    for(const selector of [".theme-switch"]){const el=document.querySelector(selector);if(el)prefs.append(el);}
   }
   try{if(!localStorage.getItem("x4_manager_nav")){localStorage.setItem("x4_manager_nav","collapsed");document.body.classList.add("nav-collapsed");}}catch{}
 

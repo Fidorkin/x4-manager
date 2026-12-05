@@ -93,3 +93,7 @@ body[data-demo-page]{--rail:56px}
 body[data-demo-page]:not([data-demo-page="manager-settings"]) .card-grip,body[data-demo-page]:not([data-demo-page="manager-settings"]) .card-layout-toolbar{display:none!important}
 
 .demo-brand-suffix{font-size:.65em;font-weight:400;color:var(--muted)}
+
+[data-demo-page] #x4-drawer .language-switch{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:12px 4px 8px;width:auto}
+[data-demo-page].nav-collapsed #x4-drawer .language-switch{flex-direction:column;align-items:center}
+[data-demo-page] #x4-drawer .language-switch select{max-width:100%}
