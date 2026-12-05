@@ -228,7 +228,7 @@
   signIn.disabled=false;register.disabled=true;
   const welcomeLanguages=document.createElement("div");welcomeLanguages.className="language-switch demo-welcome-languages";
   for(const code of ["ru","en"]){const b=document.createElement("button");b.type="button";b.dataset.lang=code;b.textContent=code.toUpperCase();welcomeLanguages.append(b);}
-  welcome.append(welcomeTitle,loginLabel,passwordLabel,signIn,register,guest,welcomeLanguages);document.body.append(welcome);
+  welcome.append(welcomeTitle,loginLabel,passwordLabel,signIn,guest,register,welcomeLanguages);document.body.append(welcome);
   function paintWelcome(){const ru=lang()==="ru";loginText.textContent=ru?"Логин":"Login";passwordText.textContent=ru?"Пароль":"Password";paintEye();signIn.textContent=ru?"Войти (демо)":"Sign in (demo)";register.textContent=ru?"Зарегистрироваться":"Register";guest.textContent=ru?"Продолжить без регистрации":"Continue as guest";}
   function dismissWelcome(){try{sessionStorage.setItem("x4_demo_guest","true");}catch{}welcome.close();}
   signIn.onclick=dismissWelcome;guest.onclick=dismissWelcome;welcome.addEventListener("cancel",e=>e.preventDefault());
