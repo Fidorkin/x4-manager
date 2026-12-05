@@ -97,3 +97,8 @@ body[data-demo-page]:not([data-demo-page="manager-settings"]) .card-grip,body[da
 [data-demo-page] #x4-drawer .language-switch{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:12px 4px 8px;width:auto}
 [data-demo-page].nav-collapsed #x4-drawer .language-switch{flex-direction:column;align-items:center}
 [data-demo-page] #x4-drawer .language-switch select{max-width:100%}
+
+.extension-preview-heading .extension-card-gear{margin-left:auto;display:grid;place-items:center;width:30px;height:30px;padding:4px;background:transparent;border:0;color:var(--muted);cursor:pointer}
+.extension-card-gear svg{width:18px;height:18px}
+.extension-preview-heading .menu-layout-drag-handle{margin-left:0}
+.extension-card-settings{padding:12px;color:var(--muted);font-size:13px}

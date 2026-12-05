@@ -107,7 +107,7 @@
         const row=document.createElement("section");row.className="menu-layout-row extension-preview-card";
         row.dataset.dragList="extensions:"+activeModule;row.dataset.dragIndex=String(index);
         const name=document.createElement("h3");name.className="menu-layout-name";name.textContent=itemName(href);
-        const head=document.createElement("div");head.className="extension-preview-heading";head.append(name,makeHandle("extensions:"+activeModule,index,itemName(href)));row.append(head);grid.append(row);
+        const head=document.createElement("div");head.className="extension-preview-heading";const gear=document.createElement("button");gear.type="button";gear.className="menu-module-gear extension-card-gear";gear.dataset.layoutControl="true";gear.title=lang()==="ru"?"Настройки карточки":"Card settings";gear.setAttribute("aria-label",gear.title);gear.append(window.X4Navigation.icon("settings"));gear.setAttribute("aria-expanded","false");gear.addEventListener("click",()=>{const existing=row.querySelector(".extension-card-settings");if(existing){existing.remove();gear.setAttribute("aria-expanded","false");return;}const panel=document.createElement("div");panel.className="extension-card-settings";panel.textContent=lang()==="ru"?"Настройки расширения пока не добавлены.":"Extension settings are not available yet.";row.append(panel);gear.setAttribute("aria-expanded","true");});head.append(name,gear,makeHandle("extensions:"+activeModule,index,itemName(href)));row.append(head);grid.append(row);
       });
       card.append(grid);root.append(card);
     }else{
