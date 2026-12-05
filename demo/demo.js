@@ -8,7 +8,9 @@
     const profiles={"x4-pro":{name:"Sidewinder X4 Pro",volume:[240,240,260]},"x4-plus":{name:"Sidewinder X4 Plus",volume:[300,300,400]}};
     let profile=null;
     const stockPlus={"operating_system":"Armbian 22.05 / Debian 10 Buster","kernel":"5.16.20-rockchip64","architecture":"ARM64","board":"Makerbase MKS PI","controller":"STM32F401XC","primary_mcu":"STM32F401XC","cpu_cores":"4","Python":"3.7.3","Python Linux":"3.7.3","Python Klipper":"2.7.16","Python Moonraker":"3.7.3","Klipper":"v0.10.0-530-g3387a9c2-dirty","Moonraker":"v0.7.1-609-gbdd0222-dirty","capacity":"8 GB","display_target_service":"makerbase-client"};
-    const stockPro={capacity:"8 GB"};
+    // Demo reference: shared platform assumed for Pro; software versions are illustrative.
+    Object.assign(stockPlus,{"Fluidd":"v1.38.1","device":"/dev/mmcblk1","health":"OK","cpu_model":"Rockchip RK3328","ram_total":"976 MiB","Swap":"488 MiB","frequency":"1.3 GHz","USB Serial":"/dev/ttyACM0","usb_devices":"STM32F401XC","USB MCU":"STM32F401XC","Nginx":"1.22.1","display_resolution":"480 × 272","status":"Ready","configuration":"printer.cfg","version":stockPlus.Klipper,"ip_address":"192.168.1.100","uptime":"2 h 15 min"});
+    const stockPro={...stockPlus};
     const stock=()=>profile===profiles["x4-plus"]?stockPlus:profile===profiles["x4-pro"]?stockPro:{};
     const limits=()=>profile===profiles["x4-plus"]?[[-6,310],[-10,310],[-5,405]]:profile===profiles["x4-pro"]?[[-6,250],[0,250],null]:[];
     const rangeText=(i)=>limits()[i]?.join(" … ")+" mm";
@@ -20,9 +22,9 @@
     const temp = () => (profile?sample(42,4):numeric())+" °C";
     const text = (id,value) => {if($(id))$(id).textContent=value;};
     function node(tag,value){const n=document.createElement(tag);n.textContent=value;return n;}
-    function label(key){return t(key);}
+    function label(key){const ru=document.documentElement.lang==="ru";return ({cpu_model:ru?"Процессор":"CPU model",ram_total:ru?"Объём RAM":"Total RAM"})[key]||t(key); }
     function row(box,key,value){
-        if(value===undefined)value=profile&&key==="model"?profile.name:stock()[key]||no();
+        if(value===undefined)value=key==="cpu_temperature"?temp():profile&&key==="model"?profile.name:stock()[key]||no();
         if(!box)return;
         const line=document.createElement("div");line.className="data-row";
         line.append(node("span",label(key)),node("span",value));box.append(line);
@@ -36,8 +38,8 @@
     function dashboard(){
         text("hostname",profile?"mkspi":no());text("connection",profile?profile.name+" — "+simulated():t("demo_preview"));
         text("cpu",(profile?sample(12,8):numeric())+"%");text("temperature",temp());text("ram",(profile?sample(35,3):numeric())+"%");text("disk",(profile?"62.0":numeric())+"%");
-        text("ram_info",t("available")+" "+numeric()+" "+t("of")+" "+numeric()+" "+t("mb"));
-        text("disk_info",t("free")+" "+numeric()+" "+t("of")+" "+numeric()+" "+t("gb"));
+        text("ram_info",t("available")+" "+(profile?"666":numeric())+" "+t("of")+" "+(profile?"976":numeric())+" "+t("mb"));
+        text("disk_info",t("free")+" "+(profile?"2.5":numeric())+" "+t("of")+" "+(profile?"6.6":numeric())+" "+t("gb"));
         fields(clear("system"),["operating_system","kernel","architecture","board","Python","cpu_cores","ip_address","uptime","Swap"]);
         fields(clear("services"),services);row(clear("mcu"),"USB MCU");
         fields(clear("klipper"),["status","version","configuration","message"]);
@@ -180,7 +182,7 @@
         const header=document.createElement("header");header.append(node("h1",module.name));
         const board=document.createElement("div");board.className="card-board";
         const columns=[0,1].map(()=>{const col=document.createElement("div");col.className="card-column";board.append(col);return col;});
-        const keys={"/linux":["operating_system","kernel","architecture","Python Linux"],"/klipper":["Klipper"],"/moonraker":["Moonraker","Python Moonraker"],"/fluidd":["Fluidd"],"/firmware":["controller","primary_mcu"],"/emmc":["capacity","device","health"],"/display":["display_target_service","display_resolution"],"/hardware":["model","board","primary_mcu"],"/cpu-ram":["cpu_cores","architecture"],"/usb":["USB Serial","usb_devices"],"/diagnostics":["status","cpu_temperature"],"/settings":["model"]};
+        const keys={"/linux":["operating_system","kernel","architecture","Python Linux"],"/klipper":["Klipper"],"/moonraker":["Moonraker","Python Moonraker"],"/fluidd":["Fluidd"],"/firmware":["controller","primary_mcu"],"/emmc":["capacity","device","health"],"/display":["display_target_service","display_resolution"],"/hardware":["model","board","primary_mcu"],"/cpu-ram":["cpu_model","cpu_cores","architecture","frequency","ram_total","Swap"],"/usb":["USB Serial","usb_devices"],"/diagnostics":["status","cpu_temperature","ip_address","uptime"],"/settings":["model"]};
         module.items.forEach((item,i)=>{const card=document.createElement("section");card.className="card";const heading=document.createElement("div");heading.className="card-heading";heading.append(node("h2",item.name));const content=document.createElement("div");content.className="card-content";if(keys[item.href])fields(content,keys[item.href]);else content.append(node("p",t("demo_extension_pending")));card.append(heading,content);columns[i%2].append(card);});
         main.replaceChildren(header,board);return true;
     }
