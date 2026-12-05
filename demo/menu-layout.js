@@ -1,11 +1,12 @@
 /* Demo menu architecture: Home and Manager Settings are fixed; other items are reorderable. */
 (() => {
-  const KEY = "x4_manager_menu_layout_v1";
+  const KEY = "x4_manager_menu_layout_v2";
   const groups = {
-    equipment: {ru:"Оборудование",en:"Hardware",items:[["hardware","/hardware"],["firmware","/firmware"],["display","/display"]]},
-    diagnostics: {ru:"Диагностика",en:"Diagnostics",items:[["diagnostics","/diagnostics"]]},
-    configuration: {ru:"Конфигурация",en:"Configuration",items:[["configuration","/configuration"],["local_packages","/packages"]]},
-    maintenance: {ru:"Обслуживание",en:"Maintenance",items:[["maintenance","/maintenance"],["updates","/updates"]]},
+    system: {ru:"Система",en:"System",items:[["Linux","/linux"],["Klipper","/klipper"],["Moonraker","/moonraker"],["Fluidd","/fluidd"],["firmware","/firmware"]]},
+    equipment: {ru:"Оборудование",en:"Hardware",items:[["eMMC","/emmc"],["display","/display"],["demo_mainboard","/hardware"],["demo_cpu_ram","/cpu-ram"],["usb_devices","/usb"]]},
+    diagnostics: {ru:"Диагностика",en:"Diagnostics",items:[["diagnostics","/diagnostics"],["demo_logs","/logs"],["demo_errors","/errors"]]},
+    configuration: {ru:"Конфигурация",en:"Configuration",items:[["configuration","/configuration"],["demo_macros","/macros"],["demo_profiles","/profiles"],["local_packages","/packages"]]},
+    maintenance: {ru:"Обслуживание",en:"Maintenance",items:[["maintenance","/maintenance"],["demo_backup","/backup"],["demo_restore","/restore"],["demo_cleanup","/cleanup"],["updates","/updates"]]},
     online: {ru:"Онлайн-сервисы",en:"Online services",items:[["printer_model","/settings"],["shops","/shops"],["announcements","/announcements"]]},
     help: {ru:"Справка",en:"Help",items:[["help","/help"],["contribute","/contribute"]]}
   };
@@ -136,7 +137,7 @@
       const href=groups[id].items[0][1];
       const link=document.createElement("a");link.href=href;link.textContent=moduleName(id);
       if(groups[id].items.some(x=>x[1]===current)){link.classList.add("selected");link.setAttribute("aria-current","page");}
-      decorate(link,({equipment:"hardware",diagnostics:"diagnostics",configuration:"config",maintenance:"maintenance",online:"shops",help:"help"})[id]);row.append(link);
+      decorate(link,({system:"config",equipment:"hardware",diagnostics:"diagnostics",configuration:"config",maintenance:"maintenance",online:"shops",help:"help"})[id]);row.append(link);
       if(editing){
         const gear=document.createElement("button");gear.type="button";gear.className="menu-module-gear";
         gear.append(window.X4Navigation.icon("settings"));

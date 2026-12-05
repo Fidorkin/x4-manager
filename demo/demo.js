@@ -182,7 +182,11 @@
             section(box,"maintenance_storage",["maintenance_free_space"]);
         }else if(page==="manager-settings"){
             // Menu order is managed locally by menu-layout.js in the demo.
-        }else if(page!=="help")online();
+        }else if($("extension-data")){
+ const box=clear("extension-data");
+ const keys={linux:["operating_system","kernel","architecture","Python Linux"],klipper:["Klipper"],moonraker:["Moonraker","Python Moonraker"],fluidd:["Fluidd"],emmc:["capacity","device","health"],"cpu-ram":["board","cpu_cores","architecture"],usb:["controller","USB Serial","usb_devices"]};
+ fields(box,keys[page]||[]);
+ }else if(page!=="help")online();
         // Keep only navigation and language controls interactive.
         for(const control of document.querySelectorAll("main button, main input, main select, main textarea")){
             if(control.dataset.layoutControl==="true")continue;
