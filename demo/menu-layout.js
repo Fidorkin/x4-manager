@@ -20,7 +20,7 @@
     for(const status of ["error","update"]){
       if(!statuses.includes(status))continue;
       const icon=document.createElement("span");icon.className="demo-module-status";icon.dataset.status=status;
-      icon.title=status==="error"?(lang()==="ru"?"В расширении есть ошибки":"Extension has errors"):(lang()==="ru"?"Доступны обновления расширения":"Extension updates available");
+      icon.title=status==="error"?(lang()==="ru"?"Расширение работает некорректно":"Extension is not working correctly"):(lang()==="ru"?"Доступны обновления расширения":"Extension updates available");
       icon.setAttribute("aria-label",icon.title);
       icon.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg>';
       row.append(icon);

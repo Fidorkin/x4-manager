@@ -160,7 +160,7 @@
     function selectedProfile(){try{return profiles[localStorage.getItem("x4_demo_printer")]||null;}catch{return null;}}
     function paintCardStatuses(){
         const ru=document.documentElement.lang==="ru";
-        const labels={unknown:ru?"Информация об обновлениях недоступна (офлайн)":"Update information unavailable (offline)",none:ru?"Обновлений нет":"No updates",error:ru?"В расширении есть ошибки":"Extension has errors",update:ru?"Доступны обновления расширения":"Extension updates available"};
+        const labels={unknown:ru?"Информация об обновлениях недоступна (офлайн)":"Update information unavailable (offline)",none:ru?"Обновлений нет":"No updates",error:ru?"Расширение работает некорректно":"Extension is not working correctly",update:ru?"Доступны обновления расширения":"Extension updates available"};
         for(const heading of document.querySelectorAll("main .card-heading,main .extension-preview-heading")){
             let button=heading.querySelector(".demo-card-status");
             if(!button){
