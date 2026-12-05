@@ -157,6 +157,7 @@
       select.add(new Option(t("manager_settings"),"/manager-settings"));select.value=current==="/index.html"?"/":(defaults.find(id=>groups[id].items.some(x=>x[1]===current)) ? groups[defaults.find(id=>groups[id].items.some(x=>x[1]===current))].items[0][1] : current);
     }
   }
+  window.X4DemoModule=()=>{const id=defaults.find(id=>groups[id].items.some(x=>x[1]===location.pathname));return id?{name:moduleName(id),items:state.extensions[id].map(href=>({href,name:itemName(href)}))}:null;};
   function renderAll(){
     buildNavigation();settingsUI();
     const editing=location.pathname.replace(/\/$/,"")==="/manager-settings";
@@ -164,14 +165,9 @@
     const title=document.getElementById("nav-current");
     if(title)title.textContent=document.querySelector("#x4-drawer nav [aria-current=page] .nav-label")?.textContent||"";
     const main=document.querySelector("main");
-    let tabs=document.getElementById("demo-module-tabs");
-    if(!tabs){tabs=document.createElement("div");tabs.id="demo-module-tabs";main.querySelector("header")?.after(tabs);}
-    tabs.replaceChildren();
+    document.getElementById("demo-module-tabs")?.remove();
     const id=defaults.find(id=>groups[id].items.some(x=>x[1]===location.pathname));
-    if(id&&state.extensions[id].length>1)state.extensions[id].forEach(href=>{
-      const a=document.createElement("a");a.href=href;a.textContent=itemName(href);
-      if(href===location.pathname)a.setAttribute("aria-current","page");tabs.append(a);
-    });
+    if(id)document.dispatchEvent(new CustomEvent("demoModuleCards",{detail:{name:moduleName(id),items:state.extensions[id].map(href=>({href,name:itemName(href)}))}}));
   }
   let removed=false;try{removed=localStorage.getItem("x4_demo_uninstalled")==="true";}catch{}
   if(removed){

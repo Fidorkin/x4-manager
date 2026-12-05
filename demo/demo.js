@@ -156,8 +156,19 @@
     modeDialog.addEventListener("close",()=>{if(modeDialog.returnValue==="online"){demoStats=modeStats.checked;saveMode(true);}});
     modeDialog.querySelector("form").addEventListener("submit",event=>{event.preventDefault();event.stopPropagation();modeDialog.close(event.submitter?.value||"cancel");});
     function selectedProfile(){try{return profiles[localStorage.getItem("x4_demo_printer")]||null;}catch{return null;}}
+    function renderModuleCards(){
+        const module=window.X4DemoModule?.();if(!module)return false;
+        const main=document.querySelector("main");if(!main)return false;
+        const header=document.createElement("header");header.append(node("h1",module.name));
+        const board=document.createElement("div");board.className="card-board";
+        const columns=[0,1].map(()=>{const col=document.createElement("div");col.className="card-column";board.append(col);return col;});
+        const keys={"/linux":["operating_system","kernel","architecture","Python Linux"],"/klipper":["Klipper"],"/moonraker":["Moonraker","Python Moonraker"],"/fluidd":["Fluidd"],"/firmware":["controller","primary_mcu"],"/emmc":["capacity","device","health"],"/display":["display_target_service","display_resolution"],"/hardware":["model","board","primary_mcu"],"/cpu-ram":["cpu_cores","architecture"],"/usb":["USB Serial","usb_devices"],"/diagnostics":["status","cpu_temperature"],"/settings":["model"]};
+        module.items.forEach((item,i)=>{const card=document.createElement("section");card.className="card";const heading=document.createElement("div");heading.className="card-heading";heading.append(node("h2",item.name));const content=document.createElement("div");content.className="card-content";if(keys[item.href])fields(content,keys[item.href]);else content.append(node("p",t("demo_extension_pending")));card.append(heading,content);columns[i%2].append(card);});
+        main.replaceChildren(header,board);return true;
+    }
     function render(){
         profile=selectedProfile();
+        if(renderModuleCards()){paintMode();return;}
         if(page==="index")dashboard();
         else if(page==="diagnostics")diagnostics();
         else if(page==="hardware")hardware();
