@@ -231,7 +231,20 @@
   welcome.append(welcomeTitle,loginLabel,passwordLabel,signIn,guest,register,welcomeLanguages);document.body.append(welcome);
   function paintWelcome(){const ru=lang()==="ru";loginText.textContent=ru?"Логин":"Login";passwordText.textContent=ru?"Пароль":"Password";paintEye();signIn.textContent=ru?"Войти (демо)":"Sign in (demo)";register.textContent=ru?"Зарегистрироваться":"Register";guest.textContent=ru?"Продолжить без регистрации":"Continue as guest";}
   function dismissWelcome(){try{sessionStorage.setItem("x4_demo_guest","true");}catch{}welcome.close();}
-  signIn.onclick=dismissWelcome;guest.onclick=dismissWelcome;welcome.addEventListener("cancel",e=>e.preventDefault());
+  const accountButton=document.createElement("button");accountButton.type="button";accountButton.className="demo-account-button";accountButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>';
+  const account=document.createElement("dialog");account.className="mode-dialog demo-account-dialog";
+  const accountTitle=document.createElement("h2"),accountEmail=document.createElement("p"),accountNote=document.createElement("p"),logout=document.createElement("button"),closeAccount=document.createElement("button");
+  const accountActions=document.createElement("div");accountActions.className="mode-dialog-actions";
+  for(const b of [logout,closeAccount]){b.type="button";b.className="action-button";}
+  accountEmail.textContent="demouser@demomail.com";accountActions.append(logout,closeAccount);account.append(accountTitle,accountEmail,accountNote,accountActions);document.body.append(account);
+  let signedIn=false;try{signedIn=sessionStorage.getItem("x4_demo_signed_in")==="true";}catch{}
+  function paintAccount(){const ru=lang()==="ru";accountButton.hidden=!signedIn;accountButton.title=ru?"Настройки аккаунта":"Account settings";accountButton.setAttribute("aria-label",accountButton.title);accountTitle.textContent=accountButton.title;accountNote.textContent=ru?"Демонстрационный аккаунт.":"Demo account.";logout.textContent=ru?"Выйти":"Sign out";closeAccount.textContent=ru?"Закрыть":"Close";}
+  bar?.querySelector("#mode-switch")?.after(accountButton);if(bar&&!accountButton.isConnected)bar.append(accountButton);
+  accountButton.onclick=()=>{paintAccount();account.showModal();};closeAccount.onclick=()=>account.close();
+  logout.onclick=()=>{signedIn=false;try{sessionStorage.removeItem("x4_demo_signed_in");sessionStorage.removeItem("x4_demo_guest");}catch{}account.close();paintAccount();password.type="password";paintEye();welcome.showModal();};
+  signIn.onclick=()=>{signedIn=true;try{sessionStorage.setItem("x4_demo_signed_in","true");}catch{}paintAccount();dismissWelcome();};
+  guest.onclick=()=>{signedIn=false;try{sessionStorage.removeItem("x4_demo_signed_in");}catch{}paintAccount();dismissWelcome();};
+  document.addEventListener("languageChanged",paintAccount);paintAccount();welcome.addEventListener("cancel",e=>e.preventDefault());
   document.addEventListener("languageChanged",paintWelcome);paintWelcome();
   try{if(sessionStorage.getItem("x4_demo_guest")!=="true")welcome.showModal();}catch{welcome.showModal();}
   const language=document.querySelector("#x4-drawer .language-switch")||document.querySelector(".language-switch:not(.demo-welcome-languages)");

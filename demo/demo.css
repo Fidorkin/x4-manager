@@ -124,3 +124,5 @@ body[data-demo-page] .demo-welcome[open]{display:grid;gap:12px}.demo-welcome h2{
 .demo-welcome .demo-welcome-languages{display:flex;gap:8px;margin-top:8px;padding-top:12px;border-top:1px solid var(--border,#777);width:100%}.demo-welcome .demo-welcome-languages button{flex:1;min-width:0;width:auto}
 
 .demo-welcome .demo-password-row{position:relative;display:flex;align-items:center}.demo-welcome .demo-password-row input{padding-right:44px}.demo-welcome .demo-password-eye{position:absolute;right:4px;width:36px;min-height:32px;padding:6px;display:grid;place-items:center;background:transparent;color:inherit;border:0;cursor:pointer}.demo-password-eye svg{width:22px;height:22px}
+
+.demo-account-button{flex:0 0 auto;display:grid;place-items:center;width:36px;height:36px;padding:7px;color:inherit;background:transparent;border:1px solid var(--border,#777);border-radius:6px;cursor:pointer}.demo-account-button[hidden]{display:none!important}.demo-account-button svg{width:22px;height:22px}.demo-account-dialog h2{text-align:center}
