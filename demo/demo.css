@@ -32,3 +32,8 @@
 #x4-drawer nav .nav-extension:before{content:"— ";color:var(--muted)}
 #x4-drawer nav .nav-module a.selected{font-weight:700}
 @media(max-width:700px){.menu-layout-groups{grid-template-columns:1fr}.menu-layout-group{padding:12px}}
+
+#x4-drawer nav .nav-module.menu-layout-row{display:flex;align-items:center;margin:0;padding:0;border:0;gap:4px}
+#x4-drawer nav .nav-module.menu-layout-row>a{flex:1;min-width:0}
+#x4-drawer nav .menu-layout-drag-handle{margin-right:8px;flex-shrink:0}
+@media(max-width:700px){#x4-drawer:has(nav.menu-editing) nav{display:block!important}#x4-drawer:has(nav.menu-editing) .mobile-menu,#x4-drawer:has(nav.menu-editing) .mobile-menu-label{display:none!important}}

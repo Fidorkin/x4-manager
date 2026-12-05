@@ -97,21 +97,7 @@
     const reset=makeButton(lang()==="ru"?"Сбросить порядок":"Reset order",lang()==="ru"?"Вернуть порядок по умолчанию":"Restore default order",()=>{state=copy();persist();renderAll();});
     toolbar.append(note,reset);root.append(toolbar);
     const layout=document.createElement("div");layout.className="menu-layout-groups";
-    const moduleCard=document.createElement("section");moduleCard.className="menu-layout-group";
-    const title=document.createElement("h2");title.textContent=lang()==="ru"?"Порядок модулей":"Module order";moduleCard.append(title);
-    const home=document.createElement("div");home.className="menu-layout-row menu-layout-fixed";
-    const homeName=document.createElement("strong");homeName.className="menu-layout-name";homeName.textContent=t("dashboard");
-    const homeLock=document.createElement("span");homeLock.textContent="🔒";homeLock.title=lang()==="ru"?"Всегда первый пункт":"Always first";
-    home.append(homeName,homeLock);moduleCard.append(home);
-    state.modules.forEach((id,index)=>{
-      const row=document.createElement("div");row.className="menu-layout-row";row.dataset.dragList="modules";row.dataset.dragIndex=String(index);
-      const name=document.createElement("span");name.className="menu-layout-name";name.textContent=moduleName(id);
-      row.append(name,makeHandle("modules",index,moduleName(id)));moduleCard.append(row);
-    });
-    const settings=document.createElement("div");settings.className="menu-layout-row menu-layout-fixed";
-    const settingsName=document.createElement("strong");settingsName.className="menu-layout-name";settingsName.textContent=t("manager_settings");
-    const settingsLock=document.createElement("span");settingsLock.textContent="🔒";settingsLock.title=lang()==="ru"?"Всегда последний пункт":"Always last";
-    settings.append(settingsName,settingsLock);moduleCard.append(settings);layout.append(moduleCard);
+
     state.modules.forEach(id=>{
       const card=document.createElement("section");card.className="menu-layout-group";
       const heading=document.createElement("h2");heading.textContent=moduleName(id);card.append(heading);
@@ -132,26 +118,24 @@
     const current=location.pathname;nav.replaceChildren();
     const home=document.createElement("a");home.href="/";home.dataset.i18n="dashboard";home.textContent=t("dashboard");
     if(current==="/"){home.className="selected";home.setAttribute("aria-current","page");}nav.append(home);
-    state.modules.forEach(id=>{
-      const group=document.createElement("div");group.className="nav-module";
-      const heading=document.createElement("span");heading.className="nav-module-title";heading.textContent=moduleName(id);group.append(heading);
-      state.extensions[id].forEach(href=>{
-        const key=groups[id].items.find(x=>x[1]===href)?.[0];if(!key)return;
-        const link=document.createElement("a");link.href=href;link.className="nav-extension";link.dataset.i18n=key;link.textContent=t(key);
-        if(current===href){link.classList.add("selected");link.setAttribute("aria-current","page");}group.append(link);
-      });
-      nav.append(group);
+    const editing=current.replace(/\/$/,"")==="/manager-settings";
+    nav.classList.toggle("menu-editing",editing);
+    state.modules.forEach((id,index)=>{
+      const row=document.createElement("div");row.className="nav-module menu-layout-row";
+      row.dataset.dragList="modules";row.dataset.dragIndex=String(index);
+      const href=groups[id].items[0][1];
+      const link=document.createElement("a");link.href=href;link.textContent=moduleName(id);
+      if(groups[id].items.some(x=>x[1]===current)){link.classList.add("selected");link.setAttribute("aria-current","page");}
+      row.append(link);
+      if(editing)row.append(makeHandle("modules",index,moduleName(id)));
+      nav.append(row);
     });
     const manager=document.createElement("a");manager.href="/manager-settings";manager.dataset.i18n="manager_settings";manager.textContent=t("manager_settings");
     if(current==="/manager-settings"){manager.className="selected";manager.setAttribute("aria-current","page");}nav.append(manager);
     if(select){
       select.replaceChildren();select.add(new Option(t("dashboard"),"/"));
-      state.modules.forEach(id=>{
-        const group=document.createElement("optgroup");group.label=moduleName(id);
-        state.extensions[id].forEach(href=>{const key=groups[id].items.find(x=>x[1]===href)?.[0];if(key)group.append(new Option(t(key),href));});
-        select.append(group);
-      });
-      select.add(new Option(t("manager_settings"),"/manager-settings"));select.value=current==="/index.html"?"/":current;
+      state.modules.forEach(id=>select.add(new Option(moduleName(id),groups[id].items[0][1])));
+      select.add(new Option(t("manager_settings"),"/manager-settings"));select.value=current==="/index.html"?"/":(defaults.find(id=>groups[id].items.some(x=>x[1]===current)) ? groups[defaults.find(id=>groups[id].items.some(x=>x[1]===current))].items[0][1] : current);
     }
   }
   function renderAll(){buildNavigation();settingsUI();}
