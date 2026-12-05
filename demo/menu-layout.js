@@ -30,7 +30,7 @@
     }catch{return fallback;}
   }
   let state=load();
-  const expanded=new Set();
+  let activeModule=null;
   const moduleName=id=>groups[id][lang()];
   const itemName=href=>{
     for(const group of Object.values(groups)){const item=group.items.find(x=>x[1]===href);if(item)return t(item[0]);}
@@ -52,7 +52,7 @@
   }
   function makeHandle(listKey,index,label){
     const handle=document.createElement("button");
-    handle.type="button";handle.className="menu-layout-drag-handle";
+    handle.type="button";handle.className="menu-layout-drag-handle";handle.dataset.layoutControl="true";
     handle.addEventListener("click",event=>event.stopPropagation());
     handle.setAttribute("aria-label",(lang()==="ru"?"Перетащить: ":"Drag to reorder: ")+label);
     handle.title=handle.getAttribute("aria-label");
@@ -99,6 +99,20 @@
     note.textContent=lang()==="ru"?"Перетаскивайте пункты за значок из девяти точек.":"Drag items using the nine-dot handle.";
     const reset=makeButton(lang()==="ru"?"Сбросить порядок":"Reset order",lang()==="ru"?"Вернуть порядок по умолчанию":"Restore default order",()=>{state=copy();persist();renderAll();});
     toolbar.append(note,reset);root.append(toolbar);
+    if(activeModule){
+      const card=document.createElement("section");card.className="menu-layout-group";
+      const heading=document.createElement("h2");heading.textContent=moduleName(activeModule);card.append(heading);
+      state.extensions[activeModule].forEach((href,index)=>{
+        const row=document.createElement("div");row.className="menu-layout-row";
+        row.dataset.dragList="extensions:"+activeModule;row.dataset.dragIndex=String(index);
+        const name=document.createElement("span");name.className="menu-layout-name";name.textContent=itemName(href);
+        row.append(name,makeHandle("extensions:"+activeModule,index,itemName(href)));card.append(row);
+      });
+      root.append(card);
+    }else{
+      const hint=document.createElement("p");hint.className="menu-layout-note";
+      hint.textContent=lang()==="ru"?"Нажмите шестерёнку напротив модуля в меню.":"Select the gear next to a module in the menu.";root.append(hint);
+    }
 
   }
   function decorate(link,icon){
@@ -126,21 +140,12 @@
         const gear=document.createElement("button");gear.type="button";gear.className="menu-module-gear";
         gear.append(window.X4Navigation.icon("settings"));
         gear.title=(lang()==="ru"?"Настроить: ":"Configure: ")+moduleName(id);
-        gear.setAttribute("aria-label",gear.title);gear.setAttribute("aria-expanded",String(expanded.has(id)));
-        gear.addEventListener("click",event=>{event.stopPropagation();if(expanded.has(id))expanded.delete(id);else expanded.add(id);renderAll();});
+        gear.setAttribute("aria-label",gear.title);gear.setAttribute("aria-expanded",String(activeModule===id));
+        gear.addEventListener("click",event=>{event.stopPropagation();activeModule=activeModule===id?null:id;renderAll();if(matchMedia("(max-width:760px)").matches&&document.body.classList.contains("nav-open"))document.getElementById("nav-toggle")?.click();});
         row.append(gear,makeHandle("modules",index,moduleName(id)));
       }
       nav.append(row);
-      if(editing&&expanded.has(id)){
-        const list=document.createElement("div");list.className="nav-module-extensions";
-        state.extensions[id].forEach((href,index)=>{
-          const item=document.createElement("div");item.className="menu-layout-row menu-layout-extension";
-          item.dataset.dragList="extensions:"+id;item.dataset.dragIndex=String(index);
-          const name=document.createElement("span");name.className="menu-layout-name";name.textContent=itemName(href);
-          item.append(name,makeHandle("extensions:"+id,index,itemName(href)));list.append(item);
-        });
-        nav.append(list);
-      }
+
     });
     const manager=document.createElement("a");manager.href="/manager-settings";manager.dataset.i18n="manager_settings";manager.textContent=t("manager_settings");
     if(current==="/manager-settings"){manager.className="selected";manager.setAttribute("aria-current","page");}decorate(manager,"settings");nav.append(manager);
