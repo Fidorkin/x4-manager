@@ -112,12 +112,18 @@
     });
     root.append(layout);
   }
+  function decorate(link,icon){
+    const label=document.createElement("span");label.className="nav-label";label.textContent=link.textContent;
+    if(link.dataset.i18n){label.dataset.i18n=link.dataset.i18n;delete link.dataset.i18n;}
+    link.title=label.textContent;link.setAttribute("aria-label",label.textContent);
+    link.replaceChildren(window.X4Navigation.icon(icon),label);
+  }
   function buildNavigation(){
     const nav=document.querySelector("#x4-drawer nav"),select=document.getElementById("mobile-menu");
     if(!nav)return;
     const current=location.pathname;nav.replaceChildren();
     const home=document.createElement("a");home.href="/";home.dataset.i18n="dashboard";home.textContent=t("dashboard");
-    if(current==="/"){home.className="selected";home.setAttribute("aria-current","page");}nav.append(home);
+    if(current==="/"){home.className="selected";home.setAttribute("aria-current","page");}decorate(home,"home");nav.append(home);
     const editing=current.replace(/\/$/,"")==="/manager-settings";
     nav.classList.toggle("menu-editing",editing);
     state.modules.forEach((id,index)=>{
@@ -126,19 +132,43 @@
       const href=groups[id].items[0][1];
       const link=document.createElement("a");link.href=href;link.textContent=moduleName(id);
       if(groups[id].items.some(x=>x[1]===current)){link.classList.add("selected");link.setAttribute("aria-current","page");}
-      row.append(link);
+      decorate(link,({equipment:"hardware",diagnostics:"diagnostics",configuration:"config",maintenance:"maintenance",online:"shops",help:"help"})[id]);row.append(link);
       if(editing)row.append(makeHandle("modules",index,moduleName(id)));
       nav.append(row);
     });
     const manager=document.createElement("a");manager.href="/manager-settings";manager.dataset.i18n="manager_settings";manager.textContent=t("manager_settings");
-    if(current==="/manager-settings"){manager.className="selected";manager.setAttribute("aria-current","page");}nav.append(manager);
+    if(current==="/manager-settings"){manager.className="selected";manager.setAttribute("aria-current","page");}decorate(manager,"settings");nav.append(manager);
     if(select){
       select.replaceChildren();select.add(new Option(t("dashboard"),"/"));
       state.modules.forEach(id=>select.add(new Option(moduleName(id),groups[id].items[0][1])));
       select.add(new Option(t("manager_settings"),"/manager-settings"));select.value=current==="/index.html"?"/":(defaults.find(id=>groups[id].items.some(x=>x[1]===current)) ? groups[defaults.find(id=>groups[id].items.some(x=>x[1]===current))].items[0][1] : current);
     }
   }
-  function renderAll(){buildNavigation();settingsUI();}
+  function renderAll(){
+    buildNavigation();settingsUI();
+    const editing=location.pathname.replace(/\/$/,"")==="/manager-settings";
+    document.body.classList.toggle("demo-menu-editing",editing);
+    const title=document.getElementById("nav-current");
+    if(title)title.textContent=document.querySelector("#x4-drawer nav [aria-current=page] .nav-label")?.textContent||"";
+    const main=document.querySelector("main");
+    let tabs=document.getElementById("demo-module-tabs");
+    if(!tabs){tabs=document.createElement("div");tabs.id="demo-module-tabs";main.querySelector("header")?.after(tabs);}
+    tabs.replaceChildren();
+    const id=defaults.find(id=>groups[id].items.some(x=>x[1]===location.pathname));
+    if(id&&state.extensions[id].length>1)state.extensions[id].forEach(href=>{
+      const a=document.createElement("a");a.href=href;a.textContent=itemName(href);
+      if(href===location.pathname)a.setAttribute("aria-current","page");tabs.append(a);
+    });
+  }
+  const bar=document.querySelector(".nav-compact-bar");
+  if(bar){const brand=document.createElement("a");brand.className="demo-brand";brand.href="/";brand.textContent="X4 Manager";bar.insertBefore(brand,document.getElementById("nav-current"));}
+  const prefs=document.createElement("div");prefs.className="demo-preferences";
+  if(location.pathname.replace(/\/$/,"")==="/manager-settings"){
+    const main=document.querySelector("main");main.querySelector("header")?.after(prefs);
+    for(const selector of [".language-switch",".theme-switch"]){const el=document.querySelector(selector);if(el)prefs.append(el);}
+  }
+  try{if(!localStorage.getItem("x4_manager_nav")){localStorage.setItem("x4_manager_nav","collapsed");document.body.classList.add("nav-collapsed");}}catch{}
+
   document.addEventListener("languageChanged",renderAll);
   document.addEventListener("DOMContentLoaded",renderAll);
   renderAll();

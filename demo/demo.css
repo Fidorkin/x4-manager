@@ -37,3 +37,33 @@
 #x4-drawer nav .nav-module.menu-layout-row>a{flex:1;min-width:0}
 #x4-drawer nav .menu-layout-drag-handle{margin-right:8px;flex-shrink:0}
 @media(max-width:700px){#x4-drawer:has(nav.menu-editing) nav{display:block!important}#x4-drawer:has(nav.menu-editing) .mobile-menu,#x4-drawer:has(nav.menu-editing) .mobile-menu-label{display:none!important}}
+
+/* Fluidd-style preview shell */
+body[data-demo-page]{--rail:56px}
+[data-demo-page] .nav-compact-bar{height:56px;padding:6px 12px;gap:12px}
+.demo-brand{font-size:20px;font-weight:600;color:var(--text);text-decoration:none;white-space:nowrap}
+[data-demo-page] #nav-current{font-size:13px;color:var(--muted)}
+[data-demo-page] #x4-drawer .logo,[data-demo-page] #x4-drawer .subtitle,[data-demo-page] #x4-drawer .language-switch,[data-demo-page] #x4-drawer .theme-switch{display:none}
+[data-demo-page] #x4-drawer nav{margin-top:0}
+[data-demo-page] #x4-drawer nav a{min-height:44px;margin:2px 0}
+[data-demo-page].nav-collapsed #x4-drawer{width:56px;flex-basis:56px;padding:8px 5px}
+[data-demo-page].demo-menu-editing #x4-drawer{width:235px;flex-basis:235px}
+[data-demo-page].demo-menu-editing #x4-drawer .nav-label{display:block}
+[data-demo-page].demo-menu-editing #x4-drawer nav a{justify-content:flex-start}
+[data-demo-page] main{padding:14px 18px}
+[data-demo-page] .card-board{gap:12px}
+[data-demo-page] .card-board section{padding:0;overflow:hidden;border-radius:5px}
+[data-demo-page] .card-heading{background:color-mix(in srgb,var(--panel) 86%,var(--muted));margin:0;padding:7px 10px;min-height:42px;border-bottom:1px solid var(--border)}
+[data-demo-page] .card-heading :is(h2,h3,label){flex:1;font-size:14px}
+[data-demo-page] .card-grip{order:2;border:0;background:transparent;width:28px;height:28px;flex-basis:28px}
+[data-demo-page] .card-fold{order:3}
+[data-demo-page] .card-content{padding:12px}
+[data-demo-page] .card-layout-toolbar{font-size:11px}
+.demo-preferences{display:flex;align-items:center;gap:12px;margin:0 0 16px}
+.demo-preferences .language-switch,.demo-preferences .theme-switch{margin:0;width:auto}
+#demo-module-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+#demo-module-tabs:empty{display:none}
+#demo-module-tabs a{padding:7px 12px;border-radius:4px;text-decoration:none;background:var(--panel);color:var(--text)}
+#demo-module-tabs a[aria-current]{background:var(--selected);color:var(--accent)}
+@media(min-width:1001px){[data-demo-page] .card-board{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+@media(max-width:760px){[data-demo-page] #nav-current{display:none}[data-demo-page] main{padding:10px}[data-demo-page].demo-menu-editing #x4-drawer{width:min(290px,85vw)}}
