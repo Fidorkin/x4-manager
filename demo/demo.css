@@ -186,6 +186,6 @@ body[data-demo-page] .card-board section:has(.demo-card-status),body[data-demo-p
 
 
 
-.demo-klipper-latest.data-row{margin:0;text-align:left}.demo-klipper-latest span:last-child{text-align:right;color:#42b879;font-weight:600}.demo-klipper-latest.is-offline span:last-child{color:#929ba5;font-weight:400}
+.demo-klipper-latest span:last-child{text-align:right;color:#42b879;font-weight:600}.demo-klipper-latest.is-offline span:last-child{color:#929ba5;font-weight:400}
 
-.demo-klipper-latest.data-row>span:first-child{text-align:left;margin-right:auto}
+
