@@ -67,3 +67,7 @@ body[data-demo-page]{--rail:56px}
 #demo-module-tabs a[aria-current]{background:var(--selected);color:var(--accent)}
 @media(min-width:1001px){[data-demo-page] .card-board{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
 @media(max-width:760px){[data-demo-page] #nav-current{display:none}[data-demo-page] main{padding:10px}[data-demo-page].demo-menu-editing #x4-drawer{width:min(290px,85vw)}}
+
+/* Header: brand on the left, mode on the right, no duplicate page title. */
+[data-demo-page] #nav-current{display:none!important}
+[data-demo-page] .nav-compact-bar #mode-switch{margin-left:auto}
