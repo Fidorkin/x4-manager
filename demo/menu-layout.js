@@ -174,6 +174,7 @@
     }
     if(!board.children.length){const p=document.createElement("p");p.textContent=online?(ru?"Новых модулей и обновлений нет.":"No new modules or updates."):(ru?"Проверка недоступна в офлайн-режиме.":"Checking is unavailable offline.");board.append(p);}
     root.append(board);
+    if(activeModule){const catalog=board;legacySettingsUI();for(const child of [...root.children])if(!child.classList.contains("menu-layout-group"))child.remove();root.prepend(catalog);}
   }
   window.X4DemoRefreshModuleCatalog=settingsUI;
   function decorate(link,icon){
@@ -207,7 +208,7 @@
       const link=document.createElement("a");link.href=href;link.textContent=moduleName(id);
       if(groups[id].items.some(x=>x[1]===current)){link.classList.add("selected");link.setAttribute("aria-current","page");}
       decorate(link,({system:"config",equipment:"hardware",diagnostics:"diagnostics",configuration:"config",maintenance:"maintenance",online:"shops",help:"help"})[id]);row.append(link);moduleStatus(row,id);
-      if(false&&editing){
+      if(editing){
         const gear=document.createElement("button");gear.type="button";gear.className="menu-module-gear";
         gear.append(window.X4Navigation.icon("settings"));
         gear.title=(lang()==="ru"?"Настроить: ":"Configure: ")+moduleName(id);
@@ -230,7 +231,7 @@
   function renderAll(){
     buildNavigation();settingsUI();
     const editing=location.pathname.replace(/\/$/,"")==="/manager-settings";
-    document.body.classList.toggle("demo-menu-editing",false);
+    document.body.classList.toggle("demo-menu-editing",editing);
     const title=document.getElementById("nav-current");
     if(title)title.textContent=document.querySelector("#x4-drawer nav [aria-current=page] .nav-label")?.textContent||"";
     const main=document.querySelector("main");
@@ -336,7 +337,8 @@
     footer.append(remove,version);drawer.append(footer);document.addEventListener("languageChanged",paintUninstall);paintUninstall();
   }
 
-  const theme=document.querySelector(".theme-switch"),mode=document.getElementById("mode-switch");if(theme&&mode){theme.classList.add("demo-top-theme");mode.before(theme);}
+  const theme=document.querySelector(".theme-switch"),mode=document.getElementById("mode-switch");if(theme&&mode){theme.classList.add("demo-top-theme");mode.before(theme);
+    const paintThemeIcon=()=>{const light=document.documentElement.dataset.theme==="light",ru=lang()==="ru";const label=light?(ru?"Тёмная тема":"Dark theme"):(ru?"Светлая тема":"Light theme");theme.title=label;theme.setAttribute("aria-label",label);const svg='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(light?'<path d="M20.9 13.3A9 9 0 0 1 10.7 3.1 9 9 0 1 0 20.9 13.3Z"/>':'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>')+'</svg>';if(theme.innerHTML!==svg)theme.innerHTML=svg;};theme.addEventListener("click",paintThemeIcon);document.addEventListener("languageChanged",paintThemeIcon);paintThemeIcon();}
   try{if(!localStorage.getItem("x4_manager_nav")){localStorage.setItem("x4_manager_nav","collapsed");document.body.classList.add("nav-collapsed");}}catch{}
 
   document.addEventListener("languageChanged",renderAll);
