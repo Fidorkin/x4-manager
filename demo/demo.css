@@ -139,3 +139,5 @@ body[data-demo-page] #x4-drawer>.version{display:none!important}
 body[data-demo-page].nav-collapsed:not(.demo-menu-editing) .demo-uninstall-label{display:none}
 body[data-demo-page].nav-collapsed:not(.demo-menu-editing) .demo-core-version{font-size:9px}
 .demo-uninstall-confirm:disabled{opacity:.5;cursor:not-allowed}
+
+body.demo-removed{display:block!important;background:#fff!important;color:#202124!important;font-family:Arial,sans-serif;min-height:100vh;padding:0}body.demo-removed main{max-width:600px;margin:15vh auto 0;padding:24px;color:#202124;background:transparent}body.demo-removed h1{font-size:24px;font-weight:500}body.demo-removed p{color:#5f6368;font-size:13px}.demo-removed-reset{position:fixed;top:12px;left:12px;background:#d97706;color:white;border:0;border-radius:6px;padding:10px 18px;font-weight:700;cursor:pointer}

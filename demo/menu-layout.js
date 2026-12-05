@@ -172,6 +172,10 @@
       if(href===location.pathname)a.setAttribute("aria-current","page");tabs.append(a);
     });
   }
+  let removed=false;try{removed=localStorage.getItem("x4_demo_uninstalled")==="true";}catch{}
+  if(removed){
+    const renderRemoved=()=>{const ru=lang()==="ru";document.body.replaceChildren();document.body.className="demo-removed";const reset=document.createElement("button");reset.type="button";reset.className="demo-removed-reset";reset.textContent=ru?"Сбросить данные":"Reset data";reset.onclick=async()=>{try{localStorage.clear();sessionStorage.clear();if("caches" in window){for(const key of await caches.keys())await caches.delete(key);}}finally{location.replace("/");}};const main=document.createElement("main");const title=document.createElement("h1"),message=document.createElement("p");title.textContent=ru?"Страница не найдена":"This page could not be found";message.textContent="HTTP ERROR 404";main.append(title,message);document.body.append(reset,main);};renderRemoved();document.addEventListener("languageChanged",renderRemoved);return;
+  }
   const bar=document.querySelector(".nav-compact-bar");
   if(bar){const brand=document.createElement("a");brand.className="demo-brand";brand.href="/";brand.textContent="X4 Manager ";const suffix=document.createElement("small");suffix.className="demo-brand-suffix";suffix.textContent="demo";brand.append(suffix);bar.insertBefore(brand,document.getElementById("nav-current"));}
   if(bar){
@@ -259,10 +263,10 @@
     const version=document.createElement("div");version.className="demo-core-version";
     const warning=document.createElement("dialog");warning.className="mode-dialog";
     const heading=document.createElement("h2"),message=document.createElement("p"),note=document.createElement("p"),actions=document.createElement("div"),cancel=document.createElement("button"),confirm=document.createElement("button");
-    actions.className="mode-dialog-actions";cancel.type=confirm.type="button";cancel.className="action-button";confirm.className="action-button demo-uninstall-confirm";confirm.disabled=true;
+    actions.className="mode-dialog-actions";cancel.type=confirm.type="button";cancel.className="action-button";confirm.className="action-button demo-uninstall-confirm";confirm.disabled=false;
     actions.append(cancel,confirm);warning.append(heading,message,note,actions);document.body.append(warning);
-    function paintUninstall(){const ru=lang()==="ru";removeText.textContent=ru?"Удалить X4 Manager":"Uninstall X4 Manager";remove.title=ru?"Полное удаление X4 Manager с принтера":"Completely uninstall X4 Manager from the printer";remove.setAttribute("aria-label",remove.title);version.textContent=(ru?"Ядро ":"Core ")+(document.body.dataset.managerVersion||"—");version.title=version.textContent;heading.textContent=remove.title;message.textContent=ru?"Внимание! X4 Manager и его настройки будут удалены с принтера. Это действие нельзя отменить.":"Warning! X4 Manager and its settings will be removed from the printer. This action cannot be undone.";note.textContent=ru?"В демоверсии удаление недоступно.":"Uninstallation is unavailable in the demo.";cancel.textContent=ru?"Отмена":"Cancel";confirm.textContent=ru?"Удалить":"Uninstall";}
-    remove.onclick=()=>{paintUninstall();warning.showModal();};cancel.onclick=()=>warning.close();
+    function paintUninstall(){const ru=lang()==="ru";removeText.textContent=ru?"Удалить X4 Manager":"Uninstall X4 Manager";remove.title=ru?"Полное удаление X4 Manager с принтера":"Completely uninstall X4 Manager from the printer";remove.setAttribute("aria-label",remove.title);version.textContent=(ru?"Ядро ":"Core ")+(document.body.dataset.managerVersion||"—");version.title=version.textContent;heading.textContent=remove.title;message.textContent=ru?"Внимание! X4 Manager и его настройки будут удалены с принтера. Это действие нельзя отменить.":"Warning! X4 Manager and its settings will be removed from the printer. This action cannot be undone.";note.textContent=ru?"В демоверсии удаление имитируется.":"Uninstallation is simulated in the demo.";cancel.textContent=ru?"Отмена":"Cancel";confirm.textContent=ru?"Удалить":"Uninstall";}
+    remove.onclick=()=>{paintUninstall();warning.showModal();};cancel.onclick=()=>warning.close();confirm.onclick=()=>{try{localStorage.setItem("x4_demo_uninstalled","true");}catch{}location.reload();};
     footer.append(remove,version);drawer.append(footer);document.addEventListener("languageChanged",paintUninstall);paintUninstall();
   }
 
