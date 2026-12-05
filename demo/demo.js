@@ -174,9 +174,9 @@
             if(timer||done||!demoOnline)return;
             download.disabled=true;close.textContent=ru?"Отменить":"Cancel";
             const start=performance.now();
-            const tick=()=>{const p=Math.min(100,Math.floor((performance.now()-start)/50));download.style.setProperty("--download-progress",p+"%");download.textContent=(ru?"Загрузка":"Downloading")+" "+p+"%";download.setAttribute("aria-label",download.textContent);
+            const tick=()=>{const p=Math.min(100,Math.floor((performance.now()-start)/30));download.style.setProperty("--download-progress",p+"%");download.textContent=(ru?"Загрузка":"Downloading")+" "+p+"%";download.setAttribute("aria-label",download.textContent);
                 if(p>=100){clearInterval(timer);timer=null;done=true;download.textContent=ru?"Загружено 100%":"Downloaded 100%";install.disabled=false;close.textContent=ru?"Закрыть":"Close";}
-            };tick();timer=setInterval(tick,50);
+            };tick();timer=setInterval(tick,30);
         };
         install.onclick=()=>{
             if(!done||!demoOnline||timer||installed)return;
