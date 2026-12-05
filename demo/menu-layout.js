@@ -211,7 +211,7 @@
     const cancel=document.createElement("button"),apply=document.createElement("button");
     for(const b of [cancel,apply]){b.type="button";b.className="action-button";}
     actions.append(cancel,apply);dialog.append(title,note,actions);document.body.append(dialog);
-    function paintReset(){const ru=lang()==="ru";reset.textContent=ru?"Сбросить данные":"Reset data";reset.title=ru?"Очистить кэш и настройки демо":"Clear demo cache and preferences";title.textContent=reset.textContent;note.textContent=ru?"Все сохранённые настройки демосайта будут сброшены.":"All saved demo preferences will be reset.";cancel.textContent=ru?"Отмена":"Cancel";apply.textContent=ru?"Сбросить":"Reset";}
+    function paintReset(){const ru=lang()==="ru";reset.textContent=ru?"Перезапустить демо":"Restart demo";reset.title=ru?"Очистить кэш и настройки демо":"Clear demo cache and preferences";title.textContent=reset.textContent;note.textContent=ru?"Все сохранённые настройки демосайта будут сброшены.":"All saved demo preferences will be reset.";cancel.textContent=ru?"Отмена":"Cancel";apply.textContent=ru?"Сбросить":"Reset";}
     reset.onclick=()=>{paintReset();dialog.showModal();};cancel.onclick=()=>dialog.close();
     apply.onclick=async()=>{apply.disabled=true;try{localStorage.clear();sessionStorage.clear();if("caches" in window){for(const key of await caches.keys())await caches.delete(key);}}finally{location.replace("/");}};
     bar.querySelector(".demo-printer-switch")?.after(reset);document.addEventListener("languageChanged",paintReset);paintReset();
