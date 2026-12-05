@@ -158,7 +158,7 @@
     modeDialog.addEventListener("close",()=>{if(modeDialog.returnValue==="online"){demoStats=modeStats.checked;saveMode(true);}});
     modeDialog.querySelector("form").addEventListener("submit",event=>{event.preventDefault();event.stopPropagation();modeDialog.close(event.submitter?.value||"cancel");});
     function selectedProfile(){try{return profiles[localStorage.getItem("x4_demo_printer")]||null;}catch{return null;}}
-    window.X4DemoOpenUpdates=function(items){
+    window.X4DemoOpenUpdates=function(items,inline){
         if(!demoOnline)return;
         const ru=document.documentElement.lang==="ru";
         const dialog=document.createElement("dialog");dialog.className="mode-dialog demo-update-dialog";
@@ -204,7 +204,7 @@
         };
         dialog.addEventListener("cancel",event=>{if(close.disabled)event.preventDefault();});
         close.onclick=()=>dialog.close();dialog.addEventListener("close",()=>{if(timer)clearInterval(timer);dialog.remove();},{once:true});
-        actions.append(download,install,close);dialog.append(title,info,details,actions);document.body.append(dialog);dialog.showModal();
+        actions.append(download,install,close);if(inline){close.remove();inline.append(actions);return;}dialog.append(title,info,details,actions);document.body.append(dialog);dialog.showModal();
     };
     function paintCardStatuses(){
         const ru=document.documentElement.lang==="ru";
@@ -218,6 +218,13 @@
                 heading.append(button);
             }
             const extension=heading.closest("[data-extension-href]");let status=selectedProfile()?(extension?window.X4DemoExtensionStatus(extension.dataset.extensionHref):heading.closest("section")?.dataset.extensionStatus||"none"):"none";if(!demoOnline&&status!=="error")status="unknown";
+            let inline=heading.querySelector(".demo-inline-update");
+            if(status==="update"&&extension&&!inline){
+                inline=document.createElement("span");inline.className="demo-inline-update";button.after(inline);
+                window.X4DemoOpenUpdates([{href:extension.dataset.extensionHref,name:heading.querySelector("h2,h3")?.textContent||"Extension"}],inline);
+                for(const control of inline.querySelectorAll("button"))control.dataset.layoutControl="true";
+            }
+            if(inline){inline.hidden=status==="unknown";if(status==="none"&&!inline.querySelector(".demo-install-progress[style]"))inline.remove();}
             let actions=heading.querySelector(".demo-error-actions");
             if(status!=="error"){if(actions)actions.remove();}
             else{
