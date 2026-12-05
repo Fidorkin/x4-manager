@@ -250,6 +250,22 @@
   const language=document.querySelector("#x4-drawer .language-switch")||document.querySelector(".language-switch:not(.demo-welcome-languages)");
   const navigation=document.querySelector("#x4-drawer nav");
   if(language&&navigation)navigation.after(language);
+  const drawer=document.getElementById("x4-drawer");
+  if(drawer){
+    const footer=document.createElement("div");footer.className="demo-drawer-footer";
+    const remove=document.createElement("button");remove.type="button";remove.className="demo-uninstall-button";
+    const removeIcon=document.createElement("span");removeIcon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>';
+    const removeText=document.createElement("span");removeText.className="demo-uninstall-label";remove.append(removeIcon,removeText);
+    const version=document.createElement("div");version.className="demo-core-version";
+    const warning=document.createElement("dialog");warning.className="mode-dialog";
+    const heading=document.createElement("h2"),message=document.createElement("p"),note=document.createElement("p"),actions=document.createElement("div"),cancel=document.createElement("button"),confirm=document.createElement("button");
+    actions.className="mode-dialog-actions";cancel.type=confirm.type="button";cancel.className="action-button";confirm.className="action-button demo-uninstall-confirm";confirm.disabled=true;
+    actions.append(cancel,confirm);warning.append(heading,message,note,actions);document.body.append(warning);
+    function paintUninstall(){const ru=lang()==="ru";removeText.textContent=ru?"Удалить X4 Manager":"Uninstall X4 Manager";remove.title=ru?"Полное удаление X4 Manager с принтера":"Completely uninstall X4 Manager from the printer";remove.setAttribute("aria-label",remove.title);version.textContent=(ru?"Ядро ":"Core ")+(document.body.dataset.managerVersion||"—");version.title=version.textContent;heading.textContent=remove.title;message.textContent=ru?"Внимание! X4 Manager и его настройки будут удалены с принтера. Это действие нельзя отменить.":"Warning! X4 Manager and its settings will be removed from the printer. This action cannot be undone.";note.textContent=ru?"В демоверсии удаление недоступно.":"Uninstallation is unavailable in the demo.";cancel.textContent=ru?"Отмена":"Cancel";confirm.textContent=ru?"Удалить":"Uninstall";}
+    remove.onclick=()=>{paintUninstall();warning.showModal();};cancel.onclick=()=>warning.close();
+    footer.append(remove,version);drawer.append(footer);document.addEventListener("languageChanged",paintUninstall);paintUninstall();
+  }
+
   const prefs=document.createElement("div");prefs.className="demo-preferences";
   if(location.pathname.replace(/\/$/,"")==="/manager-settings"){
     const main=document.querySelector("main");main.querySelector("header")?.after(prefs);

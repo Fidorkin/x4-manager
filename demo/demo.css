@@ -126,3 +126,16 @@ body[data-demo-page] .demo-welcome[open]{display:grid;gap:12px}.demo-welcome h2{
 .demo-welcome .demo-password-row{position:relative;display:flex;align-items:center}.demo-welcome .demo-password-row input{padding-right:44px}.demo-welcome .demo-password-eye{position:absolute;right:4px;width:36px;min-height:32px;padding:6px;display:grid;place-items:center;background:transparent;color:inherit;border:0;cursor:pointer}.demo-password-eye svg{width:22px;height:22px}
 
 .demo-account-button{flex:0 0 auto;display:grid;place-items:center;width:36px;height:36px;padding:7px;color:inherit;background:transparent;border:1px solid var(--border,#777);border-radius:6px;cursor:pointer}.demo-account-button[hidden]{display:none!important}.demo-account-button svg{width:22px;height:22px}.demo-account-dialog h2{text-align:center}
+
+/* Sidebar footer stays at the bottom of the workspace. */
+body[data-demo-page] #x4-drawer{display:flex;flex-direction:column;box-sizing:border-box}
+@media(min-width:761px){body[data-demo-page].nav-enhanced #x4-drawer{position:relative;top:auto;align-self:stretch;max-height:none;min-height:calc(100dvh - 56px);overflow:visible}}
+body[data-demo-page] #x4-drawer>.version{display:none!important}
+.demo-drawer-footer{margin-top:auto;padding-top:16px;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.demo-uninstall-button,.demo-uninstall-confirm{background:#b91c1c!important;color:white!important;border:1px solid #991b1b!important;border-radius:6px;padding:8px;cursor:pointer}
+.demo-uninstall-button{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:600}
+.demo-uninstall-button svg{width:18px;height:18px;display:block}
+.demo-core-version{text-align:center;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+body[data-demo-page].nav-collapsed:not(.demo-menu-editing) .demo-uninstall-label{display:none}
+body[data-demo-page].nav-collapsed:not(.demo-menu-editing) .demo-core-version{font-size:9px}
+.demo-uninstall-confirm:disabled{opacity:.5;cursor:not-allowed}
