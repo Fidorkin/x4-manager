@@ -158,6 +158,30 @@
     modeDialog.addEventListener("close",()=>{if(modeDialog.returnValue==="online"){demoStats=modeStats.checked;saveMode(true);}});
     modeDialog.querySelector("form").addEventListener("submit",event=>{event.preventDefault();event.stopPropagation();modeDialog.close(event.submitter?.value||"cancel");});
     function selectedProfile(){try{return profiles[localStorage.getItem("x4_demo_printer")]||null;}catch{return null;}}
+    window.X4DemoOpenUpdates=function(names){
+        if(!demoOnline)return;
+        const ru=document.documentElement.lang==="ru";
+        const dialog=document.createElement("dialog");dialog.className="mode-dialog demo-update-dialog";
+        const title=node("h2",ru?"Доступны обновления":"Updates available");
+        const info=node("p",names.join(", "));
+        const details=node("p",ru?"Новая версия: исправления ошибок, улучшение стабильности и совместимости. Демонстрационное обновление.":"New version: bug fixes, stability and compatibility improvements. Demonstration update.");
+        const actions=document.createElement("div");actions.className="mode-dialog-actions demo-update-actions";
+        const download=node("button",ru?"Загрузить":"Download"),install=node("button",ru?"Установить":"Install"),close=node("button",ru?"Закрыть":"Close");
+        for(const b of [download,install,close]){b.type="button";b.className="action-button";}
+        download.classList.add("demo-download-progress");install.disabled=true;
+        let timer=null,done=false;
+        download.onclick=()=>{
+            if(timer||done||!demoOnline)return;
+            download.disabled=true;close.textContent=ru?"Отменить":"Cancel";
+            const start=performance.now();
+            const tick=()=>{const p=Math.min(100,Math.floor((performance.now()-start)/50));download.style.setProperty("--download-progress",p+"%");download.textContent=(ru?"Загрузка":"Downloading")+" "+p+"%";download.setAttribute("aria-label",download.textContent);
+                if(p>=100){clearInterval(timer);timer=null;done=true;download.textContent=ru?"Загружено 100%":"Downloaded 100%";install.disabled=false;close.textContent=ru?"Закрыть":"Close";}
+            };tick();timer=setInterval(tick,50);
+        };
+        install.onclick=()=>{if(!done||!demoOnline)return;install.disabled=true;details.textContent=ru?"Демонстрационная установка завершена. Реальные файлы не изменены.":"Demo installation complete. No real files were changed.";};
+        close.onclick=()=>dialog.close();dialog.addEventListener("close",()=>{if(timer)clearInterval(timer);dialog.remove();},{once:true});
+        actions.append(download,install,close);dialog.append(title,info,details,actions);document.body.append(dialog);dialog.showModal();
+    };
     function paintCardStatuses(){
         const ru=document.documentElement.lang==="ru";
         const labels={unknown:ru?"Информация об обновлениях недоступна (офлайн)":"Update information unavailable (offline)",none:ru?"Обновлений нет":"No updates",error:ru?"Расширение работает некорректно":"Extension is not working correctly",update:ru?"Доступны обновления":"Updates available"};
@@ -166,7 +190,7 @@
             if(!button){
                 button=document.createElement("button");button.type="button";button.className="demo-card-status";button.dataset.layoutControl="true";
                 button.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg><span class="demo-card-status-tip" role="tooltip"></span>';
-                button.addEventListener("click",event=>{event.stopPropagation();const open=button.classList.contains("is-open");document.querySelectorAll(".demo-card-status.is-open").forEach(b=>b.classList.remove("is-open"));button.classList.toggle("is-open",!open);});
+                button.addEventListener("click",event=>{event.stopPropagation();if(button.dataset.status==="update"){window.X4DemoOpenUpdates([heading.querySelector("h2,h3")?.textContent||"Extension"]);return;}const open=button.classList.contains("is-open");document.querySelectorAll(".demo-card-status.is-open").forEach(b=>b.classList.remove("is-open"));button.classList.toggle("is-open",!open);});
                 heading.append(button);
             }
             let status=selectedProfile()?(heading.closest("section")?.dataset.extensionStatus||"none"):"none";if(!demoOnline&&status!=="error")status="unknown";
