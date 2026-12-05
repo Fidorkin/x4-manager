@@ -260,6 +260,11 @@
     document.addEventListener("click",()=>document.querySelectorAll(".demo-card-status.is-open").forEach(b=>b.classList.remove("is-open")));
     const cardObserver=new MutationObserver(()=>paintCardStatuses());
     cardObserver.observe(document.querySelector("main"),{childList:true,subtree:true});
+    function paintKlipperLatest(latest){
+        const ru=document.documentElement.lang==="ru";
+        latest.lastElementChild.textContent=demoOnline?"v0.13.0 (demo)".replace("(demo)",ru?"(демо)":"(demo)"):(ru?"Недоступно в офлайн-режиме":"Unavailable in offline mode");
+        latest.classList.toggle("is-offline",!demoOnline);
+    }
     function renderModuleCards(){
         const module=window.X4DemoModule?.();if(!module)return false;
         const main=document.querySelector("main");if(!main)return false;
@@ -267,7 +272,7 @@
         const board=document.createElement("div");board.className="card-board";
         const columns=[0,1].map(()=>{const col=document.createElement("div");col.className="card-column";board.append(col);return col;});
         const keys={"/linux":["operating_system","kernel","architecture","Python Linux"],"/klipper":["Klipper"],"/moonraker":["Moonraker","Python Moonraker"],"/fluidd":["Fluidd"],"/firmware":["controller","primary_mcu"],"/emmc":["capacity","device","health"],"/display":["display_target_service","display_resolution"],"/hardware":["model","board","primary_mcu"],"/cpu-ram":["cpu_model","cpu_cores","architecture","frequency","ram_total","Swap"],"/usb":["USB Serial","usb_devices"],"/diagnostics":["status","cpu_temperature","ip_address","uptime"],"/settings":["model"]};
-        module.items.forEach((item,i)=>{const card=document.createElement("section");card.className="card";card.dataset.extensionHref=item.href;card.dataset.extensionStatus=window.X4DemoExtensionStatus?.(item.href)||"none";const heading=document.createElement("div");heading.className="card-heading";heading.append(node("h2",item.name));const content=document.createElement("div");content.className="card-content";if(keys[item.href])fields(content,keys[item.href]);else content.append(node("p",t("demo_extension_pending")));if(item.href==="/klipper"&&selectedProfile()&&window.X4DemoExtensionStatus("/klipper")==="none"){const ru=document.documentElement.lang==="ru";const latest=node("p",ru?"Доступна новая версия: v0.13.0 (демо)":"New version available: v0.13.0 (demo)");latest.className="demo-klipper-latest";latest.hidden=!demoOnline;content.append(latest);}card.append(heading,content);columns[i%2].append(card);});
+        module.items.forEach((item,i)=>{const card=document.createElement("section");card.className="card";card.dataset.extensionHref=item.href;card.dataset.extensionStatus=window.X4DemoExtensionStatus?.(item.href)||"none";const heading=document.createElement("div");heading.className="card-heading";heading.append(node("h2",item.name));const content=document.createElement("div");content.className="card-content";if(keys[item.href])fields(content,keys[item.href]);else content.append(node("p",t("demo_extension_pending")));if(item.href==="/klipper"&&selectedProfile()&&window.X4DemoExtensionStatus("/klipper")==="none"){const ru=document.documentElement.lang==="ru";const latest=node("p","");latest.className="demo-klipper-latest";latest.append(node("span",ru?"Доступна новая версия":"New version available"),node("span",""));content.append(latest);paintKlipperLatest(latest);}card.append(heading,content);columns[i%2].append(card);});
         main.replaceChildren(header,board);return true;
     }
     function render(){
@@ -313,7 +318,7 @@
     document.addEventListener("submit",event=>event.preventDefault());
     document.addEventListener("languageChanged",render);
     document.addEventListener("demoPrinterChanged",render);
-    document.addEventListener("demoModeChanged",()=>{paintCardStatuses();const latest=document.querySelector(".demo-klipper-latest");if(latest)latest.hidden=!demoOnline;});
+    document.addEventListener("demoModeChanged",()=>{paintCardStatuses();const latest=document.querySelector(".demo-klipper-latest");if(latest)paintKlipperLatest(latest);});
     document.addEventListener("demoUpdatesInstalled",paintCardStatuses);
     setInterval(()=>{if(selectedProfile()&&page==="index"){text("cpu",sample(12,8)+"%");text("temperature",temp());}},3000);
     initLanguage().then(render).catch(()=>render());
