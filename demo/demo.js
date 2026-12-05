@@ -192,7 +192,7 @@
                         install.textContent=ru?"Ошибка установки":"Installation failed";
                         install.classList.add("demo-install-failed");
                         details.textContent=ru?"Не удалось установить обновление eMMC. Отправьте отчёт об ошибке.":"The eMMC update could not be installed. Send an error report.";
-                        download.classList.remove("demo-download-progress");download.style.removeProperty("--download-progress");download.removeAttribute("aria-label");download.disabled=false;download.textContent=ru?"Отправить отчёт":"Send report";
+                        download.classList.remove("demo-download-progress");download.classList.add("demo-report-ready");download.style.removeProperty("--download-progress");download.removeAttribute("aria-label");download.disabled=false;download.textContent=ru?"Отправить отчёт":"Send report";
                         download.onclick=()=>{if(!demoOnline||download.disabled)return;download.disabled=true;download.classList.add("demo-report-sent");download.textContent=ru?"Отчёт отправлен":"Report sent";details.textContent=ru?"Демонстрационный отчёт отправлен. Реальные данные не передавались.":"Demo report sent. No real data was transmitted.";};
                     }else{
                         install.textContent=ru?"Установлено":"Installed";
