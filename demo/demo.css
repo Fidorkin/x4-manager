@@ -109,3 +109,8 @@ body[data-demo-page]:not([data-demo-page="manager-settings"]) .card-grip,body[da
 
 .demo-reset-data{flex:0 0 auto;background:#d97706;color:white;border:1px solid #b45309;border-radius:6px;padding:8px 10px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
 @media(max-width:480px){.demo-reset-data{font-size:10px;padding:5px;white-space:normal;max-width:65px}.nav-compact-bar{gap:4px}}
+
+[data-demo-page] .nav-compact-bar{position:relative}
+[data-demo-page] .demo-reset-data{position:absolute;left:50%;transform:translateX(-50%);min-width:170px;padding:8px 18px;font-weight:800;text-align:center}
+@media(max-width:850px){[data-demo-page] .demo-reset-data{position:static;transform:none;margin-inline:auto;min-width:110px;max-width:none;padding:7px 10px}}
+@media(max-width:480px){[data-demo-page] .demo-reset-data{min-width:76px;padding:6px 5px;font-weight:800}}
