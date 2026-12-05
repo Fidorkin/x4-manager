@@ -12,7 +12,7 @@
   };
   const defaults = Object.keys(groups);
   const installedKey=()=> "x4_demo_installed_"+(localStorage.getItem("x4_demo_printer")||"none");
-  window.X4DemoExtensionStatus=href=>{let installed=[];try{installed=JSON.parse(localStorage.getItem(installedKey())||"[]");}catch{}return installed.includes(href)?"none":({"/moonraker":"error","/emmc":"update","/klipper":"update"})[href]||"none";};
+  window.X4DemoExtensionStatus=href=>{let installed=[];try{installed=JSON.parse(localStorage.getItem(installedKey())||"[]");}catch{}return installed.includes(href)?"none":({"/moonraker":"error","/emmc":"update","/errors":"update","/klipper":"update"})[href]||"none";};
   window.X4DemoMarkInstalled=hrefs=>{try{const key=installedKey();localStorage.setItem(key,JSON.stringify([...new Set([...JSON.parse(localStorage.getItem(key)||"[]"),...hrefs])]));}catch{}document.dispatchEvent(new Event("demoUpdatesInstalled"));};
   document.addEventListener("demoUpdatesInstalled",()=>buildNavigation());
   function moduleStatus(row,id){

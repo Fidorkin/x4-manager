@@ -185,15 +185,16 @@
             const tick=()=>{const p=Math.min(100,Math.floor((performance.now()-start)/30));install.style.setProperty("--download-progress",p+"%");install.textContent=(ru?"Установка":"Installing")+" "+p+"%";
                 if(p>=100){
                     clearInterval(timer);timer=null;installed=true;close.disabled=false;
-                    const failed=items.some(x=>x.href==="/emmc");
-                    const successful=items.filter(x=>x.href!=="/emmc").map(x=>x.href);
+                    const reportFails=items.some(x=>x.href==="/errors");
+                    const failed=items.some(x=>x.href==="/emmc")||reportFails;
+                    const successful=items.filter(x=>x.href!=="/emmc"&&x.href!=="/errors").map(x=>x.href);
                     if(successful.length)window.X4DemoMarkInstalled?.(successful);
                     if(failed){
                         install.textContent=ru?"Ошибка установки":"Installation failed";
                         install.classList.add("demo-install-failed");
-                        details.textContent=ru?"Не удалось установить обновление eMMC. Отправьте отчёт об ошибке.":"The eMMC update could not be installed. Send an error report.";
+                        details.textContent=ru?"Не удалось установить обновление. Отправьте отчёт об ошибке.":"The update could not be installed. Send an error report.";
                         download.classList.remove("demo-download-progress");download.classList.add("demo-report-ready");download.style.removeProperty("--download-progress");download.removeAttribute("aria-label");download.disabled=false;download.textContent=ru?"Отправить отчёт":"Send report";
-                        download.onclick=()=>{if(!demoOnline||download.disabled)return;download.disabled=true;download.classList.add("demo-report-sent");download.textContent=ru?"Отчёт отправлен":"Report sent";details.textContent=ru?"Демонстрационный отчёт отправлен. Реальные данные не передавались.":"Demo report sent. No real data was transmitted.";};
+                        download.onclick=()=>{if(!demoOnline||download.disabled)return;download.disabled=true;if(reportFails){download.classList.add("demo-report-failed");download.textContent=ru?"Не удалось отправить отчёт":"Report failed to send";details.textContent=ru?"Демонстрационная ошибка отправки отчёта.":"Simulated report submission failure.";return;}download.classList.add("demo-report-sent");download.textContent=ru?"Отчёт отправлен":"Report sent";details.textContent=ru?"Демонстрационный отчёт отправлен. Реальные данные не передавались.":"Demo report sent. No real data was transmitted.";};
                     }else{
                         install.textContent=ru?"Установлено":"Installed";
                         details.textContent=ru?"Демонстрационная установка завершена. Реальные файлы не изменены.":"Demo installation complete. No real files were changed.";
