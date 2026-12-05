@@ -141,3 +141,7 @@ body[data-demo-page].nav-collapsed:not(.demo-menu-editing) .demo-core-version{fo
 .demo-uninstall-confirm:disabled{opacity:.5;cursor:not-allowed}
 
 body.demo-removed{display:block!important;background:#fff!important;color:#202124!important;font-family:Arial,sans-serif;min-height:100vh;padding:0}body.demo-removed main{max-width:600px;margin:15vh auto 0;padding:24px;color:#202124;background:transparent}body.demo-removed h1{font-size:24px;font-weight:500}body.demo-removed p{color:#5f6368;font-size:13px}.demo-removed-reset{position:fixed;top:12px;left:12px;background:#d97706;color:white;border:0;border-radius:6px;padding:10px 18px;font-weight:700;cursor:pointer}
+
+/* Restart button follows its translated label width. */
+body[data-demo-page] .demo-reset-data,body.demo-removed .demo-removed-reset{width:max-content;min-width:0;max-width:none;white-space:nowrap;flex-shrink:0;padding-inline:12px}
+@media(max-width:480px){body[data-demo-page] .demo-reset-data{padding-inline:6px}}
