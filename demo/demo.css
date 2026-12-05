@@ -183,3 +183,5 @@ body[data-demo-page] .card-board section:has(.demo-card-status),body[data-demo-p
 .demo-inline-update{display:inline-flex;align-items:center;margin-left:6px;min-width:0}.demo-inline-update[hidden]{display:none}.demo-inline-update .demo-update-actions{display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:0}.demo-inline-update .action-button{font-size:11px;padding:4px 7px;min-height:26px;white-space:nowrap}.demo-inline-update .demo-update-actions button{flex:none}.demo-inline-update .demo-download-progress:disabled,.demo-inline-update .demo-install-progress:disabled[style]{opacity:1}
 
 .demo-klipper-autocheck{display:flex;align-items:center;gap:6px;margin-top:12px}.demo-klipper-latest{color:#42b879;font-weight:600;margin-top:8px}.demo-klipper-latest[hidden]{display:none}
+
+.demo-klipper-latest{text-align:right;margin-left:auto}
