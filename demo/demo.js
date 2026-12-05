@@ -197,7 +197,7 @@
                         download.onclick=()=>{if(!demoOnline||download.disabled)return;download.disabled=true;if(reportFails){download.classList.add("demo-report-failed");download.textContent=ru?"Не удалось отправить отчёт":"Report failed to send";details.textContent=ru?"Демонстрационная ошибка отправки отчёта.":"Simulated report submission failure.";return;}download.classList.add("demo-report-sent");download.textContent=ru?"Отчёт отправлен":"Report sent";details.textContent=ru?"Демонстрационный отчёт отправлен. Реальные данные не передавались.":"Demo report sent. No real data was transmitted.";};
                     }else{
                         install.textContent=ru?"Установлено":"Installed";
-                        details.textContent=ru?"Демонстрационная установка завершена. Реальные файлы не изменены.":"Demo installation complete. No real files were changed.";
+                        details.textContent=ru?"Демонстрационная установка завершена. Реальные файлы не изменены.":"Demo installation complete. No real files were changed.";setTimeout(()=>{if(dialog.open)dialog.close();render();},500);
                     }
                 }
             };tick();timer=setInterval(tick,30);
@@ -224,7 +224,7 @@
                 window.X4DemoOpenUpdates([{href:extension.dataset.extensionHref,name:heading.querySelector("h2,h3")?.textContent||"Extension"}],inline);
                 for(const control of inline.querySelectorAll("button"))control.dataset.layoutControl="true";
             }
-            if(inline){inline.hidden=status==="unknown";if(status==="none"&&!inline.querySelector(".demo-install-progress[style]"))inline.remove();}
+            if(inline){inline.hidden=status==="unknown";if(status==="none")inline.remove();}
             let actions=heading.querySelector(".demo-error-actions");
             if(status!=="error"){if(actions)actions.remove();}
             else{
@@ -267,7 +267,7 @@
         const board=document.createElement("div");board.className="card-board";
         const columns=[0,1].map(()=>{const col=document.createElement("div");col.className="card-column";board.append(col);return col;});
         const keys={"/linux":["operating_system","kernel","architecture","Python Linux"],"/klipper":["Klipper"],"/moonraker":["Moonraker","Python Moonraker"],"/fluidd":["Fluidd"],"/firmware":["controller","primary_mcu"],"/emmc":["capacity","device","health"],"/display":["display_target_service","display_resolution"],"/hardware":["model","board","primary_mcu"],"/cpu-ram":["cpu_model","cpu_cores","architecture","frequency","ram_total","Swap"],"/usb":["USB Serial","usb_devices"],"/diagnostics":["status","cpu_temperature","ip_address","uptime"],"/settings":["model"]};
-        module.items.forEach((item,i)=>{const card=document.createElement("section");card.className="card";card.dataset.extensionHref=item.href;card.dataset.extensionStatus=window.X4DemoExtensionStatus?.(item.href)||"none";const heading=document.createElement("div");heading.className="card-heading";heading.append(node("h2",item.name));const content=document.createElement("div");content.className="card-content";if(keys[item.href])fields(content,keys[item.href]);else content.append(node("p",t("demo_extension_pending")));card.append(heading,content);columns[i%2].append(card);});
+        module.items.forEach((item,i)=>{const card=document.createElement("section");card.className="card";card.dataset.extensionHref=item.href;card.dataset.extensionStatus=window.X4DemoExtensionStatus?.(item.href)||"none";const heading=document.createElement("div");heading.className="card-heading";heading.append(node("h2",item.name));const content=document.createElement("div");content.className="card-content";if(keys[item.href])fields(content,keys[item.href]);else content.append(node("p",t("demo_extension_pending")));if(item.href==="/klipper"&&selectedProfile()){const ru=document.documentElement.lang==="ru";const check=node("label","");const toggle=document.createElement("input");toggle.type="checkbox";toggle.dataset.layoutControl="true";toggle.checked=localStorage.getItem("x4_demo_klipper_autocheck")!=="false";check.append(toggle,document.createTextNode(ru?" Автоматическая проверка новой версии Klipper":" Automatically check for new Klipper versions"));const latest=node("p","");latest.className="demo-klipper-latest";const paint=()=>{const available=demoOnline&&toggle.checked&&window.X4DemoExtensionStatus("/klipper")==="update";latest.hidden=!available;latest.textContent=ru?"Доступна новая версия: v0.13.0 (демо)":"New version available: v0.13.0 (demo)";};toggle.onchange=()=>{localStorage.setItem("x4_demo_klipper_autocheck",String(toggle.checked));paint();};check.className="demo-klipper-autocheck";content.append(check,latest);paint();}card.append(heading,content);columns[i%2].append(card);});
         main.replaceChildren(header,board);return true;
     }
     function render(){
@@ -313,7 +313,7 @@
     document.addEventListener("submit",event=>event.preventDefault());
     document.addEventListener("languageChanged",render);
     document.addEventListener("demoPrinterChanged",render);
-    document.addEventListener("demoModeChanged",paintCardStatuses);
+    document.addEventListener("demoModeChanged",()=>{paintCardStatuses();const latest=document.querySelector(".demo-klipper-latest");if(latest)latest.hidden=!demoOnline||localStorage.getItem("x4_demo_klipper_autocheck")==="false"||window.X4DemoExtensionStatus("/klipper")!=="update";});
     document.addEventListener("demoUpdatesInstalled",paintCardStatuses);
     setInterval(()=>{if(selectedProfile()&&page==="index"){text("cpu",sample(12,8)+"%");text("temperature",temp());}},3000);
     initLanguage().then(render).catch(()=>render());
