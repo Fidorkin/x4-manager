@@ -173,7 +173,7 @@
     });
   }
   const bar=document.querySelector(".nav-compact-bar");
-  if(bar){const brand=document.createElement("a");brand.className="demo-brand";brand.href="/";brand.textContent="X4 Manager";bar.insertBefore(brand,document.getElementById("nav-current"));}
+  if(bar){const brand=document.createElement("a");brand.className="demo-brand";brand.href="/";brand.textContent="X4 Manager ";const suffix=document.createElement("small");suffix.className="demo-brand-suffix";suffix.textContent="demo";brand.append(suffix);bar.insertBefore(brand,document.getElementById("nav-current"));}
   const prefs=document.createElement("div");prefs.className="demo-preferences";
   if(location.pathname.replace(/\/$/,"")==="/manager-settings"){
     const main=document.querySelector("main");main.querySelector("header")?.after(prefs);

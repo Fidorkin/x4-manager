@@ -42,11 +42,9 @@ function render(template, endpoint, page, route) {
     // Only the shared translation script and the preview adapter may run.
     html = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
     html = html.replace("<body>", '<body data-demo-page="'+route+'" data-manager-version="'+version+'">');
-    html = html.replace(/<main\b[^>]*>/, match => match +
-        '\n<div class="demo-banner" data-i18n="demo_banner">Демонстрационная версия — принтер не подключён</div>');
     html = html.replace("</head>", '<link rel="stylesheet" href="/static/demo.css?v='+version+'">\n</head>');
     html = html.replace("</body>", '<script src="/static/i18n.js?v='+version+'"></script>\n<script src="/static/card_layout.js?v='+version+'"></script>\n<script src="/static/menu-layout.js?v='+version+'"></script>\n<script src="/static/demo.js?v='+version+'"></script>\n<script src="/static/visits.js?v='+version+'"></script>\n</body>');
-    if (!html.includes('data-demo-page=') || !html.includes('demo-banner')) throw Error("Missing demo shell");
+    if (!html.includes('data-demo-page=')) throw Error("Missing demo shell");
     return html;
 }
 
