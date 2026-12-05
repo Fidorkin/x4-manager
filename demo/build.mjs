@@ -43,6 +43,7 @@ function render(template, endpoint, page, route) {
     html = html.replace(/<select id="extra-language"[^>]*><\/select>/g, "");
     // Only the shared translation script and the preview adapter may run.
     html = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+    html = html.replace(/<html lang="ru">/g,'<html lang="en">');
     html = html.replace("<body>", '<body data-demo-page="'+route+'" data-manager-version="'+version+'">');
     html = html.replace("</head>", '<link rel="stylesheet" href="/static/demo.css?v='+assetVersion+'">\n</head>');
     html = html.replace("</body>", '<script src="/static/i18n.js?v='+assetVersion+'"></script>\n<script src="/static/card_layout.js?v='+assetVersion+'"></script>\n<script src="/static/menu-layout.js?v='+assetVersion+'"></script>\n<script src="/static/demo.js?v='+assetVersion+'"></script>\n<script src="/static/visits.js?v='+assetVersion+'"></script>\n</body>');
@@ -57,7 +58,7 @@ for (const [route,template,endpoint,page] of routes) {
     writeFileSync(join(out,route+".html"),html);
 }
 copyFileSync(join(root,"static/style.css"),join(out,"static/style.css"));
-copyFileSync(join(root,"static/i18n.js"),join(out,"static/i18n.js"));
+writeFileSync(join(out,"static/i18n.js"),read("static/i18n.js").replace('let currentLanguage = "ru";','let currentLanguage = "en";'));
 copyFileSync(join(root,"static/card_layout.js"),join(out,"static/card_layout.js"));
 for (const name of ["demo.js","demo.css","menu-layout.js","visits.js"]) copyFileSync(join(here,name),join(out,"static",name));
 const extra = {

@@ -221,13 +221,15 @@
   const signIn=document.createElement("button"),register=document.createElement("button"),guest=document.createElement("button");
   for(const b of [signIn,register,guest]){b.type="button";b.className="action-button";}
   signIn.disabled=register.disabled=true;
-  welcome.append(welcomeTitle,loginLabel,passwordLabel,signIn,register,guest);document.body.append(welcome);
+  const welcomeLanguages=document.createElement("div");welcomeLanguages.className="language-switch demo-welcome-languages";
+  for(const code of ["ru","en"]){const b=document.createElement("button");b.type="button";b.dataset.lang=code;b.textContent=code.toUpperCase();welcomeLanguages.append(b);}
+  welcome.append(welcomeTitle,loginLabel,passwordLabel,signIn,register,guest,welcomeLanguages);document.body.append(welcome);
   function paintWelcome(){const ru=lang()==="ru";loginText.textContent=ru?"Логин":"Login";passwordText.textContent=ru?"Пароль":"Password";login.placeholder=ru?"Введите логин":"Enter login";password.placeholder=ru?"Введите пароль":"Enter password";signIn.textContent=ru?"Войти":"Sign in";register.textContent=ru?"Зарегистрироваться":"Register";guest.textContent=ru?"Продолжить без регистрации":"Continue as guest";}
   function dismissWelcome(){try{sessionStorage.setItem("x4_demo_guest","true");}catch{}welcome.close();}
   guest.onclick=dismissWelcome;welcome.addEventListener("cancel",e=>e.preventDefault());
   document.addEventListener("languageChanged",paintWelcome);paintWelcome();
   try{if(sessionStorage.getItem("x4_demo_guest")!=="true")welcome.showModal();}catch{welcome.showModal();}
-  const language=document.querySelector(".language-switch");
+  const language=document.querySelector("#x4-drawer .language-switch")||document.querySelector(".language-switch:not(.demo-welcome-languages)");
   const navigation=document.querySelector("#x4-drawer nav");
   if(language&&navigation)navigation.after(language);
   const prefs=document.createElement("div");prefs.className="demo-preferences";
