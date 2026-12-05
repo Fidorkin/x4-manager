@@ -220,7 +220,7 @@
             const extension=heading.closest("[data-extension-href]");let status=selectedProfile()?(extension?window.X4DemoExtensionStatus(extension.dataset.extensionHref):heading.closest("section")?.dataset.extensionStatus||"none"):"none";if(!demoOnline&&status!=="error")status="unknown";
             let inline=heading.querySelector(".demo-inline-update");
             if(status==="update"&&extension&&!inline){
-                inline=document.createElement("span");inline.className="demo-inline-update";button.after(inline);
+                inline=document.createElement("span");inline.className="demo-inline-update";button.before(inline);
                 window.X4DemoOpenUpdates([{href:extension.dataset.extensionHref,name:heading.querySelector("h2,h3")?.textContent||"Extension"}],inline);
                 for(const control of inline.querySelectorAll("button"))control.dataset.layoutControl="true";
             }
