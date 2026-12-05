@@ -102,3 +102,7 @@ body[data-demo-page]:not([data-demo-page="manager-settings"]) .card-grip,body[da
 .extension-card-gear svg{width:18px;height:18px}
 .extension-preview-heading .menu-layout-drag-handle{margin-left:0}
 .extension-card-settings{padding:12px;color:var(--muted);font-size:13px}
+
+[data-demo-page] .demo-printer-switch{margin-left:8px;min-width:0;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:0}
+#demo-printer-select{width:100%;margin:12px 0;padding:10px;border:1px solid var(--border);border-radius:5px;background:var(--panel);color:var(--text)}
+@media(max-width:480px){[data-demo-page] .demo-printer-switch{font-size:10px;padding:5px;max-width:30vw;margin-left:2px}[data-demo-page] .demo-brand{font-size:15px}[data-demo-page] #mode-switch{min-width:0;padding:5px;font-size:10px}}

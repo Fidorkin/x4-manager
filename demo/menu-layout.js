@@ -174,6 +174,32 @@
   }
   const bar=document.querySelector(".nav-compact-bar");
   if(bar){const brand=document.createElement("a");brand.className="demo-brand";brand.href="/";brand.textContent="X4 Manager ";const suffix=document.createElement("small");suffix.className="demo-brand-suffix";suffix.textContent="demo";brand.append(suffix);bar.insertBefore(brand,document.getElementById("nav-current"));}
+  if(bar){
+    const button=document.createElement("button");button.type="button";button.className="mode-switch demo-printer-switch";
+    const dialog=document.createElement("dialog");dialog.className="mode-dialog";dialog.setAttribute("aria-labelledby","demo-printer-title");
+    const heading=document.createElement("h2");heading.id="demo-printer-title";
+    const note=document.createElement("p"),select=document.createElement("select");select.id="demo-printer-select";
+    const actions=document.createElement("div");actions.className="mode-dialog-actions";
+    const cancel=document.createElement("button"),apply=document.createElement("button");
+    for(const b of [cancel,apply]){b.type="button";b.className="action-button";}
+    actions.append(cancel,apply);dialog.append(heading,note,select,actions);document.body.append(dialog);
+    let selected="";try{selected=localStorage.getItem("x4_demo_printer")||"";}catch{}
+    const models={"":"", "x4-pro":"Sidewinder X4 Pro","x4-plus":"Sidewinder X4 Plus"};
+    if(!Object.hasOwn(models,selected))selected="";
+    function paintPrinter(){
+      const ru=lang()==="ru";
+      button.textContent=selected?models[selected]:(ru?"Не подключён":"Disconnected");
+      button.dataset.mode=selected?"online":"offline";button.title=ru?"Выбрать принтер":"Select printer";
+      heading.textContent=button.title;note.textContent=ru?"Демо: выбор модели без реального подключения.":"Demo: select a model without a real connection.";
+      cancel.textContent=ru?"Отмена":"Cancel";apply.textContent=ru?"Выбрать":"Select";
+      select.replaceChildren(...Object.entries(models).map(([id,name])=>new Option(name||(ru?"Не подключён":"Disconnected"),id)));select.value=selected;
+    }
+    button.onclick=()=>{paintPrinter();dialog.showModal();};
+    cancel.onclick=()=>dialog.close();
+    apply.onclick=()=>{selected=select.value;try{localStorage.setItem("x4_demo_printer",selected);}catch{}paintPrinter();dialog.close();};
+    bar.querySelector(".demo-brand")?.after(button);
+    document.addEventListener("languageChanged",paintPrinter);paintPrinter();
+  }
   const language=document.querySelector(".language-switch");
   const navigation=document.querySelector("#x4-drawer nav");
   if(language&&navigation)navigation.after(language);
