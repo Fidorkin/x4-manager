@@ -216,7 +216,12 @@
   const welcomeTitle=document.createElement("h2");welcomeTitle.id="demo-welcome-title";welcomeTitle.textContent="X4 Manager demo";
   const loginLabel=document.createElement("label"),passwordLabel=document.createElement("label"),login=document.createElement("input"),password=document.createElement("input");
   login.type="text";password.type="password";login.disabled=password.disabled=true;login.autocomplete="off";password.autocomplete="off";
-  loginLabel.append(login);passwordLabel.append(password);
+  login.value="demouser@demomail.com";password.value="Demo_Password!";
+  const passwordRow=document.createElement("div");passwordRow.className="demo-password-row";
+  const eye=document.createElement("button");eye.type="button";eye.className="demo-password-eye";eye.setAttribute("aria-pressed","false");
+  function paintEye(){const visible=password.type==="text";eye.innerHTML=visible?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 3l18 18M10 10a3 3 0 0 0 4 4M9 5c1-.4 2-.5 3-.5 6 0 10 7.5 10 7.5a18 18 0 0 1-3 4M6 6a20 20 0 0 0-4 6s4 7.5 10 7.5c2 0 4-1 5-2"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s4-7.5 10-7.5S22 12 22 12s-4 7.5-10 7.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';eye.setAttribute("aria-pressed",String(visible));eye.title=lang()==="ru"?(visible?"Скрыть пароль":"Показать пароль"):(visible?"Hide password":"Show password");eye.setAttribute("aria-label",eye.title);}
+  eye.onclick=()=>{password.type=password.type==="password"?"text":"password";paintEye();};
+  passwordRow.append(password,eye);loginLabel.append(login);passwordLabel.append(passwordRow);
   const loginText=document.createElement("span"),passwordText=document.createElement("span");loginLabel.prepend(loginText);passwordLabel.prepend(passwordText);
   const signIn=document.createElement("button"),register=document.createElement("button"),guest=document.createElement("button");
   for(const b of [signIn,register,guest]){b.type="button";b.className="action-button";}
@@ -224,7 +229,7 @@
   const welcomeLanguages=document.createElement("div");welcomeLanguages.className="language-switch demo-welcome-languages";
   for(const code of ["ru","en"]){const b=document.createElement("button");b.type="button";b.dataset.lang=code;b.textContent=code.toUpperCase();welcomeLanguages.append(b);}
   welcome.append(welcomeTitle,loginLabel,passwordLabel,signIn,register,guest,welcomeLanguages);document.body.append(welcome);
-  function paintWelcome(){const ru=lang()==="ru";loginText.textContent=ru?"Логин":"Login";passwordText.textContent=ru?"Пароль":"Password";login.placeholder=ru?"Введите логин":"Enter login";password.placeholder=ru?"Введите пароль":"Enter password";signIn.textContent=ru?"Войти":"Sign in";register.textContent=ru?"Зарегистрироваться":"Register";guest.textContent=ru?"Продолжить без регистрации":"Continue as guest";}
+  function paintWelcome(){const ru=lang()==="ru";loginText.textContent=ru?"Логин":"Login";passwordText.textContent=ru?"Пароль":"Password";paintEye();signIn.textContent=ru?"Войти":"Sign in";register.textContent=ru?"Зарегистрироваться":"Register";guest.textContent=ru?"Продолжить без регистрации":"Continue as guest";}
   function dismissWelcome(){try{sessionStorage.setItem("x4_demo_guest","true");}catch{}welcome.close();}
   guest.onclick=dismissWelcome;welcome.addEventListener("cancel",e=>e.preventDefault());
   document.addEventListener("languageChanged",paintWelcome);paintWelcome();
