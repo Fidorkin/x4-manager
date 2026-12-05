@@ -332,7 +332,7 @@
             section(box,"system_update_title",["maintenance_update_idle","operating_system","Klipper","Moonraker","Fluidd"]);
             section(box,"maintenance_storage",["maintenance_free_space"]);
         }else if(page==="manager-settings"){
-            // Menu order is managed locally by menu-layout.js in the demo.
+            window.X4DemoRefreshModuleCatalog?.();
         }else if($("extension-data")){
  const box=clear("extension-data");
  const keys={linux:["operating_system","kernel","architecture","Python Linux"],klipper:["Klipper"],moonraker:["Moonraker","Python Moonraker"],fluidd:["Fluidd"],emmc:["capacity","device","health"],"cpu-ram":["board","cpu_cores","architecture"],usb:["controller","USB Serial","usb_devices"]};

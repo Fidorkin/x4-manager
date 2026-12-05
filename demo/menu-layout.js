@@ -12,10 +12,13 @@
   };
   const helpInstalled=()=>localStorage.getItem("x4_demo_help_installed")==="true";
   const defaults = Object.keys(groups).filter(id=>id!=="help"||helpInstalled());
+  const moduleUpdatePending=()=>localStorage.getItem("x4_demo_system_module_updated")!=="true";
+  const moduleOnline=()=>localStorage.getItem("x4_demo_online")!=="false";
+  window.X4DemoModulePending=()=>!helpInstalled()||moduleUpdatePending();
   const installedKey=()=> "x4_demo_installed_"+(localStorage.getItem("x4_demo_printer")||"none");
   window.X4DemoExtensionStatus=href=>{let installed=[];try{installed=JSON.parse(localStorage.getItem(installedKey())||"[]");}catch{}return installed.includes(href)?"none":({"/moonraker":"error","/emmc":"update","/errors":"update","/klipper":"update"})[href]||"none";};
-  window.X4DemoMarkInstalled=hrefs=>{if(hrefs.includes("/help")&&!helpInstalled()){localStorage.setItem("x4_demo_help_installed","true");defaults.push("help");state.modules.push("help");state.extensions.help=groups.help.items.map(x=>x[1]);persist();renderAll();}try{const key=installedKey();localStorage.setItem(key,JSON.stringify([...new Set([...JSON.parse(localStorage.getItem(key)||"[]"),...hrefs])]));}catch{}document.dispatchEvent(new Event("demoUpdatesInstalled"));};
-  document.addEventListener("demoUpdatesInstalled",()=>buildNavigation());
+  window.X4DemoMarkInstalled=hrefs=>{if(hrefs.includes("/module-system"))localStorage.setItem("x4_demo_system_module_updated","true");if(hrefs.includes("/help")&&!helpInstalled()){localStorage.setItem("x4_demo_help_installed","true");defaults.push("help");state.modules.push("help");state.extensions.help=groups.help.items.map(x=>x[1]);persist();renderAll();}try{const key=installedKey();localStorage.setItem(key,JSON.stringify([...new Set([...JSON.parse(localStorage.getItem(key)||"[]"),...hrefs])]));}catch{}document.dispatchEvent(new Event("demoUpdatesInstalled"));};
+  document.addEventListener("demoUpdatesInstalled",()=>{buildNavigation();settingsUI();});
   function moduleStatus(row,id){
     let connected=false;try{connected=["x4-pro","x4-plus"].includes(localStorage.getItem("x4_demo_printer"));}catch{}
     if(!connected)return;
@@ -115,7 +118,7 @@
     });
     return handle;
   }
-  function settingsUI(){
+  function legacySettingsUI(){
     const root=document.getElementById("menu-layout-manager");if(!root)return;
     root.replaceChildren();
     const toolbar=document.createElement("div");toolbar.className="menu-layout-toolbar";
@@ -149,6 +152,30 @@
     }
 
   }
+  function settingsUI(){
+    const root=document.getElementById("menu-layout-manager");if(!root)return;
+    const ru=lang()==="ru",online=moduleOnline();
+    root.replaceChildren();
+    const board=document.createElement("div");board.className="demo-module-catalog";
+    const entries=[{pending:!helpInstalled(),href:"/help",name:moduleName("help"),fresh:true},{pending:moduleUpdatePending(),href:"/module-system",name:moduleName("system"),fresh:false}];
+    for(const item of entries.filter(x=>x.pending)){
+      const card=document.createElement("section");card.className="card demo-module-catalog-card";
+      const head=document.createElement("div");head.className="demo-module-catalog-heading";
+      const title=document.createElement("h2");title.textContent=item.name;
+      const status=document.createElement("span");status.className="demo-module-catalog-status";status.style.color=online?"#42b879":"#929ba5";status.textContent="⚠";
+      head.append(title,status);
+      const content=document.createElement("div");content.className="card-content";
+      const label=document.createElement("p");label.textContent=!online?(ru?"Недоступно в офлайн-режиме":"Unavailable in offline mode"):item.fresh?(ru?"Доступен новый модуль":"New module available"):(ru?"Доступно обновление модуля":"Module update available");
+      const desc=document.createElement("p");desc.textContent=item.fresh?(ru?"Инструкции и помощь в разработке.":"Instructions and contribution to development."):(ru?"Демонстрационное обновление модуля Система.":"Demonstration update for the System module.");
+      const controls=document.createElement("div");controls.className="demo-module-catalog-actions";
+      if(online&&window.X4DemoOpenUpdates){window.X4DemoOpenUpdates([{href:item.href,name:item.name,newModule:item.fresh}],controls);for(const button of controls.querySelectorAll("button"))button.dataset.layoutControl="true";}
+      else {const button=makeButton(ru?"Загрузить":"Download","Download",()=>{});button.disabled=true;controls.append(button);}
+      content.append(label,desc,controls);card.append(head,content);board.append(card);
+    }
+    if(!board.children.length){const p=document.createElement("p");p.textContent=online?(ru?"Новых модулей и обновлений нет.":"No new modules or updates."):(ru?"Проверка недоступна в офлайн-режиме.":"Checking is unavailable offline.");board.append(p);}
+    root.append(board);
+  }
+  window.X4DemoRefreshModuleCatalog=settingsUI;
   function decorate(link,icon){
     const label=document.createElement("span");label.className="nav-label";label.textContent=link.textContent;
     if(link.dataset.i18n){label.dataset.i18n=link.dataset.i18n;delete link.dataset.i18n;}
@@ -180,7 +207,7 @@
       const link=document.createElement("a");link.href=href;link.textContent=moduleName(id);
       if(groups[id].items.some(x=>x[1]===current)){link.classList.add("selected");link.setAttribute("aria-current","page");}
       decorate(link,({system:"config",equipment:"hardware",diagnostics:"diagnostics",configuration:"config",maintenance:"maintenance",online:"shops",help:"help"})[id]);row.append(link);moduleStatus(row,id);
-      if(editing){
+      if(false&&editing){
         const gear=document.createElement("button");gear.type="button";gear.className="menu-module-gear";
         gear.append(window.X4Navigation.icon("settings"));
         gear.title=(lang()==="ru"?"Настроить: ":"Configure: ")+moduleName(id);
@@ -192,7 +219,7 @@
 
     });
     const manager=document.createElement("a");manager.href="/manager-settings";manager.dataset.i18n="manager_settings";manager.textContent=t("manager_settings");
-    if(current==="/manager-settings"){manager.className="selected";manager.setAttribute("aria-current","page");}decorate(manager,"settings");nav.append(manager);
+    if(current==="/manager-settings"){manager.className="selected";manager.setAttribute("aria-current","page");}decorate(manager,"settings");const managerRow=document.createElement("div");managerRow.className="nav-module menu-layout-row";managerRow.append(manager);if(moduleOnline()&&window.X4DemoModulePending()){const status=document.createElement("button");status.type="button";status.className="demo-module-status demo-card-status";status.dataset.status="update";status.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg>';const tip=document.createElement("span");tip.className="demo-card-status-tip";tip.textContent=lang()==="ru"?(!helpInstalled()?"Доступен новый модуль":"Доступны обновления модулей"):(!helpInstalled()?"New module available":"Module updates available");status.append(tip);status.setAttribute("aria-label",tip.textContent);status.onclick=()=>{location.href="/manager-settings";};managerRow.append(status);}nav.append(managerRow);
     if(select){
       select.replaceChildren();select.add(new Option(t("dashboard"),"/"));
       state.modules.forEach(id=>select.add(new Option(moduleName(id),groups[id].items[0][1])));
@@ -203,7 +230,7 @@
   function renderAll(){
     buildNavigation();settingsUI();
     const editing=location.pathname.replace(/\/$/,"")==="/manager-settings";
-    document.body.classList.toggle("demo-menu-editing",editing);
+    document.body.classList.toggle("demo-menu-editing",false);
     const title=document.getElementById("nav-current");
     if(title)title.textContent=document.querySelector("#x4-drawer nav [aria-current=page] .nav-label")?.textContent||"";
     const main=document.querySelector("main");
@@ -309,11 +336,7 @@
     footer.append(remove,version);drawer.append(footer);document.addEventListener("languageChanged",paintUninstall);paintUninstall();
   }
 
-  const prefs=document.createElement("div");prefs.className="demo-preferences";
-  if(location.pathname.replace(/\/$/,"")==="/manager-settings"){
-    const main=document.querySelector("main");main.querySelector("header")?.after(prefs);
-    for(const selector of [".theme-switch"]){const el=document.querySelector(selector);if(el)prefs.append(el);}
-  }
+  const theme=document.querySelector(".theme-switch"),mode=document.getElementById("mode-switch");if(theme&&mode){theme.classList.add("demo-top-theme");mode.before(theme);}
   try{if(!localStorage.getItem("x4_manager_nav")){localStorage.setItem("x4_manager_nav","collapsed");document.body.classList.add("nav-collapsed");}}catch{}
 
   document.addEventListener("languageChanged",renderAll);
