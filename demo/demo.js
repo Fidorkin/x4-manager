@@ -7,6 +7,12 @@
     if(document.body.classList.contains("demo-removed")){initLanguage().catch(()=>{});return;}
     const profiles={"x4-pro":{name:"Sidewinder X4 Pro",volume:[240,240,260]},"x4-plus":{name:"Sidewinder X4 Plus",volume:[300,300,400]}};
     let profile=null;
+    const stockPlus={"operating_system":"Armbian 22.05 / Debian 10 Buster","kernel":"5.16.20-rockchip64","architecture":"ARM64","board":"Makerbase MKS PI","controller":"STM32F401XC","primary_mcu":"STM32F401XC","cpu_cores":"4","Python":"3.7.3","Python Linux":"3.7.3","Python Klipper":"2.7.16","Python Moonraker":"3.7.3","Klipper":"v0.10.0-530-g3387a9c2-dirty","Moonraker":"v0.7.1-609-gbdd0222-dirty","capacity":"8 GB","display_target_service":"makerbase-client"};
+    const stockPro={capacity:"8 GB"};
+    const stock=()=>profile===profiles["x4-plus"]?stockPlus:profile===profiles["x4-pro"]?stockPro:{};
+    const limits=()=>profile===profiles["x4-plus"]?[[-6,310],[-10,310],[-5,405]]:profile===profiles["x4-pro"]?[[-6,250],[0,250],null]:[];
+    const rangeText=(i)=>limits()[i]?.join(" … ")+" mm";
+
     const simulated=()=>document.documentElement.lang==="ru"?"Имитация":"Simulated";
     const sample=(base,range=2)=> (base+Math.random()*range).toFixed(1);
     const no = () => t("demo_no_data");
@@ -16,7 +22,7 @@
     function node(tag,value){const n=document.createElement(tag);n.textContent=value;return n;}
     function label(key){return t(key);}
     function row(box,key,value){
-        if(value===undefined)value=profile&&key==="model"?profile.name:no();
+        if(value===undefined)value=profile&&key==="model"?profile.name:stock()[key]||no();
         if(!box)return;
         const line=document.createElement("div");line.className="data-row";
         line.append(node("span",label(key)),node("span",value));box.append(line);
@@ -42,7 +48,7 @@
         for(const key of ["frequency","minimum","maximum","governor"])row($("diag_cpu"),key);
         row(clear("diag_temperatures"),"cpu_temperature",temp());
         fields(clear("diag_emmc"),["device","capacity","manufactured","Manufacturer ID","Life Time A / B","wear","Pre EOL","health"]);
-        const mem=clear("diag_memory");mem.append(node("h3","RAM"));fields(mem,["total","used","available"]);row(mem,"memory",numeric()+"%");mem.append(node("h3","Swap"));fields(mem,["total","used"]);
+        const mem=clear("diag_memory");mem.append(node("h3","RAM"));row(mem,"total",profile===profiles["x4-plus"]?"1024 MB":no());row(mem,"used",profile===profiles["x4-plus"]?"358 MB":no());row(mem,"available",profile===profiles["x4-plus"]?"666 MB":no());row(mem,"memory",numeric()+"%");mem.append(node("h3","Swap"));fields(mem,["total","used"]);
         fields(clear("diag_mcu"),["controller","version","clock","retransmit","invalid_bytes","USB Serial","usb_devices","usb_tree"]);
         fields(clear("diag_network"),["Hostname","IPv4","IPv6","MAC","MTU","received","sent","routes"]);
         fields(clear("diag_software"),["operating_system","kernel","Klipper","Moonraker","Moonraker API","Fluidd","Python Linux","Python Klipper","Python Moonraker","Python Manager","Nginx"]);
@@ -57,10 +63,10 @@
         text("hardware-status",no());
         const box=clear("hardware-result");
         const current=section(box,"hardware_current",["model","board","hardware_serial","status","configuration","primary_mcu"]);
-        for(const axis of ["X","Y","Z"])row(current,axis,"### … ### mm");
+        for(const [i,axis] of ["X","Y","Z"].entries())row(current,axis,limits()[i]?rangeText(i):"### … ### mm");
         section(box,"usb_devices",["device","model","hardware_serial","USB VID:PID"]);
         section(box,"hardware_passport",["model","board","hardware_serial","primary_mcu","confirmed_at"]);
-        const profile=clear("profile-result");for(const [i,axis] of ["X","Y","Z"].entries()){const card=section(profile,axis,["profile_loaded_min","profile_loaded_max","profile_travel","profile_factory_range","status"]);row(card,"profile_nominal",selectedProfile()?.volume[i] ? selectedProfile().volume[i]+" mm":"### mm");}
+        const profile=clear("profile-result");for(const [i,axis] of ["X","Y","Z"].entries()){const card=section(profile,axis,[]);const bounds=limits()[i];row(card,"profile_loaded_min",bounds?bounds[0]+" mm":no());row(card,"profile_loaded_max",bounds?bounds[1]+" mm":no());row(card,"profile_travel",bounds?(bounds[1]-bounds[0])+" mm":no());row(card,"profile_factory_range",bounds?rangeText(i):no());row(card,"status");row(card,"profile_nominal",selectedProfile()?.volume[i] ? selectedProfile().volume[i]+" mm":"### mm");}
         fields(clear("transfer-result"),["transfer_saved_model","transfer_selected_model","transfer_previous_mcu","transfer_configured_port","transfer_host_serial","transfer_klipper","transfer_usb_candidates","transfer_steps"]);
     }
     function device(){
