@@ -173,3 +173,5 @@ body[data-demo-page] .card-board section:has(.demo-card-status),body[data-demo-p
 .demo-install-progress{--download-progress:0%;background:linear-gradient(to right,#42b87955 0%,#42b87955 var(--download-progress),var(--panel) var(--download-progress),var(--panel) 100%)!important}.demo-update-actions .demo-install-progress:disabled[style]{opacity:1}
 
 .demo-update-actions .demo-install-failed:disabled{background:#b93d42!important;border-color:#b93d42;color:#fff;opacity:1;cursor:default}
+
+.demo-update-actions .demo-report-sent:disabled{background:#27834e!important;border-color:#27834e;color:#fff;opacity:1;cursor:default}
