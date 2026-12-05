@@ -135,11 +135,12 @@
     offlineActions.append(offlineCancel,offlineApply);offlineDialog.append(offlineTitle,offlineNote,offlineActions);document.body.append(offlineDialog);
     offlineCancel.onclick=()=>offlineDialog.close();
     offlineApply.onclick=()=>{saveMode(false);offlineDialog.close();};
-    modeButton.onclick=()=>{
-        if(demoOnline){offlineTitle.textContent=document.documentElement.lang==="ru"?"Включение OFFLINE":"Enable OFFLINE";offlineNote.textContent=t("mode_confirm_offline");offlineCancel.textContent=t("mode_cancel");offlineApply.textContent="OFFLINE";offlineDialog.showModal();return;}
+    modeButton.addEventListener("click",event=>{
+        event.preventDefault();event.stopImmediatePropagation();
+        if(demoOnline){offlineTitle.textContent=document.documentElement.lang==="ru"?"Включение OFFLINE":"Enable OFFLINE";offlineNote.textContent=t("mode_confirm_offline");offlineCancel.textContent=document.documentElement.lang==="ru"?"Отмена":"Cancel";offlineApply.textContent="OFFLINE";offlineDialog.showModal();return;}
         modeStats.checked=demoStats;modeDialog.returnValue="";
         modeDialog.showModal();
-    };
+    },true);
     modeDialog.addEventListener("close",()=>{if(modeDialog.returnValue==="online"){demoStats=modeStats.checked;saveMode(true);}});
     modeDialog.querySelector("form").addEventListener("submit",event=>{event.preventDefault();event.stopPropagation();modeDialog.close(event.submitter?.value||"cancel");});
     function render(){

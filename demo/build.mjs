@@ -1,5 +1,6 @@
 // Static public preview; never bundle the Flask application or its API.
 import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -9,6 +10,7 @@ const out = join(here, "dist");
 const read = p => readFileSync(join(root, p), "utf8");
 const version = read("app.py").match(/^VERSION = "([0-9.]+)"$/m)?.[1];
 if (!version) throw Error("Manager version not found");
+const assetVersion=createHash("sha256").update(["demo/demo.js","demo/menu-layout.js","demo/demo.css","static/i18n.js","static/style.css","static/card_layout.js"].map(read).join("\n")).digest("hex").slice(0,12);
 const routes = [
     ["index","index","index",""],
     ["diagnostics","diagnostics","diagnostics_page",""],
@@ -42,8 +44,8 @@ function render(template, endpoint, page, route) {
     // Only the shared translation script and the preview adapter may run.
     html = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
     html = html.replace("<body>", '<body data-demo-page="'+route+'" data-manager-version="'+version+'">');
-    html = html.replace("</head>", '<link rel="stylesheet" href="/static/demo.css?v='+version+'">\n</head>');
-    html = html.replace("</body>", '<script src="/static/i18n.js?v='+version+'"></script>\n<script src="/static/card_layout.js?v='+version+'"></script>\n<script src="/static/menu-layout.js?v='+version+'"></script>\n<script src="/static/demo.js?v='+version+'"></script>\n<script src="/static/visits.js?v='+version+'"></script>\n</body>');
+    html = html.replace("</head>", '<link rel="stylesheet" href="/static/demo.css?v='+assetVersion+'">\n</head>');
+    html = html.replace("</body>", '<script src="/static/i18n.js?v='+assetVersion+'"></script>\n<script src="/static/card_layout.js?v='+assetVersion+'"></script>\n<script src="/static/menu-layout.js?v='+assetVersion+'"></script>\n<script src="/static/demo.js?v='+assetVersion+'"></script>\n<script src="/static/visits.js?v='+assetVersion+'"></script>\n</body>');
     if (!html.includes('data-demo-page=')) throw Error("Missing demo shell");
     return html;
 }
