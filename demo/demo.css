@@ -106,3 +106,6 @@ body[data-demo-page]:not([data-demo-page="manager-settings"]) .card-grip,body[da
 [data-demo-page] .demo-printer-switch{margin-left:8px;min-width:0;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:0}
 #demo-printer-select{width:100%;margin:12px 0;padding:10px;border:1px solid var(--border);border-radius:5px;background:var(--panel);color:var(--text)}
 @media(max-width:480px){[data-demo-page] .demo-printer-switch{font-size:10px;padding:5px;max-width:30vw;margin-left:2px}[data-demo-page] .demo-brand{font-size:15px}[data-demo-page] #mode-switch{min-width:0;padding:5px;font-size:10px}}
+
+.demo-reset-data{flex:0 0 auto;background:#d97706;color:white;border:1px solid #b45309;border-radius:6px;padding:8px 10px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+@media(max-width:480px){.demo-reset-data{font-size:10px;padding:5px;white-space:normal;max-width:65px}.nav-compact-bar{gap:4px}}
