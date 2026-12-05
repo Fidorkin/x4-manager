@@ -191,3 +191,5 @@ body[data-demo-page] .card-board section:has(.demo-card-status),body[data-demo-p
 
 
 @media(min-width:761px){body[data-demo-page] #nav-toggle{display:none}body[data-demo-page] #demo-sidebar-toggle{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;margin:2px 0;padding:10px 12px;border:0;border-radius:7px;background:transparent;color:var(--text);font:inherit;text-align:left;cursor:pointer}body[data-demo-page] #demo-sidebar-toggle:hover{background:var(--panel)}body[data-demo-page].nav-collapsed #demo-sidebar-toggle{justify-content:center;padding:10px}body[data-demo-page].nav-collapsed #demo-sidebar-toggle .nav-label{display:none}}@media(max-width:760px){#demo-sidebar-toggle{display:none!important}}
+
+@media(min-width:761px){body[data-demo-page] #x4-drawer nav #demo-sidebar-toggle{margin:0 0 6px;border-bottom:1px solid var(--border);border-radius:0;padding-bottom:12px}}

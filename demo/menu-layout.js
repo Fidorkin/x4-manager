@@ -153,11 +153,12 @@
     let collapse=document.getElementById("demo-sidebar-toggle");
     if(!collapse&&originalToggle){
       collapse=document.createElement("button");collapse.id="demo-sidebar-toggle";collapse.type="button";collapse.className="demo-sidebar-toggle";
-      const label=document.createElement("span");label.className="nav-label";collapse.append(window.X4Navigation.icon("menu"),label);nav.before(collapse);
+      const label=document.createElement("span");label.className="nav-label";collapse.append(window.X4Navigation.icon("menu"),label);nav.prepend(collapse);
       const sync=()=>{const collapsed=document.body.classList.contains("nav-collapsed"),ru=lang()==="ru";label.textContent=ru?(collapsed?"Развернуть":"Свернуть"):(collapsed?"Expand":"Collapse");collapse.title=label.textContent;collapse.setAttribute("aria-label",label.textContent);collapse.setAttribute("aria-expanded",String(!collapsed));};
       collapse.onclick=()=>{originalToggle.click();sync();};
       new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:["class"]});document.addEventListener("languageChanged",sync);sync();
     }
+    if(collapse)nav.prepend(collapse);
     const home=document.createElement("a");home.href="/";home.dataset.i18n="dashboard";home.textContent=t("dashboard");
     if(current==="/"){home.className="selected";home.setAttribute("aria-current","page");}decorate(home,"home");nav.append(home);
     const editing=current.replace(/\/$/,"")==="/manager-settings";
