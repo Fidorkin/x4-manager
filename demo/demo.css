@@ -145,3 +145,8 @@ body.demo-removed{display:block!important;background:#fff!important;color:#20212
 /* Restart button follows its translated label width. */
 body[data-demo-page] .demo-reset-data,body.demo-removed .demo-removed-reset{width:max-content;min-width:0;max-width:none;white-space:nowrap;flex-shrink:0;padding-inline:12px}
 @media(max-width:480px){body[data-demo-page] .demo-reset-data{padding-inline:6px}}
+
+/* Equal-width dashboard and extension cards, independent card heights. */
+body[data-demo-page] main .card-board,body[data-demo-page] .extension-card-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+body[data-demo-page] main .card-board > *,body[data-demo-page] main .card-board .card,body[data-demo-page] .extension-card-grid > *{min-width:0;width:100%;box-sizing:border-box}
+@media(max-width:1000px){body[data-demo-page] main .card-board,body[data-demo-page] .extension-card-grid{grid-template-columns:minmax(0,1fr)}}
