@@ -19,10 +19,12 @@
     try{if(localStorage.getItem("x4_demo_online")==="false"){for(let i=0;i<statuses.length;i++)if(statuses[i]==="update")statuses[i]="unknown";}}catch{}
     for(const status of ["error","update"]){
       if(!statuses.includes(status))continue;
-      const icon=document.createElement("span");icon.className="demo-module-status";icon.dataset.status=status;
-      icon.title=status==="error"?(lang()==="ru"?"Расширение работает некорректно":"Extension is not working correctly"):(lang()==="ru"?"Доступны обновления расширения":"Extension updates available");
-      icon.setAttribute("aria-label",icon.title);
+      const icon=document.createElement("button");icon.type="button";icon.className="demo-module-status demo-card-status";icon.dataset.status=status;
+      const message=status==="error"?(lang()==="ru"?"Расширение работает некорректно":"Extension is not working correctly"):(lang()==="ru"?"Доступны обновления расширения":"Extension updates available");
+      icon.setAttribute("aria-label",message);
       icon.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg>';
+      const tip=document.createElement("span");tip.className="demo-card-status-tip";tip.setAttribute("role","tooltip");tip.textContent=message;icon.append(tip);
+      icon.addEventListener("click",event=>{event.stopPropagation();const open=icon.classList.contains("is-open");document.querySelectorAll(".demo-card-status.is-open").forEach(b=>b.classList.remove("is-open"));icon.classList.toggle("is-open",!open);});
       row.append(icon);
     }
   }

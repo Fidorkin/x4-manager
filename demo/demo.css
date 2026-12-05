@@ -159,3 +159,9 @@ body[data-demo-page] main .card-board > *,body[data-demo-page] main .card-board 
 body[data-demo-page] .card-board section:has(.demo-card-status),body[data-demo-page] .extension-preview-card:has(.demo-card-status){overflow:visible}
 
 .demo-module-status{display:inline-flex;align-items:center;justify-content:center;flex:none;margin-left:3px;color:#42b879}.demo-module-status[data-status="error"]{color:#e05252}.nav-module{position:relative}.nav-collapsed .nav-module .demo-module-status{position:absolute;right:0;top:2px;pointer-events:none}.nav-collapsed .nav-module .demo-module-status[data-status="update"]{top:19px}.demo-field-error span:last-child{color:#e05252}
+
+/* Shared status tooltip appearance; sidebar opens toward the workspace. */
+#x4-drawer .demo-module-status.demo-card-status{padding:3px;margin-left:0;pointer-events:auto;background:transparent;border:0;overflow:visible}
+#x4-drawer .demo-module-status .demo-card-status-tip{left:calc(100% + 8px);right:auto;top:50%;transform:translateY(-50%);z-index:1000}
+#x4-drawer:has(.demo-module-status:hover),#x4-drawer:has(.demo-module-status.is-open),#x4-drawer:has(.demo-module-status:focus-visible),#x4-drawer nav:has(.demo-module-status){overflow:visible}
+#x4-drawer .nav-module:has(.demo-module-status:hover),#x4-drawer .nav-module:has(.demo-module-status.is-open){z-index:50}
