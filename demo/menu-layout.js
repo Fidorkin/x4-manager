@@ -16,6 +16,7 @@
     let connected=false;try{connected=["x4-pro","x4-plus"].includes(localStorage.getItem("x4_demo_printer"));}catch{}
     if(!connected)return;
     const statuses=groups[id].items.map(x=>window.X4DemoExtensionStatus(x[1]));
+    try{if(localStorage.getItem("x4_demo_online")==="false"){for(let i=0;i<statuses.length;i++)if(statuses[i]==="update")statuses[i]="unknown";}}catch{}
     for(const status of ["error","update"]){
       if(!statuses.includes(status))continue;
       const icon=document.createElement("span");icon.className="demo-module-status";icon.dataset.status=status;
@@ -26,6 +27,7 @@
     }
   }
   document.addEventListener("demoPrinterChanged",()=>buildNavigation());
+  document.addEventListener("demoModeChanged",()=>buildNavigation());
   const lang = () => document.documentElement.lang === "ru" ? "ru" : "en";
   const t = key => typeof window.t === "function" ? window.t(key) : key;
   const copy = () => ({modules:defaults.slice(),extensions:Object.fromEntries(defaults.map(id=>[id,groups[id].items.map(x=>x[1])]))});

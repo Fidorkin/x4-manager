@@ -139,7 +139,7 @@
     function saveMode(value){
         demoOnline=value;
         try{localStorage.setItem("x4_demo_online",String(value));localStorage.setItem("x4_demo_stats",String(demoStats));}catch{}
-        paintMode();
+        paintMode();document.dispatchEvent(new Event("demoModeChanged"));
     }
     const offlineDialog=document.createElement("dialog");offlineDialog.className="mode-dialog";offlineDialog.id="demo-offline-dialog";
     const offlineTitle=node("h2",""),offlineNote=node("p",""),offlineActions=document.createElement("div");
@@ -160,7 +160,7 @@
     function selectedProfile(){try{return profiles[localStorage.getItem("x4_demo_printer")]||null;}catch{return null;}}
     function paintCardStatuses(){
         const ru=document.documentElement.lang==="ru";
-        const labels={none:ru?"Обновлений нет":"No updates",error:ru?"В расширении есть ошибки":"Extension has errors",update:ru?"Доступны обновления расширения":"Extension updates available"};
+        const labels={unknown:ru?"Информация об обновлениях недоступна (офлайн)":"Update information unavailable (offline)",none:ru?"Обновлений нет":"No updates",error:ru?"В расширении есть ошибки":"Extension has errors",update:ru?"Доступны обновления расширения":"Extension updates available"};
         for(const heading of document.querySelectorAll("main .card-heading,main .extension-preview-heading")){
             let button=heading.querySelector(".demo-card-status");
             if(!button){
@@ -169,7 +169,7 @@
                 button.addEventListener("click",event=>{event.stopPropagation();const open=button.classList.contains("is-open");document.querySelectorAll(".demo-card-status.is-open").forEach(b=>b.classList.remove("is-open"));button.classList.toggle("is-open",!open);});
                 heading.append(button);
             }
-            const status=selectedProfile()?(heading.closest("section")?.dataset.extensionStatus||"none"):"none";
+            let status=selectedProfile()?(heading.closest("section")?.dataset.extensionStatus||"none"):"none";if(!demoOnline&&status!=="error")status="unknown";
             button.dataset.status=labels[status]?status:"none";button.setAttribute("aria-label",labels[button.dataset.status]);const tip=button.querySelector("span");if(tip.textContent!==labels[button.dataset.status])tip.textContent=labels[button.dataset.status];
         }
     }
@@ -229,6 +229,7 @@
     document.addEventListener("submit",event=>event.preventDefault());
     document.addEventListener("languageChanged",render);
     document.addEventListener("demoPrinterChanged",render);
+    document.addEventListener("demoModeChanged",paintCardStatuses);
     setInterval(()=>{if(selectedProfile()&&page==="index"){text("cpu",sample(12,8)+"%");text("temperature",temp());}},3000);
     initLanguage().then(render).catch(()=>render());
 })();
