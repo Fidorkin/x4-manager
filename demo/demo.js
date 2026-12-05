@@ -162,9 +162,9 @@
         if(!demoOnline)return;
         const ru=document.documentElement.lang==="ru";
         const dialog=document.createElement("dialog");dialog.className="mode-dialog demo-update-dialog";
-        const title=node("h2",ru?"Доступны обновления":"Updates available");
+        const newModule=items.some(x=>x.newModule);const title=node("h2",newModule?(ru?"Доступен новый модуль":"New module available"):(ru?"Доступны обновления":"Updates available"));
         const info=node("p",items.map(x=>x.name).join(", "));
-        const details=node("p",ru?"Новая версия: исправления ошибок, улучшение стабильности и совместимости. Демонстрационное обновление.":"New version: bug fixes, stability and compatibility improvements. Demonstration update.");
+        const details=node("p",newModule?(ru?"Модуль Справка: инструкции и помощь в разработке.":"Help module: instructions and contribution to development."):ru?"Новая версия: исправления ошибок, улучшение стабильности и совместимости. Демонстрационное обновление.":"New version: bug fixes, stability and compatibility improvements. Demonstration update.");
         const actions=document.createElement("div");actions.className="mode-dialog-actions demo-update-actions";
         const download=node("button",ru?"Загрузить":"Download"),install=node("button",ru?"Установить":"Install"),close=node("button",ru?"Закрыть":"Close");
         for(const b of [download,install,close]){b.type="button";b.className="action-button";}

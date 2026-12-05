@@ -10,10 +10,11 @@
     online: {ru:"Онлайн-сервисы",en:"Online services",items:[["printer_model","/settings"],["shops","/shops"],["announcements","/announcements"]]},
     help: {ru:"Справка",en:"Help",items:[["help","/help"],["contribute","/contribute"]]}
   };
-  const defaults = Object.keys(groups);
+  const helpInstalled=()=>localStorage.getItem("x4_demo_help_installed")==="true";
+  const defaults = Object.keys(groups).filter(id=>id!=="help"||helpInstalled());
   const installedKey=()=> "x4_demo_installed_"+(localStorage.getItem("x4_demo_printer")||"none");
   window.X4DemoExtensionStatus=href=>{let installed=[];try{installed=JSON.parse(localStorage.getItem(installedKey())||"[]");}catch{}return installed.includes(href)?"none":({"/moonraker":"error","/emmc":"update","/errors":"update","/klipper":"update"})[href]||"none";};
-  window.X4DemoMarkInstalled=hrefs=>{try{const key=installedKey();localStorage.setItem(key,JSON.stringify([...new Set([...JSON.parse(localStorage.getItem(key)||"[]"),...hrefs])]));}catch{}document.dispatchEvent(new Event("demoUpdatesInstalled"));};
+  window.X4DemoMarkInstalled=hrefs=>{if(hrefs.includes("/help")&&!helpInstalled()){localStorage.setItem("x4_demo_help_installed","true");defaults.push("help");state.modules.push("help");state.extensions.help=groups.help.items.map(x=>x[1]);persist();renderAll();}try{const key=installedKey();localStorage.setItem(key,JSON.stringify([...new Set([...JSON.parse(localStorage.getItem(key)||"[]"),...hrefs])]));}catch{}document.dispatchEvent(new Event("demoUpdatesInstalled"));};
   document.addEventListener("demoUpdatesInstalled",()=>buildNavigation());
   function moduleStatus(row,id){
     let connected=false;try{connected=["x4-pro","x4-plus"].includes(localStorage.getItem("x4_demo_printer"));}catch{}
@@ -32,7 +33,7 @@
     }
   }
   document.addEventListener("demoPrinterChanged",()=>buildNavigation());
-  document.addEventListener("demoModeChanged",()=>buildNavigation());
+  document.addEventListener("demoModeChanged",()=>{buildNavigation();settingsUI();});
   const lang = () => document.documentElement.lang === "ru" ? "ru" : "en";
   const t = key => typeof window.t === "function" ? window.t(key) : key;
   const copy = () => ({modules:defaults.slice(),extensions:Object.fromEntries(defaults.map(id=>[id,groups[id].items.map(x=>x[1])]))});
@@ -122,6 +123,15 @@
     note.textContent=lang()==="ru"?"Перетаскивайте пункты за значок из девяти точек.":"Drag items using the nine-dot handle.";
     const reset=makeButton(lang()==="ru"?"Сбросить порядок":"Reset order",lang()==="ru"?"Вернуть порядок по умолчанию":"Restore default order",()=>{state=copy();persist();renderAll();});
     toolbar.append(note,reset);root.append(toolbar);
+    if(!helpInstalled()){
+      const ru=lang()==="ru",online=localStorage.getItem("x4_demo_online")!=="false";
+      const card=document.createElement("section");card.className="card demo-guide-card";
+      const title=document.createElement("h2");title.textContent=ru?"Новые модули":"New modules";
+      const name=document.createElement("p");name.textContent=online?(ru?"Доступен новый модуль: Справка":"New module available: Help"):(ru?"Недоступно в офлайн-режиме":"Unavailable in offline mode");if(online)name.style.color="#42b879";
+      const desc=document.createElement("p");desc.textContent=ru?"Инструкции и помощь в разработке.":"Instructions and contribution to development.";
+      const button=makeButton(ru?"Загрузить модуль":"Download module",ru?"Загрузить модуль Справка":"Download Help module",()=>window.X4DemoOpenUpdates?.([{href:"/help",name:moduleName("help"),newModule:true}]));
+      button.disabled=!online;card.append(title,name);if(online)card.append(desc);card.append(button);root.append(card);
+    }
     if(activeModule){
       const card=document.createElement("section");card.className="menu-layout-group";
       const heading=document.createElement("h2");heading.textContent=moduleName(activeModule);card.append(heading);
@@ -148,9 +158,9 @@
   function buildNavigation(){
     const nav=document.querySelector("#x4-drawer nav"),select=document.getElementById("mobile-menu");
     if(!nav)return;
-    const current=location.pathname;nav.replaceChildren();
+    const current=location.pathname;const existingCollapse=document.getElementById("demo-sidebar-toggle");nav.replaceChildren();
     const originalToggle=document.getElementById("nav-toggle");
-    let collapse=document.getElementById("demo-sidebar-toggle");
+    let collapse=existingCollapse;
     if(!collapse&&originalToggle){
       collapse=document.createElement("button");collapse.id="demo-sidebar-toggle";collapse.type="button";collapse.className="demo-sidebar-toggle";
       const label=document.createElement("span");label.className="nav-label";collapse.append(window.X4Navigation.icon("menu"),label);nav.prepend(collapse);
