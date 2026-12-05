@@ -109,6 +109,31 @@
             }
         }
     }
+    // Simulate the mode locally without contacting printer APIs.
+    const modeButton=$("mode-switch"),modeDialog=$("mode-dialog"),modeStats=$("mode-statistics");
+    let demoOnline=true,demoStats=true;
+    try{demoOnline=localStorage.getItem("x4_demo_online")!=="false";demoStats=localStorage.getItem("x4_demo_stats")!=="false";}catch{}
+    function paintMode(){
+        modeButton.disabled=false;modeButton.dataset.mode=demoOnline?"online":"offline";
+        modeButton.textContent=demoOnline?"ONLINE":"OFFLINE";
+        modeButton.title=t(demoOnline?"mode_online_hint":"mode_offline_hint");
+        modeButton.setAttribute("aria-label",modeButton.title);
+        modeButton.setAttribute("aria-pressed",String(demoOnline));
+        document.body.classList.toggle("demo-offline",!demoOnline);
+        if($("online-state"))$("online-state").textContent=modeButton.textContent;
+    }
+    function saveMode(value){
+        demoOnline=value;
+        try{localStorage.setItem("x4_demo_online",String(value));localStorage.setItem("x4_demo_stats",String(demoStats));}catch{}
+        paintMode();
+    }
+    modeButton.onclick=()=>{
+        if(demoOnline){if(confirm(t("mode_confirm_offline")))saveMode(false);return;}
+        modeStats.checked=demoStats;modeDialog.returnValue="";
+        modeDialog.showModal();
+    };
+    modeDialog.addEventListener("close",()=>{if(modeDialog.returnValue==="online"){demoStats=modeStats.checked;saveMode(true);}});
+    modeDialog.querySelector("form").addEventListener("submit",event=>{event.preventDefault();event.stopPropagation();modeDialog.close(event.submitter?.value||"cancel");});
     function render(){
         if(page==="index")dashboard();
         else if(page==="diagnostics")diagnostics();
@@ -141,6 +166,7 @@
             control.disabled=true;control.title=t("demo_disabled");
         }
         for(const progress of document.querySelectorAll("progress"))progress.removeAttribute("value");
+        paintMode();
     }
     document.addEventListener("submit",event=>event.preventDefault());
     document.addEventListener("languageChanged",render);
