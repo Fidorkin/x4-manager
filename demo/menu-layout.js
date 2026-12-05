@@ -30,6 +30,7 @@
     }catch{return fallback;}
   }
   let state=load();
+  const expanded=new Set();
   const moduleName=id=>groups[id][lang()];
   const itemName=href=>{
     for(const group of Object.values(groups)){const item=group.items.find(x=>x[1]===href);if(item)return t(item[0]);}
@@ -45,13 +46,14 @@
     const [item]=list.splice(from,1);list.splice(to,0,item);persist();renderAll();
   }
   function makeButton(text,aria,handler){
-    const button=document.createElement("button");button.type="button";button.className="action-button";
+    const button=document.createElement("button");button.type="button";button.className="action-button";button.dataset.layoutControl="true";
     button.textContent=text;button.setAttribute("aria-label",aria);button.title=aria;
     button.addEventListener("click",handler);return button;
   }
   function makeHandle(listKey,index,label){
     const handle=document.createElement("button");
     handle.type="button";handle.className="menu-layout-drag-handle";
+    handle.addEventListener("click",event=>event.stopPropagation());
     handle.setAttribute("aria-label",(lang()==="ru"?"Перетащить: ":"Drag to reorder: ")+label);
     handle.title=handle.getAttribute("aria-label");
     for(let i=0;i<9;i++)handle.append(document.createElement("span"));
@@ -65,7 +67,7 @@
       const clear=()=>{
         document.removeEventListener("pointermove",onMove);
         document.removeEventListener("pointerup",onUp);
-        document.removeEventListener("pointercancel",onUp);
+        document.removeEventListener("pointercancel",onCancel);
         document.querySelectorAll(".menu-layout-row").forEach(row=>row.classList.remove("is-dragging","drag-over"));
       };
       const onMove=ev=>{
@@ -82,9 +84,10 @@
         const list=listKey==="modules"?state.modules:state.extensions[listKey.slice("extensions:".length)];
         move(list,Number(origin.dataset.dragIndex),Number(target.dataset.dragIndex));
       };
+      const onCancel=()=>clear();
       document.addEventListener("pointermove",onMove);
       document.addEventListener("pointerup",onUp);
-      document.addEventListener("pointercancel",onUp);
+      document.addEventListener("pointercancel",onCancel);
     });
     return handle;
   }
@@ -96,21 +99,7 @@
     note.textContent=lang()==="ru"?"Перетаскивайте пункты за значок из девяти точек.":"Drag items using the nine-dot handle.";
     const reset=makeButton(lang()==="ru"?"Сбросить порядок":"Reset order",lang()==="ru"?"Вернуть порядок по умолчанию":"Restore default order",()=>{state=copy();persist();renderAll();});
     toolbar.append(note,reset);root.append(toolbar);
-    const layout=document.createElement("div");layout.className="menu-layout-groups";
 
-    state.modules.forEach(id=>{
-      const card=document.createElement("section");card.className="menu-layout-group";
-      const heading=document.createElement("h2");heading.textContent=moduleName(id);card.append(heading);
-      const list=state.extensions[id];
-      list.forEach((href,index)=>{
-        const row=document.createElement("div");row.className="menu-layout-row menu-layout-extension";
-        row.dataset.dragList="extensions:"+id;row.dataset.dragIndex=String(index);
-        const name=document.createElement("span");name.className="menu-layout-name";name.textContent=itemName(href);
-        row.append(name,makeHandle("extensions:"+id,index,itemName(href)));card.append(row);
-      });
-      layout.append(card);
-    });
-    root.append(layout);
   }
   function decorate(link,icon){
     const label=document.createElement("span");label.className="nav-label";label.textContent=link.textContent;
@@ -133,8 +122,25 @@
       const link=document.createElement("a");link.href=href;link.textContent=moduleName(id);
       if(groups[id].items.some(x=>x[1]===current)){link.classList.add("selected");link.setAttribute("aria-current","page");}
       decorate(link,({equipment:"hardware",diagnostics:"diagnostics",configuration:"config",maintenance:"maintenance",online:"shops",help:"help"})[id]);row.append(link);
-      if(editing)row.append(makeHandle("modules",index,moduleName(id)));
+      if(editing){
+        const gear=document.createElement("button");gear.type="button";gear.className="menu-module-gear";
+        gear.append(window.X4Navigation.icon("settings"));
+        gear.title=(lang()==="ru"?"Настроить: ":"Configure: ")+moduleName(id);
+        gear.setAttribute("aria-label",gear.title);gear.setAttribute("aria-expanded",String(expanded.has(id)));
+        gear.addEventListener("click",event=>{event.stopPropagation();if(expanded.has(id))expanded.delete(id);else expanded.add(id);renderAll();});
+        row.append(gear,makeHandle("modules",index,moduleName(id)));
+      }
       nav.append(row);
+      if(editing&&expanded.has(id)){
+        const list=document.createElement("div");list.className="nav-module-extensions";
+        state.extensions[id].forEach((href,index)=>{
+          const item=document.createElement("div");item.className="menu-layout-row menu-layout-extension";
+          item.dataset.dragList="extensions:"+id;item.dataset.dragIndex=String(index);
+          const name=document.createElement("span");name.className="menu-layout-name";name.textContent=itemName(href);
+          item.append(name,makeHandle("extensions:"+id,index,itemName(href)));list.append(item);
+        });
+        nav.append(list);
+      }
     });
     const manager=document.createElement("a");manager.href="/manager-settings";manager.dataset.i18n="manager_settings";manager.textContent=t("manager_settings");
     if(current==="/manager-settings"){manager.className="selected";manager.setAttribute("aria-current","page");}decorate(manager,"settings");nav.append(manager);

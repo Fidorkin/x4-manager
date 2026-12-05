@@ -71,3 +71,13 @@ body[data-demo-page]{--rail:56px}
 /* Header: brand on the left, mode on the right, no duplicate page title. */
 [data-demo-page] #nav-current{display:none!important}
 [data-demo-page] .nav-compact-bar #mode-switch{margin-left:auto}
+
+#x4-drawer .menu-module-gear{display:grid;place-items:center;flex:0 0 28px;width:28px;height:34px;padding:0;border:0;background:transparent;color:var(--muted);cursor:pointer}
+#x4-drawer .menu-module-gear[aria-expanded=true]{color:var(--accent)}
+#x4-drawer .menu-module-gear svg{width:19px;height:19px}
+#x4-drawer .nav-module-extensions{margin:0 8px 6px 18px;border-left:1px solid var(--border)}
+#x4-drawer .nav-module-extensions .menu-layout-row{padding:4px 0 4px 10px;font-size:12px;gap:4px}
+#x4-drawer .nav-module-extensions .menu-layout-name:before{content:none}
+#x4-drawer .nav-module-extensions .menu-layout-drag-handle{width:30px;height:30px;flex-basis:30px;margin-right:0}
+[data-demo-page].demo-menu-editing #x4-drawer nav .nav-module>a{gap:7px;padding:8px 5px}
+[data-demo-page].demo-menu-editing #x4-drawer nav .nav-module>.menu-layout-drag-handle{margin-right:0;width:30px;flex-basis:30px}
