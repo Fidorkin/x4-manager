@@ -118,3 +118,5 @@ body[data-demo-page]:not([data-demo-page="manager-settings"]) .card-grip,body[da
 /* All demo confirmation dialogs use the same centered modal layout. */
 body[data-demo-page] dialog.mode-dialog[open]{position:fixed;inset:0;margin:auto;width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);box-sizing:border-box;overflow:auto}
 body[data-demo-page] dialog.mode-dialog::backdrop{background:rgba(0,0,0,.55)}
+
+body[data-demo-page] .demo-welcome[open]{display:grid;gap:12px}.demo-welcome h2{text-align:center}.demo-welcome label{display:grid;gap:5px}.demo-welcome input,.demo-welcome button{width:100%;box-sizing:border-box}.demo-welcome input{padding:10px}.demo-welcome button{min-height:38px}

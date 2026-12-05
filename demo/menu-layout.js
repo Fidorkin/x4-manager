@@ -212,6 +212,21 @@
     apply.onclick=async()=>{apply.disabled=true;try{localStorage.clear();sessionStorage.clear();if("caches" in window){for(const key of await caches.keys())await caches.delete(key);}}finally{location.replace("/");}};
     bar.querySelector(".demo-printer-switch")?.after(reset);document.addEventListener("languageChanged",paintReset);paintReset();
   }
+  const welcome=document.createElement("dialog");welcome.className="mode-dialog demo-welcome";welcome.setAttribute("aria-labelledby","demo-welcome-title");
+  const welcomeTitle=document.createElement("h2");welcomeTitle.id="demo-welcome-title";welcomeTitle.textContent="X4 Manager demo";
+  const loginLabel=document.createElement("label"),passwordLabel=document.createElement("label"),login=document.createElement("input"),password=document.createElement("input");
+  login.type="text";password.type="password";login.disabled=password.disabled=true;login.autocomplete="off";password.autocomplete="off";
+  loginLabel.append(login);passwordLabel.append(password);
+  const loginText=document.createElement("span"),passwordText=document.createElement("span");loginLabel.prepend(loginText);passwordLabel.prepend(passwordText);
+  const signIn=document.createElement("button"),register=document.createElement("button"),guest=document.createElement("button");
+  for(const b of [signIn,register,guest]){b.type="button";b.className="action-button";}
+  signIn.disabled=register.disabled=true;
+  welcome.append(welcomeTitle,loginLabel,passwordLabel,signIn,register,guest);document.body.append(welcome);
+  function paintWelcome(){const ru=lang()==="ru";loginText.textContent=ru?"Логин":"Login";passwordText.textContent=ru?"Пароль":"Password";login.placeholder=ru?"Введите логин":"Enter login";password.placeholder=ru?"Введите пароль":"Enter password";signIn.textContent=ru?"Войти":"Sign in";register.textContent=ru?"Зарегистрироваться":"Register";guest.textContent=ru?"Продолжить без регистрации":"Continue as guest";}
+  function dismissWelcome(){try{sessionStorage.setItem("x4_demo_guest","true");}catch{}welcome.close();}
+  guest.onclick=dismissWelcome;welcome.addEventListener("cancel",e=>e.preventDefault());
+  document.addEventListener("languageChanged",paintWelcome);paintWelcome();
+  try{if(sessionStorage.getItem("x4_demo_guest")!=="true")welcome.showModal();}catch{welcome.showModal();}
   const language=document.querySelector(".language-switch");
   const navigation=document.querySelector("#x4-drawer nav");
   if(language&&navigation)navigation.after(language);
