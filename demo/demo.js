@@ -156,6 +156,24 @@
     modeDialog.addEventListener("close",()=>{if(modeDialog.returnValue==="online"){demoStats=modeStats.checked;saveMode(true);}});
     modeDialog.querySelector("form").addEventListener("submit",event=>{event.preventDefault();event.stopPropagation();modeDialog.close(event.submitter?.value||"cancel");});
     function selectedProfile(){try{return profiles[localStorage.getItem("x4_demo_printer")]||null;}catch{return null;}}
+    function paintCardStatuses(){
+        const ru=document.documentElement.lang==="ru";
+        const labels={none:ru?"Обновлений нет":"No updates",error:ru?"В расширении есть ошибки":"Extension has errors",update:ru?"Доступны обновления расширения":"Extension updates available"};
+        for(const heading of document.querySelectorAll("main .card-heading,main .extension-preview-heading")){
+            let button=heading.querySelector(".demo-card-status");
+            if(!button){
+                button=document.createElement("button");button.type="button";button.className="demo-card-status";button.dataset.layoutControl="true";
+                button.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg><span class="demo-card-status-tip" role="tooltip"></span>';
+                button.addEventListener("click",event=>{event.stopPropagation();const open=button.classList.contains("is-open");document.querySelectorAll(".demo-card-status.is-open").forEach(b=>b.classList.remove("is-open"));button.classList.toggle("is-open",!open);});
+                heading.append(button);
+            }
+            const status=heading.closest("section")?.dataset.extensionStatus||"none";
+            button.dataset.status=labels[status]?status:"none";button.setAttribute("aria-label",labels[button.dataset.status]);const tip=button.querySelector("span");if(tip.textContent!==labels[button.dataset.status])tip.textContent=labels[button.dataset.status];
+        }
+    }
+    document.addEventListener("click",()=>document.querySelectorAll(".demo-card-status.is-open").forEach(b=>b.classList.remove("is-open")));
+    const cardObserver=new MutationObserver(()=>paintCardStatuses());
+    cardObserver.observe(document.querySelector("main"),{childList:true,subtree:true});
     function renderModuleCards(){
         const module=window.X4DemoModule?.();if(!module)return false;
         const main=document.querySelector("main");if(!main)return false;
@@ -168,7 +186,7 @@
     }
     function render(){
         profile=selectedProfile();
-        if(renderModuleCards()){paintMode();return;}
+        if(renderModuleCards()){paintMode();paintCardStatuses();return;}
         if(page==="index")dashboard();
         else if(page==="diagnostics")diagnostics();
         else if(page==="hardware")hardware();
@@ -204,7 +222,7 @@
             control.disabled=true;control.title=t("demo_disabled");
         }
         for(const progress of document.querySelectorAll("progress")){if(profile){const value=Number.parseFloat(progress.parentElement?.textContent?.match(/([0-9.]+)%/)?.[1]);progress.value=Number.isFinite(value)?value:35;}else progress.removeAttribute("value");}
-        paintMode();
+        paintMode();paintCardStatuses();
     }
     document.addEventListener("submit",event=>event.preventDefault());
     document.addEventListener("languageChanged",render);

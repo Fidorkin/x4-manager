@@ -150,3 +150,10 @@ body[data-demo-page] .demo-reset-data,body.demo-removed .demo-removed-reset{widt
 body[data-demo-page] main .card-board,body[data-demo-page] .extension-card-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
 body[data-demo-page] main .card-board > *,body[data-demo-page] main .card-board .card,body[data-demo-page] .extension-card-grid > *{min-width:0;width:100%;box-sizing:border-box}
 @media(max-width:1000px){body[data-demo-page] main .card-board,body[data-demo-page] .extension-card-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Extension status indicator and accessible hover/tap tooltip. */
+.demo-card-status{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;margin-left:auto;padding:3px;border:0;background:transparent;color:#929ba5;cursor:pointer;line-height:1}
+.demo-card-status[data-status="error"]{color:#e05252}.demo-card-status[data-status="update"]{color:#42b879}
+.demo-card-status-tip{display:none;position:absolute;right:0;top:calc(100% + 5px);z-index:30;background:var(--panel,#202832);color:var(--text,#eee);border:1px solid var(--border,#48515b);padding:8px 10px;border-radius:5px;white-space:normal;width:max-content;max-width:210px;text-align:left;font-size:12px;line-height:1.4;box-shadow:0 3px 12px #0003}
+.demo-card-status:hover .demo-card-status-tip,.demo-card-status:focus-visible .demo-card-status-tip,.demo-card-status.is-open .demo-card-status-tip{display:block}
+body[data-demo-page] .card-board section:has(.demo-card-status),body[data-demo-page] .extension-preview-card:has(.demo-card-status){overflow:visible}
