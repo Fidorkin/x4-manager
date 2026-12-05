@@ -102,13 +102,14 @@
     if(activeModule){
       const card=document.createElement("section");card.className="menu-layout-group";
       const heading=document.createElement("h2");heading.textContent=moduleName(activeModule);card.append(heading);
+      const grid=document.createElement("div");grid.className="extension-card-grid";
       state.extensions[activeModule].forEach((href,index)=>{
-        const row=document.createElement("div");row.className="menu-layout-row";
+        const row=document.createElement("section");row.className="menu-layout-row extension-preview-card";
         row.dataset.dragList="extensions:"+activeModule;row.dataset.dragIndex=String(index);
-        const name=document.createElement("span");name.className="menu-layout-name";name.textContent=itemName(href);
-        row.append(name,makeHandle("extensions:"+activeModule,index,itemName(href)));card.append(row);
+        const name=document.createElement("h3");name.className="menu-layout-name";name.textContent=itemName(href);
+        const head=document.createElement("div");head.className="extension-preview-heading";head.append(name,makeHandle("extensions:"+activeModule,index,itemName(href)));row.append(head);grid.append(row);
       });
-      root.append(card);
+      card.append(grid);root.append(card);
     }else{
       const hint=document.createElement("p");hint.className="menu-layout-note";
       hint.textContent=lang()==="ru"?"Нажмите шестерёнку напротив модуля в меню.":"Select the gear next to a module in the menu.";root.append(hint);
