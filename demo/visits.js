@@ -8,7 +8,9 @@
   const save=()=>{try{localStorage.setItem(key,JSON.stringify(state));return true;}catch{return false;}};
   const box=document.createElement("section"),label=document.createElement("p"),yes=document.createElement("button"),no=document.createElement("button");
   box.className="demo-banner";yes.type=no.type="button";yes.className=no.className="action-button";
-  box.append(label,yes,no);document.querySelector("main")?.append(box);
+  box.append(label,yes,no);
+  const mount=()=>{if(location.pathname==="/"||location.pathname==="/index.html"){const main=document.querySelector("main");if(main&&!box.isConnected)main.append(box);}};
+  mount();document.addEventListener("DOMContentLoaded",mount);document.addEventListener("languageChanged",()=>queueMicrotask(mount));
   function render(){
     label.textContent=state?.consent===true?(ru()?"Статистика демо: разрешена.":"Demo analytics: allowed."):(ru()?"Разрешить подсчёт посещений? Случайный ID браузера и визита хранятся для статистики за всё время.":"Allow visit counting? Random browser and visit IDs are retained for lifetime statistics.");
     yes.textContent=ru()?"Разрешить":"Allow";no.textContent=state?.consent===true?(ru()?"Отозвать согласие":"Withdraw consent"):(ru()?"Не разрешать":"Decline");
