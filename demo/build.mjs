@@ -10,7 +10,7 @@ const out = join(here, "dist");
 const read = p => readFileSync(join(root, p), "utf8");
 const version = read("app.py").match(/^VERSION = "([0-9.]+)"$/m)?.[1];
 if (!version) throw Error("Manager version not found");
-const assetVersion=createHash("sha256").update(["demo/demo.js","demo/menu-layout.js","demo/demo.css","static/i18n.js","static/style.css","static/card_layout.js"].map(read).join("\n")).digest("hex").slice(0,12);
+const assetVersion=createHash("sha256").update(["demo/visits.js","demo/demo.js","demo/menu-layout.js","demo/demo.css","static/i18n.js","static/style.css","static/card_layout.js"].map(read).join("\n")).digest("hex").slice(0,12);
 const routes = [
     ["index","index","index",""],
     ["diagnostics","diagnostics","diagnostics_page",""],

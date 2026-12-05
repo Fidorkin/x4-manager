@@ -1,4 +1,6 @@
 (() => {
+  if(document.body.classList.contains('demo-removed'))return;
+
   const key="x4-demo-visits-v1",endpoint="https://x4-api.fidorkin.workers.dev/v1/demo-visit";
   const ru=()=>document.documentElement.lang!=="en";
   let state;
