@@ -41,6 +41,34 @@
         }catch{unavailable();}
         finally{btn.disabled=false;}
     }
+    async function showHistory(componentId){
+        const dialog=$("component-history-dialog"),title=$("component-history-title"),body=$("component-history-body");
+        if(!dialog||!title||!body)return;
+        const language=lang(),messages={
+            ru:{title:"История версий",offline:"Для просмотра истории включите ONLINE в правой шапке.",missing:"В API пока нет истории этого компонента.",failed:"Не удалось загрузить историю версий. Проверьте подключение к API."},
+            en:{title:"Version history",offline:"Turn ONLINE on in the right header to view history.",missing:"No release history for this component is available in the API yet.",failed:"Could not load version history. Check the API connection."}
+        }[language];
+        title.textContent=messages.title+" · "+componentId;body.replaceChildren();
+        try{
+            const settingsResponse=await fetch("/api/settings",{cache:"no-store"});
+            const settings=await settingsResponse.json();
+            if(settings.online!==true){body.append(document.createTextNode(messages.offline));dialog.showModal();return;}
+            const response=await fetch("/api/online/components",{method:"POST",headers:{"Content-Type":"application/json","X-X4-Request":"local"},body:"{}",cache:"no-store"});
+            if(!response.ok)throw Error();
+            const data=await response.json(),item=(data.items||[]).find(entry=>entry.id===componentId);
+            if(!item){body.append(document.createTextNode(messages.missing));dialog.showModal();return;}
+            for(const release of item.history||[]){
+                const entry=document.createElement("section"),heading=document.createElement("h3");
+                heading.textContent="v"+release.version;entry.append(heading);
+                const notes=release.notes?.[language]||release.notes?.en||"";
+                if(notes){const p=document.createElement("p");p.textContent=notes;entry.append(p);}
+                body.append(entry);
+            }
+        }catch{body.append(document.createTextNode(messages.failed));}
+        dialog.showModal();
+    }
+    $("equipment-module-version")?.addEventListener("click",()=>showHistory("equipment"));
+    $("emmc-version")?.addEventListener("click",()=>showHistory("equipment.emmc"));
     function localize(){
         const t=text[lang()];
         $("emmc-label-used").textContent=t.used;
