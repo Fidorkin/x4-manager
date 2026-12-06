@@ -290,7 +290,7 @@
         };return '<svg viewBox="0 0 160 108" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'+shapes[kind]+'</svg>';};
         const step=(n,kind,title,desc,extra="")=>'<div class="demo-guide-step"><div class="demo-guide-art">'+art(kind)+'</div><div><h3>'+n+'. '+title+'</h3><p>'+desc+'</p>'+extra+'</div></div>';
         const method=(kind,title,desc)=>'<div class="demo-guide-method">'+art(kind)+'<div><h3>'+title+'</h3><p>'+desc+'</p><small>'+L("В разработке","In development")+'</small></div></div>';
-        main.innerHTML='<div class="demo-home-guide">'+
+        main.innerHTML='<div class="card-board demo-home-guide">'+
         '<section class="card demo-guide-card"><h2>'+L("О проекте","About the project")+'</h2><div class="demo-guide-intro"><div class="demo-guide-art">'+art("printer")+'</div><div><p>'+L("X4 Manager — локальный веб-интерфейс для обслуживания, настройки и обновления 3D-принтеров Artillery Sidewinder X4 Pro и X4 Plus. Он создаётся, чтобы упростить работу с Linux, Klipper, Moonraker, Fluidd, прошивками, экраном и eMMC из одного места.","X4 Manager is a local web interface for maintaining, configuring and updating Artillery Sidewinder X4 Pro and X4 Plus 3D printers. It is designed to simplify management of Linux, Klipper, Moonraker, Fluidd, firmware, display and eMMC from one place.")+'</p><p>'+L("Manager дополняет Fluidd, а не заменяет его. В офлайн-режиме локальные функции остаются доступны; проверка и загрузка обновлений требуют интернета.","Manager complements Fluidd rather than replacing it. Local functions remain available offline; checking and downloading updates requires internet access.")+'</p></div></div></section>'+
         '<section class="card demo-guide-card"><h2>'+L("Возможности проекта","Project features")+'</h2><ul>'+L("<li>Диагностика системы и оборудования.</li><li>Управление версиями программ и прошивок.</li><li>Настройка макросов и конфигураций Klipper.</li><li>Планируемая адаптация системы при переносе eMMC между принтерами.</li><li>Управление через браузер компьютера или телефона.</li>","<li>System and hardware diagnostics.</li><li>Software and firmware version management.</li><li>Klipper macro and configuration management.</li><li>Planned system adaptation when moving eMMC between printers.</li><li>Management through a computer or phone browser.</li>")+'</ul></section>'+
         '<section class="card demo-guide-card"><h2>'+L("Установка через SSH (Online Installer)","Installation via SSH (Online Installer)")+'</h2><p class="demo-guide-notice">'+L("Предварительная инструкция. Публичный установщик ещё не готов; не выполняйте команды установки до выхода проверенного релиза.","Preliminary guide. The public installer is not ready yet; do not run installation commands until a tested release is available.")+'</p>'+
@@ -313,6 +313,11 @@
             while(heading.nextSibling)content.append(heading.nextSibling);
             card.append(content);
         }
+        const board=main.querySelector(".demo-home-guide");
+        const cards=Array.from(board.children);
+        const columns=[0,1].map(()=>{const column=document.createElement("div");column.className="card-column";return column;});
+        cards.forEach((card,index)=>columns[index%2].append(card));
+        board.replaceChildren(...columns);
     }
 
     function render(){
