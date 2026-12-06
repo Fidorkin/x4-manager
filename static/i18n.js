@@ -168,6 +168,18 @@ if (mobileMenu) mobileMenu.addEventListener("change", () => { if (mobileMenu.val
     const nav=drawer.querySelector("nav");
     const controller=window.X4Navigation.mount({drawer,nav,main,toggle:document.getElementById("nav-toggle"),backdrop:document.getElementById("nav-backdrop"),key:"x4_manager_nav",icons:["home","settings","hardware","firmware","display","config","updates","packages","maintenance","diagnostics","shops","announcements","help","activity","power"],selected:()=>nav.querySelector('[aria-current="page"] .nav-label')?.textContent||""});
     document.addEventListener("languageChanged",()=>controller?.refresh());
+    async function applyComponents(items){
+        try{
+            const inventory=items||await (await fetch("/api/components",{cache:"no-store"})).json();
+            const modules=new Map((inventory.items||[]).filter(item=>item.kind==="module").map(item=>[item.id,item]));
+            nav.querySelectorAll("[data-component-id]").forEach(link=>{
+                const module=modules.get(link.dataset.componentId);
+                link.hidden=!(module&&module.enabled&&!module.damaged);
+            });
+        }catch(error){console.warn("Could not read installed module state",error);}
+    }
+    applyComponents();
+    document.addEventListener("x4-components-changed",event=>applyComponents(event.detail));
 })();
 
 
