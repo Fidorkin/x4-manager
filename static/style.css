@@ -643,3 +643,5 @@ header {margin-bottom:18px}
 .module-workspace-header .component-version-link{font-size:12px;font-weight:600}
 
 .installed-component{margin:0 0 12px}.installed-component:last-child{margin-bottom:0}.installed-component-actions{display:flex;flex-wrap:wrap;gap:8px}.manager-catalog-link{display:inline-flex;margin-top:8px;text-decoration:none}
+
+.nav-enhanced #x4-drawer nav a[hidden]{display:none!important}
