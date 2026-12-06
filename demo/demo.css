@@ -210,3 +210,6 @@ body[data-demo-page] .demo-home-guide .demo-guide-card>.card-content{padding:16p
 
 /* Help module must fill the same workspace as all other demo modules. */
 body[data-demo-page] main.help-page{max-width:none;width:100%;min-width:0;box-sizing:border-box}body[data-demo-page] main.help-page .card-board{width:100%;max-width:none}
+
+/* Printer status begins at the workspace boundary, not above the sidebar. */
+@media(min-width:761px){body[data-demo-page] .nav-compact-bar{--demo-sidebar-width:235px}body[data-demo-page].nav-collapsed:not(.demo-menu-editing) .nav-compact-bar{--demo-sidebar-width:56px}body[data-demo-page] .nav-compact-bar .demo-brand{min-width:calc(var(--demo-sidebar-width) - 12px);box-sizing:border-box;flex-shrink:0}body[data-demo-page] .nav-compact-bar .demo-printer-switch{margin-left:0}}
