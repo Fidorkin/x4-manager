@@ -132,7 +132,7 @@ def _record(path):
 def inventory():
     ROOT.mkdir(mode=0o700,parents=True,exist_ok=True);items=[]
     for path in sorted(ROOT.iterdir()):
-        if path.name.startswith("."): continue
+        if path.name.startswith(".") or path.name.endswith(".staged"): continue
         try: items.append(_record(path))
         except ComponentError: items.append({"id":path.name,"damaged":True})
     return {"items":items}
@@ -165,6 +165,18 @@ def change(data):
     if action=="install":
         if staged.is_symlink() or not staged.is_dir(): raise ComponentError("component_unavailable",404)
         item=_record(staged)
+        package=staged/"package.zip"
+        try:
+            st=package.lstat()
+            if not stat.S_ISREG(st.st_mode) or st.st_size>MAX_PACKAGE:
+                raise ValueError()
+            digest=hashlib.sha256(package.read_bytes()).hexdigest()
+            manifest=_manifest(package,{"id":item["id"],"kind":item["kind"],
+                                        "module_id":item.get("module_id")},item["version"])
+            if digest!=item["sha256"] or manifest!=item.get("manifest"):
+                raise ValueError()
+        except (OSError,ValueError):
+            raise ComponentError("component_integrity",409)
         if item["kind"]=="extension":
             parent=ROOT/item["module_id"]
             if parent.is_symlink() or not parent.is_dir() or _record(parent)["kind"]!="module":
