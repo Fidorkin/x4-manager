@@ -247,6 +247,11 @@ def language_api(language):
         return jsonify(error="language_write_failed"), 503
 
 
+@app.route("/manager-settings")
+def manager_settings_page():
+    return render_template("manager_settings.html")
+
+
 @app.route("/settings")
 def settings_page():
     return render_template("online.html", page="settings")
