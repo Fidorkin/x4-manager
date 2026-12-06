@@ -27,7 +27,7 @@ def _safe_url(value):
         u=urlsplit(value)
         return (u.scheme=="https" and u.hostname=="github.com" and not u.username and not u.password
                 and not u.port and not u.query and not u.fragment
-                and re.fullmatch(r"/Fidorkin/x4-admin/releases/download/[^/]+/[^/]+\.zip",u.path,re.I))
+                and re.fullmatch(r"/[^/]+/[^/]+/releases/download/[^/]+/[^/]+\.zip",u.path,re.I))
     except (TypeError,ValueError): return False
 
 def _current(component_id,version,digest):
