@@ -78,25 +78,43 @@
         if (!data.enabled) { componentsResult.append(node("p",t("component_catalog_disabled"))); return; }
         if (!data.items.length) { componentsResult.append(node("p",t("component_catalog_empty"))); return; }
         const language=document.documentElement.lang==="en"?"en":"ru";
-        for(const item of data.items){
-            const box=document.createElement("section");
-            box.append(node("h3",item.name[language]||item.name.en));
-            box.append(node("p",t(item.kind==="module"?"component_kind_module":"component_kind_extension")+" · "+item.id));
-            if(item.module_id)box.append(node("p",t("component_parent")+": "+item.module_id));
-            box.append(node("p",t("component_current")+": v"+item.current.version));
-            if(item.current.notes[language])box.append(node("p",item.current.notes[language]));
-            if(item.history.length>1){
-                const details=document.createElement("details");details.append(node("summary",t("component_history")));
-                for(const release of item.history.slice(1)){
-                    const entry=document.createElement("div");
-                    entry.append(node("strong","v"+release.version));
-                    if(release.notes[language])entry.append(node("p",release.notes[language]));
-                    details.append(entry);
+        local("/api/components").then(localData=>{
+            const installed=new Map((localData.items||[]).filter(x=>!x.damaged).map(x=>[x.id,x]));
+            for(const item of data.items){
+                const box=document.createElement("section"),current=installed.get(item.id);
+                box.append(node("h3",item.name[language]||item.name.en));
+                box.append(node("p",t(item.kind==="module"?"component_kind_module":"component_kind_extension")+" · "+item.id));
+                if(item.module_id)box.append(node("p",t("component_parent")+": "+item.module_id));
+                box.append(node("p",t("component_current")+": v"+item.current.version));
+                if(item.current.notes[language])box.append(node("p",item.current.notes[language]));
+                if(current)box.append(node("p",(current.enabled?"Установлено":"Отключено")+" · v"+current.version));
+                const action=node("button",current?"Скачать / обновить пакет":"Скачать пакет");action.type="button";action.className="action-button";
+                action.onclick=async()=>{
+                    if(busy||!confirm("Скачать и проверить пакет "+item.id+" v"+item.current.version+"?"))return;
+                    busy=true;sync();componentsStatus.textContent=t("loading");
+                    try{
+                        const staged=await local("/api/components",{action:"stage",id:item.id,version:item.current.version,sha256:item.current.sha256});
+                        if(!confirm("Пакет проверен. Установить "+staged.id+" v"+staged.version+"?"))return;
+                        await local("/api/components",{action:"install",id:item.id});componentsStatus.textContent="Компонент установлен.";
+                        await readComponents();
+                    }catch(e){componentsStatus.textContent=e.message==="component_parent_required"?"Сначала установите модуль этого расширения.":e.message==="remove_extensions_first"?"Сначала удалите расширения этого модуля.":"Не удалось скачать или проверить пакет";}
+                    finally{busy=false;sync();}
+                };box.append(action);
+                if(current){
+                    const toggle=node("button",current.enabled?"Отключить":"Включить");toggle.type="button";toggle.className="action-button";
+                    toggle.onclick=async()=>{try{await local("/api/components",{action:current.enabled?"disable":"enable",id:item.id});await readComponents();}catch{}};
+                    const remove=node("button","Удалить");remove.type="button";remove.className="action-button";
+                    remove.onclick=async()=>{if(confirm("Удалить компонент "+item.id+"?")){try{await local("/api/components",{action:"remove",id:item.id});await readComponents();}catch(e){componentsStatus.textContent=e.message==="remove_extensions_first"?"Сначала удалите расширения этого модуля.":"Не удалось удалить компонент";}}};
+                    box.append(toggle,remove);
                 }
-                box.append(details);
+                if(item.history.length>1){
+                    const details=document.createElement("details");details.append(node("summary",t("component_history")));
+                    for(const release of item.history.slice(1)){const entry=document.createElement("div");entry.append(node("strong","v"+release.version));if(release.notes[language])entry.append(node("p",release.notes[language]));details.append(entry);}
+                    box.append(details);
+                }
+                componentsResult.append(box);
             }
-            componentsResult.append(box);
-        }
+        }).catch(()=>componentsResult.append(node("p","Не удалось прочитать установленные компоненты")));
     }
     async function readComponents(){
         if(!componentsRead||busy)return;
