@@ -130,6 +130,10 @@ if (mobileMenu) mobileMenu.addEventListener("change", () => { if (mobileMenu.val
         }
         function render(){
             const mobile=mq.matches;
+            const dock=document.getElementById("nav-toggle-dock");
+            const compact=document.querySelector(".nav-compact-bar");
+            if(mobile&&compact)compact.prepend(toggle);
+            else if(dock)dock.prepend(toggle);
             document.body.classList.toggle("nav-collapsed",!mobile&&collapsed);
             document.body.classList.toggle("nav-open",mobile&&opened);
             drawer.inert=mobile&&!opened;
