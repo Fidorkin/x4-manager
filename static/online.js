@@ -97,6 +97,21 @@
             box.append(toggle,remove);host.append(box);
         }
     }
+    function openComponentHistory(item){
+        const dialog=$("component-history-dialog"),title=$("component-history-title"),body=$("component-history-body");
+        if(!dialog||!title||!body)return;
+        const language=document.documentElement.lang==="en"?"en":"ru";
+        title.textContent=(item.name[language]||item.name.en)+" · "+item.id;
+        body.replaceChildren();
+        for(const release of item.history){
+            const entry=document.createElement("section"),heading=node("h3","v"+release.version);
+            entry.append(heading);
+            const notes=release.notes?.[language]||release.notes?.en||"";
+            if(notes)entry.append(node("p",notes));
+            body.append(entry);
+        }
+        if(typeof dialog.showModal==="function")dialog.showModal();
+    }
     function showComponents(data,localItems){
         componentsResult.replaceChildren();
         if(!data.enabled){componentsResult.append(node("p",t("component_catalog_disabled")));return;}
@@ -108,7 +123,11 @@
             box.append(node("h3",item.name[language]||item.name.en));
             box.append(node("p",t(item.kind==="module"?"component_kind_module":"component_kind_extension")+" · "+item.id));
             if(item.module_id)box.append(node("p",t("component_parent")+": "+item.module_id));
-            box.append(node("p",t("component_current")+": v"+item.current.version));
+            const versionButton=node("button",t("component_current")+": v"+item.current.version);
+            versionButton.type="button";versionButton.className="component-version-link";
+            versionButton.setAttribute("aria-haspopup","dialog");
+            versionButton.onclick=()=>openComponentHistory(item);
+            box.append(versionButton);
             if(item.current.notes[language])box.append(node("p",item.current.notes[language]));
             if(current)box.append(node("p",componentText(current.enabled?"Установлено":"Отключено",current.enabled?"Installed":"Disabled")+" · v"+current.version));
             const action=node("button",current?componentText("Скачать / обновить пакет","Download / update package"):componentText("Скачать пакет","Download package"));
@@ -127,9 +146,11 @@
             };
             box.append(action);
             if(item.history.length>1){
-                const details=document.createElement("details");details.append(node("summary",t("component_history")));
-                for(const release of item.history.slice(1)){const entry=document.createElement("div");entry.append(node("strong","v"+release.version));if(release.notes[language])entry.append(node("p",release.notes[language]));details.append(entry);}
-                box.append(details);
+                const historyButton=node("button",t("component_history"));
+                historyButton.type="button";historyButton.className="component-history-link";
+                historyButton.setAttribute("aria-haspopup","dialog");
+                historyButton.onclick=()=>openComponentHistory(item);
+                box.append(historyButton);
             }
             componentsResult.append(box);
         }
