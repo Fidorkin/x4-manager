@@ -638,3 +638,6 @@ header {margin-bottom:18px}
 .component-history-link{margin-left:12px}
 @media(max-width:760px){.component-history-dialog{padding:14px}.component-history-header{top:-14px}}
 @media(max-width:760px){.nav-enhanced #x4-drawer .language-switch{display:flex;flex-direction:row}.nav-enhanced.nav-collapsed #x4-drawer .language-switch{flex-direction:column}}
+
+.module-workspace-header{justify-content:flex-end;margin-bottom:12px}
+.module-workspace-header .component-version-link{font-size:12px;font-weight:600}
