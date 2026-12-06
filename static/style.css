@@ -566,3 +566,18 @@ header {margin-bottom:18px}
 .card-content{min-width:0}
 .card-content[hidden]{display:none!important}
 .card-collapsed .card-heading{margin-bottom:0}
+
+.component-version {
+    color: var(--muted);
+    font-size: .85rem;
+    white-space: nowrap;
+}
+.emmc-card-heading {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+}
+.emmc-card-heading h2 {
+    margin-right: auto;
+}

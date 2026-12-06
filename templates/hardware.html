@@ -9,11 +9,12 @@
 <body>
 {% include "sidebar.html" %}
 <main>
-<header><h1 data-i18n="hardware">Оборудование</h1></header>
+<header><h1 data-i18n="hardware">Оборудование</h1><span class="component-version">v0.1.0</span></header>
 <section id="equipment-emmc-extension" class="metric-card" data-component-id="equipment.emmc" data-component-version="0.1.0">
     <div class="emmc-card-heading">
         <h2>eMMC</h2>
         <button id="emmc-refresh" type="button" class="action-button">Обновить</button>
+        <span class="component-version">v0.1.0</span>
     </div>
     <p id="emmc-status" role="status">Загрузка...</p>
     <div class="data-row"><span id="emmc-label-used">Занято</span><strong id="emmc-percent">##,##%</strong></div>
