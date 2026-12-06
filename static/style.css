@@ -624,3 +624,17 @@ header {margin-bottom:18px}
     .nav-enhanced.nav-open #x4-drawer #nav-toggle-dock{display:block}
     .nav-enhanced .drawer-footer{margin-top:12px}
 }
+
+
+.component-history-dialog{width:min(540px,calc(100vw - 28px));max-height:min(80vh,760px);overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:18px;box-shadow:0 12px 40px #0006}
+.component-history-dialog::backdrop{background:#0009}
+.component-history-header{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:-18px;padding:8px 0;background:var(--panel);border-bottom:1px solid var(--border);z-index:1}
+.component-history-header h2{margin:0}
+.component-history-dialog .dialog-close{width:36px;height:36px;border:1px solid var(--border);border-radius:6px;background:var(--input);color:var(--text);font-size:23px;line-height:1;cursor:pointer}
+.component-history-body{padding-top:12px}
+.component-history-body section{margin-bottom:10px}
+.component-history-body section:last-child{margin-bottom:0}
+.component-version-link,.component-history-link{display:inline-flex;align-items:center;background:transparent;color:var(--accent);border:0;padding:4px 0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.component-history-link{margin-left:12px}
+@media(max-width:760px){.component-history-dialog{padding:14px}.component-history-header{top:-14px}}
+@media(max-width:760px){.nav-enhanced #x4-drawer .language-switch{display:flex;flex-direction:row}.nav-enhanced.nav-collapsed #x4-drawer .language-switch{flex-direction:column}}
