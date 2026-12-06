@@ -120,12 +120,7 @@ def system_info():
             "available": round(memory.available / 1048576),
             "percent": memory.percent
         },
-        "disk": {
-            "total": round(disk.total / 1073741824, 2),
-            "used": round(disk.used / 1073741824, 2),
-            "free": round(disk.free / 1073741824, 2),
-            "percent": disk.percent
-        },
+        "disk": disk,
         "swap": {
             "total": round(swap.total / 1048576),
             "used": round(swap.used / 1048576)
