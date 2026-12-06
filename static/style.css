@@ -581,3 +581,46 @@ header {margin-bottom:18px}
 .emmc-card-heading h2 {
     margin-right: auto;
 }
+
+
+/* Release shell: fixed product header, scrollable module menu and fixed settings. */
+.nav-enhanced .nav-compact-bar{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 18px;background:var(--sidebar);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:60}
+.nav-enhanced .brand{font-size:17px;font-weight:650;letter-spacing:.2px;color:var(--text)}
+.nav-enhanced .header-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+.nav-enhanced #nav-current{display:none}
+.nav-enhanced #x4-drawer{display:flex;flex-direction:column;min-height:calc(100vh - 58px);max-height:calc(100vh - 58px);top:58px;padding:12px 10px}
+.nav-enhanced #nav-toggle-dock{flex:0 0 auto;padding:0 0 10px;margin-bottom:8px;border-bottom:1px solid var(--border)}
+.nav-enhanced #x4-drawer nav{flex:1 1 auto;min-height:0;overflow-y:auto;margin:0;padding:0}
+.nav-enhanced #x4-drawer nav a{min-height:40px;padding:9px 11px;margin:2px 0;border-radius:6px}
+.nav-enhanced #x4-drawer nav a.selected{background:var(--selected);color:var(--accent)}
+.nav-enhanced .drawer-footer{flex:0 0 auto;margin-top:auto;padding-top:10px}
+.nav-enhanced .manager-settings-link{display:block;min-height:40px;padding:9px 11px;border-radius:6px;color:var(--text);text-decoration:none}
+.nav-enhanced .manager-settings-link:hover,.nav-enhanced .manager-settings-link.selected{background:var(--selected);color:var(--accent)}
+.nav-enhanced .language-switch{justify-content:center;flex-wrap:wrap;gap:6px;margin:8px 0 0;padding-top:10px;border-top:1px solid var(--border)}
+.nav-enhanced .language-switch button{flex:0 1 74px;padding:7px 10px}
+.nav-enhanced .version{margin:10px 0 0;padding:8px 2px 0;text-align:center;border-top:1px solid var(--border);font-size:11px}
+.nav-enhanced .theme-switch{width:auto;min-width:42px;margin:0;padding:8px 10px;white-space:nowrap}
+.nav-enhanced .mode-switch{margin:0}
+.nav-enhanced #nav-toggle{width:100%;height:38px;flex-basis:auto;justify-content:flex-start;padding:0 11px}
+.nav-enhanced #nav-toggle::after{content:attr(aria-label);margin-left:10px}
+.nav-enhanced.nav-collapsed #x4-drawer{padding:12px 8px}
+.nav-enhanced.nav-collapsed #nav-toggle{justify-content:center;padding:0}
+.nav-enhanced.nav-collapsed #nav-toggle::after{content:""}
+.nav-enhanced.nav-collapsed #x4-drawer .drawer-footer{display:flex;flex-direction:column;align-items:center}
+.nav-enhanced.nav-collapsed #x4-drawer .manager-settings-link{font-size:0;width:40px}
+.nav-enhanced.nav-collapsed #x4-drawer .manager-settings-link::before{content:"⚙";font-size:18px}
+.nav-enhanced.nav-collapsed #x4-drawer .language-switch{flex-direction:column}
+.nav-enhanced.nav-collapsed #x4-drawer .version{display:none}
+@media(min-width:761px){.nav-enhanced #x4-drawer{position:sticky;align-self:stretch}}
+@media(max-width:760px){
+    .nav-enhanced .nav-compact-bar{min-height:56px;padding:7px 10px}
+    .nav-enhanced .header-actions{gap:5px}
+    .nav-enhanced .mode-switch{min-width:72px;padding:7px 8px}
+    .nav-enhanced .theme-switch{min-width:38px;padding:7px 8px}
+    .nav-enhanced #x4-drawer{top:56px;bottom:0;min-height:0;max-height:none;padding:12px 10px}
+    .nav-enhanced #nav-toggle{width:40px;flex-basis:40px;justify-content:center;padding:0}
+    .nav-enhanced #nav-toggle::after{content:""}
+    .nav-enhanced #nav-toggle-dock{display:none}
+    .nav-enhanced.nav-open #x4-drawer #nav-toggle-dock{display:block}
+    .nav-enhanced .drawer-footer{margin-top:12px}
+}
