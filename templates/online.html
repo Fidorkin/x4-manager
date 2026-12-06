@@ -87,8 +87,15 @@
 </section>
 {% endif %}
 </main>
-<script src="/static/i18n.js?v=0380"></script>
-<script src="/static/online.js?v=0383"></script>
+<dialog id="component-history-dialog" class="component-history-dialog" aria-labelledby="component-history-title">
+    <form method="dialog" class="component-history-header">
+        <h2 id="component-history-title">История версий</h2>
+        <button type="submit" class="dialog-close" aria-label="Закрыть">×</button>
+    </form>
+    <div id="component-history-body" class="component-history-body"></div>
+</dialog>
+<script src="/static/i18n.js?v=0500"></script>
+<script src="/static/online.js?v=0500"></script>
 <script src="/static/system_updates.js?v=0380"></script>
 <script src="/static/feedback.js?v=0380"></script>
 <script src="/static/version_inventory.js?v=0380"></script>
