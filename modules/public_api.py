@@ -163,6 +163,55 @@ def get_updates(model, before=None):
     return {"enabled": data["enabled"], "items": items, "before": cursor}
 
 
+def get_components():
+    """Return published module and extension versions. Never download or install."""
+    data = _get_json("/v1/components")
+    enabled, items = data.get("enabled"), data.get("items")
+    if type(enabled) is not bool or not isinstance(items, list) or len(items) > 1000:
+        raise APIError("Invalid component catalog")
+    if not enabled and items:
+        raise APIError("Unexpected disabled catalog")
+    seen = set()
+    for item in items:
+        if not isinstance(item, dict):
+            raise APIError("Invalid component")
+        component_id = item.get("id")
+        kind = item.get("kind")
+        module_id = item.get("module_id")
+        names = item.get("name")
+        if (not isinstance(component_id, str) or not re.fullmatch(r"[a-z0-9]+(?:[.-][a-z0-9]+)*", component_id)
+                or component_id in seen or kind not in ("module", "extension")
+                or (kind == "module" and module_id is not None)
+                or (kind == "extension" and (not isinstance(module_id, str)
+                    or not re.fullmatch(r"[a-z0-9]+(?:[.-][a-z0-9]+)*", module_id)
+                    or module_id == component_id))
+                or not isinstance(names, dict) or not _text(names.get("ru"), 100) or not names["ru"]
+                or not _text(names.get("en"), 100) or not names["en"]):
+            raise APIError("Invalid component")
+        seen.add(component_id)
+        history, current = item.get("history"), item.get("current")
+        if not isinstance(history, list) or not 1 <= len(history) <= 1000 or not isinstance(current, dict):
+            raise APIError("Invalid component history")
+        for release in history:
+            release_names = release.get("notes") if isinstance(release, dict) else None
+            try:
+                parsed = urlsplit(release["url"])
+                valid_url = parsed.scheme == "https" and bool(parsed.hostname) and not parsed.username and not parsed.password
+            except (KeyError, ValueError, TypeError):
+                valid_url = False
+            if (not isinstance(release, dict) or not isinstance(release.get("version"), str)
+                    or not VERSION.fullmatch(release["version"]) or not valid_url
+                    or not isinstance(release.get("sha256"), str) or not SHA256.fullmatch(release["sha256"])
+                    or not _positive_int(release.get("size_bytes"), MAX_PACKAGE)
+                    or not isinstance(release_names, dict)
+                    or not _text(release_names.get("ru"), 8000) or not _text(release_names.get("en"), 8000)
+                    or not isinstance(release.get("published_at"), str) or len(release["published_at"]) > 64):
+                raise APIError("Invalid component release")
+        if current != history[0]:
+            raise APIError("Invalid current component release")
+    return {"enabled": enabled, "items": items}
+
+
 def get_shops(model):
     return _content("/v1/shops", model)
 

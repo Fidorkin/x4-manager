@@ -14,7 +14,7 @@ from flask import Flask, jsonify, render_template, request, send_file
 
 app = Flask(__name__)
 
-VERSION = "0.44.5"
+VERSION = "0.44.6"
 AUTH_ENABLED = os.environ.get("X4_AUTH_ENABLED", "0") == "1"
 
 SERVICES = [
@@ -285,7 +285,7 @@ def manager_settings():
 
 @app.route("/api/online/<kind>", methods=["POST"])
 def online_api(kind):
-    if kind not in ("health", "updates", "shops", "announcements"):
+    if kind not in ("health", "updates", "components", "shops", "announcements"):
         return jsonify(error="unknown"), 404
     if not local_json_request():
         return jsonify(error="forbidden"), 403
@@ -295,13 +295,15 @@ def online_api(kind):
     if not settings["online"]:
         return jsonify(error="offline"), 403
     model = settings["model"]
-    if kind != "health" and not model:
+    if kind not in ("health", "components") and not model:
         return jsonify(error="select_model"), 409
     try:
         if kind == "health":
             data = public_api.get_health()
             return jsonify(version=data.get("version"), status=data.get("status"),
                            updates=data.get("updates") is True)
+        if kind == "components":
+            return jsonify(public_api.get_components())
         if kind == "updates":
             body = request.get_json(silent=True)
             if not isinstance(body, dict):

@@ -3,6 +3,7 @@
     const page = $("online-page").dataset.page;
     const kind = page === "settings" ? "health" : page;
     const result = $("online-result"), refresh = $("online-refresh"), next = $("online-next");
+    const componentsRead=$("components-read"),componentsStatus=$("components-status"),componentsResult=$("components-result");
     let settings = null, cursor = null, busy = false, message = "loading";
     const publishSettings=()=>document.dispatchEvent(new CustomEvent("x4-settings-changed",{detail:settings}));
     function node(tag, value) { const n = document.createElement(tag); n.textContent = String(value ?? ""); return n; }
@@ -12,6 +13,7 @@
         next.disabled = refresh.disabled;
         result.querySelectorAll("button[data-stage]").forEach(b=>b.disabled=busy || !settings?.online || b.dataset.blocked==="true");
         if ($("save-settings")) $("save-settings").disabled = busy || !settings;
+        if(componentsRead)componentsRead.disabled=busy||!settings?.online;
     }
     function stateLabel() {
         return !settings ? "server_unavailable" : !settings.online ? "offline" : !settings.model && kind !== "health" ? "select_model" : "online_ready";
@@ -71,6 +73,43 @@
             result.append(box);
         }
     }
+    function showComponents(data) {
+        componentsResult.replaceChildren();
+        if (!data.enabled) { componentsResult.append(node("p",t("component_catalog_disabled"))); return; }
+        if (!data.items.length) { componentsResult.append(node("p",t("component_catalog_empty"))); return; }
+        const language=document.documentElement.lang==="en"?"en":"ru";
+        for(const item of data.items){
+            const box=document.createElement("section");
+            box.append(node("h3",item.name[language]||item.name.en));
+            box.append(node("p",t(item.kind==="module"?"component_kind_module":"component_kind_extension")+" · "+item.id));
+            if(item.module_id)box.append(node("p",t("component_parent")+": "+item.module_id));
+            box.append(node("p",t("component_current")+": v"+item.current.version));
+            if(item.current.notes[language])box.append(node("p",item.current.notes[language]));
+            if(item.history.length>1){
+                const details=document.createElement("details");details.append(node("summary",t("component_history")));
+                for(const release of item.history.slice(1)){
+                    const entry=document.createElement("div");
+                    entry.append(node("strong","v"+release.version));
+                    if(release.notes[language])entry.append(node("p",release.notes[language]));
+                    details.append(entry);
+                }
+                box.append(details);
+            }
+            componentsResult.append(box);
+        }
+    }
+    async function readComponents(){
+        if(!componentsRead||busy)return;
+        busy=true;sync();componentsResult.replaceChildren();componentsStatus.textContent=t("loading");
+        try{
+            settings=await local("/api/settings");
+            if(!settings.online){componentsStatus.textContent=t("offline");return;}
+            const data=await local("/api/online/components",{});
+            if(!settings.online){componentsStatus.textContent=t("offline");return;}
+            showComponents(data);componentsStatus.textContent=t("online_ready");
+        }catch(e){componentsStatus.textContent=t(e.message in translations?e.message:"server_unavailable");}
+        finally{busy=false;sync();}
+    }
     async function check(before = null) {
         if (busy || refresh.disabled) return;
         busy = true; sync(); result.replaceChildren(); next.hidden = true; cursor = null; status("loading");
@@ -85,6 +124,7 @@
         finally {busy = false;sync();}
     }
     refresh.onclick = () => check();
+    if(componentsRead)componentsRead.onclick=readComponents;
     next.onclick = () => {if (cursor !== null) check(cursor);};
     if (page !== "settings") refresh.dataset.i18n = "refresh_online";
     if ($("manager-settings")) $("manager-settings").onsubmit = async event => {

@@ -614,5 +614,15 @@
   "feedback_presence_optin": "Allow a background signal every 5 minutes (model, version and random installation ID)",
   "manager_settings": "Manager settings",
   "menu_order_intro": "Arrange the order of menu items.",
-  "menu_order_rules": "Home is always at the top and Manager Settings is always at the bottom. These two items cannot be removed or moved. Other modules and their items can be reordered by dragging the nine-dot handle."
+  "menu_order_rules": "Home is always at the top and Manager Settings is always at the bottom. These two items cannot be removed or moved. Other modules and their items can be reordered by dragging the nine-dot handle.",
+  "component_catalog_title": "Modules and extensions",
+  "component_catalog_help": "View published versions. Download and installation will be added separately and will happen only when you choose.",
+  "component_catalog_read": "Check catalog",
+  "component_catalog_disabled": "The public component catalog is currently disabled.",
+  "component_catalog_empty": "No components have been published yet.",
+  "component_kind_module": "Module",
+  "component_kind_extension": "Extension",
+  "component_parent": "Module",
+  "component_current": "Latest version",
+  "component_history": "Earlier versions"
 }
