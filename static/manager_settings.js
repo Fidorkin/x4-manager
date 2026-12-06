@@ -71,6 +71,7 @@
         try {
             const data = await local("/api/components");
             const items = Array.isArray(data.items) ? data.items : [];
+            document.dispatchEvent(new CustomEvent("x4-components-changed",{detail:data}));
             if (!items.length) {
                 status.textContent = "";
                 const empty = document.createElement("p");
@@ -121,23 +122,12 @@
         status.textContent = copy[language()].loading;
         try {
             await local("/api/components", payload);
-            await loadAfterChange();
         } catch (error) {
             status.textContent = error.message === "remove_extensions_first"
                 ? copy[language()].removeFirst : copy[language()].failed;
         } finally {
             busy = false;
             await load();
-        }
-    }
-    async function loadAfterChange() {
-        const data = await local("/api/components");
-        const items = Array.isArray(data.items) ? data.items : [];
-        list.replaceChildren();
-        if (!items.length) {
-            const empty = document.createElement("p");
-            empty.textContent = copy[language()].empty;
-            list.append(empty);
         }
     }
     document.addEventListener("languageChanged", load);
