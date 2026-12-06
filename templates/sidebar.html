@@ -1,4 +1,11 @@
-<div class="nav-compact-bar"><button id="nav-toggle" class="nav-toggle" type="button" aria-controls="x4-drawer" aria-expanded="false" aria-label="Меню">☰</button><span id="nav-current"></span><button id="mode-switch" class="mode-switch" type="button" disabled data-mode="unknown" aria-label="Режим Manager">—</button><span id="mode-notice" class="mode-notice" role="status"></span></div>
+<div class="nav-compact-bar" aria-label="X4 Manager">
+    <strong class="brand">X4 Manager</strong>
+    <div class="header-actions">
+        <button id="mode-switch" class="mode-switch" type="button" disabled data-mode="unknown" aria-label="Режим Manager">—</button>
+        <button id="theme-switch" class="theme-switch" type="button" aria-pressed="false" data-i18n="theme_light">Светлая тема</button>
+    </div>
+    <span id="mode-notice" class="mode-notice" role="status"></span>
+</div>
 <dialog id="mode-dialog" class="mode-dialog" aria-labelledby="mode-dialog-title">
     <form method="dialog">
         <h2 id="mode-dialog-title" data-i18n="mode_dialog_title">Включение ONLINE</h2>
@@ -13,36 +20,10 @@
 </dialog>
 <div id="nav-backdrop" class="nav-backdrop" hidden aria-hidden="true"></div>
 <aside id="x4-drawer">
-    <div class="logo">ARTILLERY</div>
-    <div class="subtitle">SYSTEM MANAGER</div>
-    <div class="language-switch">
-        <button type="button" data-lang="ru">RU</button>
-        <button type="button" data-lang="en">EN</button>
-        <select id="extra-language" hidden aria-label="Additional languages"></select>
-    </div>
-    <button id="theme-switch" class="theme-switch" type="button" aria-pressed="false" data-i18n="theme_light">Светлая тема</button>
-    <label class="mobile-menu-label" for="mobile-menu" data-i18n="menu">Меню</label>
-    <select id="mobile-menu" class="mobile-menu">
-        <option value="/" {% if request.endpoint == 'index' %}selected{% endif %} data-i18n="dashboard">Главная</option>
-        <option value="/settings" {% if request.endpoint == 'settings_page' %}selected{% endif %} data-i18n="printer_model">Модель принтера и режим</option>
-        <option value="/hardware" {% if request.endpoint == 'hardware_page' %}selected{% endif %} data-i18n="hardware">Оборудование</option>
-        <option value="/firmware" {% if request.endpoint == 'firmware_page' %}selected{% endif %} data-i18n="firmware">MCU и прошивки</option>
-        <option value="/display" {% if request.endpoint == 'display_page' %}selected{% endif %} data-i18n="display">Дисплей</option>
-        <option value="/configuration" {% if request.endpoint == 'configuration_page' %}selected{% endif %} data-i18n="configuration">Конфигурация</option>
-        <option value="/updates" {% if request.endpoint == 'updates_page' %}selected{% endif %} data-i18n="updates">Обновления</option>
-        <option value="/packages" {% if request.endpoint == 'packages_page' %}selected{% endif %} data-i18n="local_packages">Локальные пакеты</option>
-        <option value="/maintenance" {% if request.endpoint == 'maintenance_page' %}selected{% endif %} data-i18n="maintenance">Обслуживание</option>
-        <option value="/diagnostics" {% if request.endpoint == 'diagnostics_page' %}selected{% endif %} data-i18n="diagnostics">Диагностика</option>
-        <option value="/shops" {% if request.endpoint == 'shops_page' %}selected{% endif %} data-i18n="shops">Магазины</option>
-        <option value="/announcements" {% if request.endpoint == 'announcements_page' %}selected{% endif %} data-i18n="announcements">Новости</option>
-        <option value="/help" {% if request.endpoint == 'help_page' %}selected{% endif %} data-i18n="help">Инструкции</option>
-        <option value="/contribute" {% if request.endpoint == 'contribute_page' %}selected{% endif %} data-i18n="contribute">Помощь в разработке</option>
-        <option value="" disabled data-i18n="power">Питание</option>
-        <option value="/manager-settings" data-i18n="manager_settings">Настройки менеджера</option>
-    </select>
-    <nav>
+    <div id="nav-toggle-dock" class="nav-top"></div>
+    <nav aria-label="Навигация Manager">
         <a href="/" {% if request.endpoint == 'index' %}class="selected" aria-current="page"{% endif %} data-i18n="dashboard">Главная</a>
-        <a href="/settings" {% if request.endpoint == 'settings_page' %}class="selected" aria-current="page"{% endif %} data-i18n="printer_model">Модель принтера и режим</a>
+        <a href="/settings" {% if request.endpoint == 'settings_page' %}class="selected" aria-current="page"{% endif %} data-i18n="manager_network_settings">Режим и подключение</a>
         <a href="/hardware" {% if request.endpoint == 'hardware_page' %}class="selected" aria-current="page"{% endif %} data-i18n="hardware">Оборудование</a>
         <a href="/firmware" {% if request.endpoint == 'firmware_page' %}class="selected" aria-current="page"{% endif %} data-i18n="firmware">MCU и прошивки</a>
         <a href="/display" {% if request.endpoint == 'display_page' %}class="selected" aria-current="page"{% endif %} data-i18n="display">Дисплей</a>
@@ -55,9 +36,16 @@
         <a href="/announcements" {% if request.endpoint == 'announcements_page' %}class="selected" aria-current="page"{% endif %} data-i18n="announcements">Новости</a>
         <a href="/help" {% if request.endpoint == 'help_page' %}class="selected" aria-current="page"{% endif %} data-i18n="help">Инструкции</a>
         <a href="/contribute" {% if request.endpoint == 'contribute_page' %}class="selected" aria-current="page"{% endif %} data-i18n="contribute">Помощь в разработке</a>
-        <a class="disabled" data-i18n="power">Питание</a>
-        <a href="/manager-settings" data-i18n="manager_settings">Настройки менеджера</a>
     </nav>
+    <div class="drawer-footer">
+        <a class="manager-settings-link" href="/manager-settings" {% if request.endpoint == 'manager_settings_page' %}class="manager-settings-link selected" aria-current="page"{% endif %} data-i18n="manager_settings">Настройки менеджера</a>
+        <div class="language-switch" role="group" aria-label="Язык интерфейса">
+            <button type="button" data-lang="ru" aria-label="Русский">RU</button>
+            <button type="button" data-lang="en" aria-label="English">EN</button>
+            <select id="extra-language" hidden aria-label="Дополнительные языки"></select>
+        </div>
+        <div class="version">X4 Manager v{{ manager_version }}</div>
+    </div>
     {% if auth_enabled %}
     <div class="account-menu">
         <a href="/account" data-i18n="account">Учётная запись</a>
@@ -67,5 +55,4 @@
         </form>
     </div>
     {% endif %}
-    <div class="version">Version {{ manager_version }}</div>
 </aside>
