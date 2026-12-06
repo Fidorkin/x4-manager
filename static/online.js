@@ -132,6 +132,11 @@
             if(current)box.append(node("p",componentText(current.enabled?"Установлено":"Отключено",current.enabled?"Installed":"Disabled")+" · v"+current.version));
             const action=node("button",current?componentText("Скачать / обновить пакет","Download / update package"):componentText("Скачать пакет","Download package"));
             action.type="button";action.className="action-button";
+            const parentModule=item.kind==="extension"?installed.get(item.module_id):null;
+            if(item.kind==="extension"&&!parentModule){
+                action.textContent=componentText("Сначала установите модуль","Install the module first");
+                action.disabled=true;
+            }
             action.onclick=async()=>{
                 if(busy||!confirm(componentText("Скачать и проверить пакет "+item.id+" v"+item.current.version+"?","Download and verify "+item.id+" v"+item.current.version+"?")))return;
                 busy=true;sync();componentsStatus.textContent=t("loading");
@@ -165,6 +170,7 @@
             settings=await local("/api/settings");
             const localData=await local("/api/components");
             showLocalComponents(localData.items||[]);
+            document.dispatchEvent(new CustomEvent("x4-components-changed",{detail:localData}));
             if(!settings.online){componentsStatus.textContent=t("offline");return;}
             const data=await local("/api/online/components",{});
             if(!settings.online){componentsStatus.textContent=t("offline");return;}
