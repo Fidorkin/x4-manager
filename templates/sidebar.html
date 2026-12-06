@@ -25,7 +25,7 @@
     <nav aria-label="Навигация Manager">
         <a href="/" {% if request.endpoint == 'index' %}class="selected" aria-current="page"{% endif %} data-i18n="dashboard">Главная</a>
         <a href="/settings" {% if request.endpoint == 'settings_page' %}class="selected" aria-current="page"{% endif %} data-i18n="printer_model">Модель принтера и режим</a>
-        <a href="/hardware" {% if request.endpoint == 'hardware_page' %}class="selected" aria-current="page"{% endif %} data-i18n="hardware">Оборудование</a>
+        <a href="/hardware" data-component-id="equipment" {% if request.endpoint == 'hardware_page' %}class="selected" aria-current="page"{% endif %} data-i18n="hardware">Оборудование</a>
         <a href="/firmware" {% if request.endpoint == 'firmware_page' %}class="selected" aria-current="page"{% endif %} data-i18n="firmware">MCU и прошивки</a>
         <a href="/display" {% if request.endpoint == 'display_page' %}class="selected" aria-current="page"{% endif %} data-i18n="display">Дисплей</a>
         <a href="/configuration" {% if request.endpoint == 'configuration_page' %}class="selected" aria-current="page"{% endif %} data-i18n="configuration">Конфигурация</a>
