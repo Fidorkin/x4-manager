@@ -29,15 +29,7 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: JavaScript syntax
         run: |
-          for f in static/*.js demo/*.js demo/*.mjs; do node --check "$f"; done
-      - name: Static demo build
-        run: npm --prefix demo run build
-      - name: Install browser test dependencies
-        run: |
-          npm install --prefix /tmp/x4-browser --no-audit --no-fund --save-exact playwright@1.52.0
-          /tmp/x4-browser/node_modules/.bin/playwright install --with-deps chromium
-      - name: Browser preview checks
-        run: node demo/check_browser.mjs
+          for f in static/*.js; do node --check "$f"; done
       - name: Test release packaging
         run: python scripts/build_manager_bundle.py --ref HEAD --output /tmp/x4-release-check
 
