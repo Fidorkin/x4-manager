@@ -96,7 +96,7 @@
                         const staged=await local("/api/components",{action:"stage",id:item.id,version:item.current.version,sha256:item.current.sha256});
                         if(!confirm("Пакет проверен. Установить "+staged.id+" v"+staged.version+"?"))return;
                         await local("/api/components",{action:"install",id:item.id});componentsStatus.textContent="Компонент установлен.";
-                        await readComponents();
+                        busy=false;await readComponents();
                     }catch(e){componentsStatus.textContent=e.message==="component_parent_required"?"Сначала установите модуль этого расширения.":e.message==="remove_extensions_first"?"Сначала удалите расширения этого модуля.":"Не удалось скачать или проверить пакет";}
                     finally{busy=false;sync();}
                 };box.append(action);
