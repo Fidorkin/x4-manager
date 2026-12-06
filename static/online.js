@@ -138,6 +138,9 @@
         if(!componentsRead||busy)return;
         busy=true;sync();componentsResult.replaceChildren();componentsStatus.textContent=t("loading");
         try{
+            const localTitle=$("components-local-title"),catalogTitle=$("components-catalog-title");
+            if(localTitle)localTitle.textContent=componentText("Установленные компоненты","Installed components");
+            if(catalogTitle)catalogTitle.textContent=componentText("Каталог API","API catalog");
             settings=await local("/api/settings");
             const localData=await local("/api/components");
             showLocalComponents(localData.items||[]);
