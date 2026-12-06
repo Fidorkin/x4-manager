@@ -278,3 +278,42 @@ document.getElementById("extra-language")?.addEventListener("change", async even
     try { await setLanguage(event.target.value); }
     catch { await setLanguage("ru"); }
 });
+
+
+/* The API version is shown only after a successful health check in ONLINE mode. */
+(() => {
+    const apiVersion=document.getElementById("api-version-value");
+    const coreLabel=document.getElementById("core-version-label");
+    if(!apiVersion)return;
+    let checking=false;
+    function localizeVersionLabels(){
+        if(coreLabel)coreLabel.textContent=document.documentElement.lang==="en"?"Core":"Ядро";
+        const apiLabel=document.getElementById("api-version-label");
+        if(apiLabel)apiLabel.textContent="API";
+    }
+    async function refreshApiVersion(){
+        if(checking)return;
+        checking=true;
+        apiVersion.textContent="—";
+        try{
+            const settingsResponse=await fetch("/api/settings",{cache:"no-store"});
+            if(!settingsResponse.ok)return;
+            const settings=await settingsResponse.json();
+            if(settings.online!==true)return;
+            const response=await fetch("/api/online/health",{
+                method:"POST",
+                headers:{"Content-Type":"application/json","X-X4-Request":"local"},
+                body:"{}",
+                cache:"no-store"
+            });
+            if(!response.ok)return;
+            const data=await response.json();
+            if(settings.online===true&&typeof data.version==="string")apiVersion.textContent=data.version;
+        }catch(error){console.warn("Could not read X4 API version",error);}
+        finally{checking=false;}
+    }
+    document.addEventListener("languageChanged",localizeVersionLabels);
+    document.addEventListener("x4-settings-changed",refreshApiVersion);
+    localizeVersionLabels();
+    refreshApiVersion();
+})();
