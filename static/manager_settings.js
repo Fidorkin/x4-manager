@@ -120,14 +120,16 @@
         if (busy) return;
         busy = true;
         status.textContent = copy[language()].loading;
+        let failure = "";
         try {
             await local("/api/components", payload);
         } catch (error) {
-            status.textContent = error.message === "remove_extensions_first"
+            failure = error.message === "remove_extensions_first"
                 ? copy[language()].removeFirst : copy[language()].failed;
         } finally {
             busy = false;
             await load();
+            if (failure) status.textContent = failure;
         }
     }
     document.addEventListener("languageChanged", load);
