@@ -207,3 +207,6 @@ body[data-demo-page] .demo-home-guide .demo-guide-card{padding:0;overflow:hidden
 body[data-demo-page] .demo-home-guide .demo-guide-card>.card-heading{margin:0;padding:7px 10px;min-height:42px;border-bottom:1px solid var(--border)}
 body[data-demo-page] .demo-home-guide .demo-guide-card>.card-heading h2{margin:0;flex:1;font-size:14px}
 body[data-demo-page] .demo-home-guide .demo-guide-card>.card-content{padding:16px;min-width:0}
+
+/* Help module must fill the same workspace as all other demo modules. */
+body[data-demo-page] main.help-page{max-width:none;width:100%;min-width:0;box-sizing:border-box}body[data-demo-page] main.help-page .card-board{width:100%;max-width:none}
