@@ -41,6 +41,20 @@
         }catch{unavailable();}
         finally{btn.disabled=false;}
     }
+    async function syncComponents(inventory){
+        try{
+            const data=inventory||await (await fetch("/api/components",{cache:"no-store"})).json();
+            const items=Array.isArray(data.items)?data.items:[];
+            const module=items.find(item=>item.id==="equipment"&&item.kind==="module");
+            const enabled=Boolean(module&&module.enabled&&!module.damaged);
+            $("equipment-workspace").hidden=!enabled;
+            const state=$("equipment-module-state");
+            state.hidden=enabled;
+            if(!enabled)state.textContent=lang()==="ru"?"Модуль «Оборудование» не установлен или отключён. Управление доступно в настройках менеджера.":"The Equipment module is not installed or is disabled. Manage it in Manager settings.";
+            const extension=items.find(item=>item.id==="equipment.emmc"&&item.kind==="extension");
+            $("equipment-emmc-extension").hidden=!(enabled&&extension&&extension.enabled&&!extension.damaged);
+        }catch(error){console.warn("Could not read Equipment component state",error);}
+    }
     async function showHistory(componentId){
         const dialog=$("component-history-dialog"),title=$("component-history-title"),body=$("component-history-body");
         if(!dialog||!title||!body)return;
@@ -79,6 +93,7 @@
         btn.textContent=t.refresh;
     }
     btn.addEventListener("click",refresh);
-    document.addEventListener("languageChanged",()=>{localize();refresh();});
-    localize();refresh();setInterval(refresh,60000);
+    document.addEventListener("languageChanged",()=>{localize();refresh();syncComponents();});
+    document.addEventListener("x4-components-changed",event=>syncComponents(event.detail));
+    localize();syncComponents();refresh();setInterval(refresh,60000);
 })();
