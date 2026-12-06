@@ -45,7 +45,10 @@
             <button type="button" data-lang="en" aria-label="English">EN</button>
             <select id="extra-language" hidden aria-label="Дополнительные языки"></select>
         </div>
-        <div class="version">X4 Manager v{{ manager_version }}</div>
+        <div class="version" aria-label="Версии компонентов">
+            <span><span id="core-version-label">Ядро</span> {{ manager_version }}</span>
+            <span><span id="api-version-label">API</span> <b id="api-version-value" aria-live="polite">—</b></span>
+        </div>
     </div>
     {% if auth_enabled %}
     <div class="account-menu">
