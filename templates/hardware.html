@@ -4,12 +4,25 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>X4 Manager — Hardware</title>
-<link rel="stylesheet" href="/static/style.css?v=0340">
+<link rel="stylesheet" href="/static/style.css?v=0400">
 </head>
 <body>
 {% include "sidebar.html" %}
 <main>
 <header><h1 data-i18n="hardware">Оборудование</h1></header>
+<section id="equipment-emmc-extension" class="metric-card" data-component-id="equipment.emmc" data-component-version="0.1.0">
+    <div class="emmc-card-heading">
+        <h2>eMMC</h2>
+        <button id="emmc-refresh" type="button" class="action-button">Обновить</button>
+    </div>
+    <p id="emmc-status" role="status">Загрузка...</p>
+    <div class="data-row"><span id="emmc-label-used">Занято</span><strong id="emmc-percent">##,##%</strong></div>
+    <progress id="emmc-bar" max="100"></progress>
+    <div class="data-row"><span id="emmc-label-free">Свободно</span><span id="emmc-free">## ГБ</span></div>
+    <div class="data-row"><span id="emmc-label-used-size">Занято</span><span id="emmc-used">## ГБ</span></div>
+    <div class="data-row"><span id="emmc-label-total">Размер раздела</span><span id="emmc-total">## ГБ</span></div>
+    <div class="data-row"><span id="emmc-label-device">Устройство</span><span id="emmc-device">##</span></div>
+</section>
 <section>
     <p data-i18n="identity_explanation">Паспорт сравнивает оборудование, но не определяет модель автоматически.</p>
     <p id="hardware-status" role="status" data-i18n="loading">Загрузка...</p>
@@ -30,7 +43,8 @@
     <p data-i18n="transfer_limit">Физическая модель и совместимость не подтверждены. Автоматические изменения отключены.</p>
 </section>
 </main>
-<script src="/static/i18n.js?v=0340"></script>
+<script src="/static/i18n.js?v=0400"></script>
 <script src="/static/hardware.js?v=0340"></script>
+<script src="/static/equipment_emmc.js?v=0448"></script>
 </body>
 </html>
