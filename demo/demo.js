@@ -265,6 +265,29 @@
         latest.lastElementChild.textContent=demoOnline?"v0.13.0 (demo)".replace("(demo)",ru?"(демо)":"(demo)"):(ru?"Недоступно в офлайн-режиме":"Unavailable in offline mode");
         latest.classList.toggle("is-offline",!demoOnline);
     }
+    function renderPrinterReport(content){
+        const ru=document.documentElement.lang==="ru",L=(a,b)=>ru?a:b;
+        const choices=[
+          ["Модель принтера и ревизии плат","Printer model and board revisions"],
+          ["Версии Linux, ядра и Python","Linux, kernel and Python versions"],
+          ["Версии Klipper, Moonraker, Fluidd и X4 Manager","Klipper, Moonraker, Fluidd and X4 Manager versions"],
+          ["Тип MCU и версия прошивки","MCU type and firmware version"],
+          ["Процессор, оперативная память и eMMC","CPU, RAM and eMMC"],
+          ["Экран и подключённые USB-устройства (без серийных номеров)","Display and USB devices (without serial numbers)"],
+          ["Состояние служб и коды ошибок","Service status and error codes"],
+          ["Журнал Klipper (очищенный)","Klipper log (redacted)"],
+          ["Журнал Moonraker (очищенный)","Moonraker log (redacted)"],
+          ["Журнал X4 Manager (очищенный)","X4 Manager log (redacted)"]
+        ];
+        content.append(node("p",L("Выберите данные, которыми хотите поделиться с разработчиком. Пароли, ключи, IP-адреса и серийные номера не включаются.","Choose the data you want to share with the developer. Passwords, keys, IP addresses and serial numbers are excluded.")));
+        const list=document.createElement("div");list.className="demo-report-options";
+        const checks=choices.map(pair=>{const label=document.createElement("label");const check=document.createElement("input");check.type="checkbox";check.checked=true;check.dataset.layoutControl="true";label.append(check,document.createTextNode(L(...pair)));list.append(label);return check;});
+        const send=node("button",L("Отправить данные","Send data"));send.type="button";send.className="action-button";send.dataset.layoutControl="true";
+        const note=node("p","");note.className="demo-report-note";
+        const sync=()=>{const online=localStorage.getItem("x4_demo_online")!=="false";const connected=!!selectedProfile();send.disabled=!online||!connected||!checks.some(x=>x.checked);note.textContent=!online?L("Недоступно в офлайн-режиме","Unavailable in offline mode"):!connected?L("Принтер не подключён","Printer not connected"):L("Демо: реальные данные не отправляются.","Demo: no real data is sent.");};
+        checks.forEach(x=>x.addEventListener("change",sync));send.onclick=()=>{note.textContent=L("Демонстрационная отправка завершена. Реальные данные не переданы.","Demo submission completed. No real data was transmitted.");};
+        document.addEventListener("demoModeChanged",()=>{if(content.isConnected)sync();});content.append(list,send,note);sync();
+    }
     function renderModuleCards(){
         const module=window.X4DemoModule?.();if(!module)return false;
         const main=document.querySelector("main");if(!main)return false;
@@ -272,7 +295,7 @@
         const board=document.createElement("div");board.className="card-board";
         const columns=[0,1].map(()=>{const col=document.createElement("div");col.className="card-column";board.append(col);return col;});
         const keys={"/linux":["operating_system","kernel","architecture","Python Linux"],"/klipper":["Klipper"],"/moonraker":["Moonraker","Python Moonraker"],"/fluidd":["Fluidd"],"/firmware":["controller","primary_mcu"],"/emmc":["capacity","device","health"],"/display":["display_target_service","display_resolution"],"/hardware":["model","board","primary_mcu"],"/cpu-ram":["cpu_model","cpu_cores","architecture","frequency","ram_total","Swap"],"/usb":["USB Serial","usb_devices"],"/diagnostics":["status","cpu_temperature","ip_address","uptime"],"/settings":["model"]};
-        module.items.forEach((item,i)=>{const card=document.createElement("section");card.className="card";card.dataset.extensionHref=item.href;card.dataset.extensionStatus=window.X4DemoExtensionStatus?.(item.href)||"none";const heading=document.createElement("div");heading.className="card-heading";heading.append(node("h2",item.name));const content=document.createElement("div");content.className="card-content";if(keys[item.href])fields(content,keys[item.href]);else content.append(node("p",t("demo_extension_pending")));if(item.href==="/klipper"&&selectedProfile()&&window.X4DemoExtensionStatus("/klipper")==="none"){const ru=document.documentElement.lang==="ru";row(content,ru?"Последняя версия":"Latest version","");const latest=content.lastElementChild;latest.classList.add("demo-klipper-latest");paintKlipperLatest(latest);}card.append(heading,content);columns[i%2].append(card);});
+        module.items.forEach((item,i)=>{const card=document.createElement("section");card.className="card";card.dataset.extensionHref=item.href;card.dataset.extensionStatus=window.X4DemoExtensionStatus?.(item.href)||"none";const heading=document.createElement("div");heading.className="card-heading";heading.append(node("h2",item.name));const content=document.createElement("div");content.className="card-content";if(item.href==="/printer-report")renderPrinterReport(content);else if(keys[item.href])fields(content,keys[item.href]);else content.append(node("p",t("demo_extension_pending")));if(item.href==="/klipper"&&selectedProfile()&&window.X4DemoExtensionStatus("/klipper")==="none"){const ru=document.documentElement.lang==="ru";row(content,ru?"Последняя версия":"Latest version","");const latest=content.lastElementChild;latest.classList.add("demo-klipper-latest");paintKlipperLatest(latest);}card.append(heading,content);columns[i%2].append(card);});
         main.replaceChildren(header,board);return true;
     }
 

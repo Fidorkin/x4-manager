@@ -213,3 +213,5 @@ body[data-demo-page] main.help-page{max-width:none;width:100%;min-width:0;box-si
 
 /* Printer status begins at the workspace boundary, not above the sidebar. */
 @media(min-width:761px){body[data-demo-page] .nav-compact-bar{--demo-sidebar-width:235px}body[data-demo-page].nav-collapsed:not(.demo-menu-editing) .nav-compact-bar{--demo-sidebar-width:56px}body[data-demo-page] .nav-compact-bar .demo-brand{min-width:calc(var(--demo-sidebar-width) - 12px);box-sizing:border-box;flex-shrink:0}body[data-demo-page] .nav-compact-bar .demo-printer-switch{margin-left:0}}
+
+.demo-report-options{display:flex;flex-direction:column;gap:10px;margin:14px 0}.demo-report-options label{display:flex;align-items:flex-start;gap:10px;cursor:pointer}.demo-report-options input{width:16px;height:16px;flex:none;margin:3px 0;accent-color:var(--accent)}.demo-report-note{color:var(--muted);margin:10px 0 0}

@@ -2,6 +2,7 @@
 (() => {
   const KEY = "x4_manager_menu_layout_v2";
   const groups = {
+    development: {ru:"Помощь в разработке",en:"Help development",items:[["demo_send_diagnostics","/printer-report"]]},
     system: {ru:"Система",en:"System",items:[["Linux","/linux"],["Klipper","/klipper"],["Moonraker","/moonraker"],["Fluidd","/fluidd"],["firmware","/firmware"]]},
     equipment: {ru:"Оборудование",en:"Hardware",items:[["eMMC","/emmc"],["display","/display"],["demo_mainboard","/hardware"],["demo_cpu_ram","/cpu-ram"],["usb_devices","/usb"]]},
     diagnostics: {ru:"Диагностика",en:"Diagnostics",items:[["diagnostics","/diagnostics"],["demo_logs","/logs"],["demo_errors","/errors"]]},
@@ -45,7 +46,7 @@
       const value=JSON.parse(localStorage.getItem(KEY));
       if(!value||!Array.isArray(value.modules))return fallback;
       const modules=[...new Set(value.modules.filter(id=>defaults.includes(id)))];
-      defaults.forEach(id=>{if(!modules.includes(id))modules.push(id);});
+      defaults.forEach(id=>{if(!modules.includes(id)){if(id==="development")modules.unshift(id);else modules.push(id);}});
       const extensions={};
       for(const id of defaults){
         const valid=(Array.isArray(value.extensions?.[id])?value.extensions[id]:[]).filter(href=>groups[id].items.some(x=>x[1]===href));
@@ -205,7 +206,7 @@
       const href=groups[id].items[0][1];
       const link=document.createElement("a");link.href=href;link.textContent=moduleName(id);
       if(groups[id].items.some(x=>x[1]===current)){link.classList.add("selected");link.setAttribute("aria-current","page");}
-      decorate(link,({system:"config",equipment:"hardware",diagnostics:"diagnostics",configuration:"config",maintenance:"maintenance",online:"shops",help:"help"})[id]);row.append(link);moduleStatus(row,id);
+      decorate(link,({development:"help",system:"config",equipment:"hardware",diagnostics:"diagnostics",configuration:"config",maintenance:"maintenance",online:"shops",help:"help"})[id]);row.append(link);moduleStatus(row,id);
       if(editing){
         const gear=document.createElement("button");gear.type="button";gear.className="menu-module-gear";
         gear.append(window.X4Navigation.icon("settings"));
