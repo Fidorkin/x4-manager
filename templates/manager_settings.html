@@ -8,18 +8,17 @@
 </head>
 <body>
 {% include "sidebar.html" %}
-<main id="manager-menu-settings">
-<header>
-  <div>
-    <h1 data-i18n="manager_settings">Настройки менеджера</h1>
-    <p data-i18n="menu_order_intro">Настройте порядок пунктов меню.</p>
-  </div>
-</header>
+<main id="manager-settings-page">
+<header><h1 data-i18n="manager_settings">Настройки менеджера</h1></header>
 <section>
-  <p class="menu-layout-intro" data-i18n="menu_order_rules">Главная всегда находится сверху, а Настройки менеджера — внизу. Эти два пункта нельзя удалить или переместить. Остальные модули и их пункты можно менять местами перетаскиванием за значок из девяти точек.</p>
-  <div id="menu-layout-manager"></div>
-  <p class="menu-layout-status" id="menu-layout-status" role="status" aria-live="polite"></p>
+    <h2 data-i18n="component_catalog_title">Модули и расширения</h2>
+    <p data-i18n="manager_components_help">Управляйте установленными модулями и расширениями. Отключённый компонент скрывается, его файлы сохраняются.</p>
+    <p id="manager-components-status" role="status" aria-live="polite"></p>
+    <div id="manager-components-list" aria-live="polite"></div>
+    <a class="action-button manager-catalog-link" href="/updates" data-i18n="manager_component_catalog">Открыть каталог модулей и расширений</a>
 </section>
 </main>
+<script src="/static/i18n.js?v=0500"></script>
+<script src="/static/manager_settings.js?v=0500"></script>
 </body>
 </html>
