@@ -78,16 +78,21 @@ function render(d) {
         `${t("of")} ${number(d.memory.total)} ${t("mb")}`
     );
 
-    text("disk", number(d.disk.percent) + "%");
-
-    text("disk_info",
-        `${t("free")} ${number(d.disk.free)} ` +
-        `${t("of")} ${number(d.disk.total)} ${t("gb")}`
-    );
+    if (d.disk?.available === true && Number.isFinite(d.disk.percent)) {
+        text("disk", number(d.disk.percent) + "%");
+        text("disk_info",
+            `${t("free")} ${number(d.disk.free)} ` +
+            `${t("of")} ${number(d.disk.total)} ${t("gb")}`
+        );
+        el("disk_bar").value = d.disk.percent;
+    } else {
+        text("disk", currentLanguage === "en" ? "##.##%" : "##,##%");
+        text("disk_info", currentLanguage === "en" ? "No data" : "Нет данных");
+        el("disk_bar").removeAttribute("value");
+    }
 
     el("cpu_bar").value = d.cpu_percent;
     el("ram_bar").value = d.memory.percent;
-    el("disk_bar").value = d.disk.percent;
 
     const system = el("system");
     system.replaceChildren();

@@ -90,7 +90,14 @@ def index():
 def system_info():
 
     memory = psutil.virtual_memory()
-    disk = psutil.disk_usage("/")
+    emmc = equipment.emmc_usage()
+    disk = {
+        "available": emmc["available"],
+        "total": round(emmc["total_bytes"] / 1073741824, 2) if emmc["available"] else None,
+        "used": round(emmc["used_bytes"] / 1073741824, 2) if emmc["available"] else None,
+        "free": round(emmc["free_bytes"] / 1073741824, 2) if emmc["available"] else None,
+        "percent": emmc["percent"] if emmc["available"] else None
+    }
     swap = psutil.swap_memory()
 
     os_info = platform.freedesktop_os_release()
