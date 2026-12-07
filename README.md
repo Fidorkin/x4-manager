@@ -1,5 +1,11 @@
 # X4 Manager
 
+## Fresh installation on an X4 printer
+
+A clean-install CLI is provided in `scripts/install_printer.py`. It supports Debian 12 (Bookworm) or newer with Python 3.11+, systemd, and the printer's non-root `mks` account. From a trusted checkout pinned to the exact commit shown by X4 Admin, run `sudo python3 scripts/install_printer.py --commit <commit-sha> --confirm`.
+
+The installer refuses to overwrite `/opt/x4-manager`, an existing `x4-manager.service`, or a busy TCP port 8081. It installs the app under `/opt/x4-manager`, creates a Python virtual environment and systemd service, and serves the LAN app on port 8081. It does not configure Nginx, change Klipper/Moonraker, flash firmware, or modify printer configuration. Authentication is disabled by default; keep port 8081 on a trusted LAN and never forward it to the public internet. This installer is for a clean install only; the separate `scripts/install_manager.py` workflow is for upgrading an already-installed Manager.
+
 Management, diagnostics and updates for Artillery 3D printers.
 
 ## Public API client (development)
