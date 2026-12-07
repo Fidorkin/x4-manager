@@ -6,7 +6,6 @@ import json
 import os
 import platform
 import pwd
-import re
 import shutil
 import socket
 import subprocess
@@ -24,7 +23,6 @@ SERVICE = "x4-manager.service"
 PORT = 8081
 SERVICE_USER = "mks"
 SOURCE_PARTS = ("app.py", "modules", "templates", "static", "scripts")
-COMMIT_PATTERN = re.compile(r"[0-9a-f]{40}\\Z")
 
 
 class InstallError(Exception):
@@ -58,13 +56,14 @@ def app_version():
               and any(isinstance(target, ast.Name) and target.id == "VERSION"
                       for target in node.targets)]
     require(len(values) == 1, "Cannot identify Manager version")
-    require(re.fullmatch(r"[0-9]{1,6}\\.[0-9]{1,6}\\.[0-9]{1,6}", values[0]) is not None,
-            "Invalid Manager version")
+    parts = values[0].split(".")
+    require(len(parts) == 3 and all(part.isdigit() for part in parts), "Invalid Manager version")
     return values[0]
 
 
 def verify_checkout(expected_commit):
-    require(COMMIT_PATTERN.fullmatch(expected_commit) is not None,
+    require(len(expected_commit) == 40
+            and all(char in "0123456789abcdef" for char in expected_commit),
             "Expected commit must be a 40-character lowercase Git SHA")
     actual = output(["git", "rev-parse", "--verify", "HEAD^{commit}"], cwd=ROOT)
     require(actual == expected_commit, "Checkout does not match the commit supplied by X4 Admin")
@@ -117,7 +116,7 @@ def install_os_packages():
 
 
 def copy_source(destination):
-    destination.mkdir(mode=0o755)
+    destination.chmod(0o755)
     for name in SOURCE_PARTS:
         source = ROOT / name
         target = destination / name
