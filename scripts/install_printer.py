@@ -88,7 +88,12 @@ def verify_checkout(expected_commit):
 
 def supported_host():
     require(platform.system() == "Linux", "Run this installer on the printer, not on Windows")
-    require(Path("/etc/debian_version").is_file(), "This installer supports Debian 12+")
+    os_release = platform.freedesktop_os_release()
+    ids = {os_release.get("ID", "").lower(), *os_release.get("ID_LIKE", "").lower().split()}
+    version = os_release.get("VERSION_ID", "").split(".")[0]
+    require("debian" in ids or "armbian" in ids, "This installer supports Debian-based X4 printer systems")
+    require(version.isdigit() and int(version) >= 12,
+            "Debian 12 or newer is required; upgrade the printer OS first")
     require(sys.version_info >= (3, 11), "Python 3.11 or newer is required; upgrade the printer OS first")
     require(shutil.which("systemctl") is not None, "systemd is required")
     require(shutil.which("apt-get") is not None, "apt-get is required")
@@ -101,6 +106,8 @@ def supported_host():
             "/opt/x4-manager already exists; this clean installer will not overwrite it")
     require(not UNIT.exists() and not UNIT.is_symlink(),
             "x4-manager.service already exists; this clean installer will not overwrite it")
+    require(not UNIT.with_name(".x4-manager.service.new").exists(),
+            "A previous installer unit file is present; inspect it before continuing")
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
             probe.bind(("0.0.0.0", PORT))
@@ -190,6 +197,7 @@ def healthy(version):
 
 
 def remove_installation(target_installed, unit_installed):
+    UNIT.with_name(".x4-manager.service.new").unlink(missing_ok=True)
     if unit_installed:
         subprocess.run(["systemctl", "disable", "--now", SERVICE], check=False,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
