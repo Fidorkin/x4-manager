@@ -20,6 +20,7 @@
     reportManager: "Установка X4 Manager", reportDecision: "Решение установщика",
     reportReadiness: "Готовность операций",
     reportModes: "Предварительно доступные режимы", noModes: "Для текущего состояния вариант установки не предложен.", modeClean: "Чистая установка", modeUpdate: "Обновление", modeRecovery: "Восстановление ядра", modeReinstall: "Полная переустановка", modeRemove: "Удаление X4 Manager", modePreviewOnly: "Только предварительная оценка; запуск операций пока недоступен.", modeBlocked: "Есть блокирующие проверки", modeNeedsConfirmation: "Нужны проверки и подтверждение", modeExecutorMissing: "Проверки пройдены, исполнитель пока не реализован",
+    requirements: { root_privileges: "Нужны права администратора", confirm_printer_model: "Нужно вручную подтвердить модель принтера", linux_adapter_available: "Нет подходящего адаптера Linux", verify_linux_adapter: "Нужно проверить адаптер Linux", python_runtime_compatible: "Версия Python не подходит", service_unit_template_valid: "Шаблон службы не прошёл проверку", systemd_version_compatible: "Версия systemd не подходит", service_identity_available: "Нет безопасного системного пользователя службы", compatibility_verified: "Совместимость этой модели и Linux ещё не подтверждена испытаниями", check_compatibility_evidence: "Нужно проверить доказательства совместимости", confirm_install_target: "Нужно подтвердить цель установки", confirm_no_existing_manager_installation: "Нужно подтвердить отсутствие другой установки X4 Manager", manager_owned_scope_verified: "Область файлов X4 Manager не подтверждена манифестом", backup_created: "Нужна проверенная резервная копия", backup_offered_or_skipped: "Нужно выбрать резервное копирование или отказ от него", explicit_confirmation: "Нужно явное подтверждение действия", healthy_manager: "Текущий X4 Manager не прошёл проверку состояния", recognized_manager_installation: "Существующая установка не распознана", manual_diagnosis: "Требуется ручная диагностика", repair_core_package: "Пакет ядра неполный или некорректный" },
     reportServices: "Службы принтера", reportFindings: "Замечания диагностики",
     noServiceData: "Службы для выбранной модели не определены.", noFindings: "Замечаний нет.",
     readOnlyNotice: "Отчёт только читает сведения. Он не меняет файлы, службы, прошивку или настройки принтера.",
@@ -35,6 +36,7 @@
     reportManager: "X4 Manager installation", reportDecision: "Installer decision",
     reportReadiness: "Operation readiness",
     reportModes: "Candidate modes", noModes: "No installation option is suggested for the current state.", modeClean: "Clean install", modeUpdate: "Update", modeRecovery: "Core recovery", modeReinstall: "Full reinstall", modeRemove: "Remove X4 Manager", modePreviewOnly: "Preview only; operations cannot be run yet.", modeBlocked: "Blocking checks remain", modeNeedsConfirmation: "Checks and confirmation required", modeExecutorMissing: "Checks pass; executor is not implemented",
+    requirements: { root_privileges: "Administrator privileges are required", confirm_printer_model: "Confirm the printer model manually", linux_adapter_available: "No matching Linux adapter", verify_linux_adapter: "Verify the Linux adapter", python_runtime_compatible: "Python version is not supported", service_unit_template_valid: "Service unit template did not pass validation", systemd_version_compatible: "systemd version is not supported", service_identity_available: "No safe service identity is available", compatibility_verified: "This printer and Linux combination has not been verified by testing", check_compatibility_evidence: "Check compatibility evidence", confirm_install_target: "Confirm the installation target", confirm_no_existing_manager_installation: "Confirm no other X4 Manager installation exists", manager_owned_scope_verified: "The Manager file scope is not confirmed by its manifest", backup_created: "A verified backup is required", backup_offered_or_skipped: "Choose whether to create a backup", explicit_confirmation: "Explicit action confirmation is required", healthy_manager: "The current Manager health check failed", recognized_manager_installation: "The existing installation is not recognized", manual_diagnosis: "Manual diagnosis is required", repair_core_package: "The core package is incomplete or invalid" },
     reportServices: "Printer services", reportFindings: "Diagnostic notes",
     noServiceData: "No services are defined for the selected model.", noFindings: "No notes.",
     readOnlyNotice: "This report only reads system information. It does not change files, services, firmware, or printer settings.",
@@ -280,6 +282,16 @@
             var readiness = report.installer_preview.mode_readiness && report.installer_preview.mode_readiness[mode] || {};
             var stateLabel = readiness.status === "blocked" ? labels.modeBlocked : readiness.status === "confirmation_or_action_required" ? labels.modeNeedsConfirmation : labels.modeExecutorMissing;
             item.textContent = (modeNames[mode] || mode) + " — " + stateLabel;
+            var pending = readiness.pending_requirements || readiness.blocked_requirements || [];
+            if (pending.length) {
+              var detail = document.createElement("ul");
+              pending.forEach(function (requirement) {
+                var detailItem = document.createElement("li");
+                detailItem.textContent = labels.requirements[requirement] || requirement;
+                detail.appendChild(detailItem);
+              });
+              item.appendChild(detail);
+            }
             modeList.appendChild(item);
           });
           modes.appendChild(modeList);
