@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import platform
+import re
 import stat
 import urllib.error
 import urllib.request
@@ -19,6 +20,8 @@ MANAGER_UNIT = "x4-manager.service"
 MANAGER_UNIT_PATH = "/etc/systemd/system/x4-manager.service"
 OS_RELEASE = Path("/etc/os-release")
 DEVICE_TREE_MODEL = Path("/proc/device-tree/model")
+BUILD_INFO_PATH = Path(__file__).with_name("build_info.json")
+CORE_COMMIT_PATTERN = re.compile(r"^[0-9a-f]{40}$")
 
 
 def _observe_path(path: Path) -> dict[str, Optional[str]]:
@@ -98,6 +101,16 @@ def read_text(path: Path) -> Optional[str]:
     except OSError:
         return None
     return value.replace("\x00", "").strip() or None
+
+
+def read_core_commit(path: Path = BUILD_INFO_PATH) -> Optional[str]:
+    """Return the packaged source commit only when build metadata contains a full SHA."""
+    try:
+        build_info = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    commit = build_info.get("source_commit") if isinstance(build_info, dict) else None
+    return commit if isinstance(commit, str) and CORE_COMMIT_PATTERN.fullmatch(commit) else None
 
 
 def manager_presence(root: Path = MANAGER_ROOT,
@@ -231,11 +244,17 @@ def probe_manager_api() -> dict[str, Any]:
             or not isinstance(data.get("api_version"), str)
             or not data.get("api_version")):
         return {"state": "unavailable", "reason": "unexpected_response"}
+    core_commit = data.get("core_commit")
+    if (core_commit is not None
+            and (not isinstance(core_commit, str)
+                 or not CORE_COMMIT_PATTERN.fullmatch(core_commit))):
+        return {"state": "unavailable", "reason": "unexpected_response"}
     return {
         "state": "healthy",
         "manager_id": data["manager_id"],
         "version": data["version"],
         "api_version": data["api_version"],
+        "core_commit": core_commit,
     }
 
 
@@ -249,7 +268,9 @@ def collect_report(model_confirmation: Optional[str] = None) -> dict[str, Any]:
     from ownership_manifest import load_ownership_manifest
 
     target_compatibility = assess_target(
-        model_confirmation, os_release, architecture=platform.machine() or None
+        model_confirmation, os_release,
+        architecture=platform.machine() or None,
+        core_commit=read_core_commit(),
     )
     adapter_bundle = load_registry()
     adapter_resolution = resolve_adapters(
@@ -296,6 +317,7 @@ def collect_report(model_confirmation: Optional[str] = None) -> dict[str, Any]:
             "architecture": platform.machine() or None,
             "kernel": platform.release() or None,
             "python": platform.python_version(),
+            "core_commit": read_core_commit(),
             "device_tree_model": read_text(DEVICE_TREE_MODEL),
         },
         "printer_model": {

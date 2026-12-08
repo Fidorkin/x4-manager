@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import platform
+import re
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -17,6 +18,7 @@ from host_report import read_os_release, read_text
 BUILD_INFO_PATH = Path(__file__).with_name("build_info.json")
 DEVICE_TREE_MODEL_PATH = Path("/proc/device-tree/model")
 DEFAULT_PORT = 8081
+CORE_COMMIT_PATTERN = re.compile(r"^[0-9a-f]{40}$")
 
 
 def load_system_payload() -> Dict[str, Any]:
@@ -29,15 +31,21 @@ def load_system_payload() -> Dict[str, Any]:
         raise RuntimeError("Core build metadata must contain a JSON object.")
     version = build_info.get("core_version")
     api_version = build_info.get("api_version")
+    source_commit = build_info.get("source_commit")
     if not isinstance(version, str) or not version:
         raise RuntimeError("Core version is missing from build metadata.")
     if not isinstance(api_version, str) or not api_version:
         raise RuntimeError("API version is missing from build metadata.")
+    if source_commit is not None and (
+            not isinstance(source_commit, str)
+            or not CORE_COMMIT_PATTERN.fullmatch(source_commit)):
+        raise RuntimeError("Core source commit is invalid in build metadata.")
     os_release = read_os_release()
     return {
         "manager_id": "x4-manager",
         "version": version,
         "api_version": api_version,
+        "core_commit": source_commit,
         "runtime": {"python": platform.python_version()},
         "system": {
             "os_id": os_release.get("ID"),

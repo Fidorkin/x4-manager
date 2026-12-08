@@ -18,6 +18,7 @@ MAX_MEMBER_BYTES = 128 * 1024 * 1024
 MAX_CONTROL_FILE_BYTES = 2 * 1024 * 1024
 MAX_MEMBERS = 10000
 SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
+CORE_COMMIT_PATTERN = re.compile(r"^[0-9a-f]{40}$")
 PYTHON_VERSION_PATTERN = re.compile(r"^\d+\.\d+$")
 ALLOWED_DIAGNOSTIC_CORE_FILES = {
     "core/api_server.py",
@@ -136,7 +137,11 @@ def _parse_info(content: bytes) -> dict[str, Any]:
             or info.get("offline_adapters_included") is not True
             or info.get("contains_linux_or_emmc_images") is not False):
         raise BundleValidationError("bundle metadata is not a supported read-only diagnostic package")
-    if not isinstance(info.get("core_version"), str) or not isinstance(info.get("source_revision"), str):
+    source_revision = info.get("source_revision")
+    if (not isinstance(info.get("core_version"), str)
+            or not isinstance(source_revision, str)
+            or (source_revision != "source-tree"
+                and not CORE_COMMIT_PATTERN.fullmatch(source_revision))):
         raise BundleValidationError("bundle version or source revision is missing")
     minimum_python = info.get("minimum_python")
     minimum_systemd = info.get("minimum_systemd_version")
@@ -300,7 +305,12 @@ def validate_bundle(archive_path: Path) -> dict[str, Any]:
     if (not isinstance(build_info, dict)
             or build_info.get("minimum_python") != info["minimum_python"]
             or build_info.get("minimum_systemd_version") != info["minimum_systemd_version"]
-            or build_info.get("core_version") != info["core_version"]):
+            or build_info.get("core_version") != info["core_version"]
+            or build_info.get("source_commit") != (
+                info["source_revision"]
+                if CORE_COMMIT_PATTERN.fullmatch(info["source_revision"])
+                else None
+            )):
         raise BundleValidationError("bundle metadata does not match core build metadata")
     checksums = _parse_checksums(control_files["SHA256SUMS"])
     included = set(info["included_source_files"])

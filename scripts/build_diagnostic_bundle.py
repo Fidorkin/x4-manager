@@ -7,6 +7,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import re
 import subprocess
 import sys
 import tarfile
@@ -15,6 +16,7 @@ from typing import Iterable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+CORE_COMMIT_PATTERN = re.compile(r"^[0-9a-f]{40}$")
 sys.path.insert(0, str(REPO_ROOT / "core"))
 
 from adapter_registry import load_registry  # noqa: E402
@@ -110,6 +112,16 @@ def build(output_dir: Path) -> Path:
 
     sources = collect_sources()
     revision = git_revision()
+    packaged_sources = []
+    for relative_path, content in sources:
+        if relative_path == Path("core/build_info.json"):
+            build_info_content = json.loads(content.decode("utf-8"))
+            build_info_content["source_commit"] = (
+                revision if CORE_COMMIT_PATTERN.fullmatch(revision) else None
+            )
+            content = (json.dumps(build_info_content, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+        packaged_sources.append((relative_path, content))
+    sources = packaged_sources
     version = str(build_info["core_version"])
     package_name = f"x4-manager-diagnostic-{version}-{revision[:12]}"
     output_dir.mkdir(parents=True, exist_ok=True)

@@ -120,13 +120,15 @@ def _valid_evidence(evidence: Any) -> bool:
 def assess_target(printer_model: Optional[str],
                   os_release: dict[str, str],
                   architecture: Optional[str] = None,
-                  matrix: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+                  matrix: Optional[dict[str, Any]] = None,
+                  core_commit: Optional[str] = None) -> dict[str, Any]:
     """Report validation status, never infer support from a planned target."""
     normalized = debian_base_release(os_release)
     result: dict[str, Any] = {
         "status": "unknown",
         "compatibility_verified": False,
         "printer_model": printer_model,
+        "core_commit": core_commit,
         "linux": normalized,
         "evidence": [],
         "reason": None,
@@ -162,14 +164,28 @@ def assess_target(printer_model: Optional[str],
         and match.get("verified_architecture") == architecture
         and architecture is not None
     )
-    if status == "verified" and evidence_is_valid and exact_environment_matches:
+    exact_core_revision_matches = (
+        isinstance(core_commit, str)
+        and CORE_COMMIT_PATTERN.fullmatch(core_commit) is not None
+        and isinstance(evidence, list)
+        and any(item.get("core_commit") == core_commit for item in evidence if isinstance(item, dict))
+    )
+    if (status == "verified" and evidence_is_valid and exact_environment_matches
+            and exact_core_revision_matches):
         result["status"] = "verified"
         result["compatibility_verified"] = True
         result["evidence"] = evidence
-        result["reason"] = "This exact target has recorded validation evidence; other installer readiness checks remain necessary."
+        result["reason"] = "This exact target and core revision have recorded validation evidence; other installer readiness checks remain necessary."
     elif status == "verified":
-        result["status"] = "invalid_verification_record"
-        result["reason"] = "The verification record lacks exact OS, architecture, or test evidence."
+        if not evidence_is_valid or not exact_environment_matches:
+            result["status"] = "invalid_verification_record"
+            result["reason"] = "The verification record lacks exact OS, architecture, or test evidence."
+        elif not isinstance(core_commit, str) or not CORE_COMMIT_PATTERN.fullmatch(core_commit):
+            result["status"] = "core_revision_unknown"
+            result["reason"] = "The current core revision is unavailable, so exact-version compatibility cannot be established."
+        else:
+            result["status"] = "tested_on_another_core_revision"
+            result["reason"] = "The target was tested, but not with the current core revision."
     elif status == "blocked":
         result["status"] = "blocked"
         result["reason"] = match.get("note") or "This target is blocked pending review."

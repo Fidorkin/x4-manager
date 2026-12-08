@@ -46,7 +46,7 @@ The current package builder creates a distinct read-only diagnostic archive. It 
 
 ## Validation plan
 
-The compatibility matrix may mark an exact target verified only when its record includes a unique test ID, UTC test time, full core commit hash, a passed result, and matching OS ID/version and architecture. Printer testing still needs to cover the Manager and relevant printer functions; an OS boot or screen result alone is not Manager compatibility evidence. Read-only printer probes currently cover Klipper and Moonraker on X4 Pro (Debian 10 target) and additionally the Makerbase screen client on X4 Plus. These service names remain provisional and must be confirmed on each target combination.
+The compatibility matrix may mark an exact target verified only when its record includes a unique test ID, UTC test time, full core commit hash, a passed result, and matching OS ID/version and architecture. Evidence must include the same source commit as the packaged core; passing another revision does not verify a newer core. Printer testing still needs to cover the Manager and relevant printer functions; an OS boot or screen result alone is not Manager compatibility evidence. Read-only printer probes currently cover Klipper and Moonraker on X4 Pro (Debian 10 target) and additionally the Makerbase screen client on X4 Plus. These service names remain provisional and must be confirmed on each target combination.
 
 1. Keep the X4 Pro factory Linux 10 state as a reference target after the factory-image boot issue is resolved.
 2. In parallel, continue checking the existing X4 Plus installation on Linux 12.
