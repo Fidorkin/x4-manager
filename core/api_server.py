@@ -11,13 +11,16 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 from urllib.parse import urlsplit
 
+from host_report import read_os_release, read_text
+
 
 BUILD_INFO_PATH = Path(__file__).with_name("build_info.json")
+DEVICE_TREE_MODEL_PATH = Path("/proc/device-tree/model")
 DEFAULT_PORT = 8081
 
 
 def load_system_payload() -> Dict[str, Any]:
-    """Return the version-only system payload used by the local health check."""
+    """Return core versions and read-only Linux observations for the local API."""
     try:
         build_info = json.loads(BUILD_INFO_PATH.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
@@ -30,11 +33,22 @@ def load_system_payload() -> Dict[str, Any]:
         raise RuntimeError("Core version is missing from build metadata.")
     if not isinstance(api_version, str) or not api_version:
         raise RuntimeError("API version is missing from build metadata.")
+    os_release = read_os_release()
     return {
         "manager_id": "x4-manager",
         "version": version,
         "api_version": api_version,
         "runtime": {"python": platform.python_version()},
+        "system": {
+            "os_id": os_release.get("ID"),
+            "os_name": os_release.get("PRETTY_NAME") or os_release.get("NAME"),
+            "os_version_id": os_release.get("VERSION_ID"),
+            "os_codename": os_release.get("VERSION_CODENAME"),
+            "architecture": platform.machine() or None,
+            "kernel": platform.release() or None,
+            "device_tree_model": read_text(DEVICE_TREE_MODEL_PATH),
+            "device_tree_model_is_printer_confirmation": False,
+        },
     }
 
 
