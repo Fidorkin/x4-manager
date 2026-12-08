@@ -4,14 +4,18 @@
   "adapter_api_version": 1,
   "display_name": "Artillery Sidewinder X4 Pro",
   "model_id": "x4-pro",
-  "implementation_state": "planned",
+  "implementation_state": "implemented",
   "identity_method": "manual_confirmation",
   "target_debian_base_releases": ["10"],
   "offline_required": true,
-  "capabilities": [],
+  "capabilities": [
+    "read_klipper_service_state",
+    "read_moonraker_service_state"
+  ],
   "notes": [
     "The physical model is not yet identified automatically.",
     "The factory Linux 10 image boot issue remains unresolved.",
-    "No printer-specific action is implemented by this descriptor."
+    "The service names are provisional and must be confirmed on each printer/Linux combination.",
+    "This adapter reads service status only and performs no printer-specific changes."
   ]
 }

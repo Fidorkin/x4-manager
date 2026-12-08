@@ -6,6 +6,7 @@ from typing import Any
 
 from adapters.linux.debian_family import DebianFamilyAdapter
 from adapters.printers.x4_plus import X4PlusAdapter
+from adapters.printers.x4_pro import X4ProAdapter
 from compatibility import debian_base_release
 
 
@@ -13,6 +14,7 @@ LINUX_ADAPTER_IMPLEMENTATIONS = {
     "linux.debian-family": DebianFamilyAdapter,
 }
 PRINTER_ADAPTER_IMPLEMENTATIONS: dict[str, Any] = {
+    "printer.artillery.x4-pro": X4ProAdapter,
     "printer.artillery.x4-plus": X4PlusAdapter,
 }
 

@@ -41,7 +41,7 @@ The core package contains the core runtime and the adapters needed for the suppo
 
 ## Validation plan
 
-The compatibility matrix may mark an exact target verified only when its record includes a unique test ID, UTC test time, full core commit hash, a passed result, and matching OS ID/version and architecture. Printer testing still needs to cover the Manager and relevant printer functions; an OS boot or screen result alone is not Manager compatibility evidence. The X4 Plus read-only adapter currently probes the known Klipper, Moonraker, and Makerbase screen-client unit names, but this inventory itself must be confirmed on each target combination.
+The compatibility matrix may mark an exact target verified only when its record includes a unique test ID, UTC test time, full core commit hash, a passed result, and matching OS ID/version and architecture. Printer testing still needs to cover the Manager and relevant printer functions; an OS boot or screen result alone is not Manager compatibility evidence. Read-only printer probes currently cover Klipper and Moonraker on X4 Pro (Debian 10 target) and additionally the Makerbase screen client on X4 Plus. These service names remain provisional and must be confirmed on each target combination.
 
 1. Keep the X4 Pro factory Linux 10 state as a reference target after the factory-image boot issue is resolved.
 2. In parallel, continue checking the existing X4 Plus installation on Linux 12.
