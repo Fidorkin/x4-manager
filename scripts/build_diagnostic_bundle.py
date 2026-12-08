@@ -20,27 +20,9 @@ sys.path.insert(0, str(REPO_ROOT / "core"))
 from adapter_registry import load_registry  # noqa: E402
 
 
-PACKAGE_FILES = (
+DOCUMENT_FILES = (
     Path("README.md"),
     Path("core/README.md"),
-    Path("core/build_info.json"),
-    Path("core/adapter_registry.py"),
-    Path("core/adapter_runtime.py"),
-    Path("core/compatibility.py"),
-    Path("core/compatibility_matrix.json"),
-    Path("core/host_report.py"),
-    Path("core/installer_decision.py"),
-    Path("core/ownership_manifest.py"),
-    Path("core/adapters/__init__.py"),
-    Path("core/adapters/manifest.json"),
-    Path("core/adapters/linux/__init__.py"),
-    Path("core/adapters/linux/debian-family.json"),
-    Path("core/adapters/linux/debian_family.py"),
-    Path("core/adapters/printers/__init__.py"),
-    Path("core/adapters/printers/x4-pro.json"),
-    Path("core/adapters/printers/x4_pro.py"),
-    Path("core/adapters/printers/x4-plus.json"),
-    Path("core/adapters/printers/x4_plus.py"),
     Path("docs/architecture/manager-core-and-installer.md"),
 )
 
@@ -61,7 +43,16 @@ def git_revision() -> str:
 
 def collect_sources() -> list[tuple[Path, bytes]]:
     sources: list[tuple[Path, bytes]] = []
-    for relative_path in PACKAGE_FILES:
+    core_root = REPO_ROOT / "core"
+    core_entries = list(core_root.rglob("*"))
+    if any(path.is_symlink() for path in core_entries):
+        raise RuntimeError("symbolic links are not allowed inside the core bundle")
+    core_paths = [
+        path.relative_to(REPO_ROOT)
+        for path in core_entries
+        if path.is_file() and path.suffix in {".py", ".json"}
+    ]
+    for relative_path in (*DOCUMENT_FILES, *core_paths):
         path = REPO_ROOT / relative_path
         if path.is_symlink() or not path.is_file():
             raise RuntimeError(f"required package file is missing or unsafe: {relative_path}")
