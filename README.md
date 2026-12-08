@@ -10,7 +10,7 @@ The preview reads Linux metadata, architecture, kernel, device-tree model text, 
 
 The compatibility preview uses an offline matrix for the planned X4 Pro and X4 Plus test combinations. Use `--confirm-model x4-pro` or `--confirm-model x4-plus` only when the physical printer model has been confirmed manually. Planned combinations remain unverified and cannot be treated as compatible.
 
-The adapter catalog is included with the core and checked locally. The resolver can match the manually confirmed printer model and Linux release to bundled descriptors. Current entries are metadata only; adapter code and model-specific actions are not implemented yet.
+The adapter catalog is included with the core and checked locally. The resolver can match the manually confirmed printer model and Linux release to bundled descriptors. The Debian-family adapter has a read-only systemd status implementation; printer-specific actions remain unimplemented and target compatibility remains unverified.
 
 The current code does not install or remove files, change services, alter printer configuration, flash firmware, or upgrade Linux. Linux and Klipper update flows are planned as separate extensions. Linux/eMMC images are excluded from the core package.
 

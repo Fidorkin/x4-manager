@@ -4,6 +4,13 @@ from __future__ import annotations
 
 from typing import Any
 
+from adapters.linux.debian_family import DebianFamilyAdapter
+from compatibility import debian_base_release
+
+
+LINUX_ADAPTER_IMPLEMENTATIONS = {
+    "linux.debian-family": DebianFamilyAdapter,
+}
 
 def resolve_adapters(printer_model: str | None,
                      compatibility: dict[str, Any],
@@ -57,10 +64,17 @@ def resolve_adapters(printer_model: str | None,
         return result
 
     result["selected_adapter_ids"] = [printer_adapter["adapter_id"], linux_adapter["adapter_id"]]
-    if (printer_adapter.get("implementation_state") != "implemented"
-            or linux_adapter.get("implementation_state") != "implemented"):
+    if (printer_adapter.get("implementation_state") != "implemented"):
         result["state"] = "planned_not_implemented"
-        result["reason"] = "Matching adapter descriptors are bundled, but adapter implementations are still planned."
+        result["reason"] = "The Linux runtime adapter is implemented, but the printer-specific adapter is still planned."
+        result["adapter_implementation_states"] = {
+            printer_adapter["adapter_id"]: printer_adapter.get("implementation_state"),
+            linux_adapter["adapter_id"]: linux_adapter.get("implementation_state"),
+        }
+        return result
+    if linux_adapter.get("implementation_state") != "implemented":
+        result["state"] = "planned_not_implemented"
+        result["reason"] = "The printer adapter is present, but the Linux runtime adapter is still planned."
         return result
     if compatibility.get("status") != "verified" or not compatibility.get("compatibility_verified"):
         result["state"] = "awaiting_compatibility_evidence"
@@ -70,3 +84,39 @@ def resolve_adapters(printer_model: str | None,
     result["state"] = "selected"
     result["reason"] = "Matching adapters and compatibility evidence are present; this resolver still executes no adapter actions."
     return result
+
+
+def load_linux_adapter(os_release: dict[str, str],
+                       adapter_registry: dict[str, Any]) -> tuple[Any, dict[str, Any]]:
+    """Select an allowlisted, implemented local Linux adapter for read-only facts."""
+    if adapter_registry.get("state") != "validated":
+        return None, {"state": "adapter_catalog_invalid", "adapter_id": None}
+
+    normalized = debian_base_release(os_release)
+    if not normalized.get("family") or not normalized.get("base_release"):
+        return None, {"state": "linux_identity_unknown", "adapter_id": None,
+                      "linux": normalized}
+
+    descriptor = next((item for item in adapter_registry.get("bundled_adapters", [])
+                       if item.get("kind") == "linux"
+                       and item.get("metadata", {}).get("base_family") == normalized["family"]
+                       and str(normalized["base_release"]) in [
+                           str(value) for value in item.get("metadata", {}).get("target_releases", [])
+                       ]), None)
+    if descriptor is None:
+        return None, {"state": "linux_adapter_missing", "adapter_id": None,
+                      "linux": normalized}
+
+    adapter_id = descriptor.get("adapter_id")
+    implementation_state = descriptor.get("implementation_state")
+    if implementation_state != "implemented":
+        return None, {"state": "planned_not_implemented", "adapter_id": adapter_id,
+                      "linux": normalized}
+
+    adapter_class = LINUX_ADAPTER_IMPLEMENTATIONS.get(adapter_id)
+    if adapter_class is None:
+        return None, {"state": "implementation_not_bundled", "adapter_id": adapter_id,
+                      "linux": normalized}
+
+    return adapter_class(), {"state": "selected_read_only", "adapter_id": adapter_id,
+                             "linux": normalized}

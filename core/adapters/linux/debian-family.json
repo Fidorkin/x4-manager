@@ -4,10 +4,10 @@
   "adapter_api_version": 1,
   "display_name": "Debian-family Linux runtime",
   "base_family": "debian",
-  "implementation_state": "planned",
+  "implementation_state": "implemented",
   "target_releases": ["10", "11", "12", "13"],
   "offline_required": true,
-  "capabilities": [],
+  "capabilities": ["read_os_release", "read_systemd_unit_state"],
   "notes": [
     "The core compatibility runtime and all adapter assets are intended to ship in the core package.",
     "Linux upgrades are handled later by a separate extension.",

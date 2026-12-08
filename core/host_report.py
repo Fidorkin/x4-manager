@@ -6,8 +6,6 @@ from __future__ import annotations
 import argparse
 import json
 import platform
-import shutil
-import subprocess
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -47,57 +45,17 @@ def read_text(path: Path) -> str | None:
     return value.replace("\x00", "").strip() or None
 
 
-def read_unit_state() -> dict[str, str | None]:
-    """Query systemd metadata only; never starts, stops, or reloads a unit."""
-    systemctl = shutil.which("systemctl")
-    if not systemctl:
-        return {"load_state": None, "active_state": None, "fragment_path": None,
-                "observation": "systemctl_not_available"}
-
-    try:
-        completed = subprocess.run(
-            [systemctl, "show", "--no-pager",
-             "--property=LoadState,ActiveState,FragmentPath,WorkingDirectory,ExecStart",
-             "--", MANAGER_UNIT],
-            capture_output=True,
-            text=True,
-            timeout=3,
-            check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return {"load_state": None, "active_state": None, "fragment_path": None,
-                "observation": "systemd_query_failed"}
-
-    fields: dict[str, str | None] = {
-        "LoadState": None,
-        "ActiveState": None,
-        "FragmentPath": None,
-        "WorkingDirectory": None,
-        "ExecStart": None,
-    }
-    for line in completed.stdout.splitlines():
-        key, separator, value = line.partition("=")
-        if separator and key in fields:
-            fields[key] = value or None
-
-    if completed.returncode != 0:
-        observation = "systemd_query_failed"
-    else:
-        observation = "read_only_query"
-    return {
-        "load_state": fields["LoadState"],
-        "active_state": fields["ActiveState"],
-        "fragment_path": fields["FragmentPath"],
-        "working_directory": fields["WorkingDirectory"],
-        "exec_start": fields["ExecStart"],
-        "observation": observation,
-    }
-
-
 def manager_presence(root: Path = MANAGER_ROOT,
                      unit: dict[str, str | None] | None = None,
                      health: dict[str, Any] | None = None) -> dict[str, Any]:
-    unit = unit if unit is not None else read_unit_state()
+    unit = unit if unit is not None else {
+        "load_state": None,
+        "active_state": None,
+        "fragment_path": None,
+        "working_directory": None,
+        "exec_start": None,
+        "observation": "linux_adapter_unavailable",
+    }
     health = health if health is not None else probe_manager_api()
     path_exists = root.exists()
     unit_loaded = unit.get("load_state") not in (None, "not-found")
@@ -168,14 +126,12 @@ def probe_manager_api() -> dict[str, Any]:
 
 def collect_report(model_confirmation: str | None = None) -> dict[str, Any]:
     os_release = read_os_release()
-    unit_state = read_unit_state()
     health = probe_manager_api()
     from installer_decision import plan_operations
     from compatibility import assess_target
     from adapter_registry import load_registry
-    from adapter_runtime import resolve_adapters
+    from adapter_runtime import load_linux_adapter, resolve_adapters
 
-    manager = manager_presence(unit=unit_state, health=health)
     target_compatibility = assess_target(
         model_confirmation, os_release, architecture=platform.machine() or None
     )
@@ -183,6 +139,14 @@ def collect_report(model_confirmation: str | None = None) -> dict[str, Any]:
     adapter_resolution = resolve_adapters(
         model_confirmation, target_compatibility, adapter_bundle
     )
+    linux_adapter, linux_runtime = load_linux_adapter(os_release, adapter_bundle)
+    if linux_adapter is not None:
+        unit_state = linux_adapter.read_service_state(MANAGER_UNIT)
+    else:
+        unit_state = {"load_state": None, "active_state": None,
+                      "fragment_path": None, "working_directory": None,
+                      "exec_start": None, "observation": "linux_adapter_unavailable"}
+    manager = manager_presence(unit=unit_state, health=health)
     plan = plan_operations(manager, os_release, adapter_bundle)
     return {
         "report_schema": 1,
@@ -205,6 +169,7 @@ def collect_report(model_confirmation: str | None = None) -> dict[str, Any]:
         "compatibility_preview": target_compatibility,
         "adapter_bundle": adapter_bundle,
         "adapter_resolution": adapter_resolution,
+        "linux_runtime_adapter": linux_runtime,
         "manager": manager,
         "installer_preview": plan,
         "limitations": [
@@ -243,6 +208,10 @@ def print_human(report: dict[str, Any]) -> None:
         print("Selected descriptors: " + ", ".join(resolution["selected_adapter_ids"]))
     if resolution["reason"]:
         print(f"Adapter note: {resolution['reason']}")
+    linux_runtime = report["linux_runtime_adapter"]
+    print(f"Linux runtime adapter: {linux_runtime['state']}")
+    if linux_runtime.get("adapter_id"):
+        print(f"Linux adapter ID: {linux_runtime['adapter_id']}")
     print(f"Manager markers: {manager['state']}")
     if manager["unit_active_state"]:
         print(f"Manager service state: {manager['unit_active_state']}")
