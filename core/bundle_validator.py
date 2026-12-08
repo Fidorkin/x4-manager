@@ -140,6 +140,8 @@ def _validate_adapter_catalog(files: dict[str, bytes], checksums: dict[str, str]
     }
     if not required.issubset(checksums):
         raise BundleValidationError("diagnostic bundle is missing required core or adapter files")
+    if "core/manager_backup.py" in checksums:
+        raise BundleValidationError("a diagnostic-only bundle must not include the backup writer")
     try:
         manifest = json.loads(
             files["core/adapters/manifest.json"].decode("utf-8"),

@@ -94,7 +94,6 @@ def plans_for_modes(candidate_modes: list[str],
         plan["steps"] = [dict(step) for step in MODE_PLANS[mode]["steps"]]
         if mode in {"update", "core_recovery", "full_reinstall", "remove"}:
             plan["backup_root"] = "/var/backups/x4-manager"
-        if mode in {"full_reinstall", "remove"}:
             plan["owned_scope"] = {
                 "verified": ownership_manifest.get("scope_verified") is True,
                 "installation_id": ownership_manifest.get("installation_id"),

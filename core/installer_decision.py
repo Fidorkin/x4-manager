@@ -57,7 +57,10 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
         },
         {
             "id": "ownership_scope",
-            "status": "passed" if ownership_manifest.get("scope_verified") else (
+            "status": "passed" if (
+                ownership_manifest.get("scope_verified") is True
+                and ownership_manifest.get("state") == "validated"
+            ) else (
                 "not_applicable" if manager_state == "no_standard_installation_markers_found"
                 and ownership_manifest.get("state") == "missing" else "blocked"
             ),
@@ -208,12 +211,13 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
                 "update": [
                     "healthy_manager", "linux_adapter_available",
                     "confirm_printer_model",
-                    "compatibility_verified", "backup_created",
+                    "compatibility_verified", "manager_owned_scope_verified",
+                    "backup_created",
                     "explicit_confirmation",
                 ],
                 "core_recovery": [
                     "recognized_manager_installation", "linux_adapter_available",
-                    "backup_created",
+                    "manager_owned_scope_verified", "backup_created",
                     "confirm_printer_model", "compatibility_verified",
                     "explicit_confirmation",
                 ],

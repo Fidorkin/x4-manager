@@ -25,6 +25,7 @@ DOCUMENT_FILES = (
     Path("core/README.md"),
     Path("docs/architecture/manager-core-and-installer.md"),
 )
+DIAGNOSTIC_EXCLUDED_FILES = {Path("core/manager_backup.py")}
 
 
 def git_revision() -> str:
@@ -51,6 +52,7 @@ def collect_sources() -> list[tuple[Path, bytes]]:
         path.relative_to(REPO_ROOT)
         for path in core_entries
         if path.is_file() and path.suffix in {".py", ".json"}
+        and path.relative_to(REPO_ROOT) not in DIAGNOSTIC_EXCLUDED_FILES
     ]
     for relative_path in (*DOCUMENT_FILES, *core_paths):
         path = REPO_ROOT / relative_path
