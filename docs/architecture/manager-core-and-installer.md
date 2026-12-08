@@ -25,7 +25,7 @@ This document records the agreed starting boundary. It does not authorize or imp
 
 ## Universal installer decisions
 
-The installer first observes the printer model, Linux release, architecture, Manager files/services, and basic health. Based on those observations it can present an appropriate operation, such as a clean install, recovery, full reinstall, or removal. Exact prompts and mode details remain a design item until the detection/diagnostics stage is reviewed.
+The installer first observes the printer model, Linux release, architecture, Manager files/services, and basic health. Based on those observations it can present an appropriate operation, such as a clean install, recovery, full reinstall, or removal. A recognized installation with an unhealthy service may offer core recovery; unknown or partial state remains diagnostic-only. Exact prompts and mode details remain a design item until the detection/diagnostics stage is reviewed.
 
 For unknown or partially installed states, the first behavior is diagnostic-only: explain what was detected and what needs attention, without automatically changing files. A clean install must not overwrite an existing Manager installation silently.
 
