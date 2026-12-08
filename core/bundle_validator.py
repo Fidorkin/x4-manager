@@ -18,6 +18,18 @@ MAX_MEMBER_BYTES = 128 * 1024 * 1024
 MAX_CONTROL_FILE_BYTES = 2 * 1024 * 1024
 MAX_MEMBERS = 10000
 SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
+ALLOWED_DIAGNOSTIC_CORE_FILES = {
+    "core/adapter_registry.py",
+    "core/adapter_runtime.py",
+    "core/build_info.json",
+    "core/bundle_validator.py",
+    "core/compatibility.py",
+    "core/compatibility_matrix.json",
+    "core/host_report.py",
+    "core/installer_decision.py",
+    "core/installer_plan.py",
+    "core/ownership_manifest.py",
+}
 
 
 class BundleValidationError(ValueError):
@@ -140,8 +152,14 @@ def _validate_adapter_catalog(files: dict[str, bytes], checksums: dict[str, str]
     }
     if not required.issubset(checksums):
         raise BundleValidationError("diagnostic bundle is missing required core or adapter files")
-    if "core/manager_backup.py" in checksums:
-        raise BundleValidationError("a diagnostic-only bundle must not include the backup writer")
+    unexpected_core_files = {
+        path for path in checksums
+        if path.startswith("core/") and path.endswith((".py", ".json"))
+        and path not in ALLOWED_DIAGNOSTIC_CORE_FILES
+        and not path.startswith("core/adapters/")
+    }
+    if unexpected_core_files:
+        raise BundleValidationError("diagnostic bundle contains a core component outside the read-only allowlist")
     try:
         manifest = json.loads(
             files["core/adapters/manifest.json"].decode("utf-8"),

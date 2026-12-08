@@ -25,7 +25,18 @@ DOCUMENT_FILES = (
     Path("core/README.md"),
     Path("docs/architecture/manager-core-and-installer.md"),
 )
-DIAGNOSTIC_EXCLUDED_FILES = {Path("core/manager_backup.py")}
+DIAGNOSTIC_CORE_FILES = {
+    Path("core/adapter_registry.py"),
+    Path("core/adapter_runtime.py"),
+    Path("core/build_info.json"),
+    Path("core/bundle_validator.py"),
+    Path("core/compatibility.py"),
+    Path("core/compatibility_matrix.json"),
+    Path("core/host_report.py"),
+    Path("core/installer_decision.py"),
+    Path("core/installer_plan.py"),
+    Path("core/ownership_manifest.py"),
+}
 
 
 def git_revision() -> str:
@@ -48,12 +59,13 @@ def collect_sources() -> list[tuple[Path, bytes]]:
     core_entries = list(core_root.rglob("*"))
     if any(path.is_symlink() for path in core_entries):
         raise RuntimeError("symbolic links are not allowed inside the core bundle")
-    core_paths = [
-        path.relative_to(REPO_ROOT)
-        for path in core_entries
-        if path.is_file() and path.suffix in {".py", ".json"}
-        and path.relative_to(REPO_ROOT) not in DIAGNOSTIC_EXCLUDED_FILES
-    ]
+    core_paths = []
+    for path in core_entries:
+        relative_path = path.relative_to(REPO_ROOT)
+        if (path.is_file() and path.suffix in {".py", ".json"}
+                and (relative_path in DIAGNOSTIC_CORE_FILES
+                     or relative_path.parts[:2] == ("core", "adapters"))):
+            core_paths.append(relative_path)
     for relative_path in (*DOCUMENT_FILES, *core_paths):
         path = REPO_ROOT / relative_path
         if path.is_symlink() or not path.is_file():
