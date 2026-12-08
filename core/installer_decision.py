@@ -24,13 +24,15 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str]) -> dict
             ],
         }
 
-    if state == "installation_markers_found" and api_health != "healthy":
+    service_is_active = manager.get("unit_active_state") == "active"
+    if state == "installation_markers_found" and (
+            api_health != "healthy" or not service_is_active):
         return {
             "decision": "diagnostic_only",
             "candidate_modes": [],
             "requires": ["manual_diagnosis"],
             "reasons": [
-                "Manager files and service markers exist, but the local Manager API did not confirm healthy operation.",
+                "Manager files and service markers exist, but both an active service and a healthy local API response were not confirmed.",
                 "Do not replace or remove files until the installed state has been reviewed.",
             ],
         }
