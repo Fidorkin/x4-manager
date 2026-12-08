@@ -6,7 +6,7 @@ This is the rebuilt X4 Manager. The previous application is preserved in the `ol
 
 The repository currently contains the architecture baseline and a read-only host report with a non-executing installer preview. It is not yet a complete Manager or printer installer and is not ready for printer testing.
 
-The preview reads Linux metadata, architecture, kernel, device-tree model text, the conventional Manager directory and systemd service, plus a bounded local Manager health endpoint. It lists candidate installer modes only when the observed state is recognizable. Partial or unknown states require manual diagnosis.
+The preview reads Linux metadata, architecture, kernel, device-tree model text, the conventional Manager directory and systemd service, plus a bounded local Manager health endpoint. It lists candidate installer modes only when the observed state is recognizable. A known installation with a failed service/API may offer core recovery; partial or unknown states require manual diagnosis.
 
 The compatibility preview uses an offline matrix for the planned X4 Pro and X4 Plus test combinations. Use `--confirm-model x4-pro` or `--confirm-model x4-plus` only when the physical printer model has been confirmed manually. Planned combinations remain unverified and cannot be treated as compatible.
 
