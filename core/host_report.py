@@ -147,7 +147,7 @@ def collect_report(model_confirmation: str | None = None) -> dict[str, Any]:
                       "fragment_path": None, "working_directory": None,
                       "exec_start": None, "observation": "linux_adapter_unavailable"}
     manager = manager_presence(unit=unit_state, health=health)
-    plan = plan_operations(manager, os_release, adapter_bundle)
+    plan = plan_operations(manager, os_release, adapter_bundle, linux_runtime)
     return {
         "report_schema": 1,
         "mode": "read_only",

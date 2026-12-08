@@ -12,7 +12,7 @@ The compatibility preview uses an offline matrix for the planned X4 Pro and X4 P
 
 The adapter catalog is included with the core and checked locally. The resolver can match the manually confirmed printer model and Linux release to bundled descriptors. The Debian-family adapter has a read-only systemd status implementation; printer-specific actions remain unimplemented and target compatibility remains unverified.
 
-The current code does not install or remove files, change services, alter printer configuration, flash firmware, or upgrade Linux. Linux and Klipper update flows are planned as separate extensions. Linux/eMMC images are excluded from the core package.
+The installer preview stays diagnostic-only when the Manager state is partial or uncertain, or when no implemented offline Linux adapter matches the host. The current code does not install or remove files, change services, alter printer configuration, flash firmware, or upgrade Linux. Linux and Klipper update flows are planned as separate extensions. Linux/eMMC images are excluded from the core package.
 
 ## Development commands
 

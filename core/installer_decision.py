@@ -6,7 +6,8 @@ from typing import Any
 
 
 def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
-                    adapter_bundle: dict[str, Any]) -> dict[str, Any]:
+                    adapter_bundle: dict[str, Any],
+                    linux_runtime_adapter: dict[str, Any]) -> dict[str, Any]:
     """Return candidate operations; this module never performs them."""
     state = manager.get("state")
     api_health = manager.get("api_health", {}).get("state")
@@ -21,6 +22,17 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
             "reasons": [
                 "The bundled adapter catalog is missing or invalid.",
                 "Do not install, recover, reinstall, or remove Manager from an incomplete core package.",
+            ],
+        }
+
+    if linux_runtime_adapter.get("state") != "selected_read_only":
+        return {
+            "decision": "diagnostic_only",
+            "candidate_modes": [],
+            "requires": ["manual_diagnosis"],
+            "reasons": [
+                "No implemented offline Linux adapter matches this system, or the Linux identity is uncertain.",
+                "Do not install, recover, reinstall, or remove Manager until the Linux environment is identified.",
             ],
         }
 
@@ -39,12 +51,9 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
     service_is_active = manager.get("unit_active_state") == "active"
     manager_is_healthy = api_health == "healthy" and service_is_active
 
-    if os_id not in {"debian", "armbian"} or version_id is None:
-        reasons.append("Linux distribution or version is not identified in the current compatibility matrix.")
-    else:
-        reasons.append(
-            f"Detected {os_id} {version_id}; compatibility still needs an explicit adapter check."
-        )
+    reasons.append(
+        f"Detected {os_id} {version_id}; the offline Linux adapter matches, but printer compatibility still needs evidence."
+    )
 
     reasons.append("Printer model must be explicitly confirmed; host identifiers alone are not proof.")
 
