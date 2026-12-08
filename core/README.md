@@ -17,7 +17,7 @@ The report treats the device-tree board name as an observation, not proof of the
 
 The Manager health check makes one bounded GET request to `http://127.0.0.1:8081/api/system`, accepts only a local HTTP 200 response with a JSON version field, and does not follow redirects. An unavailable endpoint is uncertainty, not proof that the installation is corrupt.
 
-`compatibility_matrix.json` records the X4/Linux validation goals. `compatibility.py` reports planned, unknown, blocked, or evidence-backed verified status. It never treats a planned target as supported. The matrix ships locally with the core; it does not fetch adapter code from the internet.
+`compatibility_matrix.json` records the X4/Linux validation goals. `compatibility.py` reports planned, unknown, blocked, or evidence-backed verified status. Verification records require unique test IDs, UTC timestamps, a full 40-character core commit, and passed results, alongside exact OS/version/architecture matches. It never treats a planned target as supported. The matrix ships locally with the core; it does not fetch adapter code from the internet.
 
 `adapter_registry.py` validates the local adapter manifest, descriptor hashes, IDs, API version, paths, capability/notes field shapes, and duplicate JSON keys. It only reads JSON metadata and never imports or executes adapter code. Current printer descriptors are planning records; they do not implement printer actions. The hashes detect accidental mismatch inside the bundle; they do not authenticate a downloaded core package.
 

@@ -41,6 +41,8 @@ The core package contains the core runtime and the adapters needed for the suppo
 
 ## Validation plan
 
+The compatibility matrix may mark an exact target verified only when its record includes a unique test ID, UTC test time, full core commit hash, a passed result, and matching OS ID/version and architecture. Printer testing still needs to cover the Manager and relevant printer functions; an OS boot or screen result alone is not Manager compatibility evidence.
+
 1. Keep the X4 Pro factory Linux 10 state as a reference target after the factory-image boot issue is resolved.
 2. In parallel, continue checking the existing X4 Plus installation on Linux 12.
 3. Once the Linux-update extension is ready, restore the Plus to its factory Linux 10 baseline and validate the staged path 10 → 11 → 12, then 13 if that path is available and supported.

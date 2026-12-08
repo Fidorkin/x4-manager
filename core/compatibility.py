@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import re
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +18,9 @@ DEBIAN_CODENAMES = {
 }
 KNOWN_RELEASES = {"10", "11", "12", "13"}
 KNOWN_MODELS = {"x4-pro", "x4-plus"}
+TEST_ID_PATTERN = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{1,127}$")
+UTC_TIMESTAMP_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+CORE_COMMIT_PATTERN = re.compile(r"^[0-9a-f]{40}$")
 
 
 def load_matrix(path: Path = MATRIX_FILE) -> dict[str, Any]:
@@ -58,6 +63,33 @@ def debian_base_release(os_release: dict[str, str]) -> dict[str, str | None]:
     }
 
 
+def _valid_evidence(evidence: Any) -> bool:
+    if not isinstance(evidence, list) or not evidence:
+        return False
+    seen_test_ids: set[str] = set()
+    for item in evidence:
+        if not isinstance(item, dict):
+            return False
+        test_id = item.get("test_id")
+        tested_at = item.get("tested_at")
+        core_commit = item.get("core_commit")
+        if (not isinstance(test_id, str) or not TEST_ID_PATTERN.fullmatch(test_id)
+                or test_id in seen_test_ids):
+            return False
+        if not isinstance(tested_at, str) or not UTC_TIMESTAMP_PATTERN.fullmatch(tested_at):
+            return False
+        try:
+            datetime.strptime(tested_at, "%Y-%m-%dT%H:%M:%SZ")
+        except ValueError:
+            return False
+        if not isinstance(core_commit, str) or not CORE_COMMIT_PATTERN.fullmatch(core_commit):
+            return False
+        if item.get("result") != "passed":
+            return False
+        seen_test_ids.add(test_id)
+    return True
+
+
 def assess_target(printer_model: str | None,
                   os_release: dict[str, str],
                   architecture: str | None = None,
@@ -96,17 +128,7 @@ def assess_target(printer_model: str | None,
 
     status = match.get("status")
     evidence = match.get("evidence")
-    evidence_is_valid = (
-        isinstance(evidence, list)
-        and bool(evidence)
-        and all(
-            isinstance(item, dict)
-            and all(isinstance(item.get(key), str) and item[key]
-                    for key in ("test_id", "tested_at", "core_commit"))
-            and item.get("result") == "passed"
-            for item in evidence
-        )
-    )
+    evidence_is_valid = _valid_evidence(evidence)
     exact_environment_matches = (
         match.get("verified_os_id") == normalized["os_id"]
         and match.get("verified_os_version_id") == normalized["os_version_id"]
