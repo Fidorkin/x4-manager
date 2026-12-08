@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Optional
 
 
 MODE_PLANS: dict[str, dict[str, Any]] = {
@@ -83,7 +83,7 @@ MODE_PLANS: dict[str, dict[str, Any]] = {
 
 
 def plans_for_modes(candidate_modes: list[str],
-                    ownership_manifest: dict[str, Any] | None = None) -> dict[str, dict[str, Any]]:
+                    ownership_manifest: Optional[dict[str, Any]] = None) -> dict[str, dict[str, Any]]:
     """Return inert plan descriptions for only the modes currently suggested."""
     ownership_manifest = ownership_manifest or {}
     plans: dict[str, dict[str, Any]] = {}

@@ -9,7 +9,7 @@ import json
 import re
 import tarfile
 from pathlib import Path, PurePosixPath
-from typing import Any
+from typing import Any, Optional, Tuple
 
 
 MAX_ARCHIVE_BYTES = 512 * 1024 * 1024
@@ -58,7 +58,7 @@ def _safe_relative_path(value: str) -> str:
     return path.as_posix()
 
 
-def _read_member(archive: tarfile.TarFile, member: tarfile.TarInfo) -> tuple[str, str, bytes | None, str]:
+def _read_member(archive: tarfile.TarFile, member: tarfile.TarInfo) -> Tuple[str, str, Optional[bytes], str]:
     if not (member.isfile() and member.type in {tarfile.REGTYPE, tarfile.AREGTYPE}):
         raise BundleValidationError("bundle may contain regular files only")
     if member.mode & 0o7000:
@@ -244,7 +244,7 @@ def validate_bundle(archive_path: Path) -> dict[str, Any]:
     if not expected_root:
         raise BundleValidationError("bundle filename must end with .tar.gz")
 
-    observed_root: str | None = None
+    observed_root: Optional[str] = None
     member_digests: dict[str, str] = {}
     control_files: dict[str, bytes] = {}
     member_count = 0

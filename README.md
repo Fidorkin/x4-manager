@@ -4,7 +4,7 @@ This is the rebuilt X4 Manager. The previous application is preserved in the `ol
 
 ## Current stage
 
-The repository currently contains the architecture baseline and a read-only host report with a non-executing installer preview. It is not yet a complete Manager or printer installer and is not ready for printer testing.
+The repository currently contains the architecture baseline and a read-only host report with a non-executing installer preview. Core source syntax targets the Python 3.7 runtime available on Debian 10, with standard-library-only core tools. This is a source-level compatibility target; it does not mean the Manager has been run or verified on Python 3.7 or on a printer. It is not yet a complete Manager or printer installer and is not ready for printer testing.
 
 The preview reads Linux metadata, architecture, kernel, device-tree model text, the standard Manager application/data directories and systemd service, plus a bounded local Manager health endpoint. It lists candidate installer modes only when the observed state is recognizable. A known installation with a failed service/API may offer core recovery; partial or unknown states show which directory, service, path-match, or API observations led to the result and require manual diagnosis.
 

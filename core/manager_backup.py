@@ -13,7 +13,7 @@ import tarfile
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
-from typing import Any
+from typing import Any, Optional
 
 from adapters.linux.debian_family import DebianFamilyAdapter
 from ownership_manifest import (
@@ -188,7 +188,7 @@ def _verify_backup_archive(path: Path, expected_entry_count: int,
                            installation_id: str) -> None:
     seen: set[str] = set()
     source_entries = 0
-    metadata_content: bytes | None = None
+    metadata_content: Optional[bytes] = None
     try:
         with tarfile.open(str(path), mode="r:gz") as archive:
             for member in archive:
@@ -261,7 +261,7 @@ def _fsync_directory(directory: Path) -> None:
         os.close(descriptor)
 
 
-def _unlink_if_present(path: Path | None) -> None:
+def _unlink_if_present(path: Optional[Path]) -> None:
     if path is None:
         return
     try:
@@ -295,8 +295,8 @@ def create_backup(manifest_path: Path = MANIFEST_PATH) -> dict[str, Any]:
     stem = f"x4-manager-{timestamp}-{manifest['installation_id']}"
     fd, temporary_name = tempfile.mkstemp(prefix=".x4-manager-backup-", suffix=".tmp", dir=str(BACKUP_ROOT))
     temporary_path = Path(temporary_name)
-    archive_path: Path | None = None
-    sidecar_tmp: Path | None = None
+    archive_path: Optional[Path] = None
+    sidecar_tmp: Optional[Path] = None
     os.fchmod(fd, 0o600)
     try:
         with os.fdopen(fd, "wb") as raw_output:

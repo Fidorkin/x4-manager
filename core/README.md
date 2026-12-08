@@ -1,6 +1,6 @@
 # X4 Manager core
 
-This directory contains the first core components for the rebuilt Manager. The legacy application is preserved in the separate `oldx4` branch and is not imported by the new core.
+This directory contains the first core components for the rebuilt Manager. The legacy application is preserved in the separate `oldx4` branch and is not imported by the new core. Core source syntax targets Python 3.7 so Debian 10 can be included in the compatibility work; the code still needs execution and printer validation on each supported target.
 
 The first components are a read-only host report and a conservative installer preview. The preview lists candidate modes from observed state; it does not execute them. They are intended for review on a development machine before any installer actions are implemented. They do not update Linux, install packages, start/stop services, flash firmware, or edit printer files.
 

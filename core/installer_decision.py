@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Optional
 
 from installer_plan import plans_for_modes
 
 
 def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
                     linux_runtime_adapter: dict[str, Any],
-                    printer_model: str | None,
+                    printer_model: Optional[str],
                     compatibility_preview: dict[str, Any],
                     adapter_resolution: dict[str, Any],
                     ownership_manifest: dict[str, Any]) -> dict[str, Any]:
@@ -121,10 +121,10 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
 def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
                     adapter_bundle: dict[str, Any],
                     linux_runtime_adapter: dict[str, Any],
-                    printer_model: str | None = None,
-                    compatibility_preview: dict[str, Any] | None = None,
-                    adapter_resolution: dict[str, Any] | None = None,
-                    ownership_manifest: dict[str, Any] | None = None) -> dict[str, Any]:
+                    printer_model: Optional[str] = None,
+                    compatibility_preview: Optional[dict[str, Any]] = None,
+                    adapter_resolution: Optional[dict[str, Any]] = None,
+                    ownership_manifest: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     """Return candidate operations; this module never performs them."""
     state = manager.get("state")
     api_health = manager.get("api_health", {}).get("state")

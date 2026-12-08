@@ -9,7 +9,7 @@ import platform
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 
 MANAGER_ROOT = Path("/opt/x4-manager")
@@ -38,7 +38,7 @@ def read_os_release(path: Path = OS_RELEASE) -> dict[str, str]:
     return result
 
 
-def read_text(path: Path) -> str | None:
+def read_text(path: Path) -> Optional[str]:
     try:
         value = path.read_bytes().decode("utf-8", errors="replace")
     except OSError:
@@ -47,8 +47,8 @@ def read_text(path: Path) -> str | None:
 
 
 def manager_presence(root: Path = MANAGER_ROOT,
-                     unit: dict[str, str | None] | None = None,
-                     health: dict[str, Any] | None = None) -> dict[str, Any]:
+                     unit: Optional[dict[str, Optional[str]]] = None,
+                     health: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     unit = unit if unit is not None else {
         "load_state": None,
         "active_state": None,
@@ -153,7 +153,7 @@ def probe_manager_api() -> dict[str, Any]:
     return {"state": "healthy", "version": data["version"]}
 
 
-def collect_report(model_confirmation: str | None = None) -> dict[str, Any]:
+def collect_report(model_confirmation: Optional[str] = None) -> dict[str, Any]:
     os_release = read_os_release()
     health = probe_manager_api()
     from installer_decision import plan_operations

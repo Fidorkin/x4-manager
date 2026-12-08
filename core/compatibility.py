@@ -6,7 +6,7 @@ import json
 import re
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 
 MATRIX_FILE = Path(__file__).with_name("compatibility_matrix.json")
@@ -37,7 +37,7 @@ def load_matrix(path: Path = MATRIX_FILE) -> dict[str, Any]:
     return {"schema_version": 1, "targets": targets, "load_state": "loaded"}
 
 
-def debian_base_release(os_release: dict[str, str]) -> dict[str, str | None]:
+def debian_base_release(os_release: dict[str, str]) -> dict[str, Optional[str]]:
     """Normalize Debian and Debian-derived releases while keeping the source visible."""
     os_id = (os_release.get("ID") or "").lower()
     id_like = (os_release.get("ID_LIKE") or "").lower().split()
@@ -90,10 +90,10 @@ def _valid_evidence(evidence: Any) -> bool:
     return True
 
 
-def assess_target(printer_model: str | None,
+def assess_target(printer_model: Optional[str],
                   os_release: dict[str, str],
-                  architecture: str | None = None,
-                  matrix: dict[str, Any] | None = None) -> dict[str, Any]:
+                  architecture: Optional[str] = None,
+                  matrix: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     """Report validation status, never infer support from a planned target."""
     normalized = debian_base_release(os_release)
     result: dict[str, Any] = {

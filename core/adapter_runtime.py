@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Optional
 
 from adapters.linux.debian_family import DebianFamilyAdapter
 from adapters.printers.x4_plus import X4PlusAdapter
@@ -31,7 +31,7 @@ def _capabilities_match(descriptor: dict[str, Any], implementation: Any) -> bool
     )
 
 
-def resolve_adapters(printer_model: str | None,
+def resolve_adapters(printer_model: Optional[str],
                      compatibility: dict[str, Any],
                      adapter_registry: dict[str, Any]) -> dict[str, Any]:
     result: dict[str, Any] = {
@@ -160,7 +160,7 @@ def load_linux_adapter(os_release: dict[str, str],
                              "linux": normalized}
 
 
-def load_printer_adapter(printer_model: str | None,
+def load_printer_adapter(printer_model: Optional[str],
                          compatibility: dict[str, Any],
                          adapter_registry: dict[str, Any]) -> tuple[Any, dict[str, Any]]:
     """Select an allowlisted read-only printer adapter after explicit model confirmation."""
