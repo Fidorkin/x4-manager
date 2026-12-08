@@ -19,6 +19,7 @@
     reportLinux: "Linux", reportModel: "Подтверждённая модель", reportCompatibility: "Совместимость",
     reportManager: "Установка X4 Manager", reportDecision: "Решение установщика",
     reportReadiness: "Готовность операций",
+    reportModes: "Предварительно доступные режимы", noModes: "Для текущего состояния вариант установки не предложен.", modeClean: "Чистая установка", modeUpdate: "Обновление", modeRecovery: "Восстановление ядра", modeReinstall: "Полная переустановка", modeRemove: "Удаление X4 Manager", modePreviewOnly: "Только предварительная оценка; запуск операций пока недоступен.", modeBlocked: "Есть блокирующие проверки", modeNeedsConfirmation: "Нужны проверки и подтверждение", modeExecutorMissing: "Проверки пройдены, исполнитель пока не реализован",
     reportServices: "Службы принтера", reportFindings: "Замечания диагностики",
     noServiceData: "Службы для выбранной модели не определены.", noFindings: "Замечаний нет.",
     readOnlyNotice: "Отчёт только читает сведения. Он не меняет файлы, службы, прошивку или настройки принтера.",
@@ -33,6 +34,7 @@
     reportLinux: "Linux", reportModel: "Confirmed model", reportCompatibility: "Compatibility",
     reportManager: "X4 Manager installation", reportDecision: "Installer decision",
     reportReadiness: "Operation readiness",
+    reportModes: "Candidate modes", noModes: "No installation option is suggested for the current state.", modeClean: "Clean install", modeUpdate: "Update", modeRecovery: "Core recovery", modeReinstall: "Full reinstall", modeRemove: "Remove X4 Manager", modePreviewOnly: "Preview only; operations cannot be run yet.", modeBlocked: "Blocking checks remain", modeNeedsConfirmation: "Checks and confirmation required", modeExecutorMissing: "Checks pass; executor is not implemented",
     reportServices: "Printer services", reportFindings: "Diagnostic notes",
     noServiceData: "No services are defined for the selected model.", noFindings: "No notes.",
     readOnlyNotice: "This report only reads system information. It does not change files, services, firmware, or printer settings.",
@@ -245,7 +247,9 @@
         var findings = document.getElementById("report-findings");
         var linux = report.system || {};
         summary.replaceChildren();
+        var modes = document.getElementById("report-modes");
         services.replaceChildren();
+        modes.replaceChildren();
         findings.replaceChildren();
         addReportRow(summary, labels.reportLinux, [linux.os_name, linux.os_version_id, linux.architecture].filter(Boolean).join(" · "));
         addReportRow(summary, labels.reportModel, report.printer_model && report.printer_model.value ? report.printer_model.value : labels.unknown);
@@ -254,6 +258,33 @@
         addReportRow(summary, labels.reportDecision, reportText(report.installer_preview && report.installer_preview.decision, labels));
         addReportRow(summary, labels.reportReadiness, reportText(report.installer_preview && report.installer_preview.readiness, labels));
         summary.hidden = false;
+        var modesTitle = document.createElement("h3");
+        modesTitle.textContent = labels.reportModes;
+        modes.appendChild(modesTitle);
+        var previewNote = document.createElement("p");
+        previewNote.className = "muted";
+        previewNote.textContent = labels.modePreviewOnly;
+        modes.appendChild(previewNote);
+        var modeNames = { clean_install: labels.modeClean, update: labels.modeUpdate, core_recovery: labels.modeRecovery, full_reinstall: labels.modeReinstall, remove: labels.modeRemove };
+        var candidateModes = report.installer_preview && report.installer_preview.candidate_modes || [];
+        if (!candidateModes.length) {
+          var noModes = document.createElement("p");
+          noModes.className = "muted";
+          noModes.textContent = labels.noModes;
+          modes.appendChild(noModes);
+        } else {
+          var modeList = document.createElement("ul");
+          modeList.className = "mode-list";
+          candidateModes.forEach(function (mode) {
+            var item = document.createElement("li");
+            var readiness = report.installer_preview.mode_readiness && report.installer_preview.mode_readiness[mode] || {};
+            var stateLabel = readiness.status === "blocked" ? labels.modeBlocked : readiness.status === "confirmation_or_action_required" ? labels.modeNeedsConfirmation : labels.modeExecutorMissing;
+            item.textContent = (modeNames[mode] || mode) + " — " + stateLabel;
+            modeList.appendChild(item);
+          });
+          modes.appendChild(modeList);
+        }
+        modes.hidden = false;
         var serviceTitle = document.createElement("h3");
         serviceTitle.textContent = labels.reportServices;
         services.appendChild(serviceTitle);

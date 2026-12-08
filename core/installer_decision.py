@@ -321,7 +321,7 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
                 ],
             },
             "mode_notes": {
-                "update": "Detailed update sequence remains to be defined.",
+                "update": "Stage and validate the release, stop only X4 Manager, create and verify a backup, replace the Manager release, restart only X4 Manager, and check its local health. A failed activation is left for manual diagnosis; no automatic rollback is performed.",
                 "core_recovery": "Replace the core only and preserve Manager settings, modules, and extensions.",
                 "full_reinstall": "Create a Manager backup by default, remove the Manager-owned installation, then install afresh.",
                 "remove": "Offer a Manager backup by default and remove only Manager-owned files and services.",
