@@ -18,6 +18,7 @@ MAX_MEMBER_BYTES = 128 * 1024 * 1024
 MAX_CONTROL_FILE_BYTES = 2 * 1024 * 1024
 MAX_MEMBERS = 10000
 SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
+PYTHON_VERSION_PATTERN = re.compile(r"^\d+\.\d+$")
 ALLOWED_DIAGNOSTIC_CORE_FILES = {
     "core/api_server.py",
     "core/adapter_registry.py",
@@ -137,6 +138,13 @@ def _parse_info(content: bytes) -> dict[str, Any]:
         raise BundleValidationError("bundle metadata is not a supported read-only diagnostic package")
     if not isinstance(info.get("core_version"), str) or not isinstance(info.get("source_revision"), str):
         raise BundleValidationError("bundle version or source revision is missing")
+    minimum_python = info.get("minimum_python")
+    minimum_systemd = info.get("minimum_systemd_version")
+    if not isinstance(minimum_python, str) or not PYTHON_VERSION_PATTERN.fullmatch(minimum_python):
+        raise BundleValidationError("bundle minimum Python version is missing or invalid")
+    if (not isinstance(minimum_systemd, int) or isinstance(minimum_systemd, bool)
+            or minimum_systemd < 1):
+        raise BundleValidationError("bundle minimum systemd version is missing or invalid")
     included = info.get("included_source_files")
     if not isinstance(included, list) or not included or any(not isinstance(item, str) for item in included):
         raise BundleValidationError("bundle source file list is invalid")
@@ -280,6 +288,20 @@ def validate_bundle(archive_path: Path) -> dict[str, Any]:
     if "BUNDLE-INFO.json" not in control_files or "SHA256SUMS" not in control_files:
         raise BundleValidationError("bundle metadata or checksum list is missing")
     info = _parse_info(control_files["BUNDLE-INFO.json"])
+    build_info_content = control_files.get("core/build_info.json")
+    if build_info_content is None:
+        raise BundleValidationError("diagnostic bundle is missing core build metadata")
+    try:
+        build_info = json.loads(
+            build_info_content.decode("utf-8"), object_pairs_hook=_unique_json_object
+        )
+    except (UnicodeDecodeError, json.JSONDecodeError, BundleValidationError) as error:
+        raise BundleValidationError("bundled core build metadata is invalid") from error
+    if (not isinstance(build_info, dict)
+            or build_info.get("minimum_python") != info["minimum_python"]
+            or build_info.get("minimum_systemd_version") != info["minimum_systemd_version"]
+            or build_info.get("core_version") != info["core_version"]):
+        raise BundleValidationError("bundle metadata does not match core build metadata")
     checksums = _parse_checksums(control_files["SHA256SUMS"])
     included = set(info["included_source_files"])
     if included != set(checksums):
