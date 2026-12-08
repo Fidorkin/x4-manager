@@ -1,0 +1,154 @@
+(function () {
+  "use strict";
+
+  var translations = {
+    ru: {
+      home: "Главная", system: "Система", equipment: "Оборудование", development: "Помощь в разработке", settings: "Настройки", core: "Ядро", workspace: "Рабочий стол", about: "О проекте", managerTitle: "X4 Manager", aboutText: "Локальная панель управления и диагностики принтера. Ядро определяет среду Linux и подключает подходящие модули.", previewNote: "Сейчас доступна базовая диагностика. Установка и изменение системы пока отключены.", currentSystem: "Текущая система", linuxVersion: "Версия Linux", architecture: "Архитектура", details: "Подробнее о системе →", printer: "Принтер", boardNote: "Название платы — только наблюдение. Модель принтера нужно подтвердить вручную.", compatibility: "Совместимость", notVerified: "Не проверена", nextSteps: "Следующие возможности", modulesExtensions: "Модули и расширения", systemModule: "Система", systemModuleText: "Информация о Linux и компонентах принтера.", available: "Доступно", lifecycle: "Установщик", lifecycleText: "Установка, восстановление, переустановка и удаление.", inDevelopment: "В разработке", modules: "Модули", operatingSystem: "Операционная система", distribution: "Дистрибутив", version: "Версия", codename: "Кодовое имя", kernel: "Ядро Linux", runtime: "Среда", pythonNote: "Версия среды, в которой запущено ядро X4 Manager.", printerService: "Служба принтера", servicePending: "Проверка службы будет добавлена после подтверждения имени службы для этой модели.", notChecked: "Не проверено", webInterface: "Веб-интерфейс", fluiddPending: "Подключение и проверка Fluidd появятся в отдельном расширении.", storage: "Накопитель", storagePending: "Сведения будут отображаться после проверки модели и накопителя.", screen: "Экран", screenClient: "Экранный клиент", screenPending: "Данные экранного клиента пока не проверялись.", sensors: "Датчики", sensorStatus: "Состояние датчиков", sensorsPending: "Модуль датчиков запланирован.", planned: "Запланировано", extension: "Расширение", sendData: "Отправить данные принтера", sendDataText: "Перед отправкой пользователь сможет выбрать, какие диагностические сведения включить.", notReady: "Расширение пока не подключено; данные не собираются и не отправляются.", preferences: "Предпочтения", appearance: "Внешний вид", theme: "Тема", themeText: "Выберите светлое или тёмное оформление.", switchTheme: "Переключить тему", language: "Язык", interfaceLanguage: "Язык интерфейса", localRuntime: "Локальное ядро X4 Manager", loading: "Загрузка…", unknown: "Не определён", offline: "Нет связи", online: "На связи", openingMenu: "Открыть меню", closeMenu: "Закрыть меню", connecting: "Подключение…", systemError: "Данные системы недоступны"
+    },
+    en: {
+      home: "Home", system: "System", equipment: "Equipment", development: "Development help", settings: "Settings", core: "Core", workspace: "Workspace", about: "About", managerTitle: "X4 Manager", aboutText: "A local printer management and diagnostic panel. The core identifies the Linux environment and connects suitable modules.", previewNote: "Basic diagnostics are available now. Installation and system changes are disabled.", currentSystem: "Current system", linuxVersion: "Linux version", architecture: "Architecture", details: "System details →", printer: "Printer", boardNote: "The board name is only an observation. Confirm the printer model manually.", compatibility: "Compatibility", notVerified: "Not verified", nextSteps: "Coming capabilities", modulesExtensions: "Modules and extensions", systemModule: "System", systemModuleText: "Linux and printer component information.", available: "Available", lifecycle: "Installer", lifecycleText: "Install, recover, reinstall, and remove.", inDevelopment: "In development", modules: "Modules", operatingSystem: "Operating system", distribution: "Distribution", version: "Version", codename: "Codename", kernel: "Linux kernel", runtime: "Runtime", pythonNote: "Runtime used by the X4 Manager core.", printerService: "Printer service", servicePending: "Service checks will be added after confirming the service name for this model.", notChecked: "Not checked", webInterface: "Web interface", fluiddPending: "Fluidd integration and checks will be added in a separate extension.", storage: "Storage", storagePending: "Storage details will appear after the model and device are verified.", screen: "Screen", screenClient: "Screen client", screenPending: "Screen client status has not been checked yet.", sensors: "Sensors", sensorStatus: "Sensor status", sensorsPending: "The sensor module is planned.", planned: "Planned", extension: "Extension", sendData: "Send printer data", sendDataText: "Before sending, the user will be able to choose which diagnostic details to include.", notReady: "The extension is not connected yet; no data is collected or sent.", preferences: "Preferences", appearance: "Appearance", theme: "Theme", themeText: "Choose a light or dark appearance.", switchTheme: "Switch theme", language: "Language", interfaceLanguage: "Interface language", localRuntime: "Local X4 Manager core", loading: "Loading…", unknown: "Not identified", offline: "Offline", online: "Online", openingMenu: "Open menu", closeMenu: "Close menu", connecting: "Connecting…", systemError: "System data is unavailable"
+    }
+  };
+
+  var root = document.documentElement;
+  var shell = document.getElementById("app-shell");
+  function getPreference(key) {
+    try { return window.localStorage.getItem(key); } catch (_error) { return null; }
+  }
+  function setPreference(key, value) {
+    try { window.localStorage.setItem(key, value); } catch (_error) { /* preference remains session-only */ }
+  }
+  var activeLanguage = getPreference("x4-language") || "ru";
+
+  function applyLanguage(language) {
+    activeLanguage = translations[language] ? language : "ru";
+    setPreference("x4-language", activeLanguage);
+    root.lang = activeLanguage;
+    document.querySelectorAll("[data-i18n]").forEach(function (element) {
+      var value = translations[activeLanguage][element.getAttribute("data-i18n")];
+      if (value) element.textContent = value;
+    });
+    document.querySelectorAll("[data-language]").forEach(function (button) {
+      button.classList.toggle("active", button.getAttribute("data-language") === activeLanguage);
+    });
+    var labels = translations[activeLanguage];
+    document.getElementById("menu-button").setAttribute("aria-label", labels.openingMenu);
+    document.getElementById("sidebar-backdrop").setAttribute("aria-label", labels.closeMenu);
+    updateConnectionLabel();
+    updatePageTitle();
+  }
+
+  function applyTheme(theme) {
+    var selected = theme === "dark" ? "dark" : "light";
+    root.setAttribute("data-theme", selected);
+    setPreference("x4-theme", selected);
+    document.getElementById("theme-symbol").textContent = selected === "dark" ? "☼" : "☾";
+  }
+
+  function toggleTheme() {
+    applyTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  }
+
+  function routePage() {
+    var page = (window.location.hash || "#home").slice(1);
+    if (page === "dev-help") page = "development";
+    if (["home", "system", "equipment", "development", "settings"].indexOf(page) < 0) {
+      page = "home";
+      window.location.hash = "#home";
+    }
+    document.querySelectorAll(".page").forEach(function (section) {
+      section.classList.toggle("active", section.getAttribute("data-view") === page);
+    });
+    document.querySelectorAll(".nav-item[data-page]").forEach(function (link) {
+      link.classList.toggle("active", link.getAttribute("data-page") === page);
+    });
+    updatePageTitle();
+    closeMobileMenu();
+  }
+
+  function updatePageTitle() {
+    var page = (window.location.hash || "#home").slice(1);
+    if (page === "dev-help") page = "development";
+    var active = null;
+    document.querySelectorAll(".nav-item[data-page]").forEach(function (link) {
+      if (link.getAttribute("data-page") === page) active = link.querySelector(".nav-label");
+    });
+    var title = active ? active.textContent : translations[activeLanguage].home;
+    document.getElementById("breadcrumb").textContent = title;
+  }
+
+  function updateConnectionLabel() {
+    var text = translations[activeLanguage];
+    document.getElementById("connection-label").textContent = connectionOnline ? text.online : (connectionKnown ? text.offline : text.connecting);
+  }
+
+  function closeMobileMenu() {
+    shell.classList.remove("sidebar-open");
+    document.getElementById("menu-button").setAttribute("aria-expanded", "false");
+  }
+
+  var connectionKnown = false;
+  var connectionOnline = false;
+  var dot = document.getElementById("connection-dot");
+
+  function setConnection(isOnline) {
+    connectionKnown = true;
+    connectionOnline = isOnline;
+    dot.classList.toggle("online", isOnline);
+    dot.classList.toggle("offline", !isOnline);
+    updateConnectionLabel();
+  }
+
+  function displayValue(id, value, fallback) {
+    document.getElementById(id).textContent = value || fallback || "—";
+  }
+
+  function refreshSystem() {
+    fetch("/api/system", { cache: "no-store", headers: { "Accept": "application/json" } })
+      .then(function (response) {
+        if (!response.ok) throw new Error("status");
+        return response.json();
+      })
+      .then(function (data) {
+        var system = data.system || {};
+        var runtime = data.runtime || {};
+        setConnection(data.manager_id === "x4-manager");
+        displayValue("core-version", data.version);
+        displayValue("api-version", data.api_version);
+        displayValue("home-version", "v" + (data.version || "—"));
+        displayValue("os-name", system.os_name, translations[activeLanguage].systemError);
+        displayValue("os-version", system.os_version_id);
+        displayValue("architecture", system.architecture);
+        displayValue("board-name", system.device_tree_model, translations[activeLanguage].unknown);
+        displayValue("sys-os-name", system.os_name);
+        displayValue("sys-os-version", system.os_version_id);
+        displayValue("sys-codename", system.os_codename);
+        displayValue("sys-architecture", system.architecture);
+        displayValue("sys-kernel", system.kernel);
+        displayValue("python-version", runtime.python);
+        displayValue("footer-system", [system.os_name, system.os_version_id].filter(Boolean).join(" · "));
+      })
+      .catch(function () {
+        setConnection(false);
+        document.getElementById("os-name").textContent = translations[activeLanguage].systemError;
+      });
+  }
+
+  document.getElementById("theme-button").addEventListener("click", toggleTheme);
+  document.getElementById("settings-theme-button").addEventListener("click", toggleTheme);
+  document.getElementById("menu-button").addEventListener("click", function () {
+    var open = shell.classList.toggle("sidebar-open");
+    this.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  document.getElementById("sidebar-backdrop").addEventListener("click", closeMobileMenu);
+  document.querySelectorAll("[data-language]").forEach(function (button) {
+    button.addEventListener("click", function () { applyLanguage(this.getAttribute("data-language")); });
+  });
+  window.addEventListener("hashchange", routePage);
+
+  applyTheme(getPreference("x4-theme") || "light");
+  applyLanguage(activeLanguage);
+  routePage();
+  refreshSystem();
+  window.setInterval(refreshSystem, 30000);
+}());

@@ -42,6 +42,11 @@ DIAGNOSTIC_CORE_FILES = {
     Path("core/service_unit.py"),
     Path("core/systemd/x4-manager.service"),
 }
+DIAGNOSTIC_WEB_FILES = {
+    Path("core/web/index.html"),
+    Path("core/web/app.css"),
+    Path("core/web/app.js"),
+}
 
 
 def git_revision() -> str:
@@ -67,8 +72,11 @@ def collect_sources() -> list[tuple[Path, bytes]]:
     core_paths = []
     for path in core_entries:
         relative_path = path.relative_to(REPO_ROOT)
-        if (path.is_file() and path.suffix in {".py", ".json", ".service"}
+        if (path.is_file()
+                and (path.suffix in {".py", ".json", ".service"}
+                     or relative_path in DIAGNOSTIC_WEB_FILES)
                 and (relative_path in DIAGNOSTIC_CORE_FILES
+                     or relative_path in DIAGNOSTIC_WEB_FILES
                      or relative_path.parts[:2] == ("core", "adapters"))):
             core_paths.append(relative_path)
     for relative_path in (*DOCUMENT_FILES, *core_paths):

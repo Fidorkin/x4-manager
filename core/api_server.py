@@ -7,6 +7,7 @@ import argparse
 import json
 import platform
 import re
+import stat
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -17,8 +18,14 @@ from host_report import read_os_release, read_text
 
 BUILD_INFO_PATH = Path(__file__).with_name("build_info.json")
 DEVICE_TREE_MODEL_PATH = Path("/proc/device-tree/model")
+WEB_ROOT = Path(__file__).with_name("web")
 DEFAULT_PORT = 8081
 CORE_COMMIT_PATTERN = re.compile(r"^[0-9a-f]{40}$")
+STATIC_ASSETS = {
+    "/": ("index.html", "text/html; charset=utf-8", 128 * 1024),
+    "/app.css": ("app.css", "text/css; charset=utf-8", 128 * 1024),
+    "/app.js": ("app.js", "text/javascript; charset=utf-8", 256 * 1024),
+}
 
 
 def load_system_payload() -> Dict[str, Any]:
@@ -77,16 +84,49 @@ class ManagerAPIHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(content)))
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
+        self._security_headers()
         if allow:
             self.send_header("Allow", allow)
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(content)
 
+    def _security_headers(self) -> None:
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+
+    def _send_static(self, filename: str, content_type: str, max_bytes: int) -> None:
+        path = WEB_ROOT / filename
+        try:
+            metadata = path.lstat()
+            if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > max_bytes:
+                self._send_json(503, {"error": "web_asset_unavailable"})
+                return
+            content = path.read_bytes()
+        except OSError:
+            self._send_json(503, {"error": "web_asset_unavailable"})
+            return
+        if len(content) > max_bytes:
+            self._send_json(503, {"error": "web_asset_too_large"})
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(content)))
+        self._security_headers()
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(content)
+
     def do_GET(self) -> None:
-        if urlsplit(self.path).path != "/api/system":
+        request_path = urlsplit(self.path).path
+        asset = STATIC_ASSETS.get(request_path)
+        if asset is not None:
+            self._send_static(*asset)
+            return
+        if request_path != "/api/system":
             self._send_json(404, {"error": "not_found"})
             return
         try:

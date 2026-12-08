@@ -35,6 +35,11 @@ ALLOWED_DIAGNOSTIC_CORE_FILES = {
     "core/service_unit.py",
     "core/systemd/x4-manager.service",
 }
+ALLOWED_DIAGNOSTIC_WEB_FILES = {
+    "core/web/index.html",
+    "core/web/app.css",
+    "core/web/app.js",
+}
 
 
 class BundleValidationError(ValueError):
@@ -228,6 +233,12 @@ def _validate_adapter_catalog(files: dict[str, bytes], checksums: dict[str, str]
                 raise BundleValidationError(f"adapter implementation is missing: {adapter_id}")
 
 
+def _validate_web_assets(checksums: dict[str, str]) -> None:
+    included = {path for path in checksums if path.startswith("core/web/")}
+    if included != ALLOWED_DIAGNOSTIC_WEB_FILES:
+        raise BundleValidationError("diagnostic bundle must include only the complete approved web shell")
+
+
 def validate_bundle(archive_path: Path) -> dict[str, Any]:
     """Validate file hash, archive layout and contents without writing to disk."""
     archive_path = archive_path.expanduser()
@@ -322,6 +333,7 @@ def validate_bundle(archive_path: Path) -> dict[str, Any]:
         if member_digests.get(relative) != expected:
             raise BundleValidationError(f"SHA-256 mismatch for bundled file: {relative}")
     _validate_adapter_catalog(control_files, checksums)
+    _validate_web_assets(checksums)
     if not info["source_revision"].startswith(expected_root.rsplit("-", 1)[-1]):
         raise BundleValidationError("bundle filename and source revision do not match")
 
