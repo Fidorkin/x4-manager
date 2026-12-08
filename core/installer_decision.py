@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from installer_plan import plans_for_modes
+
 
 def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
                     linux_runtime_adapter: dict[str, Any],
@@ -72,6 +74,7 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
         "readiness": "gates_satisfied_but_executor_not_implemented"
         if all(check["status"] in {"passed", "not_applicable"} for check in checks)
         else "blocked",
+        "operation_plans": plans_for_modes(result.get("candidate_modes", [])),
     })
     check_by_id = {check["id"]: check for check in checks}
     requirement_checks = {

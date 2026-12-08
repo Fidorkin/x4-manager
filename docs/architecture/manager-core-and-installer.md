@@ -31,6 +31,8 @@ The installer first observes the printer model, Linux release, architecture, Man
 
 For unknown or partially installed states, the first behavior is diagnostic-only: explain what was detected and what needs attention, without automatically changing files. A clean install must not overwrite an existing Manager installation silently.
 
+The read-only installer preview also carries an ordered plan for each candidate mode. Full reinstall keeps the backup outside the owned scope, removes only Manager-owned files/services, and installs the selected release fresh; it does not restore the backup automatically. Removal offers a backup by default and shows its verified owned scope before final confirmation. These plans are guidance for the future installer interface and are not executable instructions in this stage.
+
 Full reinstall means: create a backup, remove the Manager-owned installation, then install it again. The backup covers Manager data/settings/modules/extensions. It must not include full Linux/eMMC images. Uninstall/reinstall must preserve printer operation by leaving Linux, Klipper, Moonraker, firmware, printer configuration, and unrelated services alone.
 
 Removing an extension does not undo changes that extension already applied to the operating system or printer. Safe rollback is not part of this initial scope.

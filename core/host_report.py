@@ -301,6 +301,11 @@ def print_human(report: dict[str, Any]) -> None:
         print(f"Mode {mode}: {readiness['status']}")
         if readiness["pending_requirements"]:
             print("  Pending: " + ", ".join(readiness["pending_requirements"]))
+    for mode, operation_plan in plan.get("operation_plans", {}).items():
+        print(f"Planned sequence for {mode} (not executable):")
+        for index, step in enumerate(operation_plan["steps"], start=1):
+            print(f"  {index}. {step['summary']}")
+        print("  Preserves: " + ", ".join(operation_plan["preserves"]))
     for reason in plan["reasons"]:
         print(f"Note: {reason}")
     print("No system changes were made.")
