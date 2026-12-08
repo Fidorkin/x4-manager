@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "description": "Validation goals for the rebuilt X4 Manager. Planned entries are not compatibility approvals.",
+  "targets": [
+    {
+      "printer_model": "x4-pro",
+      "debian_base_release": "10",
+      "stage": "factory_baseline",
+      "status": "planned",
+      "evidence": [],
+      "note": "The factory image boot issue must be resolved before this baseline can be tested."
+    },
+    {
+      "printer_model": "x4-plus",
+      "debian_base_release": "10",
+      "stage": "factory_baseline_and_upgrade_start",
+      "status": "planned",
+      "evidence": [],
+      "note": "Restore the factory Linux 10 state before validating the staged upgrade path."
+    },
+    {
+      "printer_model": "x4-plus",
+      "debian_base_release": "11",
+      "stage": "staged_upgrade",
+      "status": "planned",
+      "evidence": [],
+      "note": "Validate after the Linux 10 to 11 transition."
+    },
+    {
+      "printer_model": "x4-plus",
+      "debian_base_release": "12",
+      "stage": "current_system_and_staged_upgrade",
+      "status": "planned",
+      "evidence": [],
+      "note": "The existing Plus Linux 12 system is a reference; the rebuilt Manager still needs printer testing."
+    },
+    {
+      "printer_model": "x4-plus",
+      "debian_base_release": "13",
+      "stage": "optional_future_target",
+      "status": "planned",
+      "evidence": [],
+      "note": "Include if the Linux 13 upgrade path becomes available."
+    }
+  ]
+}

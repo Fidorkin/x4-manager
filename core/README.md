@@ -14,3 +14,5 @@ python3 next/host_report.py --json
 The report treats the device-tree board name as an observation, not proof of the physical printer model or board revision. Manager presence checks cover only the conventional `/opt/x4-manager` and `x4-manager.service` locations; a missing marker does not prove that no installation exists elsewhere. Any partial or uncertain result requires a human diagnosis.
 
 The Manager health check makes one bounded GET request to `http://127.0.0.1:8081/api/system`, accepts only a local HTTP 200 response with a JSON version field, and does not follow redirects. An unavailable endpoint is uncertainty, not proof that the installation is corrupt.
+
+`compatibility_matrix.json` records the X4/Linux validation goals. `compatibility.py` reports planned, unknown, blocked, or evidence-backed verified status. It never treats a planned target as supported. The matrix ships locally with the core; it does not fetch adapter code from the internet.

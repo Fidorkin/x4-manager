@@ -8,6 +8,8 @@ The repository currently contains the architecture baseline and a read-only host
 
 The preview reads Linux metadata, architecture, kernel, device-tree model text, the conventional Manager directory and systemd service, plus a bounded local Manager health endpoint. It lists candidate installer modes only when the observed state is recognizable. Partial or unknown states require manual diagnosis.
 
+The compatibility preview uses an offline matrix for the planned X4 Pro and X4 Plus test combinations. Use `--confirm-model x4-pro` or `--confirm-model x4-plus` only when the physical printer model has been confirmed manually. Planned combinations remain unverified and cannot be treated as compatible.
+
 The current code does not install or remove files, change services, alter printer configuration, flash firmware, or upgrade Linux. Linux and Klipper update flows are planned as separate extensions. Linux/eMMC images are excluded from the core package.
 
 ## Development commands
@@ -17,6 +19,7 @@ Run the local read-only report on a Linux development host:
 ```sh
 python3 core/host_report.py
 python3 core/host_report.py --json
+python3 core/host_report.py --confirm-model x4-plus
 ```
 
 The report does not prove a physical printer model or board revision. Do not treat its output as a compatibility or safety approval.

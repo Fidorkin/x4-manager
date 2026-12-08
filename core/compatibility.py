@@ -1,0 +1,134 @@
+"""Offline compatibility-goal lookup; planned targets are never treated as supported."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+
+MATRIX_FILE = Path(__file__).with_name("compatibility_matrix.json")
+DEBIAN_CODENAMES = {
+    "buster": "10",
+    "bullseye": "11",
+    "bookworm": "12",
+    "trixie": "13",
+}
+KNOWN_RELEASES = {"10", "11", "12", "13"}
+KNOWN_MODELS = {"x4-pro", "x4-plus"}
+
+
+def load_matrix(path: Path = MATRIX_FILE) -> dict[str, Any]:
+    """Load the bundled matrix. No network lookup or adapter download is performed."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return {"schema_version": None, "targets": [], "load_state": "unavailable"}
+    if not isinstance(data, dict) or data.get("schema_version") != 1:
+        return {"schema_version": None, "targets": [], "load_state": "invalid"}
+    targets = data.get("targets")
+    if not isinstance(targets, list):
+        return {"schema_version": None, "targets": [], "load_state": "invalid"}
+    return {"schema_version": 1, "targets": targets, "load_state": "loaded"}
+
+
+def debian_base_release(os_release: dict[str, str]) -> dict[str, str | None]:
+    """Normalize Debian and Debian-derived releases while keeping the source visible."""
+    os_id = (os_release.get("ID") or "").lower()
+    id_like = (os_release.get("ID_LIKE") or "").lower().split()
+    version_id = (os_release.get("VERSION_ID") or "").split(".", 1)[0]
+    codename = (os_release.get("VERSION_CODENAME") or "").lower()
+
+    release = None
+    source = None
+    if os_id == "debian" and version_id in KNOWN_RELEASES:
+        release = version_id
+        source = "VERSION_ID"
+    elif codename in DEBIAN_CODENAMES and (os_id == "armbian" or "debian" in id_like):
+        release = DEBIAN_CODENAMES[codename]
+        source = "VERSION_CODENAME"
+
+    return {
+        "family": "debian" if release else None,
+        "base_release": release,
+        "source": source,
+        "os_id": os_id or None,
+        "os_version_id": os_release.get("VERSION_ID"),
+        "os_codename": codename or None,
+    }
+
+
+def assess_target(printer_model: str | None,
+                  os_release: dict[str, str],
+                  architecture: str | None = None,
+                  matrix: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Report validation status, never infer support from a planned target."""
+    normalized = debian_base_release(os_release)
+    result: dict[str, Any] = {
+        "status": "unknown",
+        "compatibility_verified": False,
+        "printer_model": printer_model,
+        "linux": normalized,
+        "evidence": [],
+        "reason": None,
+    }
+
+    if printer_model not in KNOWN_MODELS:
+        result["reason"] = "Printer model requires explicit confirmation."
+        return result
+    if normalized["base_release"] is None:
+        result["reason"] = "The Linux release could not be normalized to a known Debian base version."
+        return result
+
+    matrix = matrix if matrix is not None else load_matrix()
+    if matrix.get("load_state", "loaded") != "loaded":
+        result["reason"] = "The bundled compatibility matrix could not be read."
+        return result
+
+    match = next((entry for entry in matrix.get("targets", [])
+                  if isinstance(entry, dict)
+                  and entry.get("printer_model") == printer_model
+                  and str(entry.get("debian_base_release")) == normalized["base_release"]), None)
+    if match is None:
+        result["status"] = "not_in_target_plan"
+        result["reason"] = "This combination is not in the current validation plan; this is not a declaration of incompatibility."
+        return result
+
+    status = match.get("status")
+    evidence = match.get("evidence")
+    evidence_is_valid = (
+        isinstance(evidence, list)
+        and bool(evidence)
+        and all(
+            isinstance(item, dict)
+            and all(isinstance(item.get(key), str) and item[key]
+                    for key in ("test_id", "tested_at", "core_commit"))
+            and item.get("result") == "passed"
+            for item in evidence
+        )
+    )
+    exact_environment_matches = (
+        match.get("verified_os_id") == normalized["os_id"]
+        and match.get("verified_os_version_id") == normalized["os_version_id"]
+        and match.get("verified_architecture") == architecture
+        and architecture is not None
+    )
+    if status == "verified" and evidence_is_valid and exact_environment_matches:
+        result["status"] = "verified"
+        result["compatibility_verified"] = True
+        result["evidence"] = evidence
+        result["reason"] = "This exact target has recorded validation evidence; other installer readiness checks remain necessary."
+    elif status == "verified":
+        result["status"] = "invalid_verification_record"
+        result["reason"] = "The verification record lacks exact OS, architecture, or test evidence."
+    elif status == "blocked":
+        result["status"] = "blocked"
+        result["reason"] = match.get("note") or "This target is blocked pending review."
+    elif status == "planned":
+        result["status"] = "planned_not_verified"
+        result["reason"] = match.get("note") or "This target has not been validated on a printer."
+    else:
+        result["status"] = "unknown"
+        result["reason"] = "The compatibility matrix contains an unrecognized status for this target."
+    result["stage"] = match.get("stage")
+    return result

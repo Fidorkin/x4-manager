@@ -166,14 +166,18 @@ def probe_manager_api() -> dict[str, Any]:
     return {"state": "healthy", "version": data["version"]}
 
 
-def collect_report() -> dict[str, Any]:
+def collect_report(model_confirmation: str | None = None) -> dict[str, Any]:
     os_release = read_os_release()
     unit_state = read_unit_state()
     health = probe_manager_api()
     from installer_decision import plan_operations
+    from compatibility import assess_target
 
     manager = manager_presence(unit=unit_state, health=health)
     plan = plan_operations(manager, os_release)
+    target_compatibility = assess_target(
+        model_confirmation, os_release, architecture=platform.machine() or None
+    )
     return {
         "report_schema": 1,
         "mode": "read_only",
@@ -188,10 +192,11 @@ def collect_report() -> dict[str, Any]:
             "device_tree_model": read_text(DEVICE_TREE_MODEL),
         },
         "printer_model": {
-            "value": None,
-            "confidence": "unknown",
-            "reason": "Host and device-tree identifiers do not by themselves prove the physical printer model.",
+            "value": model_confirmation,
+            "confidence": "manual_confirmation" if model_confirmation else "unknown",
+            "reason": "Model is supplied manually; host and device-tree identifiers do not prove the physical printer model.",
         },
+        "compatibility_preview": target_compatibility,
         "manager": manager,
         "installer_preview": plan,
         "limitations": [
@@ -211,7 +216,15 @@ def print_human(report: dict[str, Any]) -> None:
     print(f"Architecture: {system['architecture'] or 'not detected'}")
     print(f"Kernel: {system['kernel'] or 'not detected'}")
     print(f"Device-tree model: {system['device_tree_model'] or 'not available'}")
-    print("Printer model: unknown (requires explicit identification)")
+    model = report["printer_model"]
+    if model["value"]:
+        print(f"Printer model: {model['value']} (manually confirmed)")
+    else:
+        print("Printer model: unknown (requires explicit identification)")
+    compatibility = report["compatibility_preview"]
+    print(f"Compatibility status: {compatibility['status']}")
+    if compatibility["reason"]:
+        print(f"Compatibility note: {compatibility['reason']}")
     print(f"Manager markers: {manager['state']}")
     if manager["unit_active_state"]:
         print(f"Manager service state: {manager['unit_active_state']}")
@@ -230,8 +243,12 @@ def print_human(report: dict[str, Any]) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json", action="store_true", help="print the full report as JSON")
+    parser.add_argument(
+        "--confirm-model", choices=("x4-pro", "x4-plus"),
+        help="manually confirm the physical printer model for the compatibility preview",
+    )
     args = parser.parse_args()
-    report = collect_report()
+    report = collect_report(model_confirmation=args.confirm_model)
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
