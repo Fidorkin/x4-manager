@@ -22,22 +22,37 @@ DEVICE_TREE_MODEL = Path("/proc/device-tree/model")
 
 
 def _observe_path(path: Path) -> dict[str, Optional[str]]:
-    """Use lstat so dangling links and unexpected path types remain visible."""
-    try:
-        metadata = path.lstat()
-    except FileNotFoundError:
-        return {"state": "missing", "kind": None}
-    except OSError:
-        return {"state": "unavailable", "kind": None}
-    if stat.S_ISLNK(metadata.st_mode):
-        kind = "symlink"
-    elif stat.S_ISDIR(metadata.st_mode):
-        kind = "directory"
-    elif stat.S_ISREG(metadata.st_mode):
-        kind = "file"
-    else:
-        kind = "other"
-    return {"state": "present", "kind": kind}
+    """Inspect every path component without following symlinks."""
+    if not path.is_absolute():
+        return {"state": "unavailable", "kind": "relative_path", "component": str(path)}
+    current = Path(path.anchor)
+    parts = path.parts[1:]
+    for index, part in enumerate(parts):
+        current = current / part
+        try:
+            metadata = current.lstat()
+        except FileNotFoundError:
+            return {"state": "missing", "kind": None, "component": None}
+        except OSError:
+            return {"state": "unavailable", "kind": None, "component": str(current)}
+        is_final = index == len(parts) - 1
+        if stat.S_ISLNK(metadata.st_mode):
+            return {
+                "state": "present",
+                "kind": "symlink" if is_final else "symlink_parent",
+                "component": str(current),
+            }
+        if not is_final and not stat.S_ISDIR(metadata.st_mode):
+            return {"state": "present", "kind": "non_directory_parent", "component": str(current)}
+        if is_final:
+            if stat.S_ISDIR(metadata.st_mode):
+                kind = "directory"
+            elif stat.S_ISREG(metadata.st_mode):
+                kind = "file"
+            else:
+                kind = "other"
+            return {"state": "present", "kind": kind, "component": str(current)}
+    return {"state": "missing", "kind": None, "component": None}
 
 
 def _contains_path_token(command: Optional[str], path: Path) -> bool:
@@ -130,10 +145,10 @@ def manager_presence(root: Path = MANAGER_ROOT,
         findings.append("The standard Manager directory and service unit point to the same installation.")
     elif state == "possible_partial_installation":
         for label, observation in (("application", path_observation), ("data", data_path_observation)):
-            if observation.get("kind") == "symlink":
-                findings.append("The standard Manager {} path is a symlink; its installation scope is ambiguous.".format(label))
-            elif observation.get("kind") not in (None, "directory"):
-                findings.append("The standard Manager {} path exists but is not a directory.".format(label))
+            if observation.get("kind") in {"symlink", "symlink_parent"}:
+                findings.append("The standard Manager {} path or a parent component is a symlink at {}; its installation scope is ambiguous.".format(label, observation.get("component")))
+            elif observation.get("kind") in {"file", "other", "non_directory_parent"}:
+                findings.append("The standard Manager {} path or a parent component is not a directory at {}.".format(label, observation.get("component")))
             elif observation.get("state") == "unavailable":
                 findings.append("The standard Manager {} path could not be inspected.".format(label))
         if path_exists and not unit_marker_present:
