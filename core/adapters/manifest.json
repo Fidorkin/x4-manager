@@ -13,7 +13,7 @@
       "adapter_id": "printer.artillery.x4-plus",
       "kind": "printer",
       "descriptor": "printers/x4-plus.json",
-      "sha256": "e5530d2c3189ef81890ef728352a10c0c1f24587cd779ed49751399ac91469c9"
+      "sha256": "90a3ba3361777ffa5762cc0ffa319cb0dff4e5f7ae4526c6b11bd89524f4a7c8"
     },
     {
       "adapter_id": "linux.debian-family",

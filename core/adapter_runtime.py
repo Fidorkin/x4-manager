@@ -5,13 +5,16 @@ from __future__ import annotations
 from typing import Any
 
 from adapters.linux.debian_family import DebianFamilyAdapter
+from adapters.printers.x4_plus import X4PlusAdapter
 from compatibility import debian_base_release
 
 
 LINUX_ADAPTER_IMPLEMENTATIONS = {
     "linux.debian-family": DebianFamilyAdapter,
 }
-PRINTER_ADAPTER_IMPLEMENTATIONS: dict[str, Any] = {}
+PRINTER_ADAPTER_IMPLEMENTATIONS: dict[str, Any] = {
+    "printer.artillery.x4-plus": X4PlusAdapter,
+}
 
 
 def _capabilities_match(descriptor: dict[str, Any], implementation: Any) -> bool:
@@ -153,3 +156,43 @@ def load_linux_adapter(os_release: dict[str, str],
 
     return adapter_class(), {"state": "selected_read_only", "adapter_id": adapter_id,
                              "linux": normalized}
+
+
+def load_printer_adapter(printer_model: str | None,
+                         compatibility: dict[str, Any],
+                         adapter_registry: dict[str, Any]) -> tuple[Any, dict[str, Any]]:
+    """Select an allowlisted read-only printer adapter after explicit model confirmation."""
+    if adapter_registry.get("state") != "validated":
+        return None, {"state": "adapter_catalog_invalid", "adapter_id": None}
+    if not printer_model:
+        return None, {"state": "model_confirmation_required", "adapter_id": None}
+
+    descriptor = next((item for item in adapter_registry.get("bundled_adapters", [])
+                       if item.get("kind") == "printer"
+                       and item.get("metadata", {}).get("model_id") == printer_model), None)
+    if descriptor is None:
+        return None, {"state": "printer_adapter_missing", "adapter_id": None}
+
+    linux = compatibility.get("linux", {})
+    base_release = linux.get("base_release")
+    if not base_release:
+        return None, {"state": "linux_identity_unknown",
+                      "adapter_id": descriptor.get("adapter_id")}
+    target_releases = descriptor.get("metadata", {}).get("target_debian_base_releases", [])
+    if str(base_release) not in [str(value) for value in target_releases]:
+        return None, {"state": "printer_linux_target_not_planned",
+                      "adapter_id": descriptor.get("adapter_id"),
+                      "linux_base_release": base_release}
+    if descriptor.get("implementation_state") != "implemented":
+        return None, {"state": "planned_not_implemented",
+                      "adapter_id": descriptor.get("adapter_id")}
+
+    adapter_id = descriptor.get("adapter_id")
+    adapter_class = PRINTER_ADAPTER_IMPLEMENTATIONS.get(adapter_id)
+    if adapter_class is None:
+        return None, {"state": "implementation_not_bundled", "adapter_id": adapter_id}
+    if not _capabilities_match(descriptor, adapter_class):
+        return None, {"state": "capability_contract_mismatch", "adapter_id": adapter_id}
+
+    return adapter_class(), {"state": "selected_read_only", "adapter_id": adapter_id,
+                             "linux_base_release": base_release}

@@ -159,7 +159,7 @@ def collect_report(model_confirmation: str | None = None) -> dict[str, Any]:
     from installer_decision import plan_operations
     from compatibility import assess_target
     from adapter_registry import load_registry
-    from adapter_runtime import load_linux_adapter, resolve_adapters
+    from adapter_runtime import load_linux_adapter, load_printer_adapter, resolve_adapters
     from ownership_manifest import load_ownership_manifest
 
     target_compatibility = assess_target(
@@ -170,12 +170,24 @@ def collect_report(model_confirmation: str | None = None) -> dict[str, Any]:
         model_confirmation, target_compatibility, adapter_bundle
     )
     linux_adapter, linux_runtime = load_linux_adapter(os_release, adapter_bundle)
+    printer_adapter, printer_runtime = load_printer_adapter(
+        model_confirmation, target_compatibility, adapter_bundle
+    )
     if linux_adapter is not None:
         unit_state = linux_adapter.read_service_state(MANAGER_UNIT)
     else:
         unit_state = {"load_state": None, "active_state": None,
                       "fragment_path": None, "working_directory": None,
                       "exec_start": None, "observation": "linux_adapter_unavailable"}
+    if printer_adapter is not None and linux_adapter is not None:
+        printer_services = printer_adapter.read_runtime(linux_adapter)
+    else:
+        printer_services = {}
+        if printer_adapter is not None:
+            printer_runtime = {
+                "state": "linux_runtime_adapter_unavailable",
+                "adapter_id": printer_runtime.get("adapter_id"),
+            }
     manager = manager_presence(unit=unit_state, health=health)
     ownership_manifest = load_ownership_manifest()
     plan = plan_operations(
@@ -205,6 +217,8 @@ def collect_report(model_confirmation: str | None = None) -> dict[str, Any]:
         "adapter_bundle": adapter_bundle,
         "adapter_resolution": adapter_resolution,
         "linux_runtime_adapter": linux_runtime,
+        "printer_runtime_adapter": printer_runtime,
+        "printer_services": printer_services,
         "manager_ownership": ownership_manifest,
         "manager": manager,
         "installer_preview": plan,
@@ -249,6 +263,12 @@ def print_human(report: dict[str, Any]) -> None:
     print(f"Linux runtime adapter: {linux_runtime['state']}")
     if linux_runtime.get("adapter_id"):
         print(f"Linux adapter ID: {linux_runtime['adapter_id']}")
+    printer_runtime = report["printer_runtime_adapter"]
+    print(f"Printer runtime adapter: {printer_runtime['state']}")
+    if printer_runtime.get("adapter_id"):
+        print(f"Printer adapter ID: {printer_runtime['adapter_id']}")
+    for role, service in report["printer_services"].items():
+        print(f"Printer service {role}: load={service['load_state'] or 'unknown'}, active={service['active_state'] or 'unknown'}")
     print(f"Manager markers: {manager['state']}")
     print(f"Standard Manager directory: {'found' if manager['standard_path_exists'] else 'not found'}")
     print(f"Standard Manager data directory: {'found' if manager['standard_data_path_exists'] else 'not found'}")
