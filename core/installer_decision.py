@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from typing import Any, Optional
 
 from installer_plan import plans_for_modes
@@ -39,6 +40,13 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
             "id": "linux_adapter",
             "status": "passed" if linux_runtime_adapter.get("state") == "selected_read_only" else "blocked",
             "detail": linux_runtime_adapter.get("state", "unknown"),
+        },
+        {
+            "id": "python_runtime",
+            "status": "passed" if sys.version_info >= (3, 7) else "blocked",
+            "detail": "{}.{}; minimum is 3.7".format(
+                sys.version_info[0], sys.version_info[1]
+            ),
         },
         {
             "id": "printer_model",
@@ -87,6 +95,7 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
         "healthy_manager": "manager_health",
         "linux_adapter_available": "linux_adapter",
         "verify_linux_adapter": "linux_adapter",
+        "python_runtime_compatible": "python_runtime",
         "confirm_printer_model": "printer_model",
         "compatibility_verified": "compatibility_evidence",
         "check_compatibility_evidence": "compatibility_evidence",
@@ -189,6 +198,7 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
             "mode_requirements": {
                 "clean_install": [
                     "confirm_printer_model", "linux_adapter_available",
+                    "python_runtime_compatible",
                     "compatibility_verified", "confirm_install_target",
                     "confirm_no_existing_manager_installation",
                 ],
@@ -210,6 +220,7 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
             "mode_requirements": {
                 "update": [
                     "healthy_manager", "linux_adapter_available",
+                    "python_runtime_compatible",
                     "confirm_printer_model",
                     "compatibility_verified", "manager_owned_scope_verified",
                     "backup_created",
@@ -217,12 +228,14 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
                 ],
                 "core_recovery": [
                     "recognized_manager_installation", "linux_adapter_available",
+                    "python_runtime_compatible",
                     "manager_owned_scope_verified", "backup_created",
                     "confirm_printer_model", "compatibility_verified",
                     "explicit_confirmation",
                 ],
                 "full_reinstall": [
-                    "linux_adapter_available", "backup_created",
+                    "linux_adapter_available", "python_runtime_compatible",
+                    "backup_created",
                     "manager_owned_scope_verified",
                     "confirm_printer_model", "compatibility_verified",
                     "explicit_confirmation",
