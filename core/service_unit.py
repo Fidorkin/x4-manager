@@ -12,10 +12,9 @@ from typing import Dict, Optional
 
 
 UNIT_FILE = Path(__file__).with_name("systemd") / "x4-manager.service"
+BUILD_INFO_FILE = Path(__file__).with_name("build_info.json")
 MAX_UNIT_BYTES = 32 * 1024
 MAX_ACCOUNT_DB_BYTES = 1024 * 1024
-# ProtectHome= and ProtectControlGroups= are supported from systemd 232.
-MINIMUM_SYSTEMD_VERSION = 232
 KEY_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9]*$")
 EXPECTED = {
     "Unit": {
@@ -92,19 +91,37 @@ def validate_unit_content(content: bytes) -> Dict[str, object]:
 
 def assess_systemd_version(observation: object) -> Dict[str, object]:
     """Require the oldest systemd version that supports this template's directives."""
+    minimum = _minimum_systemd_version()
+    if minimum is None:
+        return {"state": "unknown", "minimum_version": None,
+                "reason": "minimum_systemd_version_metadata_invalid_or_unavailable"}
     if not isinstance(observation, dict) or observation.get("observation") != "read_only_query":
-        return {"state": "unknown", "minimum_version": MINIMUM_SYSTEMD_VERSION,
+        return {"state": "unknown", "minimum_version": minimum,
                 "reason": "systemd_version_unavailable"}
     version = observation.get("version")
     if not isinstance(version, int) or isinstance(version, bool) or version < 1:
-        return {"state": "unknown", "minimum_version": MINIMUM_SYSTEMD_VERSION,
+        return {"state": "unknown", "minimum_version": minimum,
                 "reason": "systemd_version_invalid"}
     return {
-        "state": "compatible" if version >= MINIMUM_SYSTEMD_VERSION else "too_old",
+        "state": "compatible" if version >= minimum else "too_old",
         "version": version,
-        "minimum_version": MINIMUM_SYSTEMD_VERSION,
-        "reason": None if version >= MINIMUM_SYSTEMD_VERSION else "systemd_version_below_minimum",
+        "minimum_version": minimum,
+        "reason": None if version >= minimum else "systemd_version_below_minimum",
     }
+
+
+def _minimum_systemd_version() -> Optional[int]:
+    """Read the core-wide minimum version; missing or malformed metadata fails closed."""
+    try:
+        metadata = json.loads(BUILD_INFO_FILE.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, ValueError):
+        return None
+    if not isinstance(metadata, dict):
+        return None
+    minimum = metadata.get("minimum_systemd_version")
+    if not isinstance(minimum, int) or isinstance(minimum, bool) or minimum < 1:
+        return None
+    return minimum
 
 
 def inspect_dynamic_identity_name(

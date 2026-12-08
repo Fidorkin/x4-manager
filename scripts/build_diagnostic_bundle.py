@@ -121,6 +121,7 @@ def build(output_dir: Path) -> Path:
         "core_version": version,
         "source_revision": revision,
         "minimum_python": build_info["minimum_python"],
+        "minimum_systemd_version": build_info["minimum_systemd_version"],
         "offline_adapters_included": True,
         "contains_linux_or_emmc_images": False,
         "installation_supported": False,
