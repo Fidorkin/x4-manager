@@ -624,5 +624,16 @@
   "component_kind_extension": "Расширение",
   "component_parent": "Модуль",
   "component_current": "Последняя версия",
-  "component_history": "Предыдущие версии"
+  "component_history": "Предыдущие версии",
+  "uninstall_button": "Удалить X4 Manager",
+  "uninstall_title": "Удалить X4 Manager с принтера?",
+  "uninstall_summary": "Будут удалены приложение, его настройки, виртуальная среда и службы X4 Manager.",
+  "uninstall_kept": "Klipper, Moonraker, прошивки, конфигурации принтера, Nginx и системные пакеты останутся без изменений.",
+  "uninstall_type_prompt": "Для подтверждения введите:",
+  "uninstall_phrase": "УДАЛИТЬ X4 MANAGER",
+  "uninstall_cancel": "Отмена",
+  "uninstall_confirm": "Удалить навсегда",
+  "uninstall_mismatch": "Фраза подтверждения не совпадает.",
+  "uninstall_starting": "Запускается удаление…",
+  "uninstall_error": "Не удалось запустить удаление. Установка не удалена."
 }

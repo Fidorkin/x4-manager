@@ -624,5 +624,16 @@
   "component_kind_extension": "Extension",
   "component_parent": "Module",
   "component_current": "Latest version",
-  "component_history": "Earlier versions"
+  "component_history": "Earlier versions",
+  "uninstall_button": "Remove X4 Manager",
+  "uninstall_title": "Remove X4 Manager from this printer?",
+  "uninstall_summary": "The application, its settings, virtual environment, and X4 Manager services will be removed.",
+  "uninstall_kept": "Klipper, Moonraker, firmware, printer configuration, Nginx, and system packages will remain unchanged.",
+  "uninstall_type_prompt": "Type this phrase to confirm:",
+  "uninstall_phrase": "REMOVE X4 MANAGER",
+  "uninstall_cancel": "Cancel",
+  "uninstall_confirm": "Remove permanently",
+  "uninstall_mismatch": "The confirmation phrase does not match.",
+  "uninstall_starting": "Starting removal…",
+  "uninstall_error": "Could not start removal. The installation was not removed."
 }

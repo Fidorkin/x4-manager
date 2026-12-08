@@ -223,6 +223,9 @@ def install(expected_commit):
     try:
         copy_source(temporary)
         install_python(temporary)
+        sys.path.insert(0, str(ROOT))
+        from modules import manager_installer as installer_support
+        installer_support.install_uninstall_support((ROOT / "scripts/uninstall_manager_root.py").read_bytes())
         os.chown(temporary / "config", user.pw_uid, user.pw_gid)
         os.chmod(temporary / "config", 0o700)
         os.replace(temporary, TARGET)

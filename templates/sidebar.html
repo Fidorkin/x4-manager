@@ -67,5 +67,22 @@
         </form>
     </div>
     {% endif %}
+    <button id="manager-uninstall-open" class="manager-uninstall-button" type="button" data-i18n="uninstall_button">Удалить X4 Manager</button>
     <div class="version">Version {{ manager_version }}</div>
+    <dialog id="manager-uninstall-dialog" class="manager-uninstall-dialog" aria-labelledby="manager-uninstall-title">
+        <form id="manager-uninstall-form">
+            <h2 id="manager-uninstall-title" data-i18n="uninstall_title">Удалить X4 Manager с принтера?</h2>
+            <p data-i18n="uninstall_summary">Будут удалены приложение, его настройки, виртуальная среда и службы X4 Manager.</p>
+            <p data-i18n="uninstall_kept">Klipper, Moonraker, прошивки, конфигурации принтера, Nginx и системные пакеты останутся без изменений.</p>
+            <label for="manager-uninstall-confirmation" data-i18n="uninstall_type_prompt">Для подтверждения введите:</label>
+            <strong data-i18n="uninstall_phrase">УДАЛИТЬ X4 MANAGER</strong>
+            <input id="manager-uninstall-confirmation" name="confirmation" autocomplete="off" required>
+            <p id="manager-uninstall-status" role="status" aria-live="polite"></p>
+            <div class="manager-uninstall-actions">
+                <button type="button" class="action-button" id="manager-uninstall-cancel" data-i18n="uninstall_cancel">Отмена</button>
+                <button type="submit" class="manager-uninstall-submit" data-i18n="uninstall_confirm">Удалить навсегда</button>
+            </div>
+        </form>
+    </dialog>
+    <script src="/static/uninstall.js?v=04410" defer></script>
 </aside>

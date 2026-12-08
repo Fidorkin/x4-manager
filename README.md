@@ -178,3 +178,8 @@ Local language API lists installed dictionaries and reads merged translations. E
 
 ### Manager 0.43.0
 Manual JSON import on Contribute page and installed language selector. Browser preference persists; unavailable additional language falls back to Russian. English fallback for untranslated strings. No automatic download. Demo has no additional language API.
+
+
+## Removing X4 Manager
+
+The sidebar removal action requires typing the full confirmation phrase. It removes only `/opt/x4-manager`, `x4-manager.service`, the optional `x4-presence.service` / timer when they match this project, and the Manager-owned uninstall helper. Klipper, Moonraker, Nginx, firmware, printer configuration, operating-system packages, and the `mks` account are left untouched. If an update is active or an installed service does not match the known Manager unit, removal stops without deleting the installation.

@@ -14,7 +14,7 @@ from flask import Flask, jsonify, render_template, request, send_file
 
 app = Flask(__name__)
 
-VERSION = "0.44.9"
+VERSION = "0.44.10"
 AUTH_ENABLED = os.environ.get("X4_AUTH_ENABLED", "0") == "1"
 
 SERVICES = [
@@ -216,6 +216,21 @@ def local_json_request():
     return (request.headers.get("X-X4-Request") == "local"
             and request.headers.get("Sec-Fetch-Site", "same-origin") == "same-origin"
             and request.is_json)
+
+@app.route("/api/manager/uninstall", methods=["POST"])
+def manager_uninstall_api():
+    if not local_json_request():
+        return jsonify(error="forbidden"), 403
+    if request.content_length is None or request.content_length > 1024:
+        return jsonify(error="invalid_request"), 400
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error="invalid_request"), 400
+    ok, result = manager_uninstaller.request_uninstall(data.get("confirmation"))
+    if not ok:
+        status = 409 if result == "uninstall_already_requested" else 400
+        return jsonify(error=result), status
+    return jsonify(status="accepted"), 202
 
 
 from modules import language_pack

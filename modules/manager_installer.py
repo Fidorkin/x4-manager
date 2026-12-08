@@ -22,6 +22,9 @@ from modules import manager_bundle as bundle, package_store as store
 
 TARGET = Path("/opt/x4-manager")
 SERVICE = "x4-manager.service"
+UNINSTALL_HELPER = Path("/usr/local/libexec/x4-manager/uninstall.py")
+UNINSTALL_PATH_UNIT = Path("/etc/systemd/system/x4-manager-uninstall.path")
+UNINSTALL_SERVICE_UNIT = Path("/etc/systemd/system/x4-manager-uninstall.service")
 PARTS = ("app.py", "modules", "templates", "static", "scripts")
 MIN_FREE = 512 * 1024**2
 ENV = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"}
@@ -258,6 +261,34 @@ def read_bundle(path, expected_sha, expected_version, expected_commit):
     return report, files
 
 
+def install_uninstall_support(script_source):
+    require(os.geteuid() == 0, "Run this trusted CLI using sudo")
+    require(script_source.startswith(b"#!/usr/bin/python3\n"),
+            "Invalid Manager uninstall helper")
+    directory = UNINSTALL_HELPER.parent
+    directory.mkdir(mode=0o755, parents=True, exist_ok=True)
+    require(not directory.is_symlink() and directory.resolve() == directory
+            and directory.stat().st_uid == 0 and not (directory.stat().st_mode & 0o022),
+            "Unsafe uninstall helper directory")
+    for path, content, mode in (
+        (UNINSTALL_HELPER, script_source, 0o755),
+        (UNINSTALL_SERVICE_UNIT, b"[Unit]\nDescription=Remove X4 Manager\nAfter=local-fs.target\n\n[Service]\nType=oneshot\nExecStart=/usr/bin/python3 /usr/local/libexec/x4-manager/uninstall.py\nTimeoutStartSec=90\n", 0o644),
+        (UNINSTALL_PATH_UNIT, b"[Unit]\nDescription=Watch for an X4 Manager removal request\n\n[Path]\nPathExists=/opt/x4-manager/config/uninstall.request\nUnit=x4-manager-uninstall.service\n\n[Install]\nWantedBy=multi-user.target\n", 0o644),
+    ):
+        temporary = path.with_name("." + path.name + ".new")
+        temporary.unlink(missing_ok=True)
+        fd = os.open(temporary, os.O_CREAT | os.O_EXCL | os.O_WRONLY, mode)
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(content)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.chown(temporary, 0, 0)
+        os.replace(temporary, path)
+        path.chmod(mode)
+    run(["systemctl", "daemon-reload"])
+    run(["systemctl", "enable", "--now", "x4-manager-uninstall.path"])
+
+
 def prepare(path, sha, version, commit, apply=False):
     require(os.geteuid() == 0, "Run this trusted CLI using sudo")
     require(shutil.disk_usage(TARGET.parent).free >= MIN_FREE, "Insufficient free space")
@@ -271,6 +302,7 @@ def prepare(path, sha, version, commit, apply=False):
         test_source(files, user)
         print("Verified package and passed tests:", version)
         if apply:
+            install_uninstall_support(files["scripts/uninstall_manager_root.py"])
             switch(TARGET, files, report["current_version"], version,
                    system_start, system_stop, healthy)
             print("Manager updated:", version)
