@@ -82,7 +82,9 @@ def manager_presence(root: Path = MANAGER_ROOT,
     data_path_observation = _observe_path(MANAGER_DATA_ROOT)
     path_exists = path_observation["state"] == "present"
     data_path_exists = data_path_observation["state"] == "present"
-    unit_loaded = unit.get("load_state") not in (None, "not-found")
+    unit_load_state = unit.get("load_state")
+    unit_marker_present = unit_load_state not in (None, "not-found")
+    unit_loaded = unit_load_state == "loaded"
     unit_matches_path = (
         unit.get("working_directory") == str(root)
         and str(root) in (unit.get("exec_start") or "")
@@ -90,7 +92,8 @@ def manager_presence(root: Path = MANAGER_ROOT,
 
     if path_observation.get("kind") == "directory" and unit_loaded and unit_matches_path:
         state = "installation_markers_found"
-    elif path_exists or data_path_exists or unit_loaded or health.get("state") == "healthy":
+    elif (path_exists or data_path_exists or unit_marker_present
+            or health.get("state") == "healthy"):
         state = "possible_partial_installation"
     elif (path_observation["state"] == "unavailable"
             or data_path_observation["state"] == "unavailable"):
@@ -111,14 +114,16 @@ def manager_presence(root: Path = MANAGER_ROOT,
                 findings.append("The standard Manager {} path exists but is not a directory.".format(label))
             elif observation.get("state") == "unavailable":
                 findings.append("The standard Manager {} path could not be inspected.".format(label))
-        if path_exists and not unit_loaded:
+        if path_exists and not unit_marker_present:
             findings.append("The standard Manager directory exists, but x4-manager.service is not loaded or could not be queried.")
-        if data_path_exists and not path_exists and not unit_loaded:
+        if data_path_exists and not path_exists and not unit_marker_present:
             findings.append("The Manager data directory exists, but the application directory and service markers are missing.")
-        if unit_loaded and not path_exists:
-            findings.append("x4-manager.service is loaded, but the standard Manager directory is missing.")
-        if path_exists and unit_loaded and not unit_matches_path:
+        if unit_marker_present and not path_exists:
+            findings.append("systemd reports x4-manager.service, but the standard Manager directory is missing.")
+        if path_exists and unit_marker_present and not unit_matches_path:
             findings.append("The service unit does not point to the standard Manager directory.")
+        if unit_marker_present and not unit_loaded:
+            findings.append("systemd reports x4-manager.service as {}; this is not treated as a recognized loaded service.".format(unit_load_state))
         if health.get("state") == "healthy":
             findings.append("The local Manager API responds, but the standard installation markers are incomplete.")
     elif state == "no_standard_installation_markers_found":
