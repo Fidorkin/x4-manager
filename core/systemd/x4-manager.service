@@ -1,0 +1,26 @@
+[Unit]
+Description=X4 Manager local system API
+After=network.target
+
+[Service]
+Type=simple
+User=x4-manager
+Group=x4-manager
+WorkingDirectory=/opt/x4-manager
+ExecStart=/usr/bin/python3 /opt/x4-manager/core/api_server.py --port 8081
+Restart=on-failure
+RestartSec=3s
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

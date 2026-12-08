@@ -30,6 +30,8 @@ ALLOWED_DIAGNOSTIC_CORE_FILES = {
     "core/installer_decision.py",
     "core/installer_plan.py",
     "core/ownership_manifest.py",
+    "core/service_unit.py",
+    "core/systemd/x4-manager.service",
 }
 
 
@@ -151,12 +153,14 @@ def _validate_adapter_catalog(files: dict[str, bytes], checksums: dict[str, str]
         "core/adapter_runtime.py",
         "core/host_report.py",
         "core/adapters/manifest.json",
+        "core/service_unit.py",
+        "core/systemd/x4-manager.service",
     }
     if not required.issubset(checksums):
         raise BundleValidationError("diagnostic bundle is missing required core or adapter files")
     unexpected_core_files = {
         path for path in checksums
-        if path.startswith("core/") and path.endswith((".py", ".json"))
+        if path.startswith("core/") and path.endswith((".py", ".json", ".service"))
         and path not in ALLOWED_DIAGNOSTIC_CORE_FILES
         and not path.startswith("core/adapters/")
     }

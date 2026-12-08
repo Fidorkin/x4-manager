@@ -4,7 +4,7 @@ This is the rebuilt X4 Manager. The previous application is preserved in the `ol
 
 ## Current stage
 
-The repository currently contains the architecture baseline and a read-only host report with a non-executing installer preview. Core source syntax targets the Python 3.7 runtime available on Debian 10, with standard-library-only core tools. This is a source-level compatibility target; it does not mean the Manager has been run or verified on Python 3.7 or on a printer. It is not yet a complete Manager or printer installer and is not ready for printer testing.
+The repository currently contains the architecture baseline, a read-only host report, a loopback-only system API, and a non-executing installer preview. A hardened systemd unit is present as a template, not installed or started. Core source syntax targets the Python 3.7 runtime available on Debian 10, with standard-library-only core tools. This is a source-level compatibility target; it does not mean the Manager has been run or verified on Python 3.7 or on a printer. It is not yet a complete Manager or printer installer and is not ready for printer testing.
 
 The preview reads Linux metadata, architecture, kernel, device-tree model text, the standard Manager application/data directories and systemd service, plus a bounded local Manager health endpoint. It lists candidate installer modes only when the observed state is recognizable. A known installation with a failed service/API may offer core recovery; partial or unknown states show which directory, service, path-match, or API observations led to the result and require manual diagnosis.
 
@@ -23,6 +23,7 @@ python3 core/host_report.py
 python3 core/host_report.py --json
 python3 core/host_report.py --confirm-model x4-plus
 python3 core/adapter_registry.py
+python3 core/service_unit.py --json
 ```
 
 Build an offline diagnostic archive (not an installer):
@@ -32,7 +33,7 @@ python3 scripts/build_diagnostic_bundle.py
 python3 core/bundle_validator.py dist/ARCHIVE_NAME.tar.gz
 ```
 
-Replace `ARCHIVE_NAME.tar.gz` with the name printed by the build command. The validator checks the archive's adjacent SHA-256 file, member paths and types, source checksums, and that each implemented adapter has its descriptor and code included. It reads the archive without extracting or executing it. The archive includes the read-only host report, local adapter code/descriptors, compatibility plan, and SHA-256 file list. It excludes the manifest and backup writers and Linux/eMMC images and is explicitly marked as unable to install or write to the printer. The later installer package will be a separate deliverable after installation actions have been implemented and reviewed.
+Replace `ARCHIVE_NAME.tar.gz` with the name printed by the build command. The validator checks the archive's adjacent SHA-256 file, member paths and types, source checksums, and that each implemented adapter has its descriptor and code included. It reads the archive without extracting or executing it. The archive includes the read-only host report and API source, the service-unit template and checker, local adapter code/descriptors, compatibility plan, and SHA-256 file list. It excludes the manifest and backup writers and Linux/eMMC images and is explicitly marked as unable to install or write to the printer. The later installer package will be a separate deliverable after installation actions have been implemented and reviewed.
 
 The report does not prove a physical printer model or board revision. Do not treat its output as a compatibility or safety approval.
 

@@ -37,6 +37,8 @@ DIAGNOSTIC_CORE_FILES = {
     Path("core/installer_decision.py"),
     Path("core/installer_plan.py"),
     Path("core/ownership_manifest.py"),
+    Path("core/service_unit.py"),
+    Path("core/systemd/x4-manager.service"),
 }
 
 
@@ -63,7 +65,7 @@ def collect_sources() -> list[tuple[Path, bytes]]:
     core_paths = []
     for path in core_entries:
         relative_path = path.relative_to(REPO_ROOT)
-        if (path.is_file() and path.suffix in {".py", ".json"}
+        if (path.is_file() and path.suffix in {".py", ".json", ".service"}
                 and (relative_path in DIAGNOSTIC_CORE_FILES
                      or relative_path.parts[:2] == ("core", "adapters"))):
             core_paths.append(relative_path)
