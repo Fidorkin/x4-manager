@@ -29,7 +29,7 @@ When a root-owned ownership manifest is complete and valid, the report and all b
 
 `ownership_manifest_writer.py` also plans read-only by default. Its explicit `--write` mode can create only `/var/lib/x4-manager/ownership.json`, and only when the standard app/data roots and service unit are present, protected, root-owned, and match the loaded systemd unit. It refuses to overwrite a manifest and validates the new record after writing. It does not install files or start, stop, or modify services. The installer does not call it yet, and the diagnostic-only bundle excludes it.
 
-The Manager health check makes one bounded GET request to `http://127.0.0.1:8081/api/system`, accepts only a local HTTP 200 response with a JSON version field, and does not follow redirects. An unavailable endpoint is uncertainty, not proof that the installation is corrupt.
+The Manager health check makes one bounded GET request to `http://127.0.0.1:8081/api/system`, accepts only a local HTTP 200 response identifying `manager_id=x4-manager` and non-empty core/API versions, and does not follow redirects. An unavailable or unrelated endpoint is uncertainty, not proof that the installation is corrupt.
 
 `compatibility_matrix.json` records the X4/Linux validation goals. `compatibility.py` reports planned, unknown, blocked, or evidence-backed verified status. Verification records require unique test IDs, UTC timestamps, a full 40-character core commit, and passed results, alongside exact OS/version/architecture matches. It never treats a planned target as supported. The matrix ships locally with the core; it does not fetch adapter code from the internet.
 

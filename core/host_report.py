@@ -209,9 +209,19 @@ def probe_manager_api() -> dict[str, Any]:
         data = json.loads(payload.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
         return {"state": "unavailable", "reason": "invalid_json"}
-    if not isinstance(data, dict) or not isinstance(data.get("version"), str):
+    if (not isinstance(data, dict)
+            or data.get("manager_id") != "x4-manager"
+            or not isinstance(data.get("version"), str)
+            or not data.get("version")
+            or not isinstance(data.get("api_version"), str)
+            or not data.get("api_version")):
         return {"state": "unavailable", "reason": "unexpected_response"}
-    return {"state": "healthy", "version": data["version"]}
+    return {
+        "state": "healthy",
+        "manager_id": data["manager_id"],
+        "version": data["version"],
+        "api_version": data["api_version"],
+    }
 
 
 def collect_report(model_confirmation: Optional[str] = None) -> dict[str, Any]:
