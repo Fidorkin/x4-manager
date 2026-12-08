@@ -1,0 +1,16 @@
+# Next Manager foundation
+
+This directory contains the first core components for the rebuilt Manager. The legacy application is preserved in the separate `oldx4` branch and is not imported by the new core.
+
+The first components are a read-only host report and a conservative installer preview. The preview lists candidate modes from observed state; it does not execute them. They are intended for review on a development machine before any installer actions are implemented. They do not update Linux, install packages, start/stop services, flash firmware, or edit printer files.
+
+Run on Linux with the standard library:
+
+```sh
+python3 next/host_report.py
+python3 next/host_report.py --json
+```
+
+The report treats the device-tree board name as an observation, not proof of the physical printer model or board revision. Manager presence checks cover only the conventional `/opt/x4-manager` and `x4-manager.service` locations; a missing marker does not prove that no installation exists elsewhere. Any partial or uncertain result requires a human diagnosis.
+
+The Manager health check makes one bounded GET request to `http://127.0.0.1:8081/api/system`, accepts only a local HTTP 200 response with a JSON version field, and does not follow redirects. An unavailable endpoint is uncertainty, not proof that the installation is corrupt.

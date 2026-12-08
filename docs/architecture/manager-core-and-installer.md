@@ -1,0 +1,53 @@
+# X4 Manager: core and universal installer
+
+## Purpose
+
+Build a printer-side X4 Manager whose core can keep running across Linux releases found on supported printers. The initial hardware targets are Artillery Sidewinder X4 Pro and X4 Plus. Other printer models and manufacturers may be added through model adapters later.
+
+This document records the agreed starting boundary. It does not authorize or implement Linux upgrades, firmware flashing, printer configuration changes, or installation on a printer.
+
+## Keep the existing Manager separate
+
+- The `oldx4` branch preserves the legacy application.
+- The `main` branch is the new Manager; its code lives separately from the legacy implementation.
+- New core work uses its own package area; legacy routes, services, and files are not imported as part of this foundation.
+- Reuse existing code only after checking that it fits the new interfaces and safety boundaries.
+- The presentation demo stays separate from the printer-side Manager and is not used as a source of hardware state.
+
+## Core architecture
+
+- The core owns the local Manager UI/API, environment detection, compatibility decisions, installation orchestration, diagnostics, and lifecycle of Manager-owned files and services.
+- Printer-model adapters describe observable hardware and model-specific integration points. Initial adapters target X4 Pro and X4 Plus; the design must allow more manufacturers later.
+- Linux/runtime adapters provide the compatibility layer needed by the core on supported Linux releases. Every adapter required for an offline installation is shipped in the core package; installation must not need internet access to fetch one.
+- Linux and Klipper upgrades are separate extensions with their own update sequence and checks. The core installer does not contain Linux or eMMC images and does not perform those upgrades itself.
+- The same installation engine should be callable from PuTTY and from the Manager UI; the interface may differ, but detection and decisions must be shared.
+
+## Universal installer decisions
+
+The installer first observes the printer model, Linux release, architecture, Manager files/services, and basic health. Based on those observations it can present an appropriate operation, such as a clean install, recovery, full reinstall, or removal. Exact prompts and mode details remain a design item until the detection/diagnostics stage is reviewed.
+
+For unknown or partially installed states, the first behavior is diagnostic-only: explain what was detected and what needs attention, without automatically changing files. A clean install must not overwrite an existing Manager installation silently.
+
+Full reinstall means: create a backup, remove the Manager-owned installation, then install it again. The backup covers Manager data/settings/modules/extensions. It must not include full Linux/eMMC images. Uninstall/reinstall must preserve printer operation by leaving Linux, Klipper, Moonraker, firmware, printer configuration, and unrelated services alone.
+
+Removing an extension does not undo changes that extension already applied to the operating system or printer. Safe rollback is not part of this initial scope.
+
+## Offline package boundary
+
+The core package contains the core runtime and the adapters needed for the supported targets, as well as the available Manager modules/extensions chosen for that release. It does not bundle Linux or eMMC images. Those belong to separate Linux/Klipper update extensions with their own release artifacts and procedures.
+
+## Validation plan
+
+1. Keep the X4 Pro factory Linux 10 state as a reference target after the factory-image boot issue is resolved.
+2. In parallel, continue checking the existing X4 Plus installation on Linux 12.
+3. Once the Linux-update extension is ready, restore the Plus to its factory Linux 10 baseline and validate the staged path 10 → 11 → 12, then 13 if that path is available and supported.
+4. Preserve a recoverable eMMC copy of the known-good Plus Linux 12 state before replacing it with factory Linux 10. Record the observed result after every stage so failures can be tied to a specific transition.
+5. At each stage, check that the printer boots and that Manager, Klipper, Moonraker, the stock screen, and the web interface remain usable.
+
+The X4 Pro factory image's current boot failure is unresolved; this plan does not assume its cause or treat it as a Manager defect.
+
+## First implementation stage
+
+Implement read-only environment detection, a diagnostic report, and a non-executing installer preview first. They report observed facts and uncertainty, not infer physical board revisions or compatibility from identifiers that do not prove them. The preview may list candidate modes only for recognized states; it never runs those modes. No package installation, service changes, OS update, firmware write, or printer configuration write belongs in this stage.
+
+After the detection report is reviewable, define and implement installer recommendations from those explicit observations. OS upgrade orchestration comes later as a separate extension.
