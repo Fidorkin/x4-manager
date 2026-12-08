@@ -50,6 +50,7 @@ def _invalid(reason: str) -> dict[str, Any]:
         "owned_path_count": 0,
         "present_path_count": 0,
         "missing_paths": [],
+        "owned_paths": [],
         "reason": reason,
     }
 
@@ -131,6 +132,7 @@ def load_ownership_manifest(path: Path = MANIFEST_PATH) -> dict[str, Any]:
             "owned_path_count": 0,
             "present_path_count": 0,
             "missing_paths": [],
+            "owned_paths": [],
             "reason": "No Manager ownership manifest was found.",
         }
     if path_state == "unsafe":
@@ -147,6 +149,7 @@ def load_ownership_manifest(path: Path = MANIFEST_PATH) -> dict[str, Any]:
             "owned_path_count": 0,
             "present_path_count": 0,
             "missing_paths": [],
+            "owned_paths": [],
             "reason": "No Manager ownership manifest was found.",
         }
     except OSError:
@@ -208,13 +211,16 @@ def load_ownership_manifest(path: Path = MANIFEST_PATH) -> dict[str, Any]:
     missing_paths = []
     unsafe_paths = []
     present_count = 0
-    for owned_path, expected_kind in owned.items():
+    path_records = []
+    for owned_path, expected_kind in sorted(owned.items()):
         entry_state = _inspect_path_components(Path(owned_path))
         if entry_state == "missing":
             missing_paths.append(owned_path)
+            path_records.append({"path": owned_path, "kind": expected_kind, "state": "missing"})
             continue
         if entry_state == "unsafe":
             unsafe_paths.append(owned_path)
+            path_records.append({"path": owned_path, "kind": expected_kind, "state": "unsafe"})
             continue
         current = Path(owned_path).lstat()
         actual_kind = "directory" if stat.S_ISDIR(current.st_mode) else (
@@ -222,8 +228,10 @@ def load_ownership_manifest(path: Path = MANIFEST_PATH) -> dict[str, Any]:
         )
         if actual_kind != expected_kind:
             unsafe_paths.append(owned_path)
+            path_records.append({"path": owned_path, "kind": expected_kind, "state": "wrong_type"})
             continue
         present_count += 1
+        path_records.append({"path": owned_path, "kind": expected_kind, "state": "present"})
 
     if unsafe_paths:
         return {
@@ -234,6 +242,7 @@ def load_ownership_manifest(path: Path = MANIFEST_PATH) -> dict[str, Any]:
             "present_path_count": present_count,
             "missing_paths": missing_paths,
             "unsafe_paths": unsafe_paths,
+            "owned_paths": path_records,
             "reason": "One or more declared Manager paths are symlinks, inaccessible, or have a different type.",
         }
 
@@ -244,5 +253,6 @@ def load_ownership_manifest(path: Path = MANIFEST_PATH) -> dict[str, Any]:
         "owned_path_count": len(owned),
         "present_path_count": present_count,
         "missing_paths": missing_paths,
+        "owned_paths": path_records,
         "reason": "The root-owned manifest is valid and all declared paths stay within Manager-owned scope.",
     }

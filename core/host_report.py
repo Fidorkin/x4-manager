@@ -286,6 +286,8 @@ def print_human(report: dict[str, Any]) -> None:
     print(f"Manager-owned scope verified: {'yes' if ownership['scope_verified'] else 'no'}")
     if ownership.get("owned_path_count"):
         print(f"Ownership paths present: {ownership['present_path_count']}/{ownership['owned_path_count']}")
+    for owned_path in ownership.get("owned_paths", []):
+        print(f"Owned Manager path: {owned_path['path']} ({owned_path['kind']}, {owned_path['state']})")
     for path in ownership.get("missing_paths", []):
         print(f"Missing owned path: {path}")
     for path in ownership.get("unsafe_paths", []):
@@ -303,6 +305,10 @@ def print_human(report: dict[str, Any]) -> None:
             print("  Pending: " + ", ".join(readiness["pending_requirements"]))
     for mode, operation_plan in plan.get("operation_plans", {}).items():
         print(f"Planned sequence for {mode} (not executable):")
+        scope = operation_plan.get("owned_scope")
+        if scope is not None:
+            print(f"  Verified Manager-owned scope: {'yes' if scope['verified'] else 'no'}")
+            print(f"  Backup destination: {operation_plan['backup_root']}")
         for index, step in enumerate(operation_plan["steps"], start=1):
             print(f"  {index}. {step['summary']}")
         print("  Preserves: " + ", ".join(operation_plan["preserves"]))

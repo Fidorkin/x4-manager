@@ -68,10 +68,22 @@ MODE_PLANS: dict[str, dict[str, Any]] = {
 }
 
 
-def plans_for_modes(candidate_modes: list[str]) -> dict[str, dict[str, Any]]:
+def plans_for_modes(candidate_modes: list[str],
+                    ownership_manifest: dict[str, Any] | None = None) -> dict[str, dict[str, Any]]:
     """Return inert plan descriptions for only the modes currently suggested."""
-    return {
-        mode: MODE_PLANS[mode]
-        for mode in candidate_modes
-        if mode in MODE_PLANS
-    }
+    ownership_manifest = ownership_manifest or {}
+    plans: dict[str, dict[str, Any]] = {}
+    for mode in candidate_modes:
+        if mode not in MODE_PLANS:
+            continue
+        plan = dict(MODE_PLANS[mode])
+        plan["steps"] = [dict(step) for step in MODE_PLANS[mode]["steps"]]
+        if mode in {"full_reinstall", "remove"}:
+            plan["backup_root"] = "/var/backups/x4-manager"
+            plan["owned_scope"] = {
+                "verified": ownership_manifest.get("scope_verified") is True,
+                "installation_id": ownership_manifest.get("installation_id"),
+                "paths": [dict(item) for item in ownership_manifest.get("owned_paths", [])],
+            }
+        plans[mode] = plan
+    return plans
