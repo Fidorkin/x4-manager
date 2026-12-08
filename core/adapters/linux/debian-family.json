@@ -3,6 +3,7 @@
   "kind": "linux",
   "adapter_api_version": 1,
   "display_name": "Debian-family Linux runtime",
+  "base_family": "debian",
   "implementation_state": "planned",
   "target_releases": ["10", "11", "12", "13"],
   "offline_required": true,

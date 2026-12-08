@@ -19,7 +19,7 @@
       "adapter_id": "linux.debian-family",
       "kind": "linux",
       "descriptor": "linux/debian-family.json",
-      "sha256": "20a4c0f9f8e19ebc04d960aee384b5712a8da5f6fe7da3d87050c88fa9d8078b"
+      "sha256": "a39cf980beefeb682501231ac1abd7f629f95bdc9be833dd3239b88cb0b342a6"
     }
   ]
 }

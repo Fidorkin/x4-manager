@@ -125,6 +125,10 @@ def load_registry(root: Path = ADAPTER_ROOT) -> dict[str, Any]:
                 raise RegistryError("descriptor capabilities must be a list")
             if not isinstance(descriptor.get("notes", []), list):
                 raise RegistryError("descriptor notes must be a list")
+            metadata_keys = (
+                "model_id", "base_family", "identity_method",
+                "target_debian_base_releases", "target_releases", "capabilities",
+            )
             adapters.append({
                 "adapter_id": adapter_id,
                 "kind": kind,
@@ -132,6 +136,7 @@ def load_registry(root: Path = ADAPTER_ROOT) -> dict[str, Any]:
                 "display_name": descriptor.get("display_name", adapter_id),
                 "descriptor": relative_path,
                 "sha256": actual_hash,
+                "metadata": {key: descriptor[key] for key in metadata_keys if key in descriptor},
             })
     except RegistryError as error:
         errors.append(str(error))

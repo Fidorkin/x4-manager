@@ -20,3 +20,5 @@ The Manager health check makes one bounded GET request to `http://127.0.0.1:8081
 `compatibility_matrix.json` records the X4/Linux validation goals. `compatibility.py` reports planned, unknown, blocked, or evidence-backed verified status. It never treats a planned target as supported. The matrix ships locally with the core; it does not fetch adapter code from the internet.
 
 `adapter_registry.py` validates the local adapter manifest, descriptor hashes, IDs, API version, and descriptor paths. It only reads JSON metadata and never imports or executes adapter code. Current descriptors are planning records; they do not implement printer actions or Linux-specific changes. The hashes detect accidental mismatch inside the bundle; they do not authenticate a downloaded core package.
+
+`adapter_runtime.py` selects matching printer and Linux descriptors from the local registry using the manually confirmed model and normalized Linux release. It reports planned or missing adapters and never executes adapter code or enables system changes.

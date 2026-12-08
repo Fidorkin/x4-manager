@@ -173,12 +173,16 @@ def collect_report(model_confirmation: str | None = None) -> dict[str, Any]:
     from installer_decision import plan_operations
     from compatibility import assess_target
     from adapter_registry import load_registry
+    from adapter_runtime import resolve_adapters
 
     manager = manager_presence(unit=unit_state, health=health)
     target_compatibility = assess_target(
         model_confirmation, os_release, architecture=platform.machine() or None
     )
     adapter_bundle = load_registry()
+    adapter_resolution = resolve_adapters(
+        model_confirmation, target_compatibility, adapter_bundle
+    )
     plan = plan_operations(manager, os_release, adapter_bundle)
     return {
         "report_schema": 1,
@@ -200,6 +204,7 @@ def collect_report(model_confirmation: str | None = None) -> dict[str, Any]:
         },
         "compatibility_preview": target_compatibility,
         "adapter_bundle": adapter_bundle,
+        "adapter_resolution": adapter_resolution,
         "manager": manager,
         "installer_preview": plan,
         "limitations": [
@@ -232,6 +237,12 @@ def print_human(report: dict[str, Any]) -> None:
     print(f"Offline adapter catalog: {adapter_bundle['state']} ({len(adapter_bundle['bundled_adapters'])} descriptors)")
     if adapter_bundle["state"] == "validated":
         print("Adapter descriptors are bundled; this catalog does not execute adapter code.")
+    resolution = report["adapter_resolution"]
+    print(f"Adapter selection: {resolution['state']}")
+    if resolution["selected_adapter_ids"]:
+        print("Selected descriptors: " + ", ".join(resolution["selected_adapter_ids"]))
+    if resolution["reason"]:
+        print(f"Adapter note: {resolution['reason']}")
     print(f"Manager markers: {manager['state']}")
     if manager["unit_active_state"]:
         print(f"Manager service state: {manager['unit_active_state']}")
