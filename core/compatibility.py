@@ -23,17 +23,44 @@ UTC_TIMESTAMP_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 CORE_COMMIT_PATTERN = re.compile(r"^[0-9a-f]{40}$")
 
 
+def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate key in compatibility matrix")
+        result[key] = value
+    return result
+
+
 def load_matrix(path: Path = MATRIX_FILE) -> dict[str, Any]:
     """Load the bundled matrix. No network lookup or adapter download is performed."""
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        data = json.loads(
+            path.read_text(encoding="utf-8"), object_pairs_hook=_unique_json_object
+        )
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError):
         return {"schema_version": None, "targets": [], "load_state": "unavailable"}
     if not isinstance(data, dict) or data.get("schema_version") != 1:
         return {"schema_version": None, "targets": [], "load_state": "invalid"}
     targets = data.get("targets")
     if not isinstance(targets, list):
         return {"schema_version": None, "targets": [], "load_state": "invalid"}
+    seen_targets = set()
+    for target in targets:
+        if not isinstance(target, dict):
+            return {"schema_version": None, "targets": [], "load_state": "invalid"}
+        model = target.get("printer_model")
+        release = target.get("debian_base_release")
+        status = target.get("status")
+        if (not isinstance(model, str) or not model
+                or str(release) not in KNOWN_RELEASES
+                or not isinstance(status, str)
+                or status not in {"planned", "verified", "blocked"}):
+            return {"schema_version": None, "targets": [], "load_state": "invalid"}
+        key = (model, str(release))
+        if key in seen_targets:
+            return {"schema_version": None, "targets": [], "load_state": "invalid"}
+        seen_targets.add(key)
     return {"schema_version": 1, "targets": targets, "load_state": "loaded"}
 
 
