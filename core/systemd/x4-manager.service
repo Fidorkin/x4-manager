@@ -4,8 +4,7 @@ After=network.target
 
 [Service]
 Type=simple
-User=x4-manager
-Group=x4-manager
+DynamicUser=yes
 WorkingDirectory=/opt/x4-manager
 ExecStart=/usr/bin/python3 /opt/x4-manager/core/api_server.py --port 8081
 Restart=on-failure

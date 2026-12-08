@@ -13,6 +13,7 @@ from typing import Dict, Optional
 
 UNIT_FILE = Path(__file__).with_name("systemd") / "x4-manager.service"
 MAX_UNIT_BYTES = 32 * 1024
+MAX_ACCOUNT_DB_BYTES = 1024 * 1024
 # ProtectHome= and ProtectControlGroups= are supported from systemd 232.
 MINIMUM_SYSTEMD_VERSION = 232
 KEY_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9]*$")
@@ -23,8 +24,7 @@ EXPECTED = {
     },
     "Service": {
         "Type": "simple",
-        "User": "x4-manager",
-        "Group": "x4-manager",
+        "DynamicUser": "yes",
         "WorkingDirectory": "/opt/x4-manager",
         "ExecStart": "/usr/bin/python3 /opt/x4-manager/core/api_server.py --port 8081",
         "Restart": "on-failure",
@@ -85,7 +85,7 @@ def validate_unit_content(content: bytes) -> Dict[str, object]:
     return {
         "state": "valid_read_only_template",
         "service": "x4-manager.service",
-        "run_as": "x4-manager",
+        "run_as": "systemd_dynamic_user",
         "writes_performed": False,
     }
 
@@ -105,6 +105,55 @@ def assess_systemd_version(observation: object) -> Dict[str, object]:
         "minimum_version": MINIMUM_SYSTEMD_VERSION,
         "reason": None if version >= MINIMUM_SYSTEMD_VERSION else "systemd_version_below_minimum",
     }
+
+
+def inspect_dynamic_identity_name(
+        username: str = "x4-manager",
+        passwd_path: Path = Path("/etc/passwd"),
+        group_path: Path = Path("/etc/group"),
+        nsswitch_path: Path = Path("/etc/nsswitch.conf")) -> Dict[str, object]:
+    """Block static name collisions before systemd may reuse a persistent identity."""
+    try:
+        nsswitch = nsswitch_path.read_text(encoding="utf-8")
+        account_files = (passwd_path.read_bytes(), group_path.read_bytes())
+    except (OSError, UnicodeDecodeError):
+        return {"state": "unknown", "reason": "account_database_unavailable"}
+    if any(len(content) > MAX_ACCOUNT_DB_BYTES for content in account_files):
+        return {"state": "unknown", "reason": "account_database_too_large"}
+
+    sources = {}
+    try:
+        for raw_line in nsswitch.splitlines():
+            line = raw_line.split("#", 1)[0].strip()
+            if not line or ":" not in line:
+                continue
+            database, value = line.split(":", 1)
+            if database.strip() in {"passwd", "group"}:
+                sources[database.strip()] = value.split()
+    except (TypeError, ValueError):
+        return {"state": "unknown", "reason": "account_lookup_policy_invalid"}
+    if set(sources) != {"passwd", "group"}:
+        return {"state": "unknown", "reason": "account_lookup_policy_incomplete"}
+    if any(not provider or any(item not in {"files", "systemd"} for item in provider)
+           for provider in sources.values()):
+        return {"state": "unknown", "reason": "external_account_provider_configured"}
+
+    for label, content in zip(("user", "group"), account_files):
+        try:
+            text = content.decode("utf-8")
+        except UnicodeDecodeError:
+            return {"state": "unknown", "reason": "account_database_not_utf8"}
+        for raw_line in text.splitlines():
+            if not raw_line or raw_line.startswith("#"):
+                continue
+            if ":" not in raw_line:
+                return {"state": "unknown", "reason": "account_database_malformed"}
+            record_name = raw_line.split(":", 1)[0]
+            if record_name == username:
+                return {"state": "collision", "reason": "persistent_{}_name_exists".format(label)}
+            if record_name in {"+", "-"} or record_name.startswith("+"):
+                return {"state": "unknown", "reason": "compat_account_lookup_configured"}
+    return {"state": "available", "reason": None}
 
 
 def _section_differences(sections: Dict[str, Dict[str, str]]) -> Dict[str, Dict[str, str]]:

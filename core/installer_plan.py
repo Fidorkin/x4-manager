@@ -12,7 +12,7 @@ MODE_PLANS: dict[str, dict[str, Any]] = {
             {"id": "preflight", "effect": "read_only", "summary": "Recheck the confirmed printer model, Linux release, architecture, compatibility evidence, package, and standard Manager locations."},
             {"id": "confirm_install", "effect": "confirmation", "summary": "Show the target and require explicit confirmation that this is a clean install and no Manager exists outside the locations inspected."},
             {"id": "stage_package", "effect": "filesystem_write", "summary": "Stage the complete offline Manager release and validate its checksums before activation."},
-            {"id": "activate_manager", "effect": "service_change", "summary": "Install and activate only the Manager-owned application files and service."},
+            {"id": "activate_manager", "effect": "service_change", "summary": "Install the Manager-owned application files and unit, then start the API under a temporary systemd-managed identity."},
             {"id": "verify_health", "effect": "read_only_after_change", "summary": "Confirm the Manager service and local health endpoint respond."},
         ],
         "failure_handling": "If staging or validation fails, do not activate the service; remove only the incomplete staging directory.",
