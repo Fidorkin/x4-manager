@@ -12,6 +12,7 @@ class DebianFamilyAdapter:
 
     adapter_id = "linux.debian-family"
     target_releases = {"10", "11", "12", "13"}
+    capabilities = {"read_systemd_unit_state"}
 
     def read_service_state(self, unit_name: str) -> dict[str, Any]:
         """Read selected systemd properties. This method never changes a unit."""

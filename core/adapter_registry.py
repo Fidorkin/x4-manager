@@ -19,6 +19,7 @@ ADAPTER_API_VERSION = 1
 ALLOWED_KINDS = {"printer", "linux"}
 ADAPTER_ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{1,63}$")
 SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
+CAPABILITY_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 
 
 class RegistryError(ValueError):
@@ -121,10 +122,16 @@ def load_registry(root: Path = ADAPTER_ROOT) -> dict[str, Any]:
                 raise RegistryError("descriptor identity or offline requirement does not match")
             if descriptor.get("implementation_state") not in {"planned", "implemented"}:
                 raise RegistryError("descriptor implementation state is invalid")
-            if not isinstance(descriptor.get("capabilities"), list):
-                raise RegistryError("descriptor capabilities must be a list")
-            if not isinstance(descriptor.get("notes", []), list):
-                raise RegistryError("descriptor notes must be a list")
+            capabilities = descriptor.get("capabilities")
+            if (not isinstance(capabilities, list)
+                    or any(not isinstance(value, str)
+                           or not CAPABILITY_PATTERN.fullmatch(value)
+                           for value in capabilities)
+                    or len(capabilities) != len(set(capabilities))):
+                raise RegistryError("descriptor capabilities must be unique valid strings")
+            notes = descriptor.get("notes", [])
+            if not isinstance(notes, list) or any(not isinstance(value, str) for value in notes):
+                raise RegistryError("descriptor notes must be a list of strings")
             metadata_keys = (
                 "model_id", "base_family", "identity_method",
                 "target_debian_base_releases", "target_releases", "capabilities",

@@ -11,6 +11,20 @@ from compatibility import debian_base_release
 LINUX_ADAPTER_IMPLEMENTATIONS = {
     "linux.debian-family": DebianFamilyAdapter,
 }
+PRINTER_ADAPTER_IMPLEMENTATIONS: dict[str, Any] = {}
+
+
+def _capabilities_match(descriptor: dict[str, Any], implementation: Any) -> bool:
+    declared = descriptor.get("metadata", {}).get("capabilities")
+    implemented = getattr(implementation, "capabilities", None)
+    return (
+        isinstance(declared, list)
+        and all(isinstance(value, str) for value in declared)
+        and isinstance(implemented, (set, frozenset, list, tuple))
+        and all(isinstance(value, str) for value in implemented)
+        and set(declared) == set(implemented)
+    )
+
 
 def resolve_adapters(printer_model: str | None,
                      compatibility: dict[str, Any],
@@ -76,6 +90,22 @@ def resolve_adapters(printer_model: str | None,
         result["state"] = "planned_not_implemented"
         result["reason"] = "The printer adapter is present, but the Linux runtime adapter is still planned."
         return result
+
+    printer_implementation = PRINTER_ADAPTER_IMPLEMENTATIONS.get(printer_adapter["adapter_id"])
+    if printer_implementation is None:
+        result["state"] = "implementation_not_bundled"
+        result["reason"] = "The printer adapter descriptor is marked implemented, but its code is not allowlisted in this core."
+        return result
+    linux_implementation = LINUX_ADAPTER_IMPLEMENTATIONS.get(linux_adapter["adapter_id"])
+    if linux_implementation is None:
+        result["state"] = "implementation_not_bundled"
+        result["reason"] = "The Linux adapter descriptor is marked implemented, but its code is not allowlisted in this core."
+        return result
+    if (not _capabilities_match(printer_adapter, printer_implementation)
+            or not _capabilities_match(linux_adapter, linux_implementation)):
+        result["state"] = "capability_contract_mismatch"
+        result["reason"] = "The adapter descriptor capabilities do not match the allowlisted implementation."
+        return result
     if compatibility.get("status") != "verified" or not compatibility.get("compatibility_verified"):
         result["state"] = "awaiting_compatibility_evidence"
         result["reason"] = "Adapter implementations exist, but this exact printer and Linux combination lacks verified evidence."
@@ -116,6 +146,9 @@ def load_linux_adapter(os_release: dict[str, str],
     adapter_class = LINUX_ADAPTER_IMPLEMENTATIONS.get(adapter_id)
     if adapter_class is None:
         return None, {"state": "implementation_not_bundled", "adapter_id": adapter_id,
+                      "linux": normalized}
+    if not _capabilities_match(descriptor, adapter_class):
+        return None, {"state": "capability_contract_mismatch", "adapter_id": adapter_id,
                       "linux": normalized}
 
     return adapter_class(), {"state": "selected_read_only", "adapter_id": adapter_id,
