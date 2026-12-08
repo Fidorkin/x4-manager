@@ -6,7 +6,7 @@ import json
 import re
 import stat
 from pathlib import Path, PurePosixPath
-from typing import Any
+from typing import Any, Optional, Tuple
 
 
 MANIFEST_PATH = Path("/var/lib/x4-manager/ownership.json")
@@ -94,7 +94,7 @@ def _secure_manifest_parents(path: Path) -> bool:
         current = parent
 
 
-def _validate_owned_path(value: Any) -> tuple[str, str] | None:
+def _validate_owned_path(value: Any) -> Optional[Tuple[str, str]]:
     if not isinstance(value, dict):
         return None
     raw_path = value.get("path")
