@@ -4,6 +4,8 @@ This directory contains the first core components for the rebuilt Manager. The l
 
 The first components are a read-only host report and a conservative installer preview. The preview lists candidate modes from observed state; it does not execute them. They are intended for review on a development machine before any installer actions are implemented. They do not update Linux, install packages, start/stop services, flash firmware, or edit printer files.
 
+`api_server.py` is the first local runtime endpoint. It uses only Python's standard library, binds to `127.0.0.1`, and serves `GET /api/system` with core/API version and Python version. It has no printer-control routes, and no service unit or installer starts it yet. The diagnostic archive includes the source, but remains non-installable.
+
 Run on Linux with the standard library:
 
 ```sh

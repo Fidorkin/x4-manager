@@ -19,6 +19,7 @@ MAX_CONTROL_FILE_BYTES = 2 * 1024 * 1024
 MAX_MEMBERS = 10000
 SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 ALLOWED_DIAGNOSTIC_CORE_FILES = {
+    "core/api_server.py",
     "core/adapter_registry.py",
     "core/adapter_runtime.py",
     "core/build_info.json",
@@ -145,6 +146,7 @@ def _parse_info(content: bytes) -> dict[str, Any]:
 
 def _validate_adapter_catalog(files: dict[str, bytes], checksums: dict[str, str]) -> None:
     required = {
+        "core/api_server.py",
         "core/adapter_registry.py",
         "core/adapter_runtime.py",
         "core/host_report.py",

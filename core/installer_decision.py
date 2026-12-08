@@ -1,13 +1,10 @@
-Warning: truncated output (original token count: 3229)
-Total output lines: 291
-
 """Conservative, non-executing installer recommendations."""
 
 from __future__ import annotations
 
-import sys
 import json
 import re
+import sys
 from pathlib import Path
 from typing import Any, Optional
 
@@ -19,7 +16,7 @@ PYTHON_VERSION_PATTERN = re.compile(r"^(\d+)\.(\d+)$")
 
 
 def _python_runtime_check() -> dict[str, str]:
-    """Compare this interpreter with the minimum declared by the bundled core."""
+    """Compare the current interpreter to the minimum bundled core policy."""
     try:
         build_info = json.loads(BUILD_INFO_PATH.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
@@ -27,7 +24,6 @@ def _python_runtime_check() -> dict[str, str]:
     if not isinstance(build_info, dict):
         return {"status": "blocked", "detail": "minimum_python_metadata_invalid"}
     minimum = build_info.get("minimum_python")
-
     match = PYTHON_VERSION_PATTERN.fullmatch(minimum) if isinstance(minimum, str) else None
     if match is None:
         return {"status": "blocked", "detail": "minimum_python_metadata_invalid"}
@@ -143,7 +139,26 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
         mode_readiness[mode] = {
             "status": (
                 "blocked" if blocked else
-                "con…229 tokens truncated…
+                "confirmation_or_action_required" if pending else
+                "gates_satisfied_but_executor_not_implemented"
+            ),
+            "blocked_requirements": blocked,
+            "pending_requirements": pending,
+            "execution_enabled": False,
+        }
+    result["mode_readiness"] = mode_readiness
+    return result
+
+
+def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
+                    adapter_bundle: dict[str, Any],
+                    linux_runtime_adapter: dict[str, Any],
+                    printer_model: Optional[str] = None,
+                    compatibility_preview: Optional[dict[str, Any]] = None,
+                    adapter_resolution: Optional[dict[str, Any]] = None,
+                    ownership_manifest: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+    """Return candidate operations; this module never performs them."""
+    state = manager.get("state")
     api_health = manager.get("api_health", {}).get("state")
     os_id = (os_release.get("ID") or "").lower()
     version_id = os_release.get("VERSION_ID")

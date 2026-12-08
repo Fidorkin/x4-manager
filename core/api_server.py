@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Serve the minimal local X4 Manager system API using Python's standard library."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import platform
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+from typing import Any, Dict, Optional
+from urllib.parse import urlsplit
+
+
+BUILD_INFO_PATH = Path(__file__).with_name("build_info.json")
+DEFAULT_PORT = 8081
+
+
+def load_system_payload() -> Dict[str, Any]:
+    """Return the version-only system payload used by the local health check."""
+    try:
+        build_info = json.loads(BUILD_INFO_PATH.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise RuntimeError("Core build metadata is unavailable or invalid.") from error
+    if not isinstance(build_info, dict):
+        raise RuntimeError("Core build metadata must contain a JSON object.")
+    version = build_info.get("core_version")
+    api_version = build_info.get("api_version")
+    if not isinstance(version, str) or not version:
+        raise RuntimeError("Core version is missing from build metadata.")
+    if not isinstance(api_version, str) or not api_version:
+        raise RuntimeError("API version is missing from build metadata.")
+    return {
+        "manager_id": "x4-manager",
+        "version": version,
+        "api_version": api_version,
+        "runtime": {"python": platform.python_version()},
+    }
+
+
+class ManagerAPIHandler(BaseHTTPRequestHandler):
+    """Small read-only API handler; server binds only to IPv4 loopback."""
+
+    protocol_version = "HTTP/1.0"
+    server_version = "X4Manager"
+    sys_version = ""
+
+    def log_message(self, format_string: str, *args: Any) -> None:
+        # Avoid writing request details or client-supplied values to logs.
+        return
+
+    def _send_json(self, status: int, payload: Dict[str, Any],
+                   allow: Optional[str] = None) -> None:
+        content = (json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(content)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        if allow:
+            self.send_header("Allow", allow)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(content)
+
+    def do_GET(self) -> None:
+        if urlsplit(self.path).path != "/api/system":
+            self._send_json(404, {"error": "not_found"})
+            return
+        try:
+            payload = load_system_payload()
+        except RuntimeError:
+            self._send_json(503, {"error": "core_metadata_unavailable"})
+            return
+        self._send_json(200, payload)
+
+    def _method_not_allowed(self) -> None:
+        self._send_json(405, {"error": "method_not_allowed"}, allow="GET")
+
+    do_HEAD = _method_not_allowed
+    do_POST = _method_not_allowed
+    do_PUT = _method_not_allowed
+    do_PATCH = _method_not_allowed
+    do_DELETE = _method_not_allowed
+    do_OPTIONS = _method_not_allowed
+
+
+def serve(port: int = DEFAULT_PORT) -> None:
+    """Run the API on loopback only; no LAN listener is exposed by this process."""
+    server = HTTPServer(("127.0.0.1", port), ManagerAPIHandler)
+    try:
+        server.serve_forever(poll_interval=0.5)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="loopback TCP port (default: 8081)")
+    args = parser.parse_args()
+    if not 1 <= args.port <= 65535:
+        parser.error("port must be between 1 and 65535")
+    try:
+        load_system_payload()
+        serve(args.port)
+    except (OSError, RuntimeError) as error:
+        parser.error(str(error))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

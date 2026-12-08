@@ -1,5 +1,6 @@
 {
   "bundle_format": 1,
   "core_version": "0.1.0-dev",
+  "api_version": "0.1.0",
   "minimum_python": "3.7"
 }

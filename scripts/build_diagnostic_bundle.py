@@ -26,6 +26,7 @@ DOCUMENT_FILES = (
     Path("docs/architecture/manager-core-and-installer.md"),
 )
 DIAGNOSTIC_CORE_FILES = {
+    Path("core/api_server.py"),
     Path("core/adapter_registry.py"),
     Path("core/adapter_runtime.py"),
     Path("core/build_info.json"),
