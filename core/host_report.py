@@ -13,6 +13,7 @@ from typing import Any
 
 
 MANAGER_ROOT = Path("/opt/x4-manager")
+MANAGER_DATA_ROOT = Path("/var/lib/x4-manager")
 MANAGER_UNIT = "x4-manager.service"
 OS_RELEASE = Path("/etc/os-release")
 DEVICE_TREE_MODEL = Path("/proc/device-tree/model")
@@ -58,6 +59,7 @@ def manager_presence(root: Path = MANAGER_ROOT,
     }
     health = health if health is not None else probe_manager_api()
     path_exists = root.exists()
+    data_path_exists = MANAGER_DATA_ROOT.exists()
     unit_loaded = unit.get("load_state") not in (None, "not-found")
     unit_matches_path = (
         unit.get("working_directory") == str(root)
@@ -66,7 +68,7 @@ def manager_presence(root: Path = MANAGER_ROOT,
 
     if path_exists and unit_loaded and unit_matches_path:
         state = "installation_markers_found"
-    elif path_exists or unit_loaded or health.get("state") == "healthy":
+    elif path_exists or data_path_exists or unit_loaded or health.get("state") == "healthy":
         state = "possible_partial_installation"
     elif unit.get("observation") == "read_only_query":
         state = "no_standard_installation_markers_found"
@@ -79,6 +81,8 @@ def manager_presence(root: Path = MANAGER_ROOT,
     elif state == "possible_partial_installation":
         if path_exists and not unit_loaded:
             findings.append("The standard Manager directory exists, but x4-manager.service is not loaded or could not be queried.")
+        if data_path_exists and not path_exists and not unit_loaded:
+            findings.append("The Manager data directory exists, but the application directory and service markers are missing.")
         if unit_loaded and not path_exists:
             findings.append("x4-manager.service is loaded, but the standard Manager directory is missing.")
         if path_exists and unit_loaded and not unit_matches_path:
@@ -100,13 +104,14 @@ def manager_presence(root: Path = MANAGER_ROOT,
         "state": state,
         "diagnostic_findings": findings,
         "standard_path_exists": path_exists,
+        "standard_data_path_exists": data_path_exists,
         "unit_load_state": unit.get("load_state"),
         "unit_active_state": unit.get("active_state"),
         "unit_fragment_path": unit.get("fragment_path"),
         "unit_matches_standard_manager_path": unit_matches_path,
         "api_health": health,
         "scope_note": (
-            "Only /opt/x4-manager and x4-manager.service were checked; "
+            "Only /opt/x4-manager, /var/lib/x4-manager, and x4-manager.service were checked; "
             "this does not prove that no installation exists elsewhere."
         ),
     }
@@ -155,6 +160,7 @@ def collect_report(model_confirmation: str | None = None) -> dict[str, Any]:
     from compatibility import assess_target
     from adapter_registry import load_registry
     from adapter_runtime import load_linux_adapter, resolve_adapters
+    from ownership_manifest import load_ownership_manifest
 
     target_compatibility = assess_target(
         model_confirmation, os_release, architecture=platform.machine() or None
@@ -171,9 +177,11 @@ def collect_report(model_confirmation: str | None = None) -> dict[str, Any]:
                       "fragment_path": None, "working_directory": None,
                       "exec_start": None, "observation": "linux_adapter_unavailable"}
     manager = manager_presence(unit=unit_state, health=health)
+    ownership_manifest = load_ownership_manifest()
     plan = plan_operations(
         manager, os_release, adapter_bundle, linux_runtime,
         model_confirmation, target_compatibility, adapter_resolution,
+        ownership_manifest,
     )
     return {
         "report_schema": 1,
@@ -197,11 +205,13 @@ def collect_report(model_confirmation: str | None = None) -> dict[str, Any]:
         "adapter_bundle": adapter_bundle,
         "adapter_resolution": adapter_resolution,
         "linux_runtime_adapter": linux_runtime,
+        "manager_ownership": ownership_manifest,
         "manager": manager,
         "installer_preview": plan,
         "limitations": [
             "This report does not assess Linux upgrade compatibility.",
             "This report does not identify physical board revision or screen model.",
+            "Ownership-manifest validation is a read-only planning check; any future destructive action must recheck paths immediately before use.",
             "No files, services, packages, firmware, or printer configuration are changed.",
         ],
     }
@@ -241,6 +251,7 @@ def print_human(report: dict[str, Any]) -> None:
         print(f"Linux adapter ID: {linux_runtime['adapter_id']}")
     print(f"Manager markers: {manager['state']}")
     print(f"Standard Manager directory: {'found' if manager['standard_path_exists'] else 'not found'}")
+    print(f"Standard Manager data directory: {'found' if manager['standard_data_path_exists'] else 'not found'}")
     print(f"Service unit load state: {manager['unit_load_state'] or 'unknown'}")
     if manager["unit_active_state"]:
         print(f"Manager service state: {manager['unit_active_state']}")
@@ -250,6 +261,17 @@ def print_human(report: dict[str, Any]) -> None:
     print(f"Manager API: {manager['api_health']['state']}")
     for finding in manager["diagnostic_findings"]:
         print(f"Manager diagnosis: {finding}")
+    ownership = report["manager_ownership"]
+    print(f"Manager ownership manifest: {ownership['state']}")
+    print(f"Manager-owned scope verified: {'yes' if ownership['scope_verified'] else 'no'}")
+    if ownership.get("owned_path_count"):
+        print(f"Ownership paths present: {ownership['present_path_count']}/{ownership['owned_path_count']}")
+    for path in ownership.get("missing_paths", []):
+        print(f"Missing owned path: {path}")
+    for path in ownership.get("unsafe_paths", []):
+        print(f"Unsafe owned path: {path}")
+    if ownership.get("reason"):
+        print(f"Ownership note: {ownership['reason']}")
     plan = report["installer_preview"]
     print(f"Installer preview: {plan['decision']}")
     print(f"Operation readiness: {plan['readiness']}")

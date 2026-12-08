@@ -9,7 +9,8 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
                     linux_runtime_adapter: dict[str, Any],
                     printer_model: str | None,
                     compatibility_preview: dict[str, Any],
-                    adapter_resolution: dict[str, Any]) -> dict[str, Any]:
+                    adapter_resolution: dict[str, Any],
+                    ownership_manifest: dict[str, Any]) -> dict[str, Any]:
     manager_state = manager.get("state")
     checks = [
         {
@@ -52,15 +53,24 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
             "status": "passed" if compatibility_preview.get("compatibility_verified") else "blocked",
             "detail": compatibility_preview.get("status", "unknown"),
         },
+        {
+            "id": "ownership_scope",
+            "status": "passed" if ownership_manifest.get("scope_verified") else (
+                "not_applicable" if manager_state == "no_standard_installation_markers_found"
+                and ownership_manifest.get("state") == "missing" else "blocked"
+            ),
+            "detail": ownership_manifest.get("state", "unknown"),
+        },
     ]
     result.update({
         "preview_only": True,
         "execution_enabled": False,
         "executable_modes": [],
         "readiness_checks": checks,
-        "blocked_by": [check["id"] for check in checks if check["status"] != "passed"],
+        "blocked_by": [check["id"] for check in checks
+                       if check["status"] not in {"passed", "not_applicable"}],
         "readiness": "gates_satisfied_but_executor_not_implemented"
-        if all(check["status"] == "passed" for check in checks)
+        if all(check["status"] in {"passed", "not_applicable"} for check in checks)
         else "blocked",
     })
     check_by_id = {check["id"]: check for check in checks}
@@ -72,6 +82,7 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
         "confirm_printer_model": "printer_model",
         "compatibility_verified": "compatibility_evidence",
         "check_compatibility_evidence": "compatibility_evidence",
+        "manager_owned_scope_verified": "ownership_scope",
     }
     mode_readiness = {}
     for mode, requirements in result.get("mode_requirements", {}).items():
@@ -104,7 +115,8 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
                     linux_runtime_adapter: dict[str, Any],
                     printer_model: str | None = None,
                     compatibility_preview: dict[str, Any] | None = None,
-                    adapter_resolution: dict[str, Any] | None = None) -> dict[str, Any]:
+                    adapter_resolution: dict[str, Any] | None = None,
+                    ownership_manifest: dict[str, Any] | None = None) -> dict[str, Any]:
     """Return candidate operations; this module never performs them."""
     state = manager.get("state")
     api_health = manager.get("api_health", {}).get("state")
@@ -112,11 +124,12 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
     version_id = os_release.get("VERSION_ID")
     compatibility_preview = compatibility_preview or {}
     adapter_resolution = adapter_resolution or {}
+    ownership_manifest = ownership_manifest or {"state": "missing", "scope_verified": False}
 
     def finish(result: dict[str, Any]) -> dict[str, Any]:
         return _with_readiness(
             result, manager, linux_runtime_adapter, printer_model,
-            compatibility_preview, adapter_resolution,
+            compatibility_preview, adapter_resolution, ownership_manifest,
         )
 
     if adapter_bundle.get("state") != "validated":
