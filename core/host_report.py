@@ -16,6 +16,7 @@ from typing import Any, Optional
 MANAGER_ROOT = Path("/opt/x4-manager")
 MANAGER_DATA_ROOT = Path("/var/lib/x4-manager")
 MANAGER_UNIT = "x4-manager.service"
+MANAGER_UNIT_PATH = "/etc/systemd/system/x4-manager.service"
 OS_RELEASE = Path("/etc/os-release")
 DEVICE_TREE_MODEL = Path("/proc/device-tree/model")
 
@@ -37,6 +38,24 @@ def _observe_path(path: Path) -> dict[str, Optional[str]]:
     else:
         kind = "other"
     return {"state": "present", "kind": kind}
+
+
+def _contains_path_token(command: Optional[str], path: Path) -> bool:
+    """Match a complete path token in systemd's formatted ExecStart property."""
+    if not isinstance(command, str):
+        return False
+    target = str(path)
+    start = 0
+    while True:
+        index = command.find(target, start)
+        if index < 0:
+            return False
+        end = index + len(target)
+        before_ok = index == 0 or command[index - 1] in " \t=:'\"[{"
+        after_ok = end == len(command) or command[end] in " \t;}]"
+        if before_ok and after_ok:
+            return True
+        start = index + 1
 
 
 def read_os_release(path: Path = OS_RELEASE) -> dict[str, str]:
@@ -87,7 +106,10 @@ def manager_presence(root: Path = MANAGER_ROOT,
     unit_loaded = unit_load_state == "loaded"
     unit_matches_path = (
         unit.get("working_directory") == str(root)
-        and str(root) in (unit.get("exec_start") or "")
+        and unit.get("fragment_path") == MANAGER_UNIT_PATH
+        and _contains_path_token(
+            unit.get("exec_start"), root / "core" / "api_server.py"
+        )
     )
 
     if path_observation.get("kind") == "directory" and unit_loaded and unit_matches_path:
