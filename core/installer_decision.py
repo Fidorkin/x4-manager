@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -42,6 +43,21 @@ def _python_runtime_check() -> dict[str, str]:
     }
 
 
+def _root_privilege_check() -> dict[str, str]:
+    """Require root for every mode that may change system-owned paths or services."""
+    geteuid = getattr(os, "geteuid", None)
+    if not callable(geteuid):
+        return {"status": "blocked", "detail": "effective_user_identity_unavailable"}
+    try:
+        is_root = geteuid() == 0
+    except OSError:
+        return {"status": "blocked", "detail": "effective_user_identity_unavailable"}
+    return {
+        "status": "passed" if is_root else "blocked",
+        "detail": "running_as_root" if is_root else "root_privileges_required",
+    }
+
+
 def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
                     linux_runtime_adapter: dict[str, Any],
                     printer_model: Optional[str],
@@ -73,6 +89,7 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
                 and manager.get("api_health", {}).get("state") == "healthy"
             ) else "service_or_api_not_healthy",
         },
+        {"id": "root_privileges", **_root_privilege_check()},
         {
             "id": "linux_adapter",
             "status": "passed" if linux_runtime_adapter.get("state") == "selected_read_only" else "blocked",
@@ -141,6 +158,7 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
     check_by_id = {check["id"]: check for check in checks}
     requirement_checks = {
         "recognized_manager_installation": "manager_state",
+        "root_privileges": "root_privileges",
         "healthy_manager": "manager_health",
         "linux_adapter_available": "linux_adapter",
         "verify_linux_adapter": "linux_adapter",
@@ -249,7 +267,7 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
             "candidate_modes": ["clean_install"],
             "mode_requirements": {
                 "clean_install": [
-                    "confirm_printer_model", "linux_adapter_available",
+                    "root_privileges", "confirm_printer_model", "linux_adapter_available",
                     "python_runtime_compatible", "service_unit_template_valid",
                     "systemd_version_compatible", "service_identity_available",
                     "compatibility_verified", "confirm_install_target",
@@ -272,7 +290,7 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
             "candidate_modes": candidate_modes,
             "mode_requirements": {
                 "update": [
-                    "healthy_manager", "linux_adapter_available",
+                    "root_privileges", "healthy_manager", "linux_adapter_available",
                     "python_runtime_compatible", "service_unit_template_valid",
                     "systemd_version_compatible", "service_identity_available",
                     "confirm_printer_model",
@@ -281,7 +299,7 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
                     "explicit_confirmation",
                 ],
                 "core_recovery": [
-                    "recognized_manager_installation", "linux_adapter_available",
+                    "root_privileges", "recognized_manager_installation", "linux_adapter_available",
                     "python_runtime_compatible", "service_unit_template_valid",
                     "systemd_version_compatible", "service_identity_available",
                     "manager_owned_scope_verified", "backup_created",
@@ -289,7 +307,7 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
                     "explicit_confirmation",
                 ],
                 "full_reinstall": [
-                    "linux_adapter_available", "python_runtime_compatible",
+                    "root_privileges", "linux_adapter_available", "python_runtime_compatible",
                     "service_unit_template_valid", "systemd_version_compatible",
                     "service_identity_available", "backup_created",
                     "manager_owned_scope_verified",
@@ -297,7 +315,7 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
                     "explicit_confirmation",
                 ],
                 "remove": [
-                    "recognized_manager_installation", "linux_adapter_available",
+                    "root_privileges", "recognized_manager_installation", "linux_adapter_available",
                     "backup_offered_or_skipped", "manager_owned_scope_verified",
                     "explicit_confirmation",
                 ],

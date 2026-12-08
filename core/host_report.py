@@ -340,6 +340,15 @@ def print_human(report: dict[str, Any]) -> None:
     plan = report["installer_preview"]
     print(f"Installer preview: {plan['decision']}")
     print(f"Operation readiness: {plan['readiness']}")
+    root_check = next(
+        (check for check in plan.get("readiness_checks", [])
+         if check.get("id") == "root_privileges"),
+        None,
+    )
+    if root_check:
+        print("Installer privileges: {} ({})".format(
+            root_check["status"], root_check["detail"]
+        ))
     if plan["candidate_modes"]:
         print("Candidate modes: " + ", ".join(plan["candidate_modes"]))
     for mode, readiness in plan.get("mode_readiness", {}).items():
