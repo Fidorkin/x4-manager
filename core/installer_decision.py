@@ -37,17 +37,7 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
         }
 
     service_is_active = manager.get("unit_active_state") == "active"
-    if state == "installation_markers_found" and (
-            api_health != "healthy" or not service_is_active):
-        return {
-            "decision": "diagnostic_only",
-            "candidate_modes": [],
-            "requires": ["manual_diagnosis"],
-            "reasons": [
-                "Manager files and service markers exist, but both an active service and a healthy local API response were not confirmed.",
-                "Do not replace or remove files until the installed state has been reviewed.",
-            ],
-        }
+    manager_is_healthy = api_health == "healthy" and service_is_active
 
     if os_id not in {"debian", "armbian"} or version_id is None:
         reasons.append("Linux distribution or version is not identified in the current compatibility matrix.")
@@ -69,10 +59,15 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
             ],
         }
 
-    if state == "installation_markers_found" and api_health == "healthy":
+    if state == "installation_markers_found":
+        candidate_modes = (
+            ["update", "core_recovery", "full_reinstall", "remove"]
+            if manager_is_healthy
+            else ["core_recovery", "full_reinstall", "remove"]
+        )
         return {
-            "decision": "installed_and_responding",
-            "candidate_modes": ["update", "core_recovery", "full_reinstall", "remove"],
+            "decision": "installed_and_responding" if manager_is_healthy else "installed_but_needs_recovery",
+            "candidate_modes": candidate_modes,
             "requires": ["confirm_printer_model", "verify_linux_adapter",
                          "check_compatibility_evidence"],
             "mode_notes": {
@@ -81,9 +76,11 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
                 "full_reinstall": "Create a Manager backup by default, remove the Manager-owned installation, then install afresh.",
                 "remove": "Offer a Manager backup by default and remove only Manager-owned files and services.",
             },
-            "reasons": reasons + [
-                "Manager responded on its local status endpoint. The installer has not checked printer or extension health."
-            ],
+            "reasons": reasons + ([
+                "Manager service is active and its local API responded. Printer and extension health have not been checked."
+            ] if manager_is_healthy else [
+                "Manager files and service match the known installation, but its service or local API is not healthy. Recovery is a candidate; this preview changes nothing."
+            ]),
         }
 
     return {
