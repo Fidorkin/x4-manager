@@ -147,7 +147,10 @@ def collect_report(model_confirmation: str | None = None) -> dict[str, Any]:
                       "fragment_path": None, "working_directory": None,
                       "exec_start": None, "observation": "linux_adapter_unavailable"}
     manager = manager_presence(unit=unit_state, health=health)
-    plan = plan_operations(manager, os_release, adapter_bundle, linux_runtime)
+    plan = plan_operations(
+        manager, os_release, adapter_bundle, linux_runtime,
+        model_confirmation, target_compatibility, adapter_resolution,
+    )
     return {
         "report_schema": 1,
         "mode": "read_only",
@@ -218,8 +221,11 @@ def print_human(report: dict[str, Any]) -> None:
     print(f"Manager API: {manager['api_health']['state']}")
     plan = report["installer_preview"]
     print(f"Installer preview: {plan['decision']}")
+    print(f"Operation readiness: {plan['readiness']}")
     if plan["candidate_modes"]:
         print("Candidate modes: " + ", ".join(plan["candidate_modes"]))
+    if plan["blocked_by"]:
+        print("Waiting for: " + ", ".join(plan["blocked_by"]))
     for reason in plan["reasons"]:
         print(f"Note: {reason}")
     print("No system changes were made.")

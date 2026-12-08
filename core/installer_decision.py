@@ -5,17 +5,76 @@ from __future__ import annotations
 from typing import Any
 
 
+def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
+                    linux_runtime_adapter: dict[str, Any],
+                    printer_model: str | None,
+                    compatibility_preview: dict[str, Any],
+                    adapter_resolution: dict[str, Any]) -> dict[str, Any]:
+    manager_state = manager.get("state")
+    checks = [
+        {
+            "id": "manager_state",
+            "status": "passed" if manager_state in {
+                "no_standard_installation_markers_found", "installation_markers_found"
+            } else "blocked",
+            "detail": manager_state or "unknown",
+        },
+        {
+            "id": "linux_adapter",
+            "status": "passed" if linux_runtime_adapter.get("state") == "selected_read_only" else "blocked",
+            "detail": linux_runtime_adapter.get("state", "unknown"),
+        },
+        {
+            "id": "printer_model",
+            "status": "passed" if printer_model else "required",
+            "detail": printer_model or "manual_confirmation_required",
+        },
+        {
+            "id": "printer_adapter",
+            "status": "passed" if adapter_resolution.get("state") == "selected" else "blocked",
+            "detail": adapter_resolution.get("state", "unknown"),
+        },
+        {
+            "id": "compatibility_evidence",
+            "status": "passed" if compatibility_preview.get("compatibility_verified") else "blocked",
+            "detail": compatibility_preview.get("status", "unknown"),
+        },
+    ]
+    result.update({
+        "preview_only": True,
+        "execution_enabled": False,
+        "executable_modes": [],
+        "readiness_checks": checks,
+        "blocked_by": [check["id"] for check in checks if check["status"] != "passed"],
+        "readiness": "gates_satisfied_but_executor_not_implemented"
+        if all(check["status"] == "passed" for check in checks)
+        else "blocked",
+    })
+    return result
+
+
 def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
                     adapter_bundle: dict[str, Any],
-                    linux_runtime_adapter: dict[str, Any]) -> dict[str, Any]:
+                    linux_runtime_adapter: dict[str, Any],
+                    printer_model: str | None = None,
+                    compatibility_preview: dict[str, Any] | None = None,
+                    adapter_resolution: dict[str, Any] | None = None) -> dict[str, Any]:
     """Return candidate operations; this module never performs them."""
     state = manager.get("state")
     api_health = manager.get("api_health", {}).get("state")
     os_id = (os_release.get("ID") or "").lower()
     version_id = os_release.get("VERSION_ID")
+    compatibility_preview = compatibility_preview or {}
+    adapter_resolution = adapter_resolution or {}
+
+    def finish(result: dict[str, Any]) -> dict[str, Any]:
+        return _with_readiness(
+            result, manager, linux_runtime_adapter, printer_model,
+            compatibility_preview, adapter_resolution,
+        )
 
     if adapter_bundle.get("state") != "validated":
-        return {
+        return finish({
             "decision": "diagnostic_only",
             "candidate_modes": [],
             "requires": ["repair_core_package"],
@@ -23,10 +82,10 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
                 "The bundled adapter catalog is missing or invalid.",
                 "Do not install, recover, reinstall, or remove Manager from an incomplete core package.",
             ],
-        }
+        })
 
     if linux_runtime_adapter.get("state") != "selected_read_only":
-        return {
+        return finish({
             "decision": "diagnostic_only",
             "candidate_modes": [],
             "requires": ["manual_diagnosis"],
@@ -34,11 +93,11 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
                 "No implemented offline Linux adapter matches this system, or the Linux identity is uncertain.",
                 "Do not install, recover, reinstall, or remove Manager until the Linux environment is identified.",
             ],
-        }
+        })
 
     reasons: list[str] = []
     if state in ("possible_partial_installation", "unknown"):
-        return {
+        return finish({
             "decision": "diagnostic_only",
             "candidate_modes": [],
             "requires": ["manual_diagnosis"],
@@ -46,7 +105,7 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
                 "Manager installation state is incomplete or could not be established.",
                 "No install, repair, reinstall, or removal action is recommended automatically.",
             ],
-        }
+        })
 
     service_is_active = manager.get("unit_active_state") == "active"
     manager_is_healthy = api_health == "healthy" and service_is_active
@@ -58,15 +117,22 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
     reasons.append("Printer model must be explicitly confirmed; host identifiers alone are not proof.")
 
     if state == "no_standard_installation_markers_found":
-        return {
+        return finish({
             "decision": "clean_install_candidate",
             "candidate_modes": ["clean_install"],
+            "mode_requirements": {
+                "clean_install": [
+                    "confirm_printer_model", "linux_adapter_available",
+                    "compatibility_verified", "confirm_install_target",
+                    "confirm_no_existing_manager_installation",
+                ],
+            },
             "requires": ["confirm_printer_model", "verify_linux_adapter",
                          "check_compatibility_evidence", "confirm_install_target"],
             "reasons": reasons + [
                 "Only the standard Manager path and service were checked; other installation locations were not searched."
             ],
-        }
+        })
 
     if state == "installation_markers_found":
         candidate_modes = (
@@ -74,11 +140,32 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
             if manager_is_healthy
             else ["core_recovery", "full_reinstall", "remove"]
         )
-        return {
+        return finish({
             "decision": "installed_and_responding" if manager_is_healthy else "installed_but_needs_recovery",
             "candidate_modes": candidate_modes,
             "requires": ["confirm_printer_model", "verify_linux_adapter",
                          "check_compatibility_evidence"],
+            "mode_requirements": {
+                "update": [
+                    "healthy_manager", "confirm_printer_model",
+                    "compatibility_verified", "backup_created",
+                    "explicit_confirmation",
+                ],
+                "core_recovery": [
+                    "recognized_manager_installation", "backup_created",
+                    "confirm_printer_model", "compatibility_verified",
+                    "explicit_confirmation",
+                ],
+                "full_reinstall": [
+                    "backup_created", "manager_owned_scope_verified",
+                    "confirm_printer_model", "compatibility_verified",
+                    "explicit_confirmation",
+                ],
+                "remove": [
+                    "backup_offered_or_skipped", "manager_owned_scope_verified",
+                    "confirm_printer_model", "explicit_confirmation",
+                ],
+            },
             "mode_notes": {
                 "update": "Detailed update sequence remains to be defined.",
                 "core_recovery": "Replace the core only and preserve Manager settings, modules, and extensions.",
@@ -90,11 +177,11 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
             ] if manager_is_healthy else [
                 "Manager files and service match the known installation, but its service or local API is not healthy. Recovery is a candidate; this preview changes nothing."
             ]),
-        }
+        })
 
-    return {
+    return finish({
         "decision": "diagnostic_only",
         "candidate_modes": [],
         "requires": ["manual_diagnosis"],
         "reasons": ["The observed state does not match a known safe installer path."],
-    }
+    })
