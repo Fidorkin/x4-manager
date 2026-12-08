@@ -175,10 +175,14 @@ def collect_report(model_confirmation: Optional[str] = None) -> dict[str, Any]:
     )
     if linux_adapter is not None:
         unit_state = linux_adapter.read_service_state(MANAGER_UNIT)
+        linux_runtime["systemd_version"] = linux_adapter.read_systemd_version()
     else:
         unit_state = {"load_state": None, "active_state": None,
                       "fragment_path": None, "working_directory": None,
                       "exec_start": None, "observation": "linux_adapter_unavailable"}
+        linux_runtime["systemd_version"] = {
+            "version": None, "observation": "linux_adapter_unavailable"
+        }
     if printer_adapter is not None and linux_adapter is not None:
         printer_services = printer_adapter.read_runtime(linux_adapter)
     else:
@@ -263,6 +267,11 @@ def print_human(report: dict[str, Any]) -> None:
     print(f"Linux runtime adapter: {linux_runtime['state']}")
     if linux_runtime.get("adapter_id"):
         print(f"Linux adapter ID: {linux_runtime['adapter_id']}")
+    systemd = linux_runtime.get("systemd_version", {})
+    print("systemd version: {} ({})".format(
+        systemd.get("version") if systemd.get("version") is not None else "unknown",
+        systemd.get("observation", "unavailable"),
+    ))
     printer_runtime = report["printer_runtime_adapter"]
     print(f"Printer runtime adapter: {printer_runtime['state']}")
     if printer_runtime.get("adapter_id"):

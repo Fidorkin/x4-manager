@@ -7,9 +7,10 @@
   "implementation_state": "implemented",
   "target_releases": ["10", "11", "12", "13"],
   "offline_required": true,
-  "capabilities": ["read_systemd_unit_state"],
+  "capabilities": ["read_systemd_unit_state", "read_systemd_version"],
   "notes": [
     "The core compatibility runtime and all adapter assets are intended to ship in the core package.",
+    "The installed systemd version is observed through a local read-only query.",
     "Linux upgrades are handled later by a separate extension.",
     "No release-specific system changes are implemented by this descriptor."
   ]

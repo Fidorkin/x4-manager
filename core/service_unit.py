@@ -13,6 +13,8 @@ from typing import Dict, Optional
 
 UNIT_FILE = Path(__file__).with_name("systemd") / "x4-manager.service"
 MAX_UNIT_BYTES = 32 * 1024
+# ProtectHome= and ProtectControlGroups= are supported from systemd 232.
+MINIMUM_SYSTEMD_VERSION = 232
 KEY_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9]*$")
 EXPECTED = {
     "Unit": {
@@ -85,6 +87,23 @@ def validate_unit_content(content: bytes) -> Dict[str, object]:
         "service": "x4-manager.service",
         "run_as": "x4-manager",
         "writes_performed": False,
+    }
+
+
+def assess_systemd_version(observation: object) -> Dict[str, object]:
+    """Require the oldest systemd version that supports this template's directives."""
+    if not isinstance(observation, dict) or observation.get("observation") != "read_only_query":
+        return {"state": "unknown", "minimum_version": MINIMUM_SYSTEMD_VERSION,
+                "reason": "systemd_version_unavailable"}
+    version = observation.get("version")
+    if not isinstance(version, int) or isinstance(version, bool) or version < 1:
+        return {"state": "unknown", "minimum_version": MINIMUM_SYSTEMD_VERSION,
+                "reason": "systemd_version_invalid"}
+    return {
+        "state": "compatible" if version >= MINIMUM_SYSTEMD_VERSION else "too_old",
+        "version": version,
+        "minimum_version": MINIMUM_SYSTEMD_VERSION,
+        "reason": None if version >= MINIMUM_SYSTEMD_VERSION else "systemd_version_below_minimum",
     }
 
 

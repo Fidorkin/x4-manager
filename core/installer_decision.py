@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from installer_plan import plans_for_modes
-from service_unit import inspect_unit
+from service_unit import assess_systemd_version, inspect_unit
 
 
 BUILD_INFO_PATH = Path(__file__).with_name("build_info.json")
@@ -46,6 +46,7 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
                     ownership_manifest: dict[str, Any]) -> dict[str, Any]:
     manager_state = manager.get("state")
     service_unit = inspect_unit()
+    systemd_version = assess_systemd_version(linux_runtime_adapter.get("systemd_version"))
     checks = [
         {
             "id": "manager_state",
@@ -77,6 +78,14 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
             "id": "service_unit",
             "status": "passed" if service_unit.get("state") == "valid_read_only_template" else "blocked",
             "detail": service_unit.get("state", "unknown"),
+        },
+        {
+            "id": "systemd_version",
+            "status": "passed" if systemd_version.get("state") == "compatible" else "blocked",
+            "detail": "systemd {}; minimum {}".format(
+                systemd_version.get("version", "unknown"),
+                systemd_version["minimum_version"],
+            ),
         },
         {
             "id": "printer_model",
@@ -127,6 +136,7 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
         "verify_linux_adapter": "linux_adapter",
         "python_runtime_compatible": "python_runtime",
         "service_unit_template_valid": "service_unit",
+        "systemd_version_compatible": "systemd_version",
         "confirm_printer_model": "printer_model",
         "compatibility_verified": "compatibility_evidence",
         "check_compatibility_evidence": "compatibility_evidence",
@@ -230,6 +240,7 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
                 "clean_install": [
                     "confirm_printer_model", "linux_adapter_available",
                     "python_runtime_compatible", "service_unit_template_valid",
+                    "systemd_version_compatible",
                     "compatibility_verified", "confirm_install_target",
                     "confirm_no_existing_manager_installation",
                 ],
@@ -252,6 +263,7 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
                 "update": [
                     "healthy_manager", "linux_adapter_available",
                     "python_runtime_compatible", "service_unit_template_valid",
+                    "systemd_version_compatible",
                     "confirm_printer_model",
                     "compatibility_verified", "manager_owned_scope_verified",
                     "backup_created",
@@ -260,13 +272,15 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
                 "core_recovery": [
                     "recognized_manager_installation", "linux_adapter_available",
                     "python_runtime_compatible", "service_unit_template_valid",
+                    "systemd_version_compatible",
                     "manager_owned_scope_verified", "backup_created",
                     "confirm_printer_model", "compatibility_verified",
                     "explicit_confirmation",
                 ],
                 "full_reinstall": [
                     "linux_adapter_available", "python_runtime_compatible",
-                    "service_unit_template_valid", "backup_created",
+                    "service_unit_template_valid", "systemd_version_compatible",
+                    "backup_created",
                     "manager_owned_scope_verified",
                     "confirm_printer_model", "compatibility_verified",
                     "explicit_confirmation",

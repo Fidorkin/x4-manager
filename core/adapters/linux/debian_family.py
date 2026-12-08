@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import re
 from typing import Any
 
 
@@ -12,7 +13,25 @@ class DebianFamilyAdapter:
 
     adapter_id = "linux.debian-family"
     target_releases = {"10", "11", "12", "13"}
-    capabilities = {"read_systemd_unit_state"}
+    capabilities = {"read_systemd_unit_state", "read_systemd_version"}
+
+    def read_systemd_version(self) -> dict[str, Any]:
+        """Read the installed systemd version using its version-only command."""
+        systemctl = shutil.which("systemctl")
+        if not systemctl:
+            return {"version": None, "observation": "systemctl_not_available"}
+        try:
+            result = subprocess.run(
+                [systemctl, "--version"], capture_output=True, text=True,
+                timeout=3, check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return {"version": None, "observation": "systemd_version_query_failed"}
+        first_line = result.stdout.splitlines()[0] if result.stdout.splitlines() else ""
+        match = re.match(r"^systemd\s+(\d+)(?:\s|$)", first_line)
+        if result.returncode != 0 or match is None:
+            return {"version": None, "observation": "systemd_version_unrecognized"}
+        return {"version": int(match.group(1)), "observation": "read_only_query"}
 
     def read_service_state(self, unit_name: str) -> dict[str, Any]:
         """Read selected systemd properties. This method never changes a unit."""
