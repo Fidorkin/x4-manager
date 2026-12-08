@@ -29,6 +29,19 @@ REQUIRED_PATHS = {
 }
 
 
+class ManifestError(ValueError):
+    pass
+
+
+def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ManifestError("The ownership manifest contains duplicate JSON keys.")
+        result[key] = value
+    return result
+
+
 def _invalid(reason: str) -> dict[str, Any]:
     return {
         "state": "invalid",
@@ -155,8 +168,8 @@ def load_ownership_manifest(path: Path = MANIFEST_PATH) -> dict[str, Any]:
     if len(raw) > MAX_MANIFEST_BYTES:
         return _invalid("The ownership manifest exceeds the size limit.")
     try:
-        document = json.loads(raw.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError):
+        document = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_json_object)
+    except (UnicodeDecodeError, json.JSONDecodeError, ManifestError):
         return _invalid("The ownership manifest is not valid UTF-8 JSON.")
     if not isinstance(document, dict):
         return _invalid("The ownership manifest root must be an object.")

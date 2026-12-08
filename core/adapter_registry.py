@@ -26,6 +26,15 @@ class RegistryError(ValueError):
     pass
 
 
+def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise RegistryError("JSON object contains duplicate keys")
+        result[key] = value
+    return result
+
+
 def _read_json(path: Path) -> dict[str, Any]:
     if path.is_symlink():
         raise RegistryError("symbolic links are not allowed")
@@ -38,8 +47,8 @@ def _read_json(path: Path) -> dict[str, Any]:
     if len(raw) > MAX_JSON_BYTES:
         raise RegistryError("JSON file exceeds the size limit")
     try:
-        data = json.loads(raw.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        data = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_json_object)
+    except (UnicodeDecodeError, json.JSONDecodeError, RegistryError) as error:
         raise RegistryError("file is not valid UTF-8 JSON") from error
     if not isinstance(data, dict):
         raise RegistryError("JSON root must be an object")
@@ -110,8 +119,8 @@ def load_registry(root: Path = ADAPTER_ROOT) -> dict[str, Any]:
             if not hmac.compare_digest(actual_hash, expected_hash):
                 raise RegistryError("adapter descriptor hash does not match the manifest")
             try:
-                descriptor = json.loads(content.decode("utf-8"))
-            except (UnicodeDecodeError, json.JSONDecodeError) as error:
+                descriptor = json.loads(content.decode("utf-8"), object_pairs_hook=_unique_json_object)
+            except (UnicodeDecodeError, json.JSONDecodeError, RegistryError) as error:
                 raise RegistryError("adapter descriptor is not valid UTF-8 JSON") from error
             if not isinstance(descriptor, dict):
                 raise RegistryError("adapter descriptor root must be an object")
