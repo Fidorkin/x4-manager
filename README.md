@@ -25,6 +25,14 @@ python3 core/host_report.py --confirm-model x4-plus
 python3 core/adapter_registry.py
 ```
 
+Build an offline diagnostic archive (not an installer):
+
+```sh
+python3 scripts/build_diagnostic_bundle.py
+```
+
+The archive includes the host report, local adapter code/descriptors, compatibility plan, and SHA-256 file list. It excludes Linux/eMMC images and is explicitly marked as unable to install or change the printer. The later installer package will be a separate deliverable after installation actions have been implemented and reviewed.
+
 The report does not prove a physical printer model or board revision. Do not treat its output as a compatibility or safety approval.
 
 ## Project direction

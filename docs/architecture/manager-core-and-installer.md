@@ -39,6 +39,8 @@ Removing an extension does not undo changes that extension already applied to th
 
 The core package contains the core runtime and the adapters needed for the supported targets, as well as the available Manager modules/extensions chosen for that release. It does not bundle Linux or eMMC images. Those belong to separate Linux/Klipper update extensions with their own release artifacts and procedures.
 
+The current package builder creates a distinct read-only diagnostic archive. It bundles all currently implemented adapter code and descriptors, the compatibility plan, and a SHA-256 list. Its metadata states that it is not an installer and cannot change the printer. A real installer archive will be introduced only after its install, backup, recovery, reinstall, and removal actions are implemented and reviewed.
+
 ## Validation plan
 
 The compatibility matrix may mark an exact target verified only when its record includes a unique test ID, UTC test time, full core commit hash, a passed result, and matching OS ID/version and architecture. Printer testing still needs to cover the Manager and relevant printer functions; an OS boot or screen result alone is not Manager compatibility evidence. Read-only printer probes currently cover Klipper and Moonraker on X4 Pro (Debian 10 target) and additionally the Makerbase screen client on X4 Plus. These service names remain provisional and must be confirmed on each target combination.
