@@ -101,9 +101,8 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
             "decision": "diagnostic_only",
             "candidate_modes": [],
             "requires": ["manual_diagnosis"],
-            "reasons": [
-                "Manager installation state is incomplete or could not be established.",
-                "No install, repair, reinstall, or removal action is recommended automatically.",
+            "reasons": manager.get("diagnostic_findings", []) + [
+                "No install, repair, reinstall, or removal mode is suggested automatically."
             ],
         })
 

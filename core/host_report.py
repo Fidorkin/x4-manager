@@ -73,8 +73,32 @@ def manager_presence(root: Path = MANAGER_ROOT,
     else:
         state = "unknown"
 
+    findings: list[str] = []
+    if state == "installation_markers_found":
+        findings.append("The standard Manager directory and service unit point to the same installation.")
+    elif state == "possible_partial_installation":
+        if path_exists and not unit_loaded:
+            findings.append("The standard Manager directory exists, but x4-manager.service is not loaded or could not be queried.")
+        if unit_loaded and not path_exists:
+            findings.append("x4-manager.service is loaded, but the standard Manager directory is missing.")
+        if path_exists and unit_loaded and not unit_matches_path:
+            findings.append("The service unit does not point to the standard Manager directory.")
+        if health.get("state") == "healthy":
+            findings.append("The local Manager API responds, but the standard installation markers are incomplete.")
+    elif state == "no_standard_installation_markers_found":
+        findings.append("No Manager markers were found at the checked standard locations.")
+        findings.append("Other paths were not searched, so this does not prove that Manager is absent.")
+    else:
+        findings.append("The standard Manager state could not be established from the available observations.")
+
+    if unit.get("observation") != "read_only_query":
+        findings.append("The systemd service query was unavailable or failed.")
+    if health.get("state") != "healthy":
+        findings.append("The local Manager API did not return a valid healthy response.")
+
     return {
         "state": state,
+        "diagnostic_findings": findings,
         "standard_path_exists": path_exists,
         "unit_load_state": unit.get("load_state"),
         "unit_active_state": unit.get("active_state"),
@@ -216,9 +240,16 @@ def print_human(report: dict[str, Any]) -> None:
     if linux_runtime.get("adapter_id"):
         print(f"Linux adapter ID: {linux_runtime['adapter_id']}")
     print(f"Manager markers: {manager['state']}")
+    print(f"Standard Manager directory: {'found' if manager['standard_path_exists'] else 'not found'}")
+    print(f"Service unit load state: {manager['unit_load_state'] or 'unknown'}")
     if manager["unit_active_state"]:
         print(f"Manager service state: {manager['unit_active_state']}")
+    if manager["unit_fragment_path"]:
+        print(f"Service unit file: {manager['unit_fragment_path']}")
+    print(f"Service points to standard path: {'yes' if manager['unit_matches_standard_manager_path'] else 'no'}")
     print(f"Manager API: {manager['api_health']['state']}")
+    for finding in manager["diagnostic_findings"]:
+        print(f"Manager diagnosis: {finding}")
     plan = report["installer_preview"]
     print(f"Installer preview: {plan['decision']}")
     print(f"Operation readiness: {plan['readiness']}")
