@@ -17,7 +17,7 @@ python3 core/host_report.py --confirm-model x4-plus
 python3 core/adapter_registry.py
 ```
 
-The report treats the device-tree board name as an observation, not proof of the physical printer model or board revision. Manager presence checks cover only `/opt/x4-manager`, `/var/lib/x4-manager`, and `x4-manager.service`; a missing marker does not prove that no installation exists elsewhere. Partial or unknown results list the directory, service, path-match, and API findings and require a human diagnosis.
+The report treats the device-tree board name as an observation, not proof of the physical printer model or board revision. Manager presence checks cover only `/opt/x4-manager`, `/var/lib/x4-manager`, and `x4-manager.service`; a missing marker does not prove that no installation exists elsewhere. Path checks use `lstat`, so dangling symlinks and paths that are not directories remain visible and cannot be mistaken for a clean install. Partial or unknown results list the directory, service, path-match, and API findings and require a human diagnosis.
 
 Installer readiness checks compare the running Python version with `minimum_python` in the bundled `build_info.json` and block core install/update/recovery/reinstall candidates when it is below the declared minimum or the metadata is missing/invalid. The same build metadata declares `minimum_systemd_version`; the service preflight reads it and blocks those modes if the installed systemd is older or the metadata is missing/invalid. The diagnostic archive repeats both minimum versions in its metadata. Removal does not depend on the service template version or the temporary service identity. These checks are preflight signals, not proof that all dependencies or printer functions work on the detected system.
 

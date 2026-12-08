@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import platform
+import stat
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -17,6 +18,25 @@ MANAGER_DATA_ROOT = Path("/var/lib/x4-manager")
 MANAGER_UNIT = "x4-manager.service"
 OS_RELEASE = Path("/etc/os-release")
 DEVICE_TREE_MODEL = Path("/proc/device-tree/model")
+
+
+def _observe_path(path: Path) -> dict[str, Optional[str]]:
+    """Use lstat so dangling links and unexpected path types remain visible."""
+    try:
+        metadata = path.lstat()
+    except FileNotFoundError:
+        return {"state": "missing", "kind": None}
+    except OSError:
+        return {"state": "unavailable", "kind": None}
+    if stat.S_ISLNK(metadata.st_mode):
+        kind = "symlink"
+    elif stat.S_ISDIR(metadata.st_mode):
+        kind = "directory"
+    elif stat.S_ISREG(metadata.st_mode):
+        kind = "file"
+    else:
+        kind = "other"
+    return {"state": "present", "kind": kind}
 
 
 def read_os_release(path: Path = OS_RELEASE) -> dict[str, str]:
@@ -58,18 +78,23 @@ def manager_presence(root: Path = MANAGER_ROOT,
         "observation": "linux_adapter_unavailable",
     }
     health = health if health is not None else probe_manager_api()
-    path_exists = root.exists()
-    data_path_exists = MANAGER_DATA_ROOT.exists()
+    path_observation = _observe_path(root)
+    data_path_observation = _observe_path(MANAGER_DATA_ROOT)
+    path_exists = path_observation["state"] == "present"
+    data_path_exists = data_path_observation["state"] == "present"
     unit_loaded = unit.get("load_state") not in (None, "not-found")
     unit_matches_path = (
         unit.get("working_directory") == str(root)
         and str(root) in (unit.get("exec_start") or "")
     )
 
-    if path_exists and unit_loaded and unit_matches_path:
+    if path_observation.get("kind") == "directory" and unit_loaded and unit_matches_path:
         state = "installation_markers_found"
     elif path_exists or data_path_exists or unit_loaded or health.get("state") == "healthy":
         state = "possible_partial_installation"
+    elif (path_observation["state"] == "unavailable"
+            or data_path_observation["state"] == "unavailable"):
+        state = "unknown"
     elif unit.get("observation") == "read_only_query":
         state = "no_standard_installation_markers_found"
     else:
@@ -79,6 +104,13 @@ def manager_presence(root: Path = MANAGER_ROOT,
     if state == "installation_markers_found":
         findings.append("The standard Manager directory and service unit point to the same installation.")
     elif state == "possible_partial_installation":
+        for label, observation in (("application", path_observation), ("data", data_path_observation)):
+            if observation.get("kind") == "symlink":
+                findings.append("The standard Manager {} path is a symlink; its installation scope is ambiguous.".format(label))
+            elif observation.get("kind") not in (None, "directory"):
+                findings.append("The standard Manager {} path exists but is not a directory.".format(label))
+            elif observation.get("state") == "unavailable":
+                findings.append("The standard Manager {} path could not be inspected.".format(label))
         if path_exists and not unit_loaded:
             findings.append("The standard Manager directory exists, but x4-manager.service is not loaded or could not be queried.")
         if data_path_exists and not path_exists and not unit_loaded:
@@ -105,6 +137,8 @@ def manager_presence(root: Path = MANAGER_ROOT,
         "diagnostic_findings": findings,
         "standard_path_exists": path_exists,
         "standard_data_path_exists": data_path_exists,
+        "standard_path_observation": path_observation,
+        "standard_data_path_observation": data_path_observation,
         "unit_load_state": unit.get("load_state"),
         "unit_active_state": unit.get("active_state"),
         "unit_fragment_path": unit.get("fragment_path"),
