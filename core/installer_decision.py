@@ -20,6 +20,19 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
             "detail": manager_state or "unknown",
         },
         {
+            "id": "manager_health",
+            "status": "passed" if (
+                manager_state == "installation_markers_found"
+                and manager.get("unit_active_state") == "active"
+                and manager.get("api_health", {}).get("state") == "healthy"
+            ) else "blocked",
+            "detail": "healthy" if (
+                manager_state == "installation_markers_found"
+                and manager.get("unit_active_state") == "active"
+                and manager.get("api_health", {}).get("state") == "healthy"
+            ) else "service_or_api_not_healthy",
+        },
+        {
             "id": "linux_adapter",
             "status": "passed" if linux_runtime_adapter.get("state") == "selected_read_only" else "blocked",
             "detail": linux_runtime_adapter.get("state", "unknown"),
@@ -50,6 +63,39 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
         if all(check["status"] == "passed" for check in checks)
         else "blocked",
     })
+    check_by_id = {check["id"]: check for check in checks}
+    requirement_checks = {
+        "recognized_manager_installation": "manager_state",
+        "healthy_manager": "manager_health",
+        "linux_adapter_available": "linux_adapter",
+        "verify_linux_adapter": "linux_adapter",
+        "confirm_printer_model": "printer_model",
+        "compatibility_verified": "compatibility_evidence",
+        "check_compatibility_evidence": "compatibility_evidence",
+    }
+    mode_readiness = {}
+    for mode, requirements in result.get("mode_requirements", {}).items():
+        pending = []
+        blocked = []
+        for requirement in requirements:
+            check_id = requirement_checks.get(requirement)
+            check = check_by_id.get(check_id) if check_id else None
+            if check and check["status"] == "passed":
+                continue
+            pending.append(requirement)
+            if check and check["status"] == "blocked":
+                blocked.append(requirement)
+        mode_readiness[mode] = {
+            "status": (
+                "blocked" if blocked else
+                "confirmation_or_action_required" if pending else
+                "gates_satisfied_but_executor_not_implemented"
+            ),
+            "blocked_requirements": blocked,
+            "pending_requirements": pending,
+            "execution_enabled": False,
+        }
+    result["mode_readiness"] = mode_readiness
     return result
 
 
@@ -126,8 +172,6 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
                     "confirm_no_existing_manager_installation",
                 ],
             },
-            "requires": ["confirm_printer_model", "verify_linux_adapter",
-                         "check_compatibility_evidence", "confirm_install_target"],
             "reasons": reasons + [
                 "Only the standard Manager path and service were checked; other installation locations were not searched."
             ],
@@ -142,27 +186,29 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
         return finish({
             "decision": "installed_and_responding" if manager_is_healthy else "installed_but_needs_recovery",
             "candidate_modes": candidate_modes,
-            "requires": ["confirm_printer_model", "verify_linux_adapter",
-                         "check_compatibility_evidence"],
             "mode_requirements": {
                 "update": [
-                    "healthy_manager", "confirm_printer_model",
+                    "healthy_manager", "linux_adapter_available",
+                    "confirm_printer_model",
                     "compatibility_verified", "backup_created",
                     "explicit_confirmation",
                 ],
                 "core_recovery": [
-                    "recognized_manager_installation", "backup_created",
+                    "recognized_manager_installation", "linux_adapter_available",
+                    "backup_created",
                     "confirm_printer_model", "compatibility_verified",
                     "explicit_confirmation",
                 ],
                 "full_reinstall": [
-                    "backup_created", "manager_owned_scope_verified",
+                    "linux_adapter_available", "backup_created",
+                    "manager_owned_scope_verified",
                     "confirm_printer_model", "compatibility_verified",
                     "explicit_confirmation",
                 ],
                 "remove": [
+                    "recognized_manager_installation", "linux_adapter_available",
                     "backup_offered_or_skipped", "manager_owned_scope_verified",
-                    "confirm_printer_model", "explicit_confirmation",
+                    "explicit_confirmation",
                 ],
             },
             "mode_notes": {

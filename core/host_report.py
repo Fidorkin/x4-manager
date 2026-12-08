@@ -255,8 +255,10 @@ def print_human(report: dict[str, Any]) -> None:
     print(f"Operation readiness: {plan['readiness']}")
     if plan["candidate_modes"]:
         print("Candidate modes: " + ", ".join(plan["candidate_modes"]))
-    if plan["blocked_by"]:
-        print("Waiting for: " + ", ".join(plan["blocked_by"]))
+    for mode, readiness in plan.get("mode_readiness", {}).items():
+        print(f"Mode {mode}: {readiness['status']}")
+        if readiness["pending_requirements"]:
+            print("  Pending: " + ", ".join(readiness["pending_requirements"]))
     for reason in plan["reasons"]:
         print(f"Note: {reason}")
     print("No system changes were made.")
