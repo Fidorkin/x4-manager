@@ -3,10 +3,10 @@
 
   var translations = {
     ru: {
-      home: "Главная", system: "Система", equipment: "Оборудование", development: "Помощь в разработке", settings: "Настройки", core: "Ядро", workspace: "Рабочий стол", about: "О проекте", managerTitle: "X4 Manager", aboutText: "Локальная панель управления и диагностики принтера. Ядро определяет среду Linux и подключает подходящие модули.", previewNote: "Сейчас доступна базовая диагностика. Установка и изменение системы пока отключены.", currentSystem: "Текущая система", linuxVersion: "Версия Linux", architecture: "Архитектура", details: "Подробнее о системе →", printer: "Принтер", boardNote: "Название платы — только наблюдение. Модель принтера нужно подтвердить вручную.", compatibility: "Совместимость", notVerified: "Не проверена", nextSteps: "Следующие возможности", modulesExtensions: "Модули и расширения", systemModule: "Система", systemModuleText: "Информация о Linux и компонентах принтера.", available: "Доступно", lifecycle: "Установщик", lifecycleText: "Установка, восстановление, переустановка и удаление.", inDevelopment: "В разработке", modules: "Модули", operatingSystem: "Операционная система", distribution: "Дистрибутив", version: "Версия", codename: "Кодовое имя", kernel: "Ядро Linux", runtime: "Среда", pythonNote: "Версия среды, в которой запущено ядро X4 Manager.", printerService: "Служба принтера", servicePending: "Проверка службы будет добавлена после подтверждения имени службы для этой модели.", notChecked: "Не проверено", webInterface: "Веб-интерфейс", fluiddPending: "Подключение и проверка Fluidd появятся в отдельном расширении.", storage: "Накопитель", storagePending: "Сведения будут отображаться после проверки модели и накопителя.", screen: "Экран", screenClient: "Экранный клиент", screenPending: "Данные экранного клиента пока не проверялись.", sensors: "Датчики", sensorStatus: "Состояние датчиков", sensorsPending: "Модуль датчиков запланирован.", planned: "Запланировано", extension: "Расширение", sendData: "Отправить данные принтера", sendDataText: "Перед отправкой пользователь сможет выбрать, какие диагностические сведения включить.", notReady: "Расширение пока не подключено; данные не собираются и не отправляются.", preferences: "Предпочтения", appearance: "Внешний вид", theme: "Тема", themeText: "Выберите светлое или тёмное оформление.", switchTheme: "Переключить тему", language: "Язык", interfaceLanguage: "Язык интерфейса", localRuntime: "Локальное ядро X4 Manager", loading: "Загрузка…", unknown: "Не определён", offline: "Нет связи", online: "На связи", openingMenu: "Открыть меню", closeMenu: "Закрыть меню", connecting: "Подключение…", systemError: "Данные системы недоступны"
+      home: "Главная", system: "Система", equipment: "Оборудование", development: "Помощь в разработке", settings: "Настройки", core: "Ядро", workspace: "Рабочий стол", about: "О проекте", managerTitle: "X4 Manager", aboutText: "Локальная панель управления и диагностики принтера. Ядро определяет среду Linux и подключает подходящие модули.", previewNote: "Сейчас доступна базовая диагностика. Установка и изменение системы пока отключены.", currentSystem: "Текущая система", linuxVersion: "Версия Linux", architecture: "Архитектура", details: "Подробнее о системе →", printer: "Принтер", boardNote: "Название платы — только наблюдение. Модель принтера нужно подтвердить вручную.", compatibility: "Совместимость", notVerified: "Не проверена", nextSteps: "Следующие возможности", modulesExtensions: "Модули и расширения", systemModule: "Система", systemModuleText: "Информация о Linux и компонентах принтера.", available: "Доступно", lifecycle: "Установщик", lifecycleText: "Установка, восстановление, переустановка и удаление.", inDevelopment: "В разработке", modules: "Модули", operatingSystem: "Операционная система", distribution: "Дистрибутив", version: "Версия", codename: "Кодовое имя", kernel: "Ядро Linux", runtime: "Среда", pythonNote: "Версия среды, в которой запущено ядро X4 Manager.", printerService: "Служба принтера", servicePending: "Проверка службы будет добавлена после подтверждения имени службы для этой модели.", notChecked: "Не проверено", webInterface: "Веб-интерфейс", fluiddPending: "Подключение и проверка Fluidd появятся в отдельном расширении.", storage: "Накопитель", storagePending: "Сведения будут отображаться после проверки модели и накопителя.", screen: "Экран", screenClient: "Экранный клиент", screenPending: "Данные экранного клиента пока не проверялись.", sensors: "Датчики", sensorStatus: "Состояние датчиков", sensorsPending: "Модуль датчиков запланирован.", planned: "Запланировано", extension: "Расширение", sendData: "Отправить данные принтера", sendDataText: "Перед отправкой пользователь сможет выбрать, какие диагностические сведения включить.", notReady: "Расширение пока не подключено; данные не собираются и не отправляются.", preferences: "Предпочтения", appearance: "Внешний вид", theme: "Тема", themeText: "Выберите светлое или тёмное оформление.", switchTheme: "Переключить тему", localRuntime: "Локальное ядро X4 Manager", loading: "Загрузка…", unknown: "Не определён", offline: "Нет связи", online: "На связи", openingMenu: "Открыть меню", closeMenu: "Закрыть меню", collapseMenu: "Свернуть", expandMenu: "Развернуть", collapseCard: "Свернуть карточку", expandCard: "Развернуть карточку", connecting: "Подключение…", systemError: "Данные системы недоступны"
     },
     en: {
-      home: "Home", system: "System", equipment: "Equipment", development: "Development help", settings: "Settings", core: "Core", workspace: "Workspace", about: "About", managerTitle: "X4 Manager", aboutText: "A local printer management and diagnostic panel. The core identifies the Linux environment and connects suitable modules.", previewNote: "Basic diagnostics are available now. Installation and system changes are disabled.", currentSystem: "Current system", linuxVersion: "Linux version", architecture: "Architecture", details: "System details →", printer: "Printer", boardNote: "The board name is only an observation. Confirm the printer model manually.", compatibility: "Compatibility", notVerified: "Not verified", nextSteps: "Coming capabilities", modulesExtensions: "Modules and extensions", systemModule: "System", systemModuleText: "Linux and printer component information.", available: "Available", lifecycle: "Installer", lifecycleText: "Install, recover, reinstall, and remove.", inDevelopment: "In development", modules: "Modules", operatingSystem: "Operating system", distribution: "Distribution", version: "Version", codename: "Codename", kernel: "Linux kernel", runtime: "Runtime", pythonNote: "Runtime used by the X4 Manager core.", printerService: "Printer service", servicePending: "Service checks will be added after confirming the service name for this model.", notChecked: "Not checked", webInterface: "Web interface", fluiddPending: "Fluidd integration and checks will be added in a separate extension.", storage: "Storage", storagePending: "Storage details will appear after the model and device are verified.", screen: "Screen", screenClient: "Screen client", screenPending: "Screen client status has not been checked yet.", sensors: "Sensors", sensorStatus: "Sensor status", sensorsPending: "The sensor module is planned.", planned: "Planned", extension: "Extension", sendData: "Send printer data", sendDataText: "Before sending, the user will be able to choose which diagnostic details to include.", notReady: "The extension is not connected yet; no data is collected or sent.", preferences: "Preferences", appearance: "Appearance", theme: "Theme", themeText: "Choose a light or dark appearance.", switchTheme: "Switch theme", language: "Language", interfaceLanguage: "Interface language", localRuntime: "Local X4 Manager core", loading: "Loading…", unknown: "Not identified", offline: "Offline", online: "Online", openingMenu: "Open menu", closeMenu: "Close menu", connecting: "Connecting…", systemError: "System data is unavailable"
+      home: "Home", system: "System", equipment: "Equipment", development: "Development help", settings: "Settings", core: "Core", workspace: "Workspace", about: "About", managerTitle: "X4 Manager", aboutText: "A local printer management and diagnostic panel. The core identifies the Linux environment and connects suitable modules.", previewNote: "Basic diagnostics are available now. Installation and system changes are disabled.", currentSystem: "Current system", linuxVersion: "Linux version", architecture: "Architecture", details: "System details →", printer: "Printer", boardNote: "The board name is only an observation. Confirm the printer model manually.", compatibility: "Compatibility", notVerified: "Not verified", nextSteps: "Coming capabilities", modulesExtensions: "Modules and extensions", systemModule: "System", systemModuleText: "Linux and printer component information.", available: "Available", lifecycle: "Installer", lifecycleText: "Install, recover, reinstall, and remove.", inDevelopment: "In development", modules: "Modules", operatingSystem: "Operating system", distribution: "Distribution", version: "Version", codename: "Codename", kernel: "Linux kernel", runtime: "Runtime", pythonNote: "Runtime used by the X4 Manager core.", printerService: "Printer service", servicePending: "Service checks will be added after confirming the service name for this model.", notChecked: "Not checked", webInterface: "Web interface", fluiddPending: "Fluidd integration and checks will be added in a separate extension.", storage: "Storage", storagePending: "Storage details will appear after the model and device are verified.", screen: "Screen", screenClient: "Screen client", screenPending: "Screen client status has not been checked yet.", sensors: "Sensors", sensorStatus: "Sensor status", sensorsPending: "The sensor module is planned.", planned: "Planned", extension: "Extension", sendData: "Send printer data", sendDataText: "Before sending, the user will be able to choose which diagnostic details to include.", notReady: "The extension is not connected yet; no data is collected or sent.", preferences: "Preferences", appearance: "Appearance", theme: "Theme", themeText: "Choose a light or dark appearance.", switchTheme: "Switch theme", localRuntime: "Local X4 Manager core", loading: "Loading…", unknown: "Not identified", offline: "Offline", online: "Online", openingMenu: "Open menu", closeMenu: "Close menu", collapseMenu: "Collapse", expandMenu: "Expand", collapseCard: "Collapse card", expandCard: "Expand card", connecting: "Connecting…", systemError: "System data is unavailable"
     }
   };
 
@@ -34,8 +34,42 @@
     var labels = translations[activeLanguage];
     document.getElementById("menu-button").setAttribute("aria-label", labels.openingMenu);
     document.getElementById("sidebar-backdrop").setAttribute("aria-label", labels.closeMenu);
+    updateSidebarLabel();
     updateConnectionLabel();
+    updateCardLabels();
     updatePageTitle();
+  }
+
+  function initializeCards() {
+    document.querySelectorAll(".card").forEach(function (card, index) {
+      var body = card.querySelector(".card-body");
+      var header = card.querySelector(".card-header");
+      if (!body || !header) return;
+      body.id = "x4-card-body-" + index;
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "card-collapse";
+      button.textContent = "⌄";
+      button.setAttribute("aria-controls", body.id);
+      button.setAttribute("aria-expanded", "true");
+      button.addEventListener("click", function () {
+        var expanded = this.getAttribute("aria-expanded") !== "false";
+        this.setAttribute("aria-expanded", expanded ? "false" : "true");
+        body.hidden = expanded;
+        card.classList.toggle("is-collapsed", expanded);
+        updateCardLabels();
+      });
+      header.appendChild(button);
+    });
+  }
+
+  function updateCardLabels() {
+    if (!translations[activeLanguage]) return;
+    document.querySelectorAll(".card-collapse").forEach(function (button) {
+      var expanded = button.getAttribute("aria-expanded") !== "false";
+      button.setAttribute("aria-label", translations[activeLanguage][expanded ? "collapseCard" : "expandCard"]);
+      button.title = translations[activeLanguage][expanded ? "collapseCard" : "expandCard"];
+    });
   }
 
   function applyTheme(theme) {
@@ -43,6 +77,21 @@
     root.setAttribute("data-theme", selected);
     setPreference("x4-theme", selected);
     document.getElementById("theme-symbol").textContent = selected === "dark" ? "☼" : "☾";
+  }
+
+  function updateSidebarLabel() {
+    var labels = translations[activeLanguage];
+    var collapsed = shell.classList.contains("sidebar-collapsed");
+    var button = document.getElementById("collapse-button");
+    button.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    button.setAttribute("aria-label", collapsed ? labels.expandMenu : labels.collapseMenu);
+    button.querySelector(".collapse-label").textContent = collapsed ? labels.expandMenu : labels.collapseMenu;
+  }
+
+  function applySidebarState(collapsed, persist) {
+    shell.classList.toggle("sidebar-collapsed", Boolean(collapsed));
+    if (persist) setPreference("x4-sidebar-collapsed", collapsed ? "true" : "false");
+    updateSidebarLabel();
   }
 
   function toggleTheme() {
@@ -136,6 +185,9 @@
 
   document.getElementById("theme-button").addEventListener("click", toggleTheme);
   document.getElementById("settings-theme-button").addEventListener("click", toggleTheme);
+  document.getElementById("collapse-button").addEventListener("click", function () {
+    applySidebarState(!shell.classList.contains("sidebar-collapsed"), true);
+  });
   document.getElementById("menu-button").addEventListener("click", function () {
     var open = shell.classList.toggle("sidebar-open");
     this.setAttribute("aria-expanded", open ? "true" : "false");
@@ -146,7 +198,9 @@
   });
   window.addEventListener("hashchange", routePage);
 
+  initializeCards();
   applyTheme(getPreference("x4-theme") || "light");
+  applySidebarState(getPreference("x4-sidebar-collapsed") === "true", false);
   applyLanguage(activeLanguage);
   routePage();
   refreshSystem();
