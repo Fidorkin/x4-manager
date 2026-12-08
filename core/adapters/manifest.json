@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "adapter_api_version": 1,
+  "bundle_policy": "all descriptors are shipped with the core; no network retrieval",
+  "adapters": [
+    {
+      "adapter_id": "printer.artillery.x4-pro",
+      "kind": "printer",
+      "descriptor": "printers/x4-pro.json",
+      "sha256": "eb25e1678d852bbdfe702b0d9592ad6c258c6f0204f97b91140aaf5d2cf33a45"
+    },
+    {
+      "adapter_id": "printer.artillery.x4-plus",
+      "kind": "printer",
+      "descriptor": "printers/x4-plus.json",
+      "sha256": "e5530d2c3189ef81890ef728352a10c0c1f24587cd779ed49751399ac91469c9"
+    },
+    {
+      "adapter_id": "linux.debian-family",
+      "kind": "linux",
+      "descriptor": "linux/debian-family.json",
+      "sha256": "20a4c0f9f8e19ebc04d960aee384b5712a8da5f6fe7da3d87050c88fa9d8078b"
+    }
+  ]
+}

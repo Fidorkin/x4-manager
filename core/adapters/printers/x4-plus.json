@@ -1,0 +1,17 @@
+{
+  "adapter_id": "printer.artillery.x4-plus",
+  "kind": "printer",
+  "adapter_api_version": 1,
+  "display_name": "Artillery Sidewinder X4 Plus",
+  "model_id": "x4-plus",
+  "implementation_state": "planned",
+  "identity_method": "manual_confirmation",
+  "target_debian_base_releases": ["10", "11", "12", "13"],
+  "offline_required": true,
+  "capabilities": [],
+  "notes": [
+    "The physical model is not yet identified automatically.",
+    "The Plus Linux 10 to 11 to 12 path and optional 13 path remain to be tested.",
+    "No printer-specific action is implemented by this descriptor."
+  ]
+}

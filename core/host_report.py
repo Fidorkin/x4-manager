@@ -172,12 +172,14 @@ def collect_report(model_confirmation: str | None = None) -> dict[str, Any]:
     health = probe_manager_api()
     from installer_decision import plan_operations
     from compatibility import assess_target
+    from adapter_registry import load_registry
 
     manager = manager_presence(unit=unit_state, health=health)
-    plan = plan_operations(manager, os_release)
     target_compatibility = assess_target(
         model_confirmation, os_release, architecture=platform.machine() or None
     )
+    adapter_bundle = load_registry()
+    plan = plan_operations(manager, os_release, adapter_bundle)
     return {
         "report_schema": 1,
         "mode": "read_only",
@@ -197,6 +199,7 @@ def collect_report(model_confirmation: str | None = None) -> dict[str, Any]:
             "reason": "Model is supplied manually; host and device-tree identifiers do not prove the physical printer model.",
         },
         "compatibility_preview": target_compatibility,
+        "adapter_bundle": adapter_bundle,
         "manager": manager,
         "installer_preview": plan,
         "limitations": [
@@ -225,6 +228,10 @@ def print_human(report: dict[str, Any]) -> None:
     print(f"Compatibility status: {compatibility['status']}")
     if compatibility["reason"]:
         print(f"Compatibility note: {compatibility['reason']}")
+    adapter_bundle = report["adapter_bundle"]
+    print(f"Offline adapter catalog: {adapter_bundle['state']} ({len(adapter_bundle['bundled_adapters'])} descriptors)")
+    if adapter_bundle["state"] == "validated":
+        print("Adapter descriptors are bundled; this catalog does not execute adapter code.")
     print(f"Manager markers: {manager['state']}")
     if manager["unit_active_state"]:
         print(f"Manager service state: {manager['unit_active_state']}")

@@ -1,0 +1,15 @@
+{
+  "adapter_id": "linux.debian-family",
+  "kind": "linux",
+  "adapter_api_version": 1,
+  "display_name": "Debian-family Linux runtime",
+  "implementation_state": "planned",
+  "target_releases": ["10", "11", "12", "13"],
+  "offline_required": true,
+  "capabilities": [],
+  "notes": [
+    "The core compatibility runtime and all adapter assets are intended to ship in the core package.",
+    "Linux upgrades are handled later by a separate extension.",
+    "No release-specific system changes are implemented by this descriptor."
+  ]
+}

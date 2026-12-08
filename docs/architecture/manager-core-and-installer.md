@@ -19,6 +19,7 @@ This document records the agreed starting boundary. It does not authorize or imp
 - The core owns the local Manager UI/API, environment detection, compatibility decisions, installation orchestration, diagnostics, and lifecycle of Manager-owned files and services.
 - Printer-model adapters describe observable hardware and model-specific integration points. Initial adapters target X4 Pro and X4 Plus; the design must allow more manufacturers later.
 - Linux/runtime adapters provide the compatibility layer needed by the core on supported Linux releases. Every adapter required for an offline installation is shipped in the core package; installation must not need internet access to fetch one.
+- The bundled adapter registry validates local descriptors and their hashes without loading executable adapter code. A descriptor is not evidence that an adapter is implemented or tested.
 - Linux and Klipper upgrades are separate extensions with their own update sequence and checks. The core installer does not contain Linux or eMMC images and does not perform those upgrades itself.
 - The same installation engine should be callable from PuTTY and from the Manager UI; the interface may differ, but detection and decisions must be shared.
 
