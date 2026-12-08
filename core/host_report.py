@@ -258,9 +258,10 @@ def probe_manager_api() -> dict[str, Any]:
     }
 
 
-def collect_report(model_confirmation: Optional[str] = None) -> dict[str, Any]:
+def collect_report(model_confirmation: Optional[str] = None,
+                   health: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     os_release = read_os_release()
-    health = probe_manager_api()
+    health = probe_manager_api() if health is None else health
     from installer_decision import plan_operations
     from compatibility import assess_target
     from adapter_registry import load_registry

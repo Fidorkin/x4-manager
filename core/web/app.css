@@ -130,6 +130,18 @@ h1 { margin: 0; font-size: clamp(24px, 3vw, 30px); font-weight: 700; letter-spac
 .feature-planned { color: var(--amber); }
 .secondary-button { min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); cursor: pointer; font-size: 12px; font-weight: 600; }
 .secondary-button:hover { border-color: var(--accent); color: var(--accent); }
+.report-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 15px 0 8px; }
+.report-controls label { color: var(--muted); font-size: 12px; font-weight: 600; }
+.report-select { min-height: 36px; max-width: 100%; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; font-size: 12px; }
+.report-status { min-height: 1.4em; margin: 12px 0; font-size: 12px; }
+.report-summary { margin-top: 12px; }
+.report-services { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.report-services h3 { margin: 0 0 9px; font-size: 13px; }
+.report-services p { margin: 6px 0; color: var(--muted); font-size: 12px; }
+.report-findings { margin: 17px 0 0; padding: 13px 15px 13px 30px; border-radius: 8px; background: var(--panel-muted); color: var(--muted); font-size: 12px; line-height: 1.6; }
+.report-findings strong { display: block; margin: 0 0 6px -15px; color: var(--text); }
+.report-findings li + li { margin-top: 4px; }
+.secondary-button:disabled { opacity: .6; cursor: wait; }
 .segmented-control { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-muted); }
 .segmented-control button { min-width: 45px; height: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; font-size: 11px; font-weight: 650; }
 .segmented-control button.active { background: var(--panel); color: var(--accent); box-shadow: 0 1px 3px rgba(20, 40, 70, .12); }

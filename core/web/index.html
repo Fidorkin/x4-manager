@@ -78,6 +78,15 @@
             <article class="card"><div class="card-header"><div><span class="card-kicker" data-i18n="runtime">Среда</span><h2>Python</h2></div><span class="card-symbol runtime-symbol">⌘</span></div><div class="card-body"><div class="big-value" id="python-version">—</div><p class="muted" data-i18n="pythonNote">Версия среды, в которой запущено ядро X4 Manager.</p></div></article>
             <article class="card"><div class="card-header"><div><span class="card-kicker">Klipper</span><h2 data-i18n="printerService">Служба принтера</h2></div><span class="card-symbol printer-symbol">▣</span></div><div class="card-body"><p class="muted" data-i18n="servicePending">Проверка службы будет добавлена после подтверждения имени службы для этой модели.</p><span class="status-pill status-neutral" data-i18n="notChecked">Не проверено</span></div></article>
             <article class="card"><div class="card-header"><div><span class="card-kicker">Fluidd</span><h2 data-i18n="webInterface">Веб-интерфейс</h2></div><span class="card-symbol">▤</span></div><div class="card-body"><p class="muted" data-i18n="fluiddPending">Подключение и проверка Fluidd появятся в отдельном расширении.</p><span class="status-pill status-neutral" data-i18n="notChecked">Не проверено</span></div></article>
+            <article class="card card-wide" id="host-report-card">
+              <div class="card-header"><div><span class="card-kicker" data-i18n="diagnostics">Диагностика</span><h2 data-i18n="hostReport">Состояние и совместимость</h2></div><span class="card-symbol system-symbol">⌕</span></div>
+              <div class="card-body">
+                <p class="muted" data-i18n="modelConfirmationNote">Выберите модель принтера вручную. Название платы само по себе её не подтверждает.</p>
+                <div class="report-controls"><label for="report-model" data-i18n="printerModel">Модель принтера</label><select id="report-model" class="report-select"><option value="" data-i18n="modelUnknown">Не подтверждена</option><option value="x4-pro">Artillery Sidewinder X4 Pro</option><option value="x4-plus">Artillery Sidewinder X4 Plus</option></select><button class="secondary-button" id="run-report" type="button" data-i18n="runDiagnostics">Обновить диагностику</button></div>
+                <p id="report-status" class="report-status muted" aria-live="polite" data-i18n="reportNotRun">Диагностика ещё не запускалась.</p>
+                <dl id="report-summary" class="data-list report-summary" hidden></dl><div id="report-services" class="report-services" hidden></div><ul id="report-findings" class="report-findings" hidden></ul>
+              </div>
+            </article>
           </div>
         </section>
 

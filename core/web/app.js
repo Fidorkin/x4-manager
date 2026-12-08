@@ -10,6 +10,35 @@
     }
   };
 
+  Object.assign(translations.ru, {
+    diagnostics: "Диагностика", hostReport: "Состояние и совместимость",
+    modelConfirmationNote: "Выберите модель принтера вручную. Название платы само по себе её не подтверждает.",
+    printerModel: "Модель принтера", modelUnknown: "Не подтверждена",
+    runDiagnostics: "Обновить диагностику", reportNotRun: "Диагностика ещё не запускалась.",
+    reportLoading: "Сбор локальных сведений…", reportError: "Не удалось получить диагностический отчёт.",
+    reportLinux: "Linux", reportModel: "Подтверждённая модель", reportCompatibility: "Совместимость",
+    reportManager: "Установка X4 Manager", reportDecision: "Решение установщика",
+    reportReadiness: "Готовность операций",
+    reportServices: "Службы принтера", reportFindings: "Замечания диагностики",
+    noServiceData: "Службы для выбранной модели не определены.", noFindings: "Замечаний нет.",
+    readOnlyNotice: "Отчёт только читает сведения. Он не меняет файлы, службы, прошивку или настройки принтера.",
+    statusLabels: { supported_unverified: "В плане, не проверена", planned_not_verified: "В плане, не проверена", not_in_target_plan: "Не входит в план проверки", verified: "Проверена", blocked: "Заблокировано", invalid_verification_record: "Запись проверки некорректна", core_revision_unknown: "Ревизия ядра неизвестна", tested_on_another_core_revision: "Проверена другая ревизия ядра", unsupported: "Не поддерживается", unknown: "Не определена", ready: "Готово", gates_satisfied_but_executor_not_implemented: "Проверки пройдены, исполнитель ещё не создан", diagnostic_only: "Только диагностика", clean_install_candidate: "Возможна чистая установка (предварительно)", installed_and_responding: "Установлен и отвечает", installed_but_needs_recovery: "Установлен, требуется восстановление", healthy: "Работает", unavailable: "Недоступно", installation_markers_found: "Найдены признаки установки", possible_partial_installation: "Возможно, установлена частично", no_standard_installation_markers_found: "В стандартных местах не найдена" }
+  });
+  Object.assign(translations.en, {
+    diagnostics: "Diagnostics", hostReport: "State and compatibility",
+    modelConfirmationNote: "Select the printer model manually. The board name alone does not confirm it.",
+    printerModel: "Printer model", modelUnknown: "Not confirmed",
+    runDiagnostics: "Refresh diagnostics", reportNotRun: "Diagnostics have not run yet.",
+    reportLoading: "Collecting local information…", reportError: "Could not retrieve the diagnostic report.",
+    reportLinux: "Linux", reportModel: "Confirmed model", reportCompatibility: "Compatibility",
+    reportManager: "X4 Manager installation", reportDecision: "Installer decision",
+    reportReadiness: "Operation readiness",
+    reportServices: "Printer services", reportFindings: "Diagnostic notes",
+    noServiceData: "No services are defined for the selected model.", noFindings: "No notes.",
+    readOnlyNotice: "This report only reads system information. It does not change files, services, firmware, or printer settings.",
+    statusLabels: { supported_unverified: "Planned, unverified", planned_not_verified: "Planned, unverified", not_in_target_plan: "Not in validation plan", verified: "Verified", blocked: "Blocked", invalid_verification_record: "Invalid verification record", core_revision_unknown: "Core revision unknown", tested_on_another_core_revision: "Tested on another core revision", unsupported: "Unsupported", unknown: "Unknown", ready: "Ready", gates_satisfied_but_executor_not_implemented: "Checks pass; executor not implemented", diagnostic_only: "Diagnostics only", clean_install_candidate: "Clean install candidate (preview)", installed_and_responding: "Installed and responding", installed_but_needs_recovery: "Installed, recovery needed", healthy: "Healthy", unavailable: "Unavailable", installation_markers_found: "Installation markers found", possible_partial_installation: "Possible partial installation", no_standard_installation_markers_found: "Not found in standard paths" }
+  });
+
   var root = document.documentElement;
   var shell = document.getElementById("app-shell");
   function getPreference(key) {
@@ -183,8 +212,103 @@
       });
   }
 
+  function reportText(value, labels) {
+    return labels.statusLabels[value] || value || labels.unknown;
+  }
+
+  function addReportRow(list, label, value) {
+    var row = document.createElement("div");
+    var term = document.createElement("dt");
+    var description = document.createElement("dd");
+    term.textContent = label;
+    description.textContent = value || "—";
+    row.appendChild(term);
+    row.appendChild(description);
+    list.appendChild(row);
+  }
+
+  function refreshReport() {
+    var labels = translations[activeLanguage];
+    var status = document.getElementById("report-status");
+    var model = document.getElementById("report-model").value;
+    var url = "/api/report" + (model ? "?model=" + encodeURIComponent(model) : "");
+    status.textContent = labels.reportLoading;
+    document.getElementById("run-report").disabled = true;
+    fetch(url, { cache: "no-store", headers: { "Accept": "application/json" } })
+      .then(function (response) {
+        if (!response.ok) throw new Error("status");
+        return response.json();
+      })
+      .then(function (report) {
+        var summary = document.getElementById("report-summary");
+        var services = document.getElementById("report-services");
+        var findings = document.getElementById("report-findings");
+        var linux = report.system || {};
+        summary.replaceChildren();
+        services.replaceChildren();
+        findings.replaceChildren();
+        addReportRow(summary, labels.reportLinux, [linux.os_name, linux.os_version_id, linux.architecture].filter(Boolean).join(" · "));
+        addReportRow(summary, labels.reportModel, report.printer_model && report.printer_model.value ? report.printer_model.value : labels.unknown);
+        addReportRow(summary, labels.reportCompatibility, reportText(report.compatibility_preview && report.compatibility_preview.status, labels));
+        addReportRow(summary, labels.reportManager, reportText(report.manager && report.manager.state, labels));
+        addReportRow(summary, labels.reportDecision, reportText(report.installer_preview && report.installer_preview.decision, labels));
+        addReportRow(summary, labels.reportReadiness, reportText(report.installer_preview && report.installer_preview.readiness, labels));
+        summary.hidden = false;
+        var serviceTitle = document.createElement("h3");
+        serviceTitle.textContent = labels.reportServices;
+        services.appendChild(serviceTitle);
+        var serviceMap = report.printer_services || {};
+        var serviceKeys = Object.keys(serviceMap);
+        if (!serviceKeys.length) {
+          var empty = document.createElement("p");
+          empty.className = "muted";
+          empty.textContent = labels.noServiceData;
+          services.appendChild(empty);
+        } else {
+          serviceKeys.forEach(function (key) {
+            var line = document.createElement("p");
+            var service = serviceMap[key] || {};
+            line.textContent = key.replace(/_/g, " ") + ": " + (service.active_state || service.load_state || labels.unknown);
+            services.appendChild(line);
+          });
+        }
+        services.hidden = false;
+        var notes = [];
+        if (report.compatibility_preview && report.compatibility_preview.reason) notes.push(report.compatibility_preview.reason);
+        if (report.adapter_resolution && report.adapter_resolution.reason) notes.push(report.adapter_resolution.reason);
+        notes = notes.concat(report.manager && report.manager.diagnostic_findings || [], report.installer_preview && report.installer_preview.reasons || []);
+        var heading = document.createElement("strong");
+        heading.textContent = labels.reportFindings;
+        findings.appendChild(heading);
+        if (!notes.length) {
+          var noNotes = document.createElement("li");
+          noNotes.textContent = labels.noFindings;
+          findings.appendChild(noNotes);
+        } else {
+          notes.forEach(function (note) {
+            var item = document.createElement("li");
+            item.textContent = note;
+            findings.appendChild(item);
+          });
+        }
+        findings.hidden = false;
+        var readOnly = document.createElement("p");
+        readOnly.className = "muted report-readonly";
+        readOnly.textContent = labels.readOnlyNotice;
+        services.appendChild(readOnly);
+        status.textContent = "";
+      })
+      .catch(function () {
+        status.textContent = labels.reportError;
+      })
+      .finally(function () {
+        document.getElementById("run-report").disabled = false;
+      });
+  }
+
   document.getElementById("theme-button").addEventListener("click", toggleTheme);
   document.getElementById("settings-theme-button").addEventListener("click", toggleTheme);
+  document.getElementById("run-report").addEventListener("click", refreshReport);
   document.getElementById("collapse-button").addEventListener("click", function () {
     applySidebarState(!shell.classList.contains("sidebar-collapsed"), true);
   });

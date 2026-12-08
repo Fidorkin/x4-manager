@@ -11,9 +11,9 @@ import stat
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any, Dict, Optional
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
-from host_report import read_os_release, read_text
+from host_report import collect_report, read_os_release, read_text
 
 
 BUILD_INFO_PATH = Path(__file__).with_name("build_info.json")
@@ -121,10 +121,38 @@ class ManagerAPIHandler(BaseHTTPRequestHandler):
             self.wfile.write(content)
 
     def do_GET(self) -> None:
-        request_path = urlsplit(self.path).path
+        parsed_url = urlsplit(self.path)
+        request_path = parsed_url.path
         asset = STATIC_ASSETS.get(request_path)
         if asset is not None:
             self._send_static(*asset)
+            return
+        if request_path == "/api/report":
+            if len(parsed_url.query) > 128:
+                self._send_json(400, {"error": "invalid_query"})
+                return
+            query = parse_qs(parsed_url.query, keep_blank_values=False)
+            models = query.get("model", [])
+            if (set(query) - {"model"} or len(models) > 1
+                    or (models and models[0] not in {"x4-pro", "x4-plus"})):
+                self._send_json(400, {"error": "invalid_printer_model_confirmation"})
+                return
+            try:
+                system_payload = load_system_payload()
+                health = {
+                    "state": "healthy",
+                    "manager_id": system_payload["manager_id"],
+                    "version": system_payload["version"],
+                    "api_version": system_payload["api_version"],
+                    "core_commit": system_payload.get("core_commit"),
+                }
+                self._send_json(200, collect_report(
+                    model_confirmation=models[0] if models else None,
+                    health=health,
+                ))
+            except Exception:
+                # Keep internal paths and command details out of the HTTP response.
+                self._send_json(503, {"error": "report_unavailable"})
             return
         if request_path != "/api/system":
             self._send_json(404, {"error": "not_found"})

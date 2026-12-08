@@ -36,7 +36,7 @@ EXPECTED = {
         "ProtectKernelTunables": "yes",
         "ProtectKernelModules": "yes",
         "ProtectControlGroups": "yes",
-        "RestrictAddressFamilies": "AF_INET",
+        "RestrictAddressFamilies": "AF_UNIX AF_INET",
         "CapabilityBoundingSet": "",
         "UMask": "0077",
     },
