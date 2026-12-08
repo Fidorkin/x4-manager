@@ -41,7 +41,7 @@ Removing an extension does not undo changes that extension already applied to th
 
 The core package contains the core runtime and the adapters needed for the supported targets, as well as the available Manager modules/extensions chosen for that release. It does not bundle Linux or eMMC images. Those belong to separate Linux/Klipper update extensions with their own release artifacts and procedures.
 
-The current package builder creates a distinct read-only diagnostic archive. It bundles all currently implemented adapter code and descriptors, the compatibility plan, and a SHA-256 list. Its metadata states that it is not an installer and cannot change the printer. A real installer archive will be introduced only after its install, backup, recovery, reinstall, and removal actions are implemented and reviewed.
+The current package builder creates a distinct read-only diagnostic archive. It bundles all currently implemented adapter code and descriptors, the compatibility plan, and a SHA-256 list. The read-only bundle validator checks the archive, paths, file types, checksums, and presence of adapter implementations without extracting or executing content. These hashes detect corruption and inconsistency; they do not authenticate the publisher. The archive metadata states that it is not an installer and cannot change the printer. A real installer archive will be introduced only after its install, backup, recovery, reinstall, and removal actions are implemented and reviewed.
 
 ## Validation plan
 

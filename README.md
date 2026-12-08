@@ -29,9 +29,10 @@ Build an offline diagnostic archive (not an installer):
 
 ```sh
 python3 scripts/build_diagnostic_bundle.py
+python3 core/bundle_validator.py dist/ARCHIVE_NAME.tar.gz
 ```
 
-The archive includes the host report, local adapter code/descriptors, compatibility plan, and SHA-256 file list. It excludes Linux/eMMC images and is explicitly marked as unable to install or change the printer. The later installer package will be a separate deliverable after installation actions have been implemented and reviewed.
+Replace `ARCHIVE_NAME.tar.gz` with the name printed by the build command. The validator checks the archive's adjacent SHA-256 file, member paths and types, source checksums, and that each implemented adapter has its descriptor and code included. It reads the archive without extracting or executing it. The archive includes the host report, local adapter code/descriptors, compatibility plan, and SHA-256 file list. It excludes Linux/eMMC images and is explicitly marked as unable to install or change the printer. The later installer package will be a separate deliverable after installation actions have been implemented and reviewed.
 
 The report does not prove a physical printer model or board revision. Do not treat its output as a compatibility or safety approval.
 
