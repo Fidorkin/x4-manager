@@ -1,11 +1,44 @@
+Warning: truncated output (original token count: 3229)
+Total output lines: 291
+
 """Conservative, non-executing installer recommendations."""
 
 from __future__ import annotations
 
 import sys
+import json
+import re
+from pathlib import Path
 from typing import Any, Optional
 
 from installer_plan import plans_for_modes
+
+
+BUILD_INFO_PATH = Path(__file__).with_name("build_info.json")
+PYTHON_VERSION_PATTERN = re.compile(r"^(\d+)\.(\d+)$")
+
+
+def _python_runtime_check() -> dict[str, str]:
+    """Compare this interpreter with the minimum declared by the bundled core."""
+    try:
+        build_info = json.loads(BUILD_INFO_PATH.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return {"status": "blocked", "detail": "minimum_python_metadata_unavailable"}
+    if not isinstance(build_info, dict):
+        return {"status": "blocked", "detail": "minimum_python_metadata_invalid"}
+    minimum = build_info.get("minimum_python")
+
+    match = PYTHON_VERSION_PATTERN.fullmatch(minimum) if isinstance(minimum, str) else None
+    if match is None:
+        return {"status": "blocked", "detail": "minimum_python_metadata_invalid"}
+    required = (int(match.group(1)), int(match.group(2)))
+    current = (sys.version_info[0], sys.version_info[1])
+    return {
+        "status": "passed" if current >= required else "blocked",
+        "detail": "{}; minimum is {}".format(
+            ".".join(str(part) for part in current), minimum
+        ),
+    }
 
 
 def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
@@ -41,13 +74,7 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
             "status": "passed" if linux_runtime_adapter.get("state") == "selected_read_only" else "blocked",
             "detail": linux_runtime_adapter.get("state", "unknown"),
         },
-        {
-            "id": "python_runtime",
-            "status": "passed" if sys.version_info >= (3, 7) else "blocked",
-            "detail": "{}.{}; minimum is 3.7".format(
-                sys.version_info[0], sys.version_info[1]
-            ),
-        },
+        {"id": "python_runtime", **_python_runtime_check()},
         {
             "id": "printer_model",
             "status": "passed" if printer_model else "required",
@@ -116,26 +143,7 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
         mode_readiness[mode] = {
             "status": (
                 "blocked" if blocked else
-                "confirmation_or_action_required" if pending else
-                "gates_satisfied_but_executor_not_implemented"
-            ),
-            "blocked_requirements": blocked,
-            "pending_requirements": pending,
-            "execution_enabled": False,
-        }
-    result["mode_readiness"] = mode_readiness
-    return result
-
-
-def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
-                    adapter_bundle: dict[str, Any],
-                    linux_runtime_adapter: dict[str, Any],
-                    printer_model: Optional[str] = None,
-                    compatibility_preview: Optional[dict[str, Any]] = None,
-                    adapter_resolution: Optional[dict[str, Any]] = None,
-                    ownership_manifest: Optional[dict[str, Any]] = None) -> dict[str, Any]:
-    """Return candidate operations; this module never performs them."""
-    state = manager.get("state")
+                "con…229 tokens truncated…
     api_health = manager.get("api_health", {}).get("state")
     os_id = (os_release.get("ID") or "").lower()
     version_id = os_release.get("VERSION_ID")
