@@ -308,9 +308,12 @@ def print_human(report: dict[str, Any]) -> None:
         scope = operation_plan.get("owned_scope")
         if scope is not None:
             print(f"  Verified Manager-owned scope: {'yes' if scope['verified'] else 'no'}")
+        if operation_plan.get("backup_root"):
             print(f"  Backup destination: {operation_plan['backup_root']}")
         for index, step in enumerate(operation_plan["steps"], start=1):
             print(f"  {index}. {step['summary']}")
+        if operation_plan.get("failure_handling"):
+            print(f"  On failure: {operation_plan['failure_handling']}")
         print("  Preserves: " + ", ".join(operation_plan["preserves"]))
     for reason in plan["reasons"]:
         print(f"Note: {reason}")
