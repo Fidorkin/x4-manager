@@ -47,6 +47,7 @@ DIAGNOSTIC_WEB_FILES = {
     Path("core/web/app.css"),
     Path("core/web/app.js"),
 }
+DIAGNOSTIC_NGINX_FILES = {Path("core/nginx/x4-manager.conf")}
 
 
 def git_revision() -> str:
@@ -74,9 +75,11 @@ def collect_sources() -> list[tuple[Path, bytes]]:
         relative_path = path.relative_to(REPO_ROOT)
         if (path.is_file()
                 and (path.suffix in {".py", ".json", ".service"}
-                     or relative_path in DIAGNOSTIC_WEB_FILES)
+                     or relative_path in DIAGNOSTIC_WEB_FILES
+                     or relative_path in DIAGNOSTIC_NGINX_FILES)
                 and (relative_path in DIAGNOSTIC_CORE_FILES
                      or relative_path in DIAGNOSTIC_WEB_FILES
+                     or relative_path in DIAGNOSTIC_NGINX_FILES
                      or relative_path.parts[:2] == ("core", "adapters"))):
             core_paths.append(relative_path)
     for relative_path in (*DOCUMENT_FILES, *core_paths):

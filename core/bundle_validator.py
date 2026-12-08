@@ -40,6 +40,7 @@ ALLOWED_DIAGNOSTIC_WEB_FILES = {
     "core/web/app.css",
     "core/web/app.js",
 }
+ALLOWED_DIAGNOSTIC_NGINX_FILES = {"core/nginx/x4-manager.conf"}
 
 
 class BundleValidationError(ValueError):
@@ -239,6 +240,12 @@ def _validate_web_assets(checksums: dict[str, str]) -> None:
         raise BundleValidationError("diagnostic bundle must include only the complete approved web shell")
 
 
+def _validate_nginx_asset(checksums: dict[str, str]) -> None:
+    included = {path for path in checksums if path.startswith("core/nginx/")}
+    if included != ALLOWED_DIAGNOSTIC_NGINX_FILES:
+        raise BundleValidationError("diagnostic bundle must include only the approved LAN proxy template")
+
+
 def validate_bundle(archive_path: Path) -> dict[str, Any]:
     """Validate file hash, archive layout and contents without writing to disk."""
     archive_path = archive_path.expanduser()
@@ -334,6 +341,7 @@ def validate_bundle(archive_path: Path) -> dict[str, Any]:
             raise BundleValidationError(f"SHA-256 mismatch for bundled file: {relative}")
     _validate_adapter_catalog(control_files, checksums)
     _validate_web_assets(checksums)
+    _validate_nginx_asset(checksums)
     if not info["source_revision"].startswith(expected_root.rsplit("-", 1)[-1]):
         raise BundleValidationError("bundle filename and source revision do not match")
 
