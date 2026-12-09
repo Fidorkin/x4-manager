@@ -63,6 +63,22 @@ MODE_PLANS: dict[str, dict[str, Any]] = {
         "preserves": ["Manager settings", "modules", "extensions", "Linux", "Klipper", "Moonraker", "printer firmware", "printer configuration", "screen software", "unrelated services"],
         "automatic_backup": True,
     },
+    "printer_stack_recovery": {
+        "purpose": "Restore the model-matched factory Klipper, Moonraker, Fluidd, configuration, logs, and G-code directories while leaving Linux/eMMC and printer firmware alone.",
+        "steps": [
+            {"id": "preflight", "effect": "read_only", "summary": "Require a manually confirmed X4 model, Debian base release 10, known printer-service states, no nested mounts under /home/mks, and the pinned model-specific factory archive."},
+            {"id": "confirm_factory_restore", "effect": "confirmation", "summary": "Show the exact /home/mks backup scope, restored directories, preserved extra files, and require a typed final confirmation."},
+            {"id": "download_and_verify", "effect": "network_read_and_local_write", "summary": "After final confirmation, download the factory user-space archive and verify its fixed size, SHA-256, archive paths, file types, and required Fluidd/Klipper directories."},
+            {"id": "stop_printer_services", "effect": "service_change", "summary": "Stop only Klipper and Moonraker before creating a consistent file backup."},
+            {"id": "backup_printer_files", "effect": "filesystem_write", "summary": "Create and read back a SHA-256 verified backup of all of /home/mks before replacing files."},
+            {"id": "restore_factory_roots", "effect": "filesystem_write", "summary": "Overlay only Klipper, Moonraker, Fluidd, printer_data, Klipper configuration/logs, and G-code roots from the pinned archive; leave extra files and unrelated home directories in place."},
+            {"id": "restart_printer_services", "effect": "service_change", "summary": "Restart Klipper and Moonraker and report the verified backup location."},
+        ],
+        "failure_handling": "If download, validation, backup, or service preflight fails, do not stop services or change printer files. If restore or restart fails, restore the verified /home/mks backup and restart the original Klipper/Moonraker services; retain the backup for manual review.",
+        "preserves": ["Linux", "eMMC layout", "printer MCU firmware", "files outside the selected Klipper/Fluidd roots", "files absent from the factory archive", "verified full /home/mks backup"],
+        "automatic_backup": True,
+        "compatibility_evidence_created": False,
+    },
     "full_reinstall": {
         "purpose": "Back up Manager data, remove the recognized Manager installation completely, and install the selected release from scratch.",
         "steps": [

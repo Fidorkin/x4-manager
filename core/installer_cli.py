@@ -67,6 +67,7 @@ REQUIREMENT_LABELS = {
     "recognized_manager_installation": "распознанная установка Manager",
     "manager_owned_scope_verified": "проверенный список файлов Manager",
     "backup_created": "создать и проверить резервную копию",
+    "factory_archive_available": "загрузить и проверить заводской архив",
     "backup_offered_or_skipped": "выбрать создание или пропуск резервной копии",
     "check_compatibility_evidence": "проверить данные о совместимости",
     "verify_linux_adapter": "проверить адаптер Linux",
@@ -78,6 +79,7 @@ MODE_PURPOSES = {
     "core_recovery": "Заменить только ядро Manager, сохранив модули, расширения и данные.",
     "full_reinstall": "Сохранить резервную копию, удалить установку Manager и установить выпуск заново.",
     "remove": "Удалить распознанную установку Manager, не меняя работу принтера и Linux.",
+    "printer_stack_recovery": "Восстановить заводские Klipper, Moonraker, Fluidd и файлы принтера из проверенного архива.",
 }
 STEP_LABELS = {
     "preflight": "Повторно проверить состояние принтера, системы и Manager.",
@@ -102,6 +104,12 @@ STEP_LABELS = {
     "offer_backup": "Предложить резервную копию вне папок Manager.",
     "confirm_removal": "Показать точный список файлов Manager и запросить окончательное подтверждение.",
     "backup_if_selected": "Если выбрана копия, создать и проверить её до удаления.",
+    "download_and_verify": "Загрузить заводской архив и сверить размер, SHA-256 и состав файлов.",
+    "confirm_factory_restore": "Показать область восстановления и запросить финальное подтверждение.",
+    "backup_printer_files": "Остановить Klipper и Moonraker, затем сохранить и проверить весь /home/mks.",
+    "stop_printer_services": "Остановить только Klipper и Moonraker.",
+    "restore_factory_roots": "Восстановить выбранные файлы Klipper, Moonraker и Fluidd.",
+    "restart_printer_services": "Перезапустить Klipper и Moonraker.",
 }
 
 
@@ -137,6 +145,7 @@ def _show_candidate_modes(report: dict[str, Any]) -> None:
         "core_recovery": "Восстановление ядра",
         "full_reinstall": "Полная переустановка",
         "remove": "Удаление Manager",
+        "printer_stack_recovery": "Восстановление Klipper, Moonraker и Fluidd",
     }
     candidates = preview.get("candidate_modes", [])
     print("\nПредлагаемые режимы:")
@@ -163,6 +172,7 @@ def _select_candidate_mode(report: dict[str, Any]) -> Optional[str]:
         "core_recovery": "Восстановление ядра",
         "full_reinstall": "Полная переустановка",
         "remove": "Удаление Manager",
+        "printer_stack_recovery": "Восстановление Klipper, Moonraker и Fluidd",
     }
     available = [mode for mode in candidates if isinstance(mode, str)]
     print("\nВыберите режим для просмотра плана:")
@@ -214,7 +224,7 @@ def _show_mode_plan(report: dict[str, Any], mode: str) -> None:
                 step_id = step.get("id", "")
                 label = STEP_LABELS.get(step_id, step.get("summary", step_id or "шаг"))
                 print("  - {}".format(label))
-    print("\nИсполнитель этого режима ещё не подключён. Изменений не внесено.")
+    print("\nЭто предварительный план; этот экран не выполняет действий.")
 
 
 def _confirm_test_install(report: dict[str, Any], model: str) -> int:

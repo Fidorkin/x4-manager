@@ -65,3 +65,7 @@ The installer repeats host and package checks, asks for the physical printer mod
 ## Project direction
 
 The first printer targets are Artillery Sidewinder X4 Pro and X4 Plus. Linux 10, 11, 12, and possibly 13 are the planned test range. Support status will be established through testing on the printers after the Manager reaches a complete, reviewable state.
+
+## Printer software recovery
+
+The guarded PuTTY installer includes a separate factory-software recovery for manually confirmed X4 Pro and X4 Plus printers running Debian base release 10. It downloads the model-matched Klipper/Moonraker/Fluidd user-space archive only when selected, checks the pinned size and SHA-256, backs up the complete `/home/mks` tree, and overlays the archived Klipper, Moonraker, Fluidd, configuration, log, and G-code roots. Files absent from the archive and files outside the selected roots remain. It does not flash Linux/eMMC or printer firmware. The archive is about 410 MB for Pro and 421 MB for Plus; it is removed from the cache after the operation, while the verified backup remains under `/var/backups/x4-printer-stack`. This mode is not yet validated on a physical printer.

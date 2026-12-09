@@ -49,6 +49,7 @@ REQUIRED_CORE_FILES = {
     "core/nginx_preflight.py",
     "core/ownership_manifest.py",
     "core/ownership_manifest_writer.py",
+    "core/printer_stack_recovery.py",
     "core/service_activation.py",
     "core/service_unit.py",
     "core/test_install_confirmation.py",

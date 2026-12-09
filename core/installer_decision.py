@@ -191,7 +191,8 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
             if check and check["status"] == "blocked":
                 blocked.append(requirement)
         executable_by_cli = mode in {
-            "test_install", "core_recovery", "full_reinstall", "remove"
+            "test_install", "core_recovery", "full_reinstall", "remove",
+            "printer_stack_recovery",
         }
         mode_readiness[mode] = {
             "status": (
@@ -274,6 +275,30 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
 
     reasons.append("Printer model must be explicitly confirmed; host identifiers alone are not proof.")
 
+    factory_recovery_supported = (
+        printer_model in {"x4-pro", "x4-plus"}
+        and str(compatibility_preview.get("linux", {}).get("base_release")) == "10"
+        and linux_runtime_adapter.get("state") == "selected_read_only"
+        and adapter_resolution.get("selected_adapter_ids")
+    )
+
+    def add_stack_recovery(candidate_modes: list[str], requirements: dict[str, list[str]],
+                           notes: dict[str, str]) -> None:
+        if not factory_recovery_supported:
+            return
+        candidate_modes.append("printer_stack_recovery")
+        requirements["printer_stack_recovery"] = [
+            "root_privileges", "confirm_printer_model", "linux_adapter_available",
+            "confirm_linux_release", "factory_archive_available", "backup_created",
+            "explicit_confirmation",
+        ]
+        notes["printer_stack_recovery"] = (
+            "Download and SHA-256 verify the model-matched factory user-space archive, back up /home/mks, "
+            "then restore only Klipper, Moonraker, Fluidd, printer configuration, log, and G-code roots. "
+            "Linux/eMMC, printer firmware, and files outside those roots are not changed. "
+            "Files absent from the factory archive are preserved."
+        )
+
     if state == "no_standard_installation_markers_found":
         candidate_modes = ["clean_install"]
         mode_requirements = {
@@ -289,6 +314,7 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
         mode_notes = {
             "clean_install": "Install the release only after its exact printer/Linux combination has verified compatibility evidence.",
         }
+        add_stack_recovery(candidate_modes, mode_requirements, mode_notes)
         # A development install is a separate, explicitly unverified path. It is
         # considered only for a manually confirmed printer and an exact target
         # already listed as planned in the compatibility matrix.
@@ -327,10 +353,7 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
             if manager_is_healthy
             else ["core_recovery", "full_reinstall", "remove"]
         )
-        return finish({
-            "decision": "installed_and_responding" if manager_is_healthy else "installed_but_needs_recovery",
-            "candidate_modes": candidate_modes,
-            "mode_requirements": {
+        mode_requirements = {
                 "update": [
                     "root_privileges", "healthy_manager", "linux_adapter_available",
                     "python_runtime_compatible", "service_unit_template_valid",
@@ -361,13 +384,19 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
                     "backup_offered_or_skipped", "manager_owned_scope_verified",
                     "explicit_confirmation",
                 ],
-            },
-            "mode_notes": {
+            }
+        mode_notes = {
                 "update": "Stage and validate the release, stop only X4 Manager, create and verify a backup, replace the Manager release, restart only X4 Manager, and check its local health. A failed activation is left for manual diagnosis; no automatic rollback is performed.",
                 "core_recovery": "Replace the core only and preserve Manager settings, modules, and extensions.",
                 "full_reinstall": "Create a Manager backup, replace the recognized installation, then install a fresh core with empty Manager data.",
                 "remove": "Offer a Manager backup by default and remove only Manager-owned files and services.",
-            },
+            }
+        add_stack_recovery(candidate_modes, mode_requirements, mode_notes)
+        return finish({
+            "decision": "installed_and_responding" if manager_is_healthy else "installed_but_needs_recovery",
+            "candidate_modes": candidate_modes,
+            "mode_requirements": mode_requirements,
+            "mode_notes": mode_notes,
             "reasons": reasons + ([
                 "Manager service is active and its local API responded. Printer and extension health have not been checked."
             ] if manager_is_healthy else [

@@ -13,6 +13,11 @@ from core_package_validator import validate_package
 from host_report import collect_report, print_human
 from install_preflight import _verify_installer_sources
 from installer_lifecycle import full_reinstall, recover_core, remove_manager
+from printer_stack_recovery import (
+    PrinterStackRecoveryError,
+    inspect_factory_archive,
+    recover_printer_stack,
+)
 from test_install_cli import run as run_test_install
 
 
@@ -25,6 +30,7 @@ MODE_LABELS = {
     "test_install": "Чистая тестовая установка ядра",
     "core_recovery": "Восстановление ядра с сохранением данных",
     "full_reinstall": "Полная переустановка с резервной копией",
+    "printer_stack_recovery": "Восстановление Klipper, Moonraker, Fluidd и файлов Fluidd",
     "remove": "Полное удаление X4 Manager",
 }
 FINAL_CONFIRMATIONS = {
@@ -192,6 +198,39 @@ def _confirm_action(report: dict[str, Any], mode: str) -> tuple[bool, bool]:
     return True, create_backup
 
 
+def _confirm_printer_stack_recovery(report: dict[str, Any], model: str) -> bool:
+    blocked = _readiness_blockers(report, "printer_stack_recovery")
+    if blocked:
+        print("\nВосстановление принтерных файлов заблокировано проверками:")
+        for requirement in blocked:
+            print("  - {}".format(requirement))
+        return False
+    if not _confirm_unverified_target(report, model):
+        print("Подтверждения модели и Linux не приняты. Изменений не внесено.")
+        return False
+    archive = inspect_factory_archive(model)
+    if archive.get("state") != "available":
+        print("Для этой модели нет закреплённого заводского архива. Изменений не внесено.")
+        return False
+    print("\nВосстановление затронет только файловые каталоги Klipper/Fluidd под /home/mks:")
+    for path in ("klipper", "klippy-env", "klipper_config", "klipper_logs",
+                 "moonraker", "moonraker-env", "fluidd", "printer_data", "gcode_files"):
+        print("  - /home/mks/{}".format(path))
+    print("Перед остановкой служб создаётся проверенная полная копия /home/mks:")
+    print("  /var/backups/x4-printer-stack")
+    print("Заводские файлы перезапишут совпадающие пути. Файлы, которых нет в архиве, останутся.")
+    print("Linux, разделы eMMC и прошивка платы не перепрошиваются. Требуется интернет для загрузки архива.")
+    print("Размер архива: {} МБ; контрольная сумма SHA-256 закреплена в установщике.".format(
+        round(archive["size"] / (1024 * 1024), 1)
+    ))
+    expected = "RECOVER X4 PRINTER SOFTWARE"
+    final = _read("Для продолжения введите точно [{}]: ".format(expected))
+    if final != expected:
+        print("Финальное подтверждение не совпало. Изменений не внесено.")
+        return False
+    return True
+
+
 def run(archive: Path, model: Optional[str] = None) -> int:
     if os.geteuid() != 0:
         print("Запустите установщик через sudo; до подтверждений система не меняется.")
@@ -215,6 +254,18 @@ def run(archive: Path, model: Optional[str] = None) -> int:
         return 0
     if mode == "test_install":
         return run_test_install(archive, selected_model)
+    if mode == "printer_stack_recovery":
+        if not _confirm_printer_stack_recovery(report, selected_model):
+            return 1
+        try:
+            result = recover_printer_stack(selected_model)
+        except Exception as error:
+            print("\nВосстановление не завершено: {}".format(error))
+            print("Проверьте указанную резервную копию; Linux и eMMC не перепрошивались.")
+            return 2
+        print("\nВосстановление завершено:")
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
     if mode not in {"core_recovery", "full_reinstall", "remove"}:
         print("Этот режим пока недоступен. Изменений не внесено.")
         return 2
