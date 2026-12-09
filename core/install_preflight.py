@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import stat
 from pathlib import Path
 from typing import Any
 
@@ -35,13 +36,13 @@ def _verify_installer_sources(
                 raise InstallerSourceMismatchError(
                     "Installer source path is missing: {}".format(source_path)
                 ) from error
-            if not __import__("stat").S_ISDIR(metadata.st_mode) or __import__("stat").S_ISLNK(metadata.st_mode):
+            if not stat.S_ISDIR(metadata.st_mode) or stat.S_ISLNK(metadata.st_mode):
                 raise InstallerSourceMismatchError(
                     "Installer source path is unsafe: {}".format(source_path)
                 )
         try:
             metadata = local_path.lstat()
-            if not __import__("stat").S_ISREG(metadata.st_mode) or __import__("stat").S_ISLNK(metadata.st_mode):
+            if not stat.S_ISREG(metadata.st_mode) or __import__("stat").S_ISLNK(metadata.st_mode):
                 raise InstallerSourceMismatchError(
                     "Installer source file is unsafe: {}".format(source_path)
                 )
