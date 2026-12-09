@@ -463,7 +463,9 @@
     var grid = document.querySelector('.page[data-view="' + view + '"] .card-grid');
     if (!grid) return [];
     return Array.prototype.map.call(grid.querySelectorAll(".card"), function (card, index) {
-      if (!card.getAttribute("data-order-id")) card.setAttribute("data-order-id", view + "-" + index);
+      if (!card.getAttribute("data-order-id")) {
+        card.setAttribute("data-order-id", card.id || view + "-" + index);
+      }
       return card.getAttribute("data-order-id");
     });
   }
