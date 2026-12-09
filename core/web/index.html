@@ -31,10 +31,10 @@
           <button type="button" data-language="ru">RU</button>
           <button type="button" data-language="en">EN</button>
         </div>
-        <div class="sidebar-meta">
+        <button class="sidebar-meta version-button" id="versions-button" type="button" aria-label="История версий ядра и API">
           <span><span data-i18n="core">Ядро</span> <b id="core-version">—</b></span>
           <span>API <b id="api-version">—</b></span>
-        </div>
+        </button>
       </div>
     </aside>
 
@@ -113,5 +113,14 @@
     </div>
     <button class="sidebar-backdrop" id="sidebar-backdrop" type="button" aria-label="Закрыть меню"></button>
   </div>
+  <dialog class="version-dialog" id="version-dialog" aria-labelledby="version-dialog-title">
+    <div class="version-dialog-head"><h2 id="version-dialog-title" data-i18n="versionHistory">История версий</h2><button class="icon-button" id="version-dialog-close" type="button" aria-label="Закрыть">×</button></div>
+    <div class="version-dialog-body">
+      <section><h3 data-i18n="coreVersionTitle">Ядро X4 Manager</h3><p class="version-current"><span data-i18n="currentVersion">Текущая версия</span>: <strong id="history-core-version">—</strong></p><p class="muted" data-i18n="unpublishedCore">Сборка разработки; дата публикации не назначена.</p></section>
+      <section><h3 data-i18n="apiVersionTitle">API</h3><p class="version-current"><span data-i18n="currentVersion">Текущая версия</span>: <strong id="history-api-version">—</strong></p><p class="muted" data-i18n="unpublishedApi">Версия API включена в сборку; отдельная публикация не выпускалась.</p></section>
+      <section><h3 data-i18n="sourceRevision">Ревизия исходного кода</h3><code class="version-commit" id="history-source-commit">—</code></section>
+      <p class="muted" data-i18n="noPublishedHistory">История опубликованных версий появится после выпуска первого релиза.</p>
+    </div>
+  </dialog>
 </body>
 </html>
