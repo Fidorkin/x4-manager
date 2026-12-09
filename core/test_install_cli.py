@@ -98,11 +98,23 @@ def run(archive: Path, model: Optional[str] = None) -> int:
     print("Модули, расширения, прошивка и конфигурация принтера не устанавливаются и не меняются.")
 
     confirmed_model = _read("Введите модель [{}]: ".format(selected_model))
+    if confirmed_model is None:
+        print("Операция отменена. Изменений не внесено.")
+        return 1
     confirmed_linux = _read("Введите Linux точно [{}]: ".format(linux_label))
+    if confirmed_linux is None:
+        print("Операция отменена. Изменений не внесено.")
+        return 1
     confirmed_architecture = _read("Введите архитектуру точно [{}]: ".format(architecture))
+    if confirmed_architecture is None:
+        print("Операция отменена. Изменений не внесено.")
+        return 1
     risk = _read("Чтобы принять непроверенную совместимость, введите UNVERIFIED: ")
+    if risk is None:
+        print("Операция отменена. Изменений не внесено.")
+        return 1
     typed_token = _read("Введите цель точно:\n{}\n> ".format(token))
-    if None in (confirmed_model, confirmed_linux, confirmed_architecture, risk, typed_token):
+    if typed_token is None:
         print("Операция отменена. Изменений не внесено.")
         return 1
 
