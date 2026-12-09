@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a separate offline X4 Manager core payload (not yet an installer)."""
+"""Build an offline X4 Manager core payload for a gated test installer only."""
 
 from __future__ import annotations
 
