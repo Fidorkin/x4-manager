@@ -20,12 +20,14 @@ ALLOWED_DIRECTORY_ROOTS = (
 )
 ALLOWED_FILES = {
     "/etc/systemd/system/x4-manager.service",
+    "/etc/nginx/conf.d/x4-manager.conf",
 }
 ALLOWED_SERVICES = {"x4-manager.service"}
 REQUIRED_PATHS = {
     "/opt/x4-manager": "directory",
     "/var/lib/x4-manager": "directory",
     "/etc/systemd/system/x4-manager.service": "file",
+    "/etc/nginx/conf.d/x4-manager.conf": "file",
 }
 
 
