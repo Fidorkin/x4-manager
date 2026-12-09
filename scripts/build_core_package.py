@@ -16,7 +16,7 @@ from typing import Iterable
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 COMMIT_PATTERN = re.compile(r"^[0-9a-f]{40}$")
-ALLOWED_CORE_SUFFIXES = {".py", ".json", ".service", ".html", ".css", ".js"}
+ALLOWED_CORE_SUFFIXES = {".py", ".json", ".service", ".html", ".css", ".js", ".conf"}
 DOCUMENT_FILES = (
     Path("README.md"),
     Path("core/README.md"),
