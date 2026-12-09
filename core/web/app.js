@@ -24,6 +24,7 @@
     reportServices: "Службы принтера", reportFindings: "Замечания диагностики",
     noServiceData: "Службы для выбранной модели не определены.", noFindings: "Замечаний нет.",
     readOnlyNotice: "Отчёт только читает сведения. Он не меняет файлы, службы, прошивку или настройки принтера.",
+    serviceStates: { active: "Работает", inactive: "Остановлена", failed: "Ошибка", activating: "Запускается", deactivating: "Останавливается", unknown: "Не определено" },
     statusLabels: { supported_unverified: "В плане, не проверена", planned_not_verified: "В плане, не проверена", not_in_target_plan: "Не входит в план проверки", verified: "Проверена", blocked: "Заблокировано", invalid_verification_record: "Запись проверки некорректна", core_revision_unknown: "Ревизия ядра неизвестна", tested_on_another_core_revision: "Проверена другая ревизия ядра", unsupported: "Не поддерживается", unknown: "Не определена", ready: "Готово", gates_satisfied_but_executor_not_implemented: "Проверки пройдены, исполнитель ещё не создан", diagnostic_only: "Только диагностика", clean_install_candidate: "Возможна чистая установка (предварительно)", installed_and_responding: "Установлен и отвечает", installed_but_needs_recovery: "Установлен, требуется восстановление", healthy: "Работает", unavailable: "Недоступно", installation_markers_found: "Найдены признаки установки", possible_partial_installation: "Возможно, установлена частично", no_standard_installation_markers_found: "В стандартных местах не найдена" }
   });
   Object.assign(translations.en, {
@@ -40,6 +41,7 @@
     reportServices: "Printer services", reportFindings: "Diagnostic notes",
     noServiceData: "No services are defined for the selected model.", noFindings: "No notes.",
     readOnlyNotice: "This report only reads system information. It does not change files, services, firmware, or printer settings.",
+    serviceStates: { active: "Active", inactive: "Inactive", failed: "Failed", activating: "Starting", deactivating: "Stopping", unknown: "Unknown" },
     statusLabels: { supported_unverified: "Planned, unverified", planned_not_verified: "Planned, unverified", not_in_target_plan: "Not in validation plan", verified: "Verified", blocked: "Blocked", invalid_verification_record: "Invalid verification record", core_revision_unknown: "Core revision unknown", tested_on_another_core_revision: "Tested on another core revision", unsupported: "Unsupported", unknown: "Unknown", ready: "Ready", gates_satisfied_but_executor_not_implemented: "Checks pass; executor not implemented", diagnostic_only: "Diagnostics only", clean_install_candidate: "Clean install candidate (preview)", installed_and_responding: "Installed and responding", installed_but_needs_recovery: "Installed, recovery needed", healthy: "Healthy", unavailable: "Unavailable", installation_markers_found: "Installation markers found", possible_partial_installation: "Possible partial installation", no_standard_installation_markers_found: "Not found in standard paths" }
   });
 
@@ -52,6 +54,7 @@
     try { window.localStorage.setItem(key, value); } catch (_error) { /* preference remains session-only */ }
   }
   var activeLanguage = getPreference("x4-language") || "ru";
+  var lastPrinterServices = null;
 
   function applyLanguage(language) {
     activeLanguage = translations[language] ? language : "ru";
@@ -70,6 +73,10 @@
     updateSidebarLabel();
     updateConnectionLabel();
     updateCardLabels();
+    if (lastPrinterServices) {
+      updateServicePill("klipper-service-state", lastPrinterServices.klipper, labels);
+      updateServicePill("screen-service-state", lastPrinterServices.screen_client, labels);
+    }
     updatePageTitle();
   }
 
@@ -231,6 +238,20 @@
     list.appendChild(row);
   }
 
+  function updateServicePill(id, service, labels) {
+    var pill = document.getElementById(id);
+    if (!pill) return;
+    pill.classList.remove("status-neutral", "status-good", "status-bad");
+    if (!service) {
+      pill.textContent = translations[activeLanguage].notChecked;
+      pill.classList.add("status-neutral");
+      return;
+    }
+    var state = service.active_state || service.load_state || "unknown";
+    pill.textContent = labels.serviceStates[state] || state;
+    pill.classList.add(state === "active" ? "status-good" : state === "failed" ? "status-bad" : "status-neutral");
+  }
+
   function refreshReport() {
     var labels = translations[activeLanguage];
     var status = document.getElementById("report-status");
@@ -248,6 +269,8 @@
         var services = document.getElementById("report-services");
         var findings = document.getElementById("report-findings");
         var linux = report.system || {};
+        var serviceMap = report.printer_services || {};
+        lastPrinterServices = serviceMap;
         summary.replaceChildren();
         var modes = document.getElementById("report-modes");
         services.replaceChildren();
@@ -259,6 +282,8 @@
         addReportRow(summary, labels.reportManager, reportText(report.manager && report.manager.state, labels));
         addReportRow(summary, labels.reportDecision, reportText(report.installer_preview && report.installer_preview.decision, labels));
         addReportRow(summary, labels.reportReadiness, reportText(report.installer_preview && report.installer_preview.readiness, labels));
+        updateServicePill("klipper-service-state", serviceMap.klipper, labels);
+        updateServicePill("screen-service-state", serviceMap.screen_client, labels);
         summary.hidden = false;
         var modesTitle = document.createElement("h3");
         modesTitle.textContent = labels.reportModes;
@@ -306,7 +331,6 @@
         var serviceTitle = document.createElement("h3");
         serviceTitle.textContent = labels.reportServices;
         services.appendChild(serviceTitle);
-        var serviceMap = report.printer_services || {};
         var serviceKeys = Object.keys(serviceMap);
         if (!serviceKeys.length) {
           var empty = document.createElement("p");

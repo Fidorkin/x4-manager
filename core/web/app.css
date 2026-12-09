@@ -12,6 +12,8 @@
   --green-soft: #e8f6f0;
   --amber: #997027;
   --amber-soft: #fbf3df;
+  --red: #b6404a;
+  --red-soft: #fdebed;
   --shadow: 0 8px 26px rgba(37, 57, 82, .045);
   --sidebar-width: 258px;
   font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
@@ -31,6 +33,8 @@
   --green-soft: #1d3b34;
   --amber: #ecc66e;
   --amber-soft: #3a3324;
+  --red: #f1888e;
+  --red-soft: #42282d;
   --shadow: 0 8px 26px rgba(0, 0, 0, .14);
 }
 
@@ -118,6 +122,8 @@ h1 { margin: 0; font-size: clamp(24px, 3vw, 30px); font-weight: 700; letter-spac
 .status-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 17px; color: var(--muted); font-size: 12px; }
 .status-pill { display: inline-flex; align-items: center; min-height: 25px; padding: 4px 9px; border-radius: 20px; background: var(--panel-muted); color: var(--muted); font-size: 11px; font-weight: 600; }
 .status-neutral { background: var(--panel-muted); }
+.status-good { background: var(--green-soft); color: var(--green); }
+.status-bad { background: var(--red-soft); color: var(--red); }
 .big-value { margin: 4px 0 8px; font-size: 28px; font-weight: 700; letter-spacing: -.5px; }
 .feature-list { display: grid; }
 .feature-list > div { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
