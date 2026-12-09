@@ -24,7 +24,7 @@ MAX_MEMBERS = 10000
 SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 COMMIT_PATTERN = re.compile(r"^[0-9a-f]{40}$")
 PYTHON_VERSION_PATTERN = re.compile(r"^\d+\.\d+$")
-CORE_SUFFIXES = {".py", ".json", ".service", ".html", ".css", ".js"}
+CORE_SUFFIXES = {".py", ".json", ".service", ".html", ".css", ".js", ".conf"}
 REQUIRED_DOCUMENTS = {
     "README.md",
     "core/README.md",
