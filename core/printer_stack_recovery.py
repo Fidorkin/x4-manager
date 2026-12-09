@@ -28,13 +28,13 @@ FACTORY_ARCHIVES = {
         "name": "sw4pro-factory.tar.bz2",
         "size": 410448125,
         "sha256": "0cb73533060e1f810914f3af175776905d3ce72022c4149f5c8008a1d5eb1b94",
-        "url": "https://github.com/grumat/artillery-x4-pro_config/releases/download/User_Profiles/sw4pro-factory.tar.bz2",
+        "url": "https://github.com/Fidorkin/x4-manager/releases/download/factory-printer-software-2026-12-09/sw4pro-factory.tar.bz2",
     },
     "x4-plus": {
         "name": "sw4plus-factory.tar.bz2",
         "size": 421252109,
         "sha256": "47c770b66bd15b933d8863654f3d6b51e543b271c4e0fb9df2af8a5e998b8a67",
-        "url": "https://github.com/grumat/artillery-x4-pro_config/releases/download/User_Profiles/sw4plus-factory.tar.bz2",
+        "url": "https://github.com/Fidorkin/x4-manager/releases/download/factory-printer-software-2026-12-09/sw4plus-factory.tar.bz2",
     },
 }
 REQUIRED_TREE_NAMES = {"klipper", "moonraker", "fluidd", "klipper_config", "gcode_files"}
