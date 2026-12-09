@@ -6,6 +6,20 @@ from typing import Any, Optional
 
 
 MODE_PLANS: dict[str, dict[str, Any]] = {
+    "test_install": {
+        "purpose": "Install a development build only for a manually confirmed printer/Linux combination that is listed as planned but has not yet been verified.",
+        "steps": [
+            {"id": "preflight", "effect": "read_only", "summary": "Recheck that no standard Manager installation is present, confirm the physical printer model, verify that its detected Linux release is listed as planned, and record the detected architecture for manual confirmation."},
+            {"id": "confirm_unverified_target", "effect": "confirmation", "summary": "Show the exact printer model and Linux release; require explicit confirmation of both and acceptance that compatibility is unverified."},
+            {"id": "stage_package", "effect": "filesystem_write", "summary": "Stage the complete offline development release and validate its checksums before activation."},
+            {"id": "activate_test_manager", "effect": "service_change", "summary": "Install only Manager-owned files and start only x4-manager.service; do not modify printer services, firmware, or configuration."},
+            {"id": "verify_health", "effect": "read_only_after_change", "summary": "Check the Manager service and local health endpoint, then show that this was an unverified development installation."},
+        ],
+        "failure_handling": "If staging or validation fails, do not activate the service. If activation or health checks fail, stop for manual diagnosis; do not alter printer services or automatically claim compatibility.",
+        "preserves": ["Linux", "Klipper", "Moonraker", "printer firmware", "printer configuration", "screen software", "unrelated services"],
+        "automatic_backup": False,
+        "compatibility_evidence_created": False,
+    },
     "clean_install": {
         "purpose": "Install the core and all modules/extensions selected for this release on a printer with no existing Manager installation.",
         "steps": [

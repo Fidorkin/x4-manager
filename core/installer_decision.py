@@ -262,18 +262,45 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
     reasons.append("Printer model must be explicitly confirmed; host identifiers alone are not proof.")
 
     if state == "no_standard_installation_markers_found":
+        candidate_modes = ["clean_install"]
+        mode_requirements = {
+            "clean_install": [
+                "root_privileges", "confirm_printer_model", "linux_adapter_available",
+                "python_runtime_compatible", "service_unit_template_valid",
+                "systemd_version_compatible", "service_identity_available",
+                "compatibility_verified", "confirm_install_target",
+                "confirm_no_existing_manager_installation",
+            ],
+        }
+        mode_notes = {
+            "clean_install": "Install the release only after its exact printer/Linux combination has verified compatibility evidence.",
+        }
+        # A development install is a separate, explicitly unverified path. It is
+        # considered only for a manually confirmed printer and an exact target
+        # already listed as planned in the compatibility matrix.
+        if (printer_model
+                and compatibility_preview.get("status") == "planned_not_verified"
+                and compatibility_preview.get("architecture")
+                and adapter_resolution.get("state") == "selected"):
+            candidate_modes.append("test_install")
+            mode_requirements["test_install"] = [
+                "root_privileges", "confirm_printer_model", "confirm_linux_release",
+                "linux_adapter_available", "python_runtime_compatible",
+                "service_unit_template_valid", "systemd_version_compatible",
+                "service_identity_available", "confirm_install_target",
+                "confirm_no_existing_manager_installation", "explicit_confirmation",
+                "accept_unverified_compatibility",
+            ]
+            mode_notes["test_install"] = (
+                "Development test installation for a manually confirmed model and a planned Linux target. "
+                "Require explicit confirmation of the detected Linux release and acceptance that compatibility "
+                "is unverified. Never record this installation as compatibility evidence or mark the target verified."
+            )
         return finish({
             "decision": "clean_install_candidate",
-            "candidate_modes": ["clean_install"],
-            "mode_requirements": {
-                "clean_install": [
-                    "root_privileges", "confirm_printer_model", "linux_adapter_available",
-                    "python_runtime_compatible", "service_unit_template_valid",
-                    "systemd_version_compatible", "service_identity_available",
-                    "compatibility_verified", "confirm_install_target",
-                    "confirm_no_existing_manager_installation",
-                ],
-            },
+            "candidate_modes": candidate_modes,
+            "mode_requirements": mode_requirements,
+            "mode_notes": mode_notes,
             "reasons": reasons + [
                 "Only the standard Manager path and service were checked; other installation locations were not searched."
             ],
