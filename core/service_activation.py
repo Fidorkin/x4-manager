@@ -206,20 +206,24 @@ def activate_manager_service() -> dict[str, Any]:
                 time.sleep(0.5)
         if health.get("state") != "healthy":
             raise ServiceActivationError("The Manager API did not pass its local health check.")
-    except (OSError, subprocess.SubprocessError, ServiceActivationError) as error:
+    except BaseException as error:
         try:
             _run_systemctl("stop", UNIT_NAME)
-        except (OSError, subprocess.SubprocessError):
+        except BaseException:
             pass
         link_removed = _remove_if_same_enablement_link(enablement_identity)
         removed = identity is not None and _remove_if_same_inode(UNIT_PATH, identity)
         try:
             _run_systemctl("daemon-reload")
-        except (OSError, subprocess.SubprocessError):
+        except BaseException:
             pass
         suffix = "" if removed and link_removed else " Installed service files need manual review."
+        if isinstance(error, (KeyboardInterrupt, SystemExit)):
+            raise
         if isinstance(error, ServiceActivationError):
             raise ServiceActivationError(str(error) + suffix) from error
+        if not isinstance(error, (OSError, subprocess.SubprocessError)):
+            raise
         raise ServiceActivationError("systemd activation failed." + suffix) from error
 
     return {
