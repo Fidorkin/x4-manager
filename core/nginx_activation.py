@@ -269,7 +269,7 @@ def deactivate_proxy() -> dict[str, Any]:
         )
     except (OSError, subprocess.SubprocessError) as error:
         raise NginxActivationError("Could not determine whether Nginx is running.") from error
-    if service_state.returncode not in {0, 3, 4}:
+    if service_state.returncode not in {0, 3}:
         raise NginxActivationError("Nginx service state is ambiguous; refusing to remove its proxy.")
 
     identity = (metadata.st_dev, metadata.st_ino)
