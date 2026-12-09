@@ -334,7 +334,7 @@ def execute_test_install(
                         raise TestInstallError("Manager directory identity changed during rollback.")
                     if not _remove_tree_if_unchanged(MANAGER_ROOT, app_snapshot):
                         rollback_errors.append("application tree changed; retained for manual review")
-                except OSError as rollback_error:
+                except (OSError, TestInstallError) as rollback_error:
                     rollback_errors.append("application tree: {}".format(rollback_error))
         if not rollback_errors and data_created:
             if data_identity is None:
