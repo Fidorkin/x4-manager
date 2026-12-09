@@ -281,7 +281,7 @@ def deactivate_manager_service() -> dict[str, Any]:
             stopped = _run_systemctl("stop", UNIT_NAME)
             if stopped.returncode != 0:
                 raise ServiceActivationError("systemd could not stop only the X4 Manager service.")
-        elif active.returncode not in {3, 4}:
+        elif active.returncode != 3:
             raise ServiceActivationError("systemd could not determine the Manager service state.")
 
         if link_identity is not None and not _remove_if_same_enablement_link(link_identity):
