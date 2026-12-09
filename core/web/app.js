@@ -12,6 +12,7 @@
 
   Object.assign(translations.ru, {
     versionHistory: "История версий", coreVersionTitle: "Ядро X4 Manager", apiVersionTitle: "API", currentVersion: "Текущая версия", unpublishedCore: "Сборка разработки; дата публикации не назначена.", unpublishedApi: "Версия API включена в сборку; отдельная публикация не выпускалась.", sourceRevision: "Ревизия исходного кода", noPublishedHistory: "История опубликованных версий появится после выпуска первого релиза.", closeVersionDialog: "Закрыть", versionDialogLabel: "История версий ядра и API", sshGuide: "Подключение к принтеру", puttyTitle: "PuTTY и SSH", puttyIntro: "Иллюстрация показывает, какие параметры выбрать для подключения к принтеру в локальной сети.", puttyImageCaption: "Пример окна PuTTY; у принтера укажите его фактический IP-адрес.", puttyStepIp: "Найдите IP-адрес принтера в Fluidd или в списке устройств роутера.", puttyStepConnect: "Укажите IP-адрес, порт 22 и тип соединения SSH, затем нажмите Open.", puttyStepLogin: "Войдите под пользователем mks. При вводе пароля символы не отображаются.", puttyStepCheck: "Для чтения сведений о системе выполните команды:", puttyInstallStatus: "Это подготовка SSH, а не установка Manager. Команды установки появятся после реализации и проверки установщика.", sourceRevisionUnavailable: "Ревизия не включена в метаданные сборки.",
+    usedSpace: "Занято", totalSpace: "Всего", availableSpace: "Доступно", rootPartition: "Раздел", storageNote: "Это данные файловой системы /; тип физического накопителя не подтверждён.",
     firmware: "Прошивка", firmwareTitle: "Прошивка платы", firmwarePending: "Версия прошивки платы пока не проверялась. Обновление прошивки здесь не выполняется.", sendDataSelection: "Что включить в диагностический пакет", sendSystem: "Сведения о Linux, Python и архитектуре", sendManager: "Отчёт диагностики X4 Manager", sendServices: "Состояние служб Klipper, Moonraker и экрана", sendKlipperLog: "Журнал Klipper", sendMoonrakerLog: "Журнал Moonraker", sendScreenLog: "Журнал экранного клиента", sendPrinterConfig: "Конфигурация принтера и макросы", configPrivacyNote: "Файлы конфигурации могут содержать пароли и токены. Перед будущей отправкой их нужно будет просмотреть.", saveSelection: "Сохранить выбор", selectionNotSaved: "Настройки выбора хранятся только в этом браузере.", selectionSaved: "Выбор сохранён в этом браузере. Данные не отправлялись.",
     orderSettings: "Порядок модулей и карточек", orderHelp: "Перетащите строку за значок с девятью точками. На телефоне используйте стрелки.", moduleOrder: "Порядок модулей", cardOrder: "Карточки раздела", reorderUp: "Переместить вверх", reorderDown: "Переместить вниз",
     diagnostics: "Диагностика", hostReport: "Состояние и совместимость",
@@ -32,6 +33,7 @@
   });
   Object.assign(translations.en, {
     versionHistory: "Version history", coreVersionTitle: "X4 Manager core", apiVersionTitle: "API", currentVersion: "Current version", unpublishedCore: "Development build; no publication date is assigned.", unpublishedApi: "The API version is included in this build; no separate release has been published.", sourceRevision: "Source revision", noPublishedHistory: "Published version history will appear after the first release.", closeVersionDialog: "Close", versionDialogLabel: "Core and API version history", sshGuide: "Connect to the printer", puttyTitle: "PuTTY and SSH", puttyIntro: "This illustration shows the settings to use when connecting to the printer on your local network.", puttyImageCaption: "Example PuTTY window; enter the printer's actual IP address.", puttyStepIp: "Find the printer IP address in Fluidd or your router's device list.", puttyStepConnect: "Enter the IP address, port 22, and SSH connection type, then click Open.", puttyStepLogin: "Sign in as mks. Password characters are not displayed while typing.", puttyStepCheck: "Run these commands to read system details:", puttyInstallStatus: "These steps prepare an SSH connection; they do not install Manager. Installation commands will appear after the installer is implemented and checked.", sourceRevisionUnavailable: "No source revision is included in build metadata.",
+    usedSpace: "Used", totalSpace: "Total", availableSpace: "Available", rootPartition: "Mount point", storageNote: "These figures describe the / filesystem; the physical storage device is not confirmed.",
     firmware: "Firmware", firmwareTitle: "Controller firmware", firmwarePending: "The controller firmware version has not been checked. Firmware is not updated here.", sendDataSelection: "Choose what to include in a diagnostic package", sendSystem: "Linux, Python, and architecture details", sendManager: "X4 Manager diagnostic report", sendServices: "Klipper, Moonraker, and screen service states", sendKlipperLog: "Klipper log", sendMoonrakerLog: "Moonraker log", sendScreenLog: "Screen client log", sendPrinterConfig: "Printer configuration and macros", configPrivacyNote: "Configuration files may contain passwords or tokens. They will need review before any future upload.", saveSelection: "Save selection", selectionNotSaved: "Selection preferences are stored only in this browser.", selectionSaved: "Selection saved in this browser. No data was sent.",
     orderSettings: "Module and card order", orderHelp: "Drag a row by the nine-dot handle. On phones, use the arrows.", moduleOrder: "Module order", cardOrder: "Cards in section", reorderUp: "Move up", reorderDown: "Move down",
     diagnostics: "Diagnostics", hostReport: "State and compatibility",
@@ -203,6 +205,33 @@
     document.getElementById(id).textContent = value || fallback || "—";
   }
 
+  function formatStorageBytes(value) {
+    if (typeof value !== "number" || !isFinite(value) || value < 0) return "##";
+    var amount = value;
+    var units = ["B", "KiB", "MiB", "GiB", "TiB"];
+    var unitIndex = 0;
+    while (amount >= 1024 && unitIndex < units.length - 1) {
+      amount /= 1024;
+      unitIndex += 1;
+    }
+    var locale = activeLanguage === "ru" ? "ru-RU" : "en-US";
+    return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(amount) + " " + units[unitIndex];
+  }
+
+  function updateRootStorage(storage) {
+    if (!storage || storage.mountpoint !== "/" || storage.backing_device_confirmed !== false) {
+      displayValue("root-storage-used", "##");
+      displayValue("root-storage-total", "##");
+      displayValue("root-storage-available", "##");
+      displayValue("root-storage-mount", "##");
+      return;
+    }
+    displayValue("root-storage-used", formatStorageBytes(storage.used_bytes), "##");
+    displayValue("root-storage-total", formatStorageBytes(storage.total_bytes), "##");
+    displayValue("root-storage-available", formatStorageBytes(storage.available_bytes), "##");
+    displayValue("root-storage-mount", storage.mountpoint, "##");
+  }
+
   function refreshSystem() {
     fetch("/api/system", { cache: "no-store", headers: { "Accept": "application/json" } })
       .then(function (response) {
@@ -217,7 +246,7 @@
         displayValue("api-version", data.api_version);
         displayValue("history-core-version", data.version);
         displayValue("history-api-version", data.api_version);
-        displayValue("history-source-commit", data.source_commit, translations[activeLanguage].sourceRevisionUnavailable);
+        displayValue("history-source-commit", data.core_commit, translations[activeLanguage].sourceRevisionUnavailable);
         displayValue("home-version", "v" + (data.version || "—"));
         displayValue("os-name", system.os_name, translations[activeLanguage].systemError);
         displayValue("os-version", system.os_version_id);
@@ -228,6 +257,7 @@
         displayValue("sys-codename", system.os_codename);
         displayValue("sys-architecture", system.architecture);
         displayValue("sys-kernel", system.kernel);
+        updateRootStorage(system.root_filesystem);
         displayValue("python-version", runtime.python);
         displayValue("footer-system", [system.os_name, system.os_version_id].filter(Boolean).join(" · "));
       })
