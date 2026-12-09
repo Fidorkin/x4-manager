@@ -52,6 +52,46 @@
         <section class="page active" data-view="home">
           <div class="page-heading"><div><p class="eyebrow" data-i18n="workspace">Рабочий стол</p><h1 data-i18n="home">Главная</h1></div></div>
           <div class="card-grid">
+            <article class="card card-wide putty-card">
+              <div class="card-header"><div><span class="card-kicker" data-i18n="sshGuide">Подключение к принтеру</span><h2 data-i18n="puttyTitle">PuTTY и SSH</h2></div><span class="card-symbol">⌘</span></div>
+              <div class="card-body">
+                <p class="muted" data-i18n="puttyIntro">Иллюстрация показывает, какие параметры выбрать для подключения к принтеру в локальной сети.</p>
+                <figure class="putty-illustration" role="img" aria-label="Example PuTTY SSH connection settings">
+                  <svg viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <rect x="18" y="18" width="604" height="264" rx="12" fill="var(--panel)" stroke="var(--line)" stroke-width="2"/>
+                    <path d="M30 18h580a12 12 0 0 1 12 12v28H18V30a12 12 0 0 1 12-12Z" fill="var(--accent-soft)"/>
+                    <circle cx="42" cy="39" r="6" fill="var(--red)"/><circle cx="63" cy="39" r="6" fill="var(--amber)"/><circle cx="84" cy="39" r="6" fill="var(--green)"/>
+                    <text x="320" y="44" text-anchor="middle" fill="var(--text)" font-size="15" font-family="Arial,sans-serif" font-weight="700">PuTTY Configuration</text>
+                    <text x="48" y="92" fill="var(--text)" font-size="15" font-family="Arial,sans-serif">Host Name (or IP address)</text>
+                    <rect x="48" y="105" width="385" height="40" rx="5" fill="var(--panel-muted)" stroke="var(--accent)" stroke-width="2"/>
+                    <text x="62" y="131" fill="var(--muted)" font-size="15" font-family="Arial,sans-serif">192.168.1.42</text>
+                    <text x="458" y="92" fill="var(--text)" font-size="15" font-family="Arial,sans-serif">Port</text>
+                    <rect x="458" y="105" width="112" height="40" rx="5" fill="var(--panel-muted)" stroke="var(--line)" stroke-width="2"/>
+                    <text x="472" y="131" fill="var(--text)" font-size="15" font-family="Arial,sans-serif">22</text>
+                    <circle cx="60" cy="181" r="9" fill="var(--panel)" stroke="var(--muted)" stroke-width="2"/>
+                    <text x="80" y="186" fill="var(--muted)" font-size="15" font-family="Arial,sans-serif">Raw</text>
+                    <circle cx="160" cy="181" r="9" fill="var(--panel)" stroke="var(--muted)" stroke-width="2"/>
+                    <text x="180" y="186" fill="var(--muted)" font-size="15" font-family="Arial,sans-serif">Telnet</text>
+                    <circle cx="280" cy="181" r="9" fill="var(--accent)" stroke="var(--accent)" stroke-width="2"/>
+                    <circle cx="280" cy="181" r="3" fill="white"/>
+                    <text x="300" y="186" fill="var(--text)" font-size="15" font-family="Arial,sans-serif" font-weight="700">SSH</text>
+                    <rect x="455" y="215" width="115" height="40" rx="7" fill="var(--accent)"/>
+                    <text x="512" y="241" text-anchor="middle" fill="white" font-size="15" font-family="Arial,sans-serif" font-weight="700">Open</text>
+                  </svg>
+                  <figcaption class="muted" data-i18n="puttyImageCaption">Пример окна PuTTY; у принтера укажите его фактический IP-адрес.</figcaption>
+                </figure>
+                <ol class="ssh-steps">
+                  <li data-i18n="puttyStepIp">Найдите IP-адрес принтера в Fluidd или в списке устройств роутера.</li>
+                  <li data-i18n="puttyStepConnect">Укажите IP-адрес, порт 22 и тип соединения SSH, затем нажмите Open.</li>
+                  <li data-i18n="puttyStepLogin">Войдите под пользователем mks. При вводе пароля символы не отображаются.</li>
+                  <li data-i18n="puttyStepCheck">Для чтения сведений о системе выполните команды:</li>
+                </ol>
+                <pre class="ssh-readonly-commands"><code>cat /etc/os-release
+uname -m
+python3 --version</code></pre>
+                <div class="inline-note"><span class="note-icon">i</span><span data-i18n="puttyInstallStatus">Это подготовка SSH, а не установка Manager. Команды установки появятся после реализации и проверки установщика.</span></div>
+              </div>
+            </article>
             <article class="card card-wide">
               <div class="card-header"><div><span class="card-kicker" data-i18n="about">О проекте</span><h2 data-i18n="managerTitle">X4 Manager</h2></div><span class="version-label" id="home-version">—</span></div>
               <div class="card-body"><p data-i18n="aboutText">Локальная панель управления и диагностики принтера. Ядро определяет среду Linux и подключает подходящие модули.</p><div class="inline-note"><span class="note-icon">i</span><span data-i18n="previewNote">Сейчас доступна базовая диагностика. Установка и изменение системы пока отключены.</span></div></div>
