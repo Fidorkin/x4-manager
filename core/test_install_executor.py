@@ -269,17 +269,22 @@ def execute_test_install(
                 service_started = False
             except (OSError, ServiceActivationError) as rollback_error:
                 rollback_errors.append("service: {}".format(rollback_error))
-        if not rollback_errors and app_identity is not None and app_snapshot is not None:
-            try:
-                current = MANAGER_ROOT.lstat()
-                if (current.st_dev, current.st_ino) != app_identity:
-                    raise TestInstallError("Manager directory identity changed during rollback.")
-                if not _remove_tree_if_unchanged(MANAGER_ROOT, app_snapshot):
-                    rollback_errors.append("application tree changed; retained for manual review")
-            except OSError as rollback_error:
-                rollback_errors.append("application tree: {}".format(rollback_error))
-        if not rollback_errors and data_identity is not None:
-            if not _remove_empty_dir_if_same(DATA_ROOT, data_identity):
+        if not rollback_errors and app_published:
+            if app_identity is None or app_snapshot is None:
+                rollback_errors.append("application tree identity is incomplete; retained for manual review")
+            else:
+                try:
+                    current = MANAGER_ROOT.lstat()
+                    if (current.st_dev, current.st_ino) != app_identity:
+                        raise TestInstallError("Manager directory identity changed during rollback.")
+                    if not _remove_tree_if_unchanged(MANAGER_ROOT, app_snapshot):
+                        rollback_errors.append("application tree changed; retained for manual review")
+                except OSError as rollback_error:
+                    rollback_errors.append("application tree: {}".format(rollback_error))
+        if not rollback_errors and data_created:
+            if data_identity is None:
+                rollback_errors.append("data directory identity is incomplete; retained for manual review")
+            elif not _remove_empty_dir_if_same(DATA_ROOT, data_identity):
                 rollback_errors.append("data directory is not empty or changed; retained")
         if staged is not None and _path_exists(staged):
             try:
