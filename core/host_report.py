@@ -267,6 +267,7 @@ def collect_report(model_confirmation: Optional[str] = None,
     from adapter_registry import load_registry
     from adapter_runtime import load_linux_adapter, load_printer_adapter, resolve_adapters
     from ownership_manifest import load_ownership_manifest
+    from nginx_preflight import collect_preflight as collect_nginx_preflight
 
     target_compatibility = assess_target(
         model_confirmation, os_release,
@@ -302,10 +303,11 @@ def collect_report(model_confirmation: Optional[str] = None,
             }
     manager = manager_presence(unit=unit_state, health=health)
     ownership_manifest = load_ownership_manifest()
+    nginx_preflight = collect_nginx_preflight()
     plan = plan_operations(
         manager, os_release, adapter_bundle, linux_runtime,
         model_confirmation, target_compatibility, adapter_resolution,
-        ownership_manifest,
+        ownership_manifest, nginx_preflight,
     )
     return {
         "report_schema": 1,
@@ -333,11 +335,13 @@ def collect_report(model_confirmation: Optional[str] = None,
         "printer_runtime_adapter": printer_runtime,
         "printer_services": printer_services,
         "manager_ownership": ownership_manifest,
+        "nginx_preflight": nginx_preflight,
         "manager": manager,
         "installer_preview": plan,
         "limitations": [
             "This report does not assess Linux upgrade compatibility.",
             "This report does not identify physical board revision or screen model.",
+            "Read-only Nginx preflight does not run nginx -t; a future installer must validate the staged proxy file before reloading Nginx.",
             "Ownership-manifest validation is a read-only planning check; any future destructive action must recheck paths immediately before use.",
             "No files, services, packages, firmware, or printer configuration are changed.",
         ],
@@ -381,6 +385,10 @@ def print_human(report: dict[str, Any]) -> None:
         systemd.get("version") if systemd.get("version") is not None else "unknown",
         systemd.get("observation", "unavailable"),
     ))
+    nginx_preflight = report.get("nginx_preflight", {})
+    print(f"Nginx proxy readiness: {nginx_preflight.get('state', 'unknown')}")
+    for reason in nginx_preflight.get("reasons", []):
+        print(f"Nginx note: {reason}")
     printer_runtime = report["printer_runtime_adapter"]
     print(f"Printer runtime adapter: {printer_runtime['state']}")
     if printer_runtime.get("adapter_id"):

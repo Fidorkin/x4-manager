@@ -31,6 +31,7 @@ ALLOWED_DIAGNOSTIC_CORE_FILES = {
     "core/host_report.py",
     "core/installer_decision.py",
     "core/installer_plan.py",
+    "core/nginx_preflight.py",
     "core/ownership_manifest.py",
     "core/service_unit.py",
     "core/systemd/x4-manager.service",

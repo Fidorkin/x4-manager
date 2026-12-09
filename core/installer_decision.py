@@ -63,6 +63,7 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
                     printer_model: Optional[str],
                     compatibility_preview: dict[str, Any],
                     adapter_resolution: dict[str, Any],
+                    nginx_preflight: dict[str, Any],
                     ownership_manifest: dict[str, Any]) -> dict[str, Any]:
     manager_state = manager.get("state")
     service_unit = inspect_unit()
@@ -94,6 +95,11 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
             "id": "linux_adapter",
             "status": "passed" if linux_runtime_adapter.get("state") == "selected_read_only" else "blocked",
             "detail": linux_runtime_adapter.get("state", "unknown"),
+        },
+        {
+            "id": "nginx_proxy",
+            "status": "passed" if nginx_preflight.get("state") == "ready" else "blocked",
+            "detail": nginx_preflight.get("state", "unknown"),
         },
         {"id": "python_runtime", **_python_runtime_check()},
         {
@@ -162,6 +168,7 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
         "healthy_manager": "manager_health",
         "linux_adapter_available": "linux_adapter",
         "verify_linux_adapter": "linux_adapter",
+        "nginx_proxy_ready": "nginx_proxy",
         "python_runtime_compatible": "python_runtime",
         "service_unit_template_valid": "service_unit",
         "systemd_version_compatible": "systemd_version",
@@ -203,7 +210,8 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
                     printer_model: Optional[str] = None,
                     compatibility_preview: Optional[dict[str, Any]] = None,
                     adapter_resolution: Optional[dict[str, Any]] = None,
-                    ownership_manifest: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+                    ownership_manifest: Optional[dict[str, Any]] = None,
+                    nginx_preflight: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     """Return candidate operations; this module never performs them."""
     state = manager.get("state")
     api_health = manager.get("api_health", {}).get("state")
@@ -212,11 +220,12 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
     compatibility_preview = compatibility_preview or {}
     adapter_resolution = adapter_resolution or {}
     ownership_manifest = ownership_manifest or {"state": "missing", "scope_verified": False}
+    nginx_preflight = nginx_preflight or {"state": "unknown"}
 
     def finish(result: dict[str, Any]) -> dict[str, Any]:
         return _with_readiness(
             result, manager, linux_runtime_adapter, printer_model,
-            compatibility_preview, adapter_resolution, ownership_manifest,
+            compatibility_preview, adapter_resolution, nginx_preflight, ownership_manifest,
         )
 
     if adapter_bundle.get("state") != "validated":
@@ -268,6 +277,7 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
                 "root_privileges", "confirm_printer_model", "linux_adapter_available",
                 "python_runtime_compatible", "service_unit_template_valid",
                 "systemd_version_compatible", "service_identity_available",
+                "nginx_proxy_ready",
                 "compatibility_verified", "confirm_install_target",
                 "confirm_no_existing_manager_installation",
             ],
@@ -287,7 +297,7 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
                 "root_privileges", "confirm_printer_model", "confirm_linux_release",
                 "linux_adapter_available", "python_runtime_compatible",
                 "service_unit_template_valid", "systemd_version_compatible",
-                "service_identity_available", "confirm_install_target",
+                "service_identity_available", "nginx_proxy_ready", "confirm_install_target",
                 "confirm_no_existing_manager_installation", "explicit_confirmation",
                 "accept_unverified_compatibility",
             ]

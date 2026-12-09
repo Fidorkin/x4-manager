@@ -38,6 +38,7 @@ DIAGNOSTIC_CORE_FILES = {
     Path("core/host_report.py"),
     Path("core/installer_decision.py"),
     Path("core/installer_plan.py"),
+    Path("core/nginx_preflight.py"),
     Path("core/ownership_manifest.py"),
     Path("core/service_unit.py"),
     Path("core/systemd/x4-manager.service"),
