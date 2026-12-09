@@ -223,7 +223,7 @@ def _confirm_test_install(report: dict[str, Any], model: str) -> int:
     if readiness.get("blocked_requirements"):
         print("\nТестовая установка заблокирована проверками системы:")
         for requirement in readiness["blocked_requirements"]:
-            print("  - {}".format(requirement))
+            print("  - {}".format(REQUIREMENT_LABELS.get(requirement, requirement)))
         print("Ничего не установлено и не изменено.")
         return 2
 
