@@ -4,7 +4,7 @@
 
 Build a printer-side X4 Manager whose core can keep running across Linux releases found on supported printers. The initial hardware targets are Artillery Sidewinder X4 Pro and X4 Plus. Other printer models and manufacturers may be added through model adapters later.
 
-This document records the agreed starting boundary. It does not authorize or implement Linux upgrades, firmware flashing, printer configuration changes, or installation on a printer.
+This document records the project architecture and current boundaries. Current work is limited to X4 Manager core and the printer installation path. The only implemented write path is a gated development test installation of the core on a clean, planned-but-unverified X4 Pro/Plus target. It does not authorize or implement Linux upgrades, firmware flashing, or printer configuration changes.
 
 ## Keep the existing Manager separate
 
@@ -34,7 +34,7 @@ For unknown or partially installed states, the first behavior is diagnostic-only
 
 The read-only installer preview also carries an ordered plan for each candidate mode. Update, recovery, reinstall, and removal require explicit confirmation. For a consistent snapshot, the future flow stops only `x4-manager.service` before backup; if backup fails, it must retain the existing installation and restart that service. Full reinstall stages and validates the target release before deleting anything. When the ownership manifest is valid, full reinstall and removal show every declared owned path with its kind and current observation, plus the backup destination outside the owned scope. Full reinstall keeps the backup outside the owned scope, removes only Manager-owned files/services, and installs the selected release fresh; it does not restore the backup automatically. Removal offers a backup by default and shows its verified owned scope before final confirmation. These plans are guidance for the future installer interface and are not executable instructions in this stage.
 
-A separate `test_install` candidate is available only for a clean standard state, a manually confirmed X4 printer, an exact Linux combination already listed as planned, and a selected offline adapter. It omits the verified-compatibility gate but requires separate future confirmation of the detected Linux release and architecture, plus acceptance of the unverified risk. This path is not a compatibility approval and must not write evidence or change the matrix status. Unknown/partial states, unsupported or unplanned combinations, and unconfirmed printer models remain diagnostic-only. It is currently a preview; no installation action is implemented.
+A separate `test_install` path is available only for a clean standard state, a manually confirmed X4 printer, an exact Linux combination already listed as planned, and a selected offline adapter. It omits the verified-compatibility gate but requires confirmation of the detected Linux release and architecture, acceptance of the unverified risk, a typed target phrase, and a final install phrase. It installs only the core and its local service/proxy. This path is not a compatibility approval and does not write evidence or change the matrix status. Unknown/partial states, unsupported or unplanned combinations, and unconfirmed printer models remain diagnostic-only.
 
 Full reinstall means: create a backup, remove the Manager-owned installation, then install it again. The backup covers Manager data/settings/modules/extensions. It must not include full Linux/eMMC images. Uninstall/reinstall must preserve printer operation by leaving Linux, Klipper, Moonraker, firmware, printer configuration, and unrelated services alone.
 
@@ -42,9 +42,9 @@ Removing an extension does not undo changes that extension already applied to th
 
 ## Offline package boundary
 
-The core package contains the core runtime and the adapters needed for the supported targets, as well as the available Manager modules/extensions chosen for that release. It does not bundle Linux or eMMC images. Those belong to separate Linux/Klipper update extensions with their own release artifacts and procedures.
+At this stage, the core package contains only the Manager core runtime and offline adapters. Modules and extensions are postponed until the core is installed on a printer. Linux and eMMC images are excluded; their handling remains a later, separate project stage.
 
-The current package builder creates a distinct read-only diagnostic archive. It bundles all currently implemented adapter code and descriptors, the compatibility plan, and a SHA-256 list, while excluding the backup writer. The read-only bundle validator checks the archive, paths, file types, checksums, and presence of adapter implementations without extracting or executing content. These hashes detect corruption and inconsistency; they do not authenticate the publisher. The archive metadata states that it is not an installer and cannot change the printer. A real installer archive will be introduced only after its install, backup, recovery, reinstall, and removal actions are implemented and reviewed.
+The core package builder creates the offline core payload; a separate test-install kit builder bundles that payload with matching PuTTY installer source and instructions. The payload is marked `installation_supported: false` for general installations. Only the gated development test path can install it on a planned, unverified target. Package validation checks paths, types, checksums, metadata, adapter descriptors, and implementation files before staging. SHA-256 detects corruption and inconsistency; it does not authenticate the publisher. The kit contains no modules/extensions or Linux/eMMC images.
 
 ## Validation plan
 
@@ -60,6 +60,4 @@ The X4 Pro factory image's current boot failure is unresolved; this plan does no
 
 ## First implementation stage
 
-Implement read-only environment detection, a diagnostic report, and a non-executing installer preview first. They report observed facts and uncertainty, not infer physical board revisions or compatibility from identifiers that do not prove them. The preview may list candidate modes only for recognized states; it never runs those modes. No package installation, service changes, OS update, firmware write, or printer configuration write belongs in this stage.
-
-After the detection report is reviewable, define and implement installer recommendations from those explicit observations. OS upgrade orchestration comes later as a separate extension.
+Keep read-only environment detection and installer preview available for all modes. The development test-install path performs fresh preflight, validates that the running installer source matches the payload, then stages and activates only the Manager core, its service, and dedicated Nginx proxy. It checks API health and records the owned scope. Unknown/partial states remain non-mutating. Update, recovery, reinstall, and removal remain future work; Linux upgrades remain outside the core installer.
