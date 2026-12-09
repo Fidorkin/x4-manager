@@ -41,6 +41,8 @@ def _choose_model() -> Optional[str]:
 def _print_blockers(preflight: dict) -> None:
     for reason in preflight.get("reasons", []):
         print("Блокировка: {}".format(reason))
+    if preflight.get("package_error"):
+        print("Проблема пакета: {}".format(preflight["package_error"]))
     readiness = preflight.get("readiness", {})
     for reason in readiness.get("blocked_requirements", []):
         print("Не пройдена проверка хоста: {}".format(reason))
