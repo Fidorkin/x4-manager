@@ -231,3 +231,75 @@ def activate_manager_service() -> dict[str, Any]:
         "api_health": health["state"],
         "writes_performed": True,
     }
+
+
+def deactivate_manager_service() -> dict[str, Any]:
+    """Stop and remove only the exact bundled X4 Manager unit and enablement link.
+
+    This is a rollback/removal primitive, not a complete uninstall. Callers must
+    first validate the ownership manifest and obtain explicit confirmation.
+    """
+    if os.geteuid() != 0:
+        raise ServiceActivationError("Removing the Manager service requires root privileges.")
+    if not _protected_directory(UNIT_PATH.parent) or not _protected_directory(WANTS_LINK.parent):
+        raise ServiceActivationError("The systemd unit or enablement directory is missing or unsafe.")
+
+    template = _read_template()
+    try:
+        unit_info = UNIT_PATH.lstat()
+    except OSError as error:
+        raise ServiceActivationError("The Manager systemd unit is missing or cannot be inspected.") from error
+    if (not stat.S_ISREG(unit_info.st_mode)
+            or unit_info.st_uid != 0
+            or unit_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
+            or unit_info.st_size > MAX_TEMPLATE_BYTES):
+        raise ServiceActivationError("The installed Manager unit is unsafe; refusing to remove it.")
+    try:
+        installed = UNIT_PATH.read_bytes()
+    except OSError as error:
+        raise ServiceActivationError("The installed Manager unit cannot be read.") from error
+    if installed != template:
+        raise ServiceActivationError("The installed Manager unit differs from the bundled template.")
+
+    link_identity: Optional[Tuple[int, int]] = None
+    try:
+        link_info = WANTS_LINK.lstat()
+    except FileNotFoundError:
+        link_info = None
+    except OSError as error:
+        raise ServiceActivationError("The Manager enablement link cannot be inspected.") from error
+    if link_info is not None:
+        if (not stat.S_ISLNK(link_info.st_mode)
+                or link_info.st_uid != 0
+                or os.readlink(str(WANTS_LINK)) != "../x4-manager.service"):
+            raise ServiceActivationError("The Manager enablement path is not the expected systemd link.")
+        link_identity = (link_info.st_dev, link_info.st_ino)
+
+    try:
+        active = _run_systemctl("is-active", "--quiet", UNIT_NAME)
+        if active.returncode == 0:
+            stopped = _run_systemctl("stop", UNIT_NAME)
+            if stopped.returncode != 0:
+                raise ServiceActivationError("systemd could not stop only the X4 Manager service.")
+        elif active.returncode not in {3, 4}:
+            raise ServiceActivationError("systemd could not determine the Manager service state.")
+
+        if link_identity is not None and not _remove_if_same_enablement_link(link_identity):
+            raise ServiceActivationError("The Manager enablement link changed during removal.")
+        unit_identity = (unit_info.st_dev, unit_info.st_ino)
+        if not _remove_if_same_inode(UNIT_PATH, unit_identity):
+            raise ServiceActivationError("The Manager unit changed during removal.")
+        reloaded = _run_systemctl("daemon-reload")
+        if reloaded.returncode != 0:
+            raise ServiceActivationError("systemd could not reload after removing the Manager unit.")
+    except (OSError, subprocess.SubprocessError) as error:
+        raise ServiceActivationError("Could not safely remove the Manager systemd unit.") from error
+
+    return {
+        "state": "service_removed",
+        "unit": UNIT_NAME,
+        "unit_path": str(UNIT_PATH),
+        "enabled": False,
+        "active": False,
+        "writes_performed": True,
+    }
