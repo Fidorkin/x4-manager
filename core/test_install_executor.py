@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import ctypes
 import os
 import shutil
 import stat
@@ -70,6 +71,22 @@ def _assert_clean_targets() -> None:
             "A Manager install target already exists; no files were changed: "
             + ", ".join(conflicts)
         )
+
+
+def _rename_directory_noreplace(source: Path, destination: Path) -> None:
+    """Atomically publish the staged directory without replacing any target."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    renameat2 = getattr(libc, "renameat2", None)
+    if renameat2 is None:
+        raise TestInstallError("This Linux system has no safe no-replace directory rename.")
+    renameat2.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
+    renameat2.restype = ctypes.c_int
+    result = renameat2(
+        -100, os.fsencode(str(source)), -100, os.fsencode(str(destination)), 1
+    )
+    if result != 0:
+        error_number = ctypes.get_errno()
+        raise OSError(error_number, os.strerror(error_number), str(destination))
 
 
 def _tree_signature(root: Path) -> dict[str, tuple[str, int, int, int, int]]:
@@ -193,7 +210,7 @@ def execute_test_install(
             raise TestInstallError("The validated package did not stage under /opt.")
         if _path_exists(MANAGER_ROOT):
             raise TestInstallError("The Manager destination appeared during staging.")
-        os.rename(str(staged), str(MANAGER_ROOT))
+        _rename_directory_noreplace(staged, MANAGER_ROOT)
         staged = None
         app_metadata = MANAGER_ROOT.lstat()
         app_identity = (app_metadata.st_dev, app_metadata.st_ino)
