@@ -4,15 +4,13 @@
 from __future__ import annotations
 
 import ctypes
-import hashlib
-import json
 import os
 import shutil
 import stat
 from pathlib import Path
 from typing import Any, Optional
 
-from core_package_validator import PackageValidationError, stage_package, validate_package
+from core_package_validator import stage_package
 from host_report import collect_report
 from install_preflight import collect_install_preflight
 from nginx_activation import NginxActivationError, activate_proxy, deactivate_proxy
@@ -59,50 +57,6 @@ def _protected_directory(path: Path) -> bool:
                 or item.st_mode & (stat.S_IWGRP | stat.S_IWOTH)):
             return False
     return True
-
-
-def _verify_installer_sources(
-        source_checksums: dict[str, str], package: dict[str, Any]) -> None:
-    """Require the running installer code to match the validated archive."""
-    core_root = Path(__file__).resolve().parent
-    for source_path, expected_digest in source_checksums.items():
-        if not source_path.startswith("core/") or source_path == "core/build_info.json":
-            continue
-        relative = Path(source_path).parts[1:]
-        local_path = core_root.joinpath(*relative)
-        current = core_root
-        for part in relative[:-1]:
-            current = current / part
-            try:
-                metadata = current.lstat()
-            except OSError as error:
-                raise TestInstallError("Installer source path is missing: {}".format(source_path)) from error
-            if not stat.S_ISDIR(metadata.st_mode) or stat.S_ISLNK(metadata.st_mode):
-                raise TestInstallError("Installer source path is unsafe: {}".format(source_path))
-        try:
-            metadata = local_path.lstat()
-            if not stat.S_ISREG(metadata.st_mode) or stat.S_ISLNK(metadata.st_mode):
-                raise TestInstallError("Installer source file is unsafe: {}".format(source_path))
-            actual_digest = hashlib.sha256(local_path.read_bytes()).hexdigest()
-        except OSError as error:
-            raise TestInstallError("Installer source file is unavailable: {}".format(source_path)) from error
-        if actual_digest != expected_digest:
-            raise TestInstallError("Installer source differs from the package: {}".format(source_path))
-
-    build_path = core_root / "build_info.json"
-    try:
-        if build_path.is_symlink() or not build_path.is_file():
-            raise TestInstallError("Installer build metadata is missing or unsafe.")
-        build = json.loads(build_path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
-        raise TestInstallError("Installer build metadata could not be read.") from error
-    if (not isinstance(build, dict)
-            or build.get("bundle_format") != 1
-            or build.get("core_version") != package.get("core_version")
-            or build.get("api_version") != package.get("api_version")
-            or build.get("minimum_python") != package.get("minimum_python")
-            or build.get("minimum_systemd_version") != package.get("minimum_systemd_version")):
-        raise TestInstallError("Installer build metadata does not match the validated package.")
 
 
 def _assert_clean_targets() -> None:
@@ -213,12 +167,14 @@ def execute_test_install(
     if final_confirmation != FINAL_CONFIRMATION:
         raise TestInstallError("Final installation confirmation did not match.")
 
-    try:
-        package = validate_package(archive, include_source_checksums=True)
-    except (OSError, PackageValidationError) as error:
-        raise TestInstallError("Core package validation failed: {}".format(error)) from error
-    source_checksums = package.pop("_source_checksums", {})
-    _verify_installer_sources(source_checksums, package)
+    preflight = collect_install_preflight(archive, model)
+    if preflight.get("state") != "ready_for_manual_confirmation":
+        details = ", ".join(preflight.get("reasons", []))
+        package_error = preflight.get("package_error")
+        if package_error:
+            details = (details + "; " if details else "") + package_error
+        raise TestInstallError("Fresh install preflight is blocked: " + details)
+    package = preflight.get("package", {})
     if package.get("installation_supported") is not False:
         raise TestInstallError("This path accepts only the explicitly unverified development payload.")
 
@@ -236,12 +192,6 @@ def execute_test_install(
             "Host confirmation failed: " + ", ".join(confirmations.get("reasons", []))
         )
 
-    preflight = collect_install_preflight(archive, model)
-    if preflight.get("state") != "ready_for_manual_confirmation":
-        raise TestInstallError(
-            "Fresh install preflight is blocked: "
-            + ", ".join(preflight.get("reasons", []))
-        )
     _assert_clean_targets()
 
     staged: Optional[Path] = None
