@@ -11,7 +11,6 @@ import re
 import sys
 import tarfile
 from pathlib import Path
-from typing import Iterable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -53,7 +52,6 @@ def _kit_sources(package_path: Path, kit_root: str) -> list[tuple[str, bytes]]:
             raise RuntimeError("validated payload or its SHA-256 sidecar is missing")
         sources.append((kit_root + "/payload/" + path.name, path.read_bytes()))
 
-    build_info = json.loads((core_root / "build_info.json").read_text(encoding="utf-8"))
     package = validate_package(package_path)
     revision = package["source_revision"]
     if revision != "source-tree" and not COMMIT_PATTERN.fullmatch(revision):
