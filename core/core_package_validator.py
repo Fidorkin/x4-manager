@@ -51,6 +51,8 @@ REQUIRED_CORE_FILES = {
     "core/service_activation.py",
     "core/service_unit.py",
     "core/test_install_confirmation.py",
+    "core/test_install_executor.py",
+    "core/test_install_cli.py",
     "core/adapters/manifest.json",
     "core/nginx/x4-manager.conf",
     "core/systemd/x4-manager.service",
