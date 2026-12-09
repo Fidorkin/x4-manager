@@ -193,6 +193,14 @@ def _show_mode_plan(report: dict[str, Any], mode: str) -> None:
         print("Что блокирует режим:")
         for requirement in blocked:
             print("  - {}".format(REQUIREMENT_LABELS.get(requirement, requirement)))
+    pending = [
+        item for item in readiness.get("pending_requirements", [])
+        if item not in blocked
+    ]
+    if pending:
+        print("Что ещё потребуется:")
+        for requirement in pending:
+            print("  - {}".format(REQUIREMENT_LABELS.get(requirement, requirement)))
 
     plan = preview.get("operation_plans", {}).get(mode, {})
     purpose = MODE_PURPOSES.get(mode)
