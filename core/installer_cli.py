@@ -80,6 +80,7 @@ MODE_PURPOSES = {
     "full_reinstall": "Сохранить резервную копию, удалить установку Manager и установить выпуск заново.",
     "remove": "Удалить распознанную установку Manager, не меняя работу принтера и Linux.",
     "printer_stack_recovery": "Восстановить заводские Klipper, Moonraker, Fluidd и файлы принтера из проверенного архива.",
+    "printer_stack_check": "Сравнить файлы Klipper, Moonraker, Fluidd и связанные файлы Fluidd с заводским архивом, ничего не меняя.",
 }
 STEP_LABELS = {
     "preflight": "Повторно проверить состояние принтера, системы и Manager.",
@@ -110,6 +111,10 @@ STEP_LABELS = {
     "stop_printer_services": "Остановить только Klipper и Moonraker.",
     "restore_factory_roots": "Восстановить выбранные файлы Klipper, Moonraker и Fluidd.",
     "restart_printer_services": "Перезапустить Klipper и Moonraker.",
+    "confirm_factory_check": "Показать область проверки и запросить подтверждение.",
+    "compare_printer_files": "Сравнить наличие, содержимое, тип, права и владельцев файлов.",
+    "report_service_states": "Прочитать состояния служб Klipper и Moonraker.",
+    "remove_temporary_archive": "Удалить временно скачанный заводской архив.",
 }
 
 
@@ -146,6 +151,7 @@ def _show_candidate_modes(report: dict[str, Any]) -> None:
         "full_reinstall": "Полная переустановка",
         "remove": "Удаление Manager",
         "printer_stack_recovery": "Восстановление Klipper, Moonraker и Fluidd",
+        "printer_stack_check": "Проверка Klipper, Moonraker и Fluidd",
     }
     candidates = preview.get("candidate_modes", [])
     print("\nПредлагаемые режимы:")
@@ -173,6 +179,7 @@ def _select_candidate_mode(report: dict[str, Any]) -> Optional[str]:
         "full_reinstall": "Полная переустановка",
         "remove": "Удаление Manager",
         "printer_stack_recovery": "Восстановление Klipper, Moonraker и Fluidd",
+        "printer_stack_check": "Проверка Klipper, Moonraker и Fluidd",
     }
     available = [mode for mode in candidates if isinstance(mode, str)]
     print("\nВыберите режим для просмотра плана:")

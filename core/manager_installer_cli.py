@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PuTTY installer for clean install, core recovery, reinstall, and removal."""
+"""PuTTY installer for Manager lifecycle and guarded printer-software actions."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from install_preflight import _verify_installer_sources
 from installer_lifecycle import full_reinstall, recover_core, remove_manager
 from printer_stack_recovery import (
     PrinterStackRecoveryError,
+    check_printer_stack,
     inspect_factory_archive,
     recover_printer_stack,
 )
@@ -31,6 +32,7 @@ MODE_LABELS = {
     "core_recovery": "Восстановление ядра с сохранением данных",
     "full_reinstall": "Полная переустановка с резервной копией",
     "printer_stack_recovery": "Восстановление Klipper, Moonraker, Fluidd и файлов Fluidd",
+    "printer_stack_check": "Проверка соответствия Klipper, Moonraker и Fluidd заводскому архиву",
     "remove": "Полное удаление X4 Manager",
 }
 FINAL_CONFIRMATIONS = {
@@ -231,6 +233,35 @@ def _confirm_printer_stack_recovery(report: dict[str, Any], model: str) -> bool:
     return True
 
 
+def _confirm_printer_stack_check(report: dict[str, Any], model: str) -> bool:
+    blocked = _readiness_blockers(report, "printer_stack_check")
+    if blocked:
+        print("\nПроверка принтерных файлов заблокирована проверками:")
+        for requirement in blocked:
+            print("  - {}".format(requirement))
+        return False
+    if not _confirm_unverified_target(report, model):
+        print("Подтверждения модели и Linux не приняты. Изменений не внесено.")
+        return False
+    archive = inspect_factory_archive(model)
+    if archive.get("state") != "available":
+        print("Для этой модели нет закреплённого заводского архива. Изменений не внесено.")
+        return False
+    print("\nБудут сравнены файлы Klipper, Moonraker, Fluidd, конфигурации, журналов и G-code в /home/mks.")
+    print("Проверка сверяет наличие файлов, содержимое, тип, права и владельца с заводским архивом.")
+    print("Пользовательские G-code, журналы и настройки могут отличаться от заводских; проверка лишь покажет эти отличия.")
+    print("Она не меняет принтерные файлы или службы. Архив временно скачается ({} МБ) и удалится после проверки.".format(
+        round(archive["size"] / (1024 * 1024), 1)
+    ))
+    print("Если найдутся различия, можно отдельно запустить режим восстановления с резервной копией.")
+    expected = "CHECK X4 PRINTER SOFTWARE"
+    final = _read("Для запуска проверки введите точно [{}]: ".format(expected))
+    if final != expected:
+        print("Подтверждение не совпало. Проверка не запущена.")
+        return False
+    return True
+
+
 def run(archive: Path, model: Optional[str] = None) -> int:
     if os.geteuid() != 0:
         print("Запустите установщик через sudo; до подтверждений система не меняется.")
@@ -265,6 +296,24 @@ def run(archive: Path, model: Optional[str] = None) -> int:
             return 2
         print("\nВосстановление завершено:")
         print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    if mode == "printer_stack_check":
+        if not _confirm_printer_stack_check(report, selected_model):
+            return 1
+        print("\nЗагружаю архив и сравниваю файлы; принтерные службы не останавливаются...")
+        try:
+            result = check_printer_stack(selected_model)
+        except Exception as error:
+            print("\nПроверка не завершена: {}".format(error))
+            print("Файлы принтера, службы, Linux и eMMC не изменены.")
+            return 2
+        print("\nРезультат сравнения с заводским состоянием:")
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        if result.get("factory_match"):
+            print("\nВыбранные файлы совпадают с заводским архивом; Klipper и Moonraker работают.")
+        else:
+            print("\nОбнаружены отличия или неработающая служба. Для возврата к заводским файлам выберите отдельный режим восстановления.")
+        print("Проверка не изменяла файлы и службы принтера.")
         return 0
     if mode not in {"core_recovery", "full_reinstall", "remove"}:
         print("Этот режим пока недоступен. Изменений не внесено.")

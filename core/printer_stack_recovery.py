@@ -396,6 +396,200 @@ def inspect_factory_archive(model: str) -> dict[str, Any]:
     return {"state": "available", "model": model, **FACTORY_ARCHIVES[model]}
 
 
+def _file_digest(handle: Any) -> str:
+    digest = hashlib.sha256()
+    while True:
+        block = handle.read(1024 * 1024)
+        if not block:
+            break
+        digest.update(block)
+    return digest.hexdigest()
+
+
+def _factory_manifest(path: Path, restore_roots: list[str]) -> dict[str, dict[str, Any]]:
+    roots = {_archive_member_path(root) for root in restore_roots}
+    manifest = {}
+    try:
+        with tarfile.open(str(path), mode="r:bz2") as archive:
+            for member in archive:
+                name = _archive_member_path(member.name)
+                if not name or not any(name == root or name.startswith(root + "/") for root in roots):
+                    continue
+                if member.isdir():
+                    kind = "directory"
+                elif member.isfile() or member.islnk():
+                    kind = "file"
+                elif member.issym():
+                    kind = "symlink"
+                else:
+                    raise PrinterStackRecoveryError("The factory archive contains an unsupported file type.")
+                entry = {
+                    "kind": kind,
+                    "mode": member.mode & 0o7777,
+                    "uid": member.uid,
+                    "gid": member.gid,
+                }
+                if kind == "file":
+                    source = archive.extractfile(member)
+                    if source is None:
+                        raise PrinterStackRecoveryError("A factory file could not be read for comparison.")
+                    entry["size"] = member.size
+                    entry["sha256"] = _file_digest(source)
+                elif kind == "symlink":
+                    entry["link_target"] = member.linkname
+                manifest[name] = entry
+    except (OSError, EOFError, tarfile.TarError) as error:
+        raise PrinterStackRecoveryError("The factory file list could not be read for comparison.") from error
+    if not manifest:
+        raise PrinterStackRecoveryError("No factory Klipper/Fluidd paths were available for comparison.")
+    return manifest
+
+
+def _live_manifest(roots: list[str]) -> dict[str, dict[str, Any]]:
+    manifest = {}
+    for root_name in roots:
+        root = HOME_ROOT / _archive_member_path(root_name)
+        try:
+            root_info = root.lstat()
+        except FileNotFoundError:
+            continue
+        except OSError as error:
+            raise PrinterStackRecoveryError("A printer path could not be inspected.") from error
+        root_relative = root.relative_to(HOME_ROOT).as_posix()
+        root_kind = "directory" if stat.S_ISDIR(root_info.st_mode) else (
+            "symlink" if stat.S_ISLNK(root_info.st_mode) else "special"
+        )
+        root_entry = {
+            "kind": root_kind,
+            "mode": stat.S_IMODE(root_info.st_mode),
+            "uid": root_info.st_uid,
+            "gid": root_info.st_gid,
+        }
+        if root_kind == "symlink":
+            root_entry["link_target"] = os.readlink(str(root))
+        manifest[root_relative] = root_entry
+        if root_kind != "directory":
+            continue
+        for current_root, dirnames, filenames in os.walk(str(root), followlinks=False):
+            current = Path(current_root)
+            names = list(dirnames) + list(filenames)
+            for name in names:
+                item = current / name
+                relative = item.relative_to(HOME_ROOT).as_posix()
+                try:
+                    info = item.lstat()
+                except OSError as error:
+                    raise PrinterStackRecoveryError("A printer path changed during comparison.") from error
+                if stat.S_ISDIR(info.st_mode):
+                    kind = "directory"
+                elif stat.S_ISREG(info.st_mode):
+                    kind = "file"
+                elif stat.S_ISLNK(info.st_mode):
+                    kind = "symlink"
+                else:
+                    kind = "special"
+                entry = {
+                    "kind": kind,
+                    "mode": stat.S_IMODE(info.st_mode),
+                    "uid": info.st_uid,
+                    "gid": info.st_gid,
+                }
+                if kind == "file":
+                    try:
+                        descriptor = os.open(
+                            str(item), os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+                        )
+                        with os.fdopen(descriptor, "rb") as source:
+                            opened = os.fstat(source.fileno())
+                            if not stat.S_ISREG(opened.st_mode):
+                                raise PrinterStackRecoveryError("A printer file changed type during comparison.")
+                            entry["size"] = opened.st_size
+                            entry["sha256"] = _file_digest(source)
+                    except (OSError, IOError) as error:
+                        raise PrinterStackRecoveryError("A printer file could not be read for comparison.") from error
+                elif kind == "symlink":
+                    entry["link_target"] = os.readlink(str(item))
+                manifest[relative] = entry
+            # Do not recurse into symlinked directories, but keep their links in the manifest.
+            dirnames[:] = [name for name in dirnames if not (current / name).is_symlink()]
+    return manifest
+
+
+def _report_differences(factory: dict[str, dict[str, Any]],
+                        local: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    missing = sorted(set(factory) - set(local))
+    extra = sorted(set(local) - set(factory))
+    changed = []
+    for name in sorted(set(factory) & set(local)):
+        expected = factory[name]
+        observed = local[name]
+        fields = [key for key in ("kind", "size", "sha256", "link_target", "mode", "uid", "gid")
+                  if expected.get(key) != observed.get(key)]
+        if fields:
+            changed.append({"path": name, "differences": fields})
+
+    def sample(items: list[Any]) -> dict[str, Any]:
+        return {"count": len(items), "items": items[:100], "truncated": len(items) > 100}
+
+    return {
+        "state": "factory_match" if not (missing or extra or changed) else "differences_found",
+        "factory_entries": len(factory),
+        "local_entries": len(local),
+        "missing_from_printer": sample(missing),
+        "extra_on_printer": sample(extra),
+        "different_from_factory": sample(changed),
+    }
+
+
+def check_printer_stack(model: str) -> dict[str, Any]:
+    """Compare selected printer-software trees with the pinned factory archive; never restore files."""
+    _require_root()
+    if model not in FACTORY_ARCHIVES:
+        raise PrinterStackRecoveryError("No pinned factory archive matches the confirmed printer model.")
+    from compatibility import debian_base_release
+    from host_report import read_os_release
+
+    linux = debian_base_release(read_os_release())
+    if linux.get("family") != "debian" or str(linux.get("base_release")) != "10":
+        raise PrinterStackRecoveryError(
+            "Factory comparison is limited to Debian base release 10; the printer was not changed."
+        )
+    _home_preflight()
+    archive_path, metadata = _download_factory_archive(model)
+    try:
+        archive_report = _validate_archive(archive_path)
+        factory = _factory_manifest(archive_path, archive_report["restore_roots"])
+        local = _live_manifest(sorted(RESTORE_TREE_ALLOWLIST))
+        differences = _report_differences(factory, local)
+        service_states = {}
+        for unit in ("klipper.service", "moonraker.service"):
+            load_state, active_state = _unit_state(unit)
+            service_states[unit] = {"load_state": load_state, "active_state": active_state}
+        files_match = differences["state"] == "factory_match"
+        services_ok = all(
+            state.get("load_state") == "loaded" and state.get("active_state") == "active"
+            for state in service_states.values()
+        )
+        if files_match and not services_ok:
+            differences["state"] = "files_match_services_not_active"
+        return {
+            **differences,
+            "mode": "printer_stack_check",
+            "model": model,
+            "factory_archive": metadata["name"],
+            "factory_archive_sha256": metadata["sha256"],
+            "service_states": service_states,
+            "restored_roots": archive_report["restore_roots"],
+            "factory_files_match": files_match,
+            "services_ok": services_ok,
+            "factory_match": files_match and services_ok,
+            "files_changed": False,
+        }
+    finally:
+        # Comparison uses the archive only temporarily; rerun downloads it again.
+        _unlink_if_present(archive_path)
+
+
 def recover_printer_stack(model: str) -> dict[str, Any]:
     """Back up /home/mks, overlay only the pinned Klipper/Fluidd roots, then restart services."""
     _require_root()

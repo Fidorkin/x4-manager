@@ -79,6 +79,21 @@ MODE_PLANS: dict[str, dict[str, Any]] = {
         "automatic_backup": True,
         "compatibility_evidence_created": False,
     },
+    "printer_stack_check": {
+        "purpose": "Compare Klipper, Moonraker, Fluidd, printer configuration, logs, and G-code files with the model-matched factory archive without changing printer files or services.",
+        "steps": [
+            {"id": "preflight", "effect": "read_only", "summary": "Require a manually confirmed X4 model, Debian base release 10, readable /home/mks, no nested mounts, and the pinned model-specific factory archive."},
+            {"id": "confirm_factory_check", "effect": "confirmation", "summary": "Explain that the archive will be downloaded temporarily and only the selected printer-software trees will be compared."},
+            {"id": "download_and_verify", "effect": "network_read_and_temporary_local_write", "summary": "Download the pinned archive, verify its size and SHA-256, and read its selected file contents."},
+            {"id": "compare_printer_files", "effect": "read_only", "summary": "Compare factory paths, file contents, types, permissions, and owners with /home/mks; report missing, extra, and different paths."},
+            {"id": "report_service_states", "effect": "read_only", "summary": "Read Klipper and Moonraker systemd states and include them in the report."},
+            {"id": "remove_temporary_archive", "effect": "temporary_file_cleanup", "summary": "Remove the downloaded archive after comparison; leave printer files and services unchanged."},
+        ],
+        "failure_handling": "If download or verification fails, report the error and do not touch printer files or services. The temporary archive is removed on exit.",
+        "preserves": ["all printer files", "Klipper and Moonraker service states", "Linux", "eMMC layout", "printer MCU firmware"],
+        "automatic_backup": False,
+        "compatibility_evidence_created": False,
+    },
     "full_reinstall": {
         "purpose": "Back up Manager data, remove the recognized Manager installation completely, and install the selected release from scratch.",
         "steps": [

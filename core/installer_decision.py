@@ -192,7 +192,7 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
                 blocked.append(requirement)
         executable_by_cli = mode in {
             "test_install", "core_recovery", "full_reinstall", "remove",
-            "printer_stack_recovery",
+            "printer_stack_check", "printer_stack_recovery",
         }
         mode_readiness[mode] = {
             "status": (
@@ -233,6 +233,45 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
             compatibility_preview, adapter_resolution, nginx_preflight, ownership_manifest,
         )
 
+    factory_recovery_supported = (
+        printer_model in {"x4-pro", "x4-plus"}
+        and str(compatibility_preview.get("linux", {}).get("base_release")) == "10"
+        and linux_runtime_adapter.get("state") == "selected_read_only"
+        and adapter_resolution.get("selected_adapter_ids")
+    )
+
+    def add_stack_check(candidate_modes: list[str], requirements: dict[str, list[str]],
+                        notes: dict[str, str]) -> None:
+        if not factory_recovery_supported:
+            return
+        candidate_modes.append("printer_stack_check")
+        requirements["printer_stack_check"] = [
+            "root_privileges", "confirm_printer_model", "linux_adapter_available",
+            "confirm_linux_release", "factory_archive_available", "explicit_confirmation",
+        ]
+        notes["printer_stack_check"] = (
+            "Download and verify the model-matched factory archive, then compare the selected Klipper, Moonraker, "
+            "Fluidd, configuration, logs, and G-code files without changing printer files or services."
+        )
+
+    def add_stack_recovery(candidate_modes: list[str], requirements: dict[str, list[str]],
+                           notes: dict[str, str]) -> None:
+        add_stack_check(candidate_modes, requirements, notes)
+        if not factory_recovery_supported:
+            return
+        candidate_modes.append("printer_stack_recovery")
+        requirements["printer_stack_recovery"] = [
+            "root_privileges", "confirm_printer_model", "linux_adapter_available",
+            "confirm_linux_release", "factory_archive_available", "backup_created",
+            "explicit_confirmation",
+        ]
+        notes["printer_stack_recovery"] = (
+            "Download and SHA-256 verify the model-matched factory user-space archive, back up /home/mks, "
+            "then restore only Klipper, Moonraker, Fluidd, printer configuration, log, and G-code roots. "
+            "Linux/eMMC, printer firmware, and files outside those roots are not changed. "
+            "Files absent from the factory archive are preserved."
+        )
+
     if adapter_bundle.get("state") != "validated":
         return finish({
             "decision": "diagnostic_only",
@@ -257,9 +296,15 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
 
     reasons: list[str] = []
     if state in ("possible_partial_installation", "unknown"):
+        candidate_modes = []
+        mode_requirements: dict[str, list[str]] = {}
+        mode_notes: dict[str, str] = {}
+        add_stack_check(candidate_modes, mode_requirements, mode_notes)
         return finish({
             "decision": "diagnostic_only",
-            "candidate_modes": [],
+            "candidate_modes": candidate_modes,
+            "mode_requirements": mode_requirements,
+            "mode_notes": mode_notes,
             "requires": ["manual_diagnosis"],
             "reasons": manager.get("diagnostic_findings", []) + [
                 "No install, repair, reinstall, or removal mode is suggested automatically."
@@ -274,30 +319,6 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
     )
 
     reasons.append("Printer model must be explicitly confirmed; host identifiers alone are not proof.")
-
-    factory_recovery_supported = (
-        printer_model in {"x4-pro", "x4-plus"}
-        and str(compatibility_preview.get("linux", {}).get("base_release")) == "10"
-        and linux_runtime_adapter.get("state") == "selected_read_only"
-        and adapter_resolution.get("selected_adapter_ids")
-    )
-
-    def add_stack_recovery(candidate_modes: list[str], requirements: dict[str, list[str]],
-                           notes: dict[str, str]) -> None:
-        if not factory_recovery_supported:
-            return
-        candidate_modes.append("printer_stack_recovery")
-        requirements["printer_stack_recovery"] = [
-            "root_privileges", "confirm_printer_model", "linux_adapter_available",
-            "confirm_linux_release", "factory_archive_available", "backup_created",
-            "explicit_confirmation",
-        ]
-        notes["printer_stack_recovery"] = (
-            "Download and SHA-256 verify the model-matched factory user-space archive, back up /home/mks, "
-            "then restore only Klipper, Moonraker, Fluidd, printer configuration, log, and G-code roots. "
-            "Linux/eMMC, printer firmware, and files outside those roots are not changed. "
-            "Files absent from the factory archive are preserved."
-        )
 
     if state == "no_standard_installation_markers_found":
         candidate_modes = ["clean_install"]
