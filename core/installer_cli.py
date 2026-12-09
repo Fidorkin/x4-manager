@@ -88,6 +88,59 @@ def _show_candidate_modes(report: dict[str, Any]) -> None:
     print("Сейчас режимы показываются для диагностики; действия установки не выполняются.")
 
 
+def _select_candidate_mode(report: dict[str, Any]) -> Optional[str]:
+    preview = report.get("installer_preview", {})
+    candidates = preview.get("candidate_modes", [])
+    if not isinstance(candidates, list) or not candidates:
+        return None
+
+    names = {
+        "clean_install": "Чистая установка",
+        "test_install": "Тестовая установка (совместимость не подтверждена)",
+        "update": "Обновление",
+        "core_recovery": "Восстановление ядра",
+        "full_reinstall": "Полная переустановка",
+        "remove": "Удаление Manager",
+    }
+    available = [mode for mode in candidates if isinstance(mode, str)]
+    print("\nВыберите режим для просмотра плана:")
+    for index, mode in enumerate(available, 1):
+        print("  {}. {}".format(index, names.get(mode, mode)))
+    print("  0. Выход")
+    answer = _read("Выбор: ")
+    if answer is None or answer == "0":
+        return None
+    try:
+        selected = int(answer) - 1
+    except ValueError:
+        print("Неверный выбор. Система не изменена.")
+        return None
+    if selected < 0 or selected >= len(available):
+        print("Неверный выбор. Система не изменена.")
+        return None
+    return available[selected]
+
+
+def _show_mode_plan(report: dict[str, Any], mode: str) -> None:
+    preview = report.get("installer_preview", {})
+    readiness = preview.get("mode_readiness", {}).get(mode, {})
+    print("\nГотовность режима: {}".format(readiness.get("status", "неизвестно")))
+    blocked = readiness.get("blocked_requirements", [])
+    if blocked:
+        print("Блокирующие проверки:")
+        for requirement in blocked:
+            print("  - {}".format(requirement))
+
+    plan = preview.get("operation_plans", {}).get(mode, {})
+    steps = plan.get("steps", [])
+    if steps:
+        print("План режима:")
+        for step in steps:
+            if isinstance(step, dict):
+                print("  - {}".format(step.get("summary", step.get("id", "шаг"))))
+    print("\nИсполнитель этого режима ещё не подключён. Изменений не внесено.")
+
+
 def _confirm_test_install(report: dict[str, Any], model: str) -> int:
     preview = report["installer_preview"]
     readiness = preview.get("mode_readiness", {}).get("test_install", {})
@@ -169,18 +222,24 @@ def run() -> int:
     model = _choose_model()
     if model is None:
         return 1
+    return _run_for_confirmed_model(model)
+
+
+def _run_for_confirmed_model(model: str) -> int:
     try:
         report = collect_report(model_confirmation=model)
     except Exception:
         print("Не удалось собрать диагностику. Система не изменена.")
         return 2
-
     print_human(report)
     _show_candidate_modes(report)
-    if "test_install" not in report["installer_preview"].get("candidate_modes", []):
+    selected_mode = _select_candidate_mode(report)
+    if selected_mode is None:
         return 0
-
-    choice = _read("\nПроверить подтверждения для тестовой установки? [да/нет]: ")
+    _show_mode_plan(report, selected_mode)
+    if selected_mode != "test_install":
+        return 0
+    choice = _read("\nПроверить подтверждения цели тестовой установки? [да/нет]: ")
     if choice is None or choice.lower() not in {"да", "д", "yes", "y"}:
         print("Выход без изменений.")
         return 0
@@ -202,21 +261,9 @@ def main() -> int:
             parser.error("diagnostic report could not be collected")
         return 0
     if args.model:
-        # A supplied command-line model is a manual confirmation; the remaining
-        # target fields are still confirmed interactively before any future action.
-        try:
-            report = collect_report(model_confirmation=args.model)
-        except Exception:
-            print("Не удалось собрать диагностику. Система не изменена.")
-            return 2
-        print_human(report)
-        _show_candidate_modes(report)
-        if "test_install" not in report["installer_preview"].get("candidate_modes", []):
-            return 0
-        answer = _read("\nПроверить подтверждения для тестовой установки? [да/нет]: ")
-        if answer is None or answer.lower() not in {"да", "д", "yes", "y"}:
-            return 0
-        return _confirm_test_install(report, args.model)
+        # A supplied model is manually confirmed; the user still selects a
+        # candidate mode and confirms any test-install target separately.
+        return _run_for_confirmed_model(args.model)
     return run()
 
 

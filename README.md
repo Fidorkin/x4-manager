@@ -48,7 +48,7 @@ python3 core/core_package_validator.py dist/CORE_PACKAGE_NAME.tar.gz
 
 Replace `CORE_PACKAGE_NAME.tar.gz` with the filename printed by the builder. This archive carries the full current core source and bundled adapters, but metadata explicitly marks it as **not an installer**. It has no installation actions and must not be run on a printer. Its SHA-256 files detect transfer corruption; they do not authenticate the publisher. Linux and eMMC images are not included. The separate installer package will be enabled only after a complete mode executor is implemented and reviewed.
 
-The PuTTY-friendly `installer_cli.py` provides an interactive, read-only diagnosis and confirmation preview. It does not install or remove the Manager; its executor is not implemented. The report does not prove a physical printer model or board revision. Do not treat its output as a compatibility or safety approval.
+The PuTTY-friendly `installer_cli.py` provides an interactive, read-only diagnosis, mode selection, and plan preview. It does not install or remove the Manager; its executor is not implemented. The report does not prove a physical printer model or board revision. Do not treat its output as a compatibility or safety approval.
 
 ## Project direction
 
