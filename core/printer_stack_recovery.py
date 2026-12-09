@@ -396,14 +396,16 @@ def inspect_factory_archive(model: str) -> dict[str, Any]:
     return {"state": "available", "model": model, **FACTORY_ARCHIVES[model]}
 
 
-def _file_digest(handle: Any) -> str:
+def _file_digest(handle: Any) -> tuple[str, int]:
     digest = hashlib.sha256()
+    size = 0
     while True:
         block = handle.read(1024 * 1024)
         if not block:
             break
+        size += len(block)
         digest.update(block)
-    return digest.hexdigest()
+    return digest.hexdigest(), size
 
 
 def _factory_manifest(path: Path, restore_roots: list[str]) -> dict[str, dict[str, Any]]:
@@ -433,8 +435,7 @@ def _factory_manifest(path: Path, restore_roots: list[str]) -> dict[str, dict[st
                     source = archive.extractfile(member)
                     if source is None:
                         raise PrinterStackRecoveryError("A factory file could not be read for comparison.")
-                    entry["size"] = member.size
-                    entry["sha256"] = _file_digest(source)
+                    entry["sha256"], entry["size"] = _file_digest(source)
                 elif kind == "symlink":
                     entry["link_target"] = member.linkname
                 manifest[name] = entry
@@ -503,8 +504,7 @@ def _live_manifest(roots: list[str]) -> dict[str, dict[str, Any]]:
                             opened = os.fstat(source.fileno())
                             if not stat.S_ISREG(opened.st_mode):
                                 raise PrinterStackRecoveryError("A printer file changed type during comparison.")
-                            entry["size"] = opened.st_size
-                            entry["sha256"] = _file_digest(source)
+                            entry["sha256"], entry["size"] = _file_digest(source)
                     except (OSError, IOError) as error:
                         raise PrinterStackRecoveryError("A printer file could not be read for comparison.") from error
                 elif kind == "symlink":
