@@ -39,6 +39,7 @@ REQUIRED_CORE_FILES = {
     "core/compatibility_matrix.json",
     "core/core_package_validator.py",
     "core/host_report.py",
+    "core/install_preflight.py",
     "core/installer_decision.py",
     "core/installer_cli.py",
     "core/installer_plan.py",
