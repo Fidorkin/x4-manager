@@ -40,6 +40,7 @@ REQUIRED_CORE_FILES = {
     "core/core_package_validator.py",
     "core/host_report.py",
     "core/installer_decision.py",
+    "core/installer_cli.py",
     "core/installer_plan.py",
     "core/manager_backup.py",
     "core/nginx_activation.py",
