@@ -71,6 +71,14 @@ REQUIREMENT_LABELS = {
     "check_compatibility_evidence": "проверить данные о совместимости",
     "verify_linux_adapter": "проверить адаптер Linux",
 }
+MODE_PURPOSES = {
+    "test_install": "Установить тестовую сборку на вручную подтверждённый принтер и запланированную, но ещё не проверенную версию Linux.",
+    "clean_install": "Установить ядро Manager и модули/расширения, выбранные для этого выпуска.",
+    "update": "Обновить работающий Manager до совместимой версии.",
+    "core_recovery": "Заменить только ядро Manager, сохранив модули, расширения и данные.",
+    "full_reinstall": "Сохранить резервную копию, удалить установку Manager и установить выпуск заново.",
+    "remove": "Удалить распознанную установку Manager, не меняя работу принтера и Linux.",
+}
 STEP_LABELS = {
     "preflight": "Повторно проверить состояние принтера, системы и Manager.",
     "confirm_unverified_target": "Показать модель, Linux и архитектуру; отдельно подтвердить каждое значение и принять непроверенный статус.",
@@ -187,7 +195,7 @@ def _show_mode_plan(report: dict[str, Any], mode: str) -> None:
             print("  - {}".format(REQUIREMENT_LABELS.get(requirement, requirement)))
 
     plan = preview.get("operation_plans", {}).get(mode, {})
-    purpose = plan.get("purpose")
+    purpose = MODE_PURPOSES.get(mode)
     if purpose:
         print("Назначение: {}".format(purpose))
     steps = plan.get("steps", [])
