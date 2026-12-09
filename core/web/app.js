@@ -12,6 +12,7 @@
 
   Object.assign(translations.ru, {
     versionHistory: "История версий", coreVersionTitle: "Ядро X4 Manager", apiVersionTitle: "API", currentVersion: "Текущая версия", unpublishedCore: "Сборка разработки; дата публикации не назначена.", unpublishedApi: "Версия API включена в сборку; отдельная публикация не выпускалась.", sourceRevision: "Ревизия исходного кода", noPublishedHistory: "История опубликованных версий появится после выпуска первого релиза.", closeVersionDialog: "Закрыть", versionDialogLabel: "История версий ядра и API", sshGuide: "Подключение к принтеру", puttyTitle: "PuTTY и SSH", puttyIntro: "Иллюстрация показывает, какие параметры выбрать для подключения к принтеру в локальной сети.", puttyImageCaption: "Пример окна PuTTY; у принтера укажите его фактический IP-адрес.", puttyStepIp: "Найдите IP-адрес принтера в Fluidd или в списке устройств роутера.", puttyStepConnect: "Укажите IP-адрес, порт 22 и тип соединения SSH, затем нажмите Open.", puttyStepLogin: "Войдите под пользователем mks. При вводе пароля символы не отображаются.", puttyStepCheck: "Для чтения сведений о системе выполните команды:", puttyInstallStatus: "Это подготовка SSH, а не установка Manager. Команды установки появятся после реализации и проверки установщика.", sourceRevisionUnavailable: "Ревизия не включена в метаданные сборки.",
+    dataScopeNote: "В пакет входят только сведения о системе, диагностика Manager и состояние служб. Журналы и файлы конфигурации пока не включены.", downloadDiagnostic: "Сформировать и скачать отчёт", downloadInProgress: "Сбор выбранных сведений…", downloadSuccess: "Отчёт скачан на это устройство. Данные не отправлялись.", downloadFailure: "Не удалось сформировать отчёт.", nothingSelected: "Выберите хотя бы один пункт.",
     usedSpace: "Занято", totalSpace: "Всего", availableSpace: "Доступно", rootPartition: "Раздел", storageNote: "Это данные файловой системы /; тип физического накопителя не подтверждён.",
     firmware: "Прошивка", firmwareTitle: "Прошивка платы", firmwarePending: "Версия прошивки платы пока не проверялась. Обновление прошивки здесь не выполняется.", sendDataSelection: "Что включить в диагностический пакет", sendSystem: "Сведения о Linux, Python и архитектуре", sendManager: "Отчёт диагностики X4 Manager", sendServices: "Состояние служб Klipper, Moonraker и экрана", sendKlipperLog: "Журнал Klipper", sendMoonrakerLog: "Журнал Moonraker", sendScreenLog: "Журнал экранного клиента", sendPrinterConfig: "Конфигурация принтера и макросы", configPrivacyNote: "Файлы конфигурации могут содержать пароли и токены. Перед будущей отправкой их нужно будет просмотреть.", saveSelection: "Сохранить выбор", selectionNotSaved: "Настройки выбора хранятся только в этом браузере.", selectionSaved: "Выбор сохранён в этом браузере. Данные не отправлялись.",
     orderSettings: "Порядок модулей и карточек", orderHelp: "Перетащите строку за значок с девятью точками. На телефоне используйте стрелки.", moduleOrder: "Порядок модулей", cardOrder: "Карточки раздела", reorderUp: "Переместить вверх", reorderDown: "Переместить вниз",
@@ -33,6 +34,7 @@
   });
   Object.assign(translations.en, {
     versionHistory: "Version history", coreVersionTitle: "X4 Manager core", apiVersionTitle: "API", currentVersion: "Current version", unpublishedCore: "Development build; no publication date is assigned.", unpublishedApi: "The API version is included in this build; no separate release has been published.", sourceRevision: "Source revision", noPublishedHistory: "Published version history will appear after the first release.", closeVersionDialog: "Close", versionDialogLabel: "Core and API version history", sshGuide: "Connect to the printer", puttyTitle: "PuTTY and SSH", puttyIntro: "This illustration shows the settings to use when connecting to the printer on your local network.", puttyImageCaption: "Example PuTTY window; enter the printer's actual IP address.", puttyStepIp: "Find the printer IP address in Fluidd or your router's device list.", puttyStepConnect: "Enter the IP address, port 22, and SSH connection type, then click Open.", puttyStepLogin: "Sign in as mks. Password characters are not displayed while typing.", puttyStepCheck: "Run these commands to read system details:", puttyInstallStatus: "These steps prepare an SSH connection; they do not install Manager. Installation commands will appear after the installer is implemented and checked.", sourceRevisionUnavailable: "No source revision is included in build metadata.",
+    dataScopeNote: "The package includes system details, the Manager report, and service states. Logs and configuration files are not included yet.", downloadDiagnostic: "Create and download report", downloadInProgress: "Collecting the selected details…", downloadSuccess: "Report downloaded to this device. No data was sent.", downloadFailure: "Could not create the report.", nothingSelected: "Select at least one item.",
     usedSpace: "Used", totalSpace: "Total", availableSpace: "Available", rootPartition: "Mount point", storageNote: "These figures describe the / filesystem; the physical storage device is not confirmed.",
     firmware: "Firmware", firmwareTitle: "Controller firmware", firmwarePending: "The controller firmware version has not been checked. Firmware is not updated here.", sendDataSelection: "Choose what to include in a diagnostic package", sendSystem: "Linux, Python, and architecture details", sendManager: "X4 Manager diagnostic report", sendServices: "Klipper, Moonraker, and screen service states", sendKlipperLog: "Klipper log", sendMoonrakerLog: "Moonraker log", sendScreenLog: "Screen client log", sendPrinterConfig: "Printer configuration and macros", configPrivacyNote: "Configuration files may contain passwords or tokens. They will need review before any future upload.", saveSelection: "Save selection", selectionNotSaved: "Selection preferences are stored only in this browser.", selectionSaved: "Selection saved in this browser. No data was sent.",
     orderSettings: "Module and card order", orderHelp: "Drag a row by the nine-dot handle. On phones, use the arrows.", moduleOrder: "Module order", cardOrder: "Cards in section", reorderUp: "Move up", reorderDown: "Move down",
@@ -592,14 +594,80 @@
         }
       } catch (_error) { /* default to the displayed checked choices */ }
     }
-    var button = document.getElementById("save-data-selection");
+    var saveButton = document.getElementById("save-data-selection");
+    var downloadButton = document.getElementById("download-diagnostic-bundle");
     var status = document.getElementById("data-selection-status");
-    if (!button || !status) return;
-    button.addEventListener("click", function () {
-      var selected = checkboxes.filter(function (box) { return box.checked; }).map(function (box) { return box.value; });
-      setPreference(key, JSON.stringify(selected));
+    if (!saveButton || !downloadButton || !status) return;
+
+    function currentSelection() {
+      return checkboxes.filter(function (box) { return box.checked; }).map(function (box) { return box.value; });
+    }
+
+    saveButton.addEventListener("click", function () {
+      setPreference(key, JSON.stringify(currentSelection()));
       status.dataset.saved = "true";
       status.textContent = translations[activeLanguage].selectionSaved;
+    });
+
+    downloadButton.addEventListener("click", function () {
+      var labels = translations[activeLanguage];
+      var selected = currentSelection();
+      if (!selected.length) {
+        status.textContent = labels.nothingSelected;
+        return;
+      }
+      setPreference(key, JSON.stringify(selected));
+      downloadButton.disabled = true;
+      status.textContent = labels.downloadInProgress;
+      var bundle = {
+        format: "x4-manager-diagnostic-selection-v1",
+        created_at: new Date().toISOString(),
+        selected: selected,
+        included: {},
+        not_included: ["klipper_log", "moonraker_log", "screen_log", "printer_configuration"],
+        note: "Generated locally in the browser. The report is downloaded and is not uploaded or transmitted."
+      };
+      var tasks = [];
+      if (selected.indexOf("system") !== -1) {
+        tasks.push(fetch("/api/system", { cache: "no-store", headers: { "Accept": "application/json" } })
+          .then(function (response) { if (!response.ok) throw new Error("system"); return response.json(); })
+          .then(function (data) { bundle.included.system = data; }));
+      }
+      if (selected.indexOf("manager") !== -1 || selected.indexOf("services") !== -1) {
+        var model = document.getElementById("report-model").value;
+        var reportUrl = "/api/report" + (model ? "?model=" + encodeURIComponent(model) : "");
+        tasks.push(fetch(reportUrl, { cache: "no-store", headers: { "Accept": "application/json" } })
+          .then(function (response) { if (!response.ok) throw new Error("report"); return response.json(); })
+          .then(function (report) {
+            if (selected.indexOf("manager") !== -1) {
+              bundle.included.manager = {
+                manager: report.manager,
+                installer_preview: report.installer_preview,
+                compatibility_preview: report.compatibility_preview,
+                adapter_resolution: report.adapter_resolution,
+                nginx_preflight: report.nginx_preflight
+              };
+            }
+            if (selected.indexOf("services") !== -1) bundle.included.services = report.printer_services || {};
+          }));
+      }
+      Promise.all(tasks).then(function () {
+        var blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
+        var objectUrl = URL.createObjectURL(blob);
+        var link = document.createElement("a");
+        link.href = objectUrl;
+        link.download = "x4-manager-diagnostic-" + bundle.created_at.slice(0, 10) + ".json";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(function () { URL.revokeObjectURL(objectUrl); }, 1000);
+        status.dataset.saved = "true";
+        status.textContent = labels.downloadSuccess;
+      }).catch(function () {
+        status.textContent = labels.downloadFailure;
+      }).finally(function () {
+        downloadButton.disabled = false;
+      });
     });
   }
 
