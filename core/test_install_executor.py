@@ -200,10 +200,20 @@ def execute_test_install(
         app_snapshot = _tree_signature(MANAGER_ROOT)
 
         os.mkdir(str(DATA_ROOT), 0o755)
-        os.chown(str(DATA_ROOT), 0, 0)
-        os.chmod(str(DATA_ROOT), 0o755)
-        data_metadata = DATA_ROOT.lstat()
-        data_identity = (data_metadata.st_dev, data_metadata.st_ino)
+        directory_flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+        directory_flags |= getattr(os, "O_NOFOLLOW", 0)
+        data_descriptor = os.open(str(DATA_ROOT), directory_flags)
+        try:
+            os.fchown(data_descriptor, 0, 0)
+            os.fchmod(data_descriptor, 0o755)
+            data_metadata = os.fstat(data_descriptor)
+            data_identity = (data_metadata.st_dev, data_metadata.st_ino)
+        finally:
+            os.close(data_descriptor)
+        current_data = DATA_ROOT.lstat()
+        if (not stat.S_ISDIR(current_data.st_mode)
+                or (current_data.st_dev, current_data.st_ino) != data_identity):
+            raise TestInstallError("Manager data path changed while it was being created.")
 
         service = activate_manager_service()
         service_started = service.get("state") == "service_active"
@@ -230,12 +240,13 @@ def execute_test_install(
     except BaseException as error:
         # Roll back only paths this invocation created, and retain the payload
         # whenever a service or proxy could not be safely deactivated.
-        if _path_exists(PROXY_PATH):
+        if proxy_added:
             try:
                 deactivate_proxy()
+                proxy_added = False
             except (OSError, NginxActivationError) as rollback_error:
                 rollback_errors.append("proxy: {}".format(rollback_error))
-        if _path_exists(UNIT_PATH):
+        if service_started:
             try:
                 deactivate_manager_service()
                 service_started = False
