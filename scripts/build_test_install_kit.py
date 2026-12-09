@@ -13,7 +13,7 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-ALLOWED_SUFFIXES = {".py", ".json", ".service", ".html", ".css", ".js"}
+ALLOWED_SUFFIXES = {".py", ".json", ".service", ".html", ".css", ".js", ".md"}
 COMMIT_PATTERN = re.compile(r"^[0-9a-f]{40}$")
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 from build_core_package import build as build_core_package  # noqa: E402
