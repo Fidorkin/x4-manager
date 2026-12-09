@@ -18,6 +18,7 @@ MANAGER_ROOT = Path("/opt/x4-manager")
 MANAGER_DATA_ROOT = Path("/var/lib/x4-manager")
 MANAGER_UNIT = "x4-manager.service"
 MANAGER_UNIT_PATH = "/etc/systemd/system/x4-manager.service"
+MANAGER_WANTS_LINK = Path("/etc/systemd/system/multi-user.target.wants/x4-manager.service")
 OS_RELEASE = Path("/etc/os-release")
 DEVICE_TREE_MODEL = Path("/proc/device-tree/model")
 BUILD_INFO_PATH = Path(__file__).with_name("build_info.json")
@@ -127,8 +128,18 @@ def manager_presence(root: Path = MANAGER_ROOT,
     health = health if health is not None else probe_manager_api()
     path_observation = _observe_path(root)
     data_path_observation = _observe_path(MANAGER_DATA_ROOT)
+    enablement_observation = _observe_path(MANAGER_WANTS_LINK)
     path_exists = path_observation["state"] == "present"
     data_path_exists = data_path_observation["state"] == "present"
+    enablement_exists = enablement_observation["state"] == "present"
+    enablement_link_valid = enablement_observation["state"] == "missing"
+    if enablement_observation.get("kind") == "symlink":
+        try:
+            enablement_link_valid = (
+                os.readlink(str(MANAGER_WANTS_LINK)) == "../x4-manager.service"
+            )
+        except OSError:
+            enablement_link_valid = False
     unit_load_state = unit.get("load_state")
     unit_marker_present = unit_load_state not in (None, "not-found")
     unit_loaded = unit_load_state == "loaded"
@@ -140,13 +151,15 @@ def manager_presence(root: Path = MANAGER_ROOT,
         )
     )
 
-    if path_observation.get("kind") == "directory" and unit_loaded and unit_matches_path:
+    if (path_observation.get("kind") == "directory" and unit_loaded
+            and unit_matches_path and enablement_link_valid):
         state = "installation_markers_found"
-    elif (path_exists or data_path_exists or unit_marker_present
+    elif (path_exists or data_path_exists or unit_marker_present or enablement_exists
             or health.get("state") == "healthy"):
         state = "possible_partial_installation"
     elif (path_observation["state"] == "unavailable"
-            or data_path_observation["state"] == "unavailable"):
+            or data_path_observation["state"] == "unavailable"
+            or enablement_observation["state"] == "unavailable"):
         state = "unknown"
     elif unit.get("observation") == "read_only_query":
         state = "no_standard_installation_markers_found"
@@ -168,6 +181,8 @@ def manager_presence(root: Path = MANAGER_ROOT,
             findings.append("The standard Manager directory exists, but x4-manager.service is not loaded or could not be queried.")
         if data_path_exists and not path_exists and not unit_marker_present:
             findings.append("The Manager data directory exists, but the application directory and service markers are missing.")
+        if enablement_exists:
+            findings.append("A systemd autostart path for x4-manager.service exists, but the standard Manager installation is not fully recognized or the link target is unexpected.")
         if unit_marker_present and not path_exists:
             findings.append("systemd reports x4-manager.service, but the standard Manager directory is missing.")
         if path_exists and unit_marker_present and not unit_matches_path:
@@ -194,13 +209,15 @@ def manager_presence(root: Path = MANAGER_ROOT,
         "standard_data_path_exists": data_path_exists,
         "standard_path_observation": path_observation,
         "standard_data_path_observation": data_path_observation,
+        "systemd_enablement_path_observation": enablement_observation,
+        "systemd_enablement_link_valid": enablement_link_valid,
         "unit_load_state": unit.get("load_state"),
         "unit_active_state": unit.get("active_state"),
         "unit_fragment_path": unit.get("fragment_path"),
         "unit_matches_standard_manager_path": unit_matches_path,
         "api_health": health,
         "scope_note": (
-            "Only /opt/x4-manager, /var/lib/x4-manager, and x4-manager.service were checked; "
+            "Only /opt/x4-manager, /var/lib/x4-manager, x4-manager.service, and its multi-user autostart path were checked; "
             "this does not prove that no installation exists elsewhere."
         ),
     }
