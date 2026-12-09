@@ -10,9 +10,11 @@ from __future__ import annotations
 import os
 import stat
 import subprocess
+import time
 from pathlib import Path
 from typing import Any, Optional, Tuple
 
+from host_report import probe_manager_api
 from service_unit import validate_unit_content
 
 
@@ -195,6 +197,15 @@ def activate_manager_service() -> dict[str, Any]:
         active = _run_systemctl("is-active", "--quiet", UNIT_NAME)
         if active.returncode != 0:
             raise ServiceActivationError("The Manager service did not become active.")
+        health = {"state": "unavailable"}
+        for attempt in range(5):
+            health = probe_manager_api()
+            if health.get("state") == "healthy":
+                break
+            if attempt < 4:
+                time.sleep(0.5)
+        if health.get("state") != "healthy":
+            raise ServiceActivationError("The Manager API did not pass its local health check.")
     except (OSError, subprocess.SubprocessError, ServiceActivationError) as error:
         try:
             _run_systemctl("stop", UNIT_NAME)
@@ -217,5 +228,6 @@ def activate_manager_service() -> dict[str, Any]:
         "unit_path": str(UNIT_PATH),
         "enabled": True,
         "active": True,
+        "api_health": health["state"],
         "writes_performed": True,
     }
