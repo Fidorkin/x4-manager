@@ -42,7 +42,7 @@ def _verify_installer_sources(
                 )
         try:
             metadata = local_path.lstat()
-            if not stat.S_ISREG(metadata.st_mode) or __import__("stat").S_ISLNK(metadata.st_mode):
+            if not stat.S_ISREG(metadata.st_mode) or stat.S_ISLNK(metadata.st_mode):
                 raise InstallerSourceMismatchError(
                     "Installer source file is unsafe: {}".format(source_path)
                 )
