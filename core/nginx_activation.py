@@ -143,8 +143,12 @@ def activate_proxy() -> dict[str, Any]:
             check=False,
             close_fds=True,
         )
-    except (OSError, subprocess.SubprocessError) as error:
+    except BaseException as error:
         cleaned = identity is not None and _remove_if_same_inode(PROXY_FILE, identity)
+        if isinstance(error, (KeyboardInterrupt, SystemExit)):
+            raise
+        if not isinstance(error, (OSError, subprocess.SubprocessError)):
+            raise
         raise NginxActivationError(
             "Nginx configuration validation could not run; staged proxy cleanup {}.".format(
                 "succeeded" if cleaned else "needs manual review"
@@ -169,8 +173,12 @@ def activate_proxy() -> dict[str, Any]:
             check=False,
             close_fds=True,
         )
-    except (OSError, subprocess.SubprocessError) as error:
+    except BaseException as error:
         cleaned = identity is not None and _remove_if_same_inode(PROXY_FILE, identity)
+        if isinstance(error, (KeyboardInterrupt, SystemExit)):
+            raise
+        if not isinstance(error, (OSError, subprocess.SubprocessError)):
+            raise
         raise NginxActivationError(
             "Nginx reload could not run; staged proxy cleanup {}.".format(
                 "succeeded" if cleaned else "needs manual review"
