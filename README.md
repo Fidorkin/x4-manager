@@ -35,7 +35,16 @@ python3 scripts/build_diagnostic_bundle.py
 python3 core/bundle_validator.py dist/ARCHIVE_NAME.tar.gz
 ```
 
-Replace `ARCHIVE_NAME.tar.gz` with the name printed by the build command. The validator checks the archive's adjacent SHA-256 file, member paths and types, source checksums, the approved UI shell assets, the LAN proxy template, and that each implemented adapter has its descriptor and code included. It reads the archive without extracting or executing it. The archive includes the UI shell, read-only host report and API source, service-unit and Nginx templates, local adapter code/descriptors, compatibility plan, and SHA-256 file list. It excludes the manifest and backup writers and Linux/eMMC images and is explicitly marked as unable to install or write to the printer. The later installer package will be a separate deliverable after installation actions have been implemented and reviewed.
+Replace `ARCHIVE_NAME.tar.gz` with the name printed by the build command. The validator checks the archive's adjacent SHA-256 file, member paths and types, source checksums, the approved UI shell assets, the LAN proxy template, and that each implemented adapter has its descriptor and code included. It reads the archive without extracting or executing it. The archive includes the UI shell, read-only host report and API source, service-unit and Nginx templates, local adapter code/descriptors, compatibility plan, and SHA-256 file list. It excludes the manifest and backup writers and Linux/eMMC images and is explicitly marked as unable to install or write to the printer.
+
+Build and validate the separate offline core payload:
+
+```sh
+python3 scripts/build_core_package.py
+python3 core/core_package_validator.py dist/CORE_PACKAGE_NAME.tar.gz
+```
+
+Replace `CORE_PACKAGE_NAME.tar.gz` with the filename printed by the builder. This archive carries the full current core source and bundled adapters, but metadata explicitly marks it as **not an installer**. It has no installation actions and must not be run on a printer. Its SHA-256 files detect transfer corruption; they do not authenticate the publisher. Linux and eMMC images are not included. The separate installer package will be enabled only after a complete mode executor is implemented and reviewed.
 
 The report does not prove a physical printer model or board revision. Do not treat its output as a compatibility or safety approval.
 
