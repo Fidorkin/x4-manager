@@ -8,8 +8,9 @@ import os
 import shutil
 import stat
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
+from console_progress import report_step
 from core_package_validator import stage_package
 from host_report import collect_report
 from install_preflight import collect_install_preflight
@@ -40,6 +41,11 @@ def _path_exists(path: Path) -> bool:
         return True
     except FileNotFoundError:
         return False
+
+
+def _show_progress(callback: Optional[Callable[[str, str], None]],
+                   state: str, label: str) -> None:
+    (callback or report_step)(state, label)
 
 
 def _protected_directory(path: Path) -> bool:
@@ -153,7 +159,8 @@ def execute_test_install(
         confirmed_architecture: str,
         accept_unverified_risk: bool,
         typed_confirmation: str,
-        final_confirmation: str) -> dict[str, Any]:
+        final_confirmation: str,
+        progress: Optional[Callable[[str, str], None]] = None) -> dict[str, Any]:
     """Install only the Manager core after fresh host and package checks.
 
     This development path is restricted to a clean host and a planned,
@@ -167,6 +174,7 @@ def execute_test_install(
     if final_confirmation != FINAL_CONFIRMATION:
         raise TestInstallError("Final installation confirmation did not match.")
 
+    _show_progress(progress, "start", "Повторно проверяю пакет и состояние принтера")
     preflight = collect_install_preflight(archive, model)
     if preflight.get("state") != "ready_for_manual_confirmation":
         details = ", ".join(preflight.get("reasons", []))
@@ -174,6 +182,7 @@ def execute_test_install(
         if package_error:
             details = (details + "; " if details else "") + package_error
         raise TestInstallError("Fresh install preflight is blocked: " + details)
+    _show_progress(progress, "done", "Пакет и состояние принтера проверены")
     package = preflight.get("package", {})
     if package.get("installation_supported") is not False:
         raise TestInstallError("This path accepts only the explicitly unverified development payload.")
@@ -204,7 +213,9 @@ def execute_test_install(
     proxy_added = False
     rollback_errors: list[str] = []
     try:
+        _show_progress(progress, "start", "Проверяю контрольные суммы и подготавливаю файлы ядра")
         stage = stage_package(archive)
+        _show_progress(progress, "done", "Файлы ядра подготовлены во временном каталоге")
         staged = Path(stage["path"])
         if staged.parent != Path("/opt") or not _path_exists(staged):
             raise TestInstallError("The validated package did not stage under /opt.")
@@ -217,6 +228,7 @@ def execute_test_install(
         app_identity = (app_metadata.st_dev, app_metadata.st_ino)
         app_snapshot = _tree_signature(MANAGER_ROOT)
 
+        _show_progress(progress, "start", "Создаю каталог данных X4 Manager")
         os.mkdir(str(DATA_ROOT), 0o755)
         data_created = True
         initial_data = DATA_ROOT.lstat()
@@ -237,11 +249,18 @@ def execute_test_install(
                 or (current_data.st_dev, current_data.st_ino) != data_identity):
             raise TestInstallError("Manager data path changed while it was being created.")
 
+        _show_progress(progress, "done", "Каталог данных создан")
+        _show_progress(progress, "start", "Устанавливаю и запускаю службу X4 Manager")
         service = activate_manager_service()
         service_started = service.get("state") == "service_active"
+        _show_progress(progress, "done", "Служба X4 Manager запущена и проверена")
+        _show_progress(progress, "start", "Настраиваю Nginx и проверяю его конфигурацию")
         proxy = activate_proxy()
         proxy_added = proxy.get("state") == "proxy_activated"
+        _show_progress(progress, "done", "Nginx настроен и перезагружен")
+        _show_progress(progress, "start", "Записываю манифест файлов X4 Manager")
         manifest = write_ownership_manifest()
+        _show_progress(progress, "done", "Манифест установки записан")
 
         return {
             "state": "test_install_completed",

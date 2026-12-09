@@ -342,7 +342,15 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
         if (printer_model
                 and compatibility_preview.get("status") == "planned_not_verified"
                 and compatibility_preview.get("architecture")
-                and adapter_resolution.get("state") == "selected"):
+                # The adapter resolver deliberately withholds executable
+                # compatibility status until this target is tested. The
+                # development-only install is precisely the gated path for
+                # such a planned, unverified target; require that the
+                # descriptor selection itself is present and validated.
+                and adapter_resolution.get("state") in {
+                    "selected", "awaiting_compatibility_evidence"
+                }
+                and adapter_resolution.get("selected_adapter_ids")):
             candidate_modes.append("test_install")
             mode_requirements["test_install"] = [
                 "root_privileges", "confirm_printer_model", "confirm_linux_release",

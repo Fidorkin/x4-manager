@@ -17,6 +17,8 @@ import uuid
 from pathlib import Path, PurePosixPath
 from typing import Any, Optional
 
+from console_progress import DownloadProgress, report_step
+
 
 HOME_ROOT = Path("/home/mks")
 BACKUP_ROOT = Path("/var/backups/x4-printer-stack")
@@ -136,10 +138,16 @@ def _archive_member_path(name: str) -> str:
         name = name[2:]
     if name in {"", "."}:
         return ""
-    path = PurePosixPath(name)
-    if path.as_posix() != name or any(part in {"", ".", ".."} for part in path.parts):
+    # Tar writers commonly add one trailing slash to directory headers.
+    # Normalize that portable spelling before validating components. Avoid
+    # relying on PurePosixPath's normalization here: this code must behave the
+    # same on Debian 10's Python 3.7 and newer development interpreters.
+    if name.endswith("/") and not name.endswith("//"):
+        name = name[:-1]
+    parts = name.split("/")
+    if any(part in {"", ".", ".."} for part in parts):
         raise PrinterStackRecoveryError("The factory archive contains a traversing path.")
-    return path.as_posix()
+    return "/".join(parts)
 
 
 def _validate_archive(path: Path) -> dict[str, Any]:
@@ -215,12 +223,14 @@ def _download_factory_archive(model: str) -> tuple[Path, dict[str, Any]]:
         if not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode):
             raise PrinterStackRecoveryError("The cached factory archive is not a regular file.")
         if info.st_size == metadata["size"] and _sha256(destination) == metadata["sha256"]:
+            print("Заводской архив уже скачан и проверен по SHA-256.")
             return destination, metadata
         destination.unlink()
     free = shutil.disk_usage(str(CACHE_ROOT)).free
     if free < metadata["size"] + 64 * 1024 * 1024:
         raise PrinterStackRecoveryError("There is not enough free space to download and verify the factory archive.")
     partial = CACHE_ROOT / (metadata["name"] + ".part-" + uuid.uuid4().hex)
+    progress = DownloadProgress("Скачивание заводского архива", metadata["size"])
     try:
         request = urllib.request.Request(metadata["url"], headers={"User-Agent": "X4-Manager-Recovery/0.1"})
         with urllib.request.urlopen(request, timeout=30) as response:
@@ -244,6 +254,7 @@ def _download_factory_archive(model: str) -> tuple[Path, dict[str, Any]]:
                             raise PrinterStackRecoveryError("The factory archive is larger than expected.")
                         digest.update(block)
                         output.write(block)
+                        progress.update(count)
                     output.flush()
                     os.fsync(output.fileno())
             except Exception:
@@ -257,10 +268,13 @@ def _download_factory_archive(model: str) -> tuple[Path, dict[str, Any]]:
         os.chown(str(partial), 0, 0)
         os.chmod(str(partial), 0o600)
         os.rename(str(partial), str(destination))
+        progress.finish("Архив загружен; размер и SHA-256 совпали.")
     except PrinterStackRecoveryError:
+        progress.finish("Загрузка остановлена; временный файл удалён.")
         _unlink_if_present(partial)
         raise
     except Exception as error:
+        progress.finish("Загрузка не завершена; временный файл удалён.")
         _unlink_if_present(partial)
         raise PrinterStackRecoveryError("The factory archive download failed; the printer was not changed.") from error
     return destination, metadata
@@ -557,10 +571,14 @@ def check_printer_stack(model: str) -> dict[str, Any]:
     _home_preflight()
     archive_path, metadata = _download_factory_archive(model)
     try:
+        report_step("start", "Проверяю состав и пути заводского архива")
         archive_report = _validate_archive(archive_path)
+        report_step("done", "Архив прошёл проверку структуры")
+        report_step("start", "Сверяю файлы заводского архива с файлами принтера")
         factory = _factory_manifest(archive_path, archive_report["restore_roots"])
         local = _live_manifest(sorted(RESTORE_TREE_ALLOWLIST))
         differences = _report_differences(factory, local)
+        report_step("done", "Сравнение файлов завершено")
         service_states = {}
         for unit in ("klipper.service", "moonraker.service"):
             load_state, active_state = _unit_state(unit)
@@ -610,7 +628,9 @@ def recover_printer_stack(model: str) -> dict[str, Any]:
     _preflight_backup_capacity()
     archive_path, metadata = _download_factory_archive(model)
     try:
+        report_step("start", "Проверяю состав и пути заводского архива")
         archive_report = _validate_archive(archive_path)
+        report_step("done", "Архив прошёл проверку структуры")
         states = {}
         for unit in SERVICE_ORDER:
             load_state, active_state = _unit_state(unit)
@@ -618,25 +638,35 @@ def recover_printer_stack(model: str) -> dict[str, Any]:
                 raise PrinterStackRecoveryError("Required printer service {} is not loaded.".format(unit))
             states[unit] = {"load_state": load_state, "active_state": active_state}
         _preflight_backup_capacity()
-    except Exception:
+    except Exception as error:
         _unlink_if_present(archive_path)
-        raise
+        raise PrinterStackRecoveryError(
+            "Recovery preflight failed before any printer changes; no backup was created: {}".format(error)
+        ) from error
     stopped = []
     backup: Optional[dict[str, Any]] = None
     try:
         for unit in SERVICE_ORDER:
             if states[unit]["load_state"] == "loaded" and states[unit]["active_state"] == "active":
+                report_step("start", "Останавливаю {}".format(unit))
                 _change_service("stop", unit)
                 stopped.append(unit)
+                report_step("done", "Остановлена {}".format(unit))
+        report_step("start", "Создаю и проверяю резервную копию /home/mks")
         backup = _create_home_backup()
+        report_step("done", "Резервная копия /home/mks проверена")
+        report_step("start", "Восстанавливаю выбранные каталоги принтерной системы")
         _extract(archive_path, HOME_ROOT, archive_report["restore_roots"])
+        report_step("done", "Файлы заводской системы восстановлены")
         try:
             account = pwd.getpwnam("mks")
         except KeyError as error:
             raise PrinterStackRecoveryError("The mks account disappeared during recovery.") from error
         os.chown(str(HOME_ROOT), account.pw_uid, account.pw_gid)
+        report_step("start", "Перезапускаю Klipper и Moonraker")
         for unit in ("klipper.service", "moonraker.service"):
             _change_service("restart", unit)
+        report_step("done", "Klipper и Moonraker перезапущены")
     except Exception as error:
         try:
             if backup is not None:
@@ -656,9 +686,21 @@ def recover_printer_stack(model: str) -> dict[str, Any]:
                     backup["path"] if backup else "not created", rollback_error
                 )
             ) from error
+        if backup is not None:
+            if isinstance(error, PrinterStackRecoveryError):
+                raise PrinterStackRecoveryError(
+                    "{} Verified backup retained at {}.".format(error, backup["path"])
+                ) from error
+            raise PrinterStackRecoveryError(
+                "Recovery failed; the verified backup was restored and retained at {}.".format(backup["path"])
+            ) from error
         if isinstance(error, PrinterStackRecoveryError):
-            raise
-        raise PrinterStackRecoveryError("Recovery failed; the verified backup was restored.") from error
+            raise PrinterStackRecoveryError(
+                "{} No backup was created; original service states were restored.".format(error)
+            ) from error
+        raise PrinterStackRecoveryError(
+            "Recovery failed before creating a backup; original service states were restored."
+        ) from error
     finally:
         # The pinned 410–421 MB archive is fetched again if a later retry is needed.
         _unlink_if_present(archive_path)

@@ -11,6 +11,7 @@ from typing import Optional
 
 from host_report import collect_report, print_human
 from install_preflight import collect_install_preflight
+from console_progress import report_step
 from test_install_confirmation import confirmation_token, evaluate_test_install_confirmations
 from test_install_executor import FINAL_CONFIRMATION, TestInstallError, execute_test_install
 
@@ -154,6 +155,7 @@ def run(archive: Path, model: Optional[str] = None) -> int:
             accept_unverified_risk=(risk == "UNVERIFIED"),
             typed_confirmation=typed_token or "",
             final_confirmation=final or "",
+            progress=report_step,
         )
     except TestInstallError as error:
         print("\nУстановка не завершена: {}".format(error))

@@ -292,7 +292,8 @@ def run(archive: Path, model: Optional[str] = None) -> int:
             result = recover_printer_stack(selected_model)
         except Exception as error:
             print("\nВосстановление не завершено: {}".format(error))
-            print("Проверьте указанную резервную копию; Linux и eMMC не перепрошивались.")
+            print("Стадия остановки, статус резервной копии и её путь указаны в сообщении выше.")
+            print("Linux и eMMC не перепрошивались.")
             return 2
         print("\nВосстановление завершено:")
         print(json.dumps(result, ensure_ascii=False, indent=2))
