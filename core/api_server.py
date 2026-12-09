@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import platform
 import re
 import stat
@@ -26,6 +27,30 @@ STATIC_ASSETS = {
     "/app.css": ("app.css", "text/css; charset=utf-8", 128 * 1024),
     "/app.js": ("app.js", "text/javascript; charset=utf-8", 256 * 1024),
 }
+
+
+def read_root_filesystem() -> Optional[Dict[str, Any]]:
+    """Read capacity figures for / without claiming the backing device is eMMC."""
+    try:
+        stats = os.statvfs("/")
+        fragment_size = int(stats.f_frsize or stats.f_bsize)
+        total_bytes = int(stats.f_blocks) * fragment_size
+        free_bytes = int(stats.f_bfree) * fragment_size
+        available_bytes = int(stats.f_bavail) * fragment_size
+    except (AttributeError, OSError, TypeError, ValueError):
+        return None
+    if fragment_size <= 0 or total_bytes <= 0:
+        return None
+    used_bytes = total_bytes - free_bytes
+    if used_bytes < 0 or available_bytes < 0:
+        return None
+    return {
+        "mountpoint": "/",
+        "total_bytes": total_bytes,
+        "used_bytes": used_bytes,
+        "available_bytes": min(available_bytes, total_bytes),
+        "backing_device_confirmed": False,
+    }
 
 
 def load_system_payload() -> Dict[str, Any]:
@@ -63,6 +88,7 @@ def load_system_payload() -> Dict[str, Any]:
             "kernel": platform.release() or None,
             "device_tree_model": read_text(DEVICE_TREE_MODEL_PATH),
             "device_tree_model_is_printer_confirmation": False,
+            "root_filesystem": read_root_filesystem(),
         },
     }
 
