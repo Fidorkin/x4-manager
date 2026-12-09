@@ -63,6 +63,7 @@
   }
   var activeLanguage = getPreference("x4-language") || "ru";
   var lastPrinterServices = null;
+  var lastRootFilesystem = null;
 
   function applyLanguage(language) {
     activeLanguage = translations[language] ? language : "ru";
@@ -89,6 +90,7 @@
     }
     updatePageTitle();
     renderOrderSettings();
+    updateRootStorage(lastRootFilesystem);
     var selectionStatus = document.getElementById("data-selection-status");
     if (selectionStatus && selectionStatus.dataset.saved === "true") selectionStatus.textContent = labels.selectionSaved;
   }
@@ -219,6 +221,7 @@
   }
 
   function updateRootStorage(storage) {
+    lastRootFilesystem = storage;
     if (!storage || storage.mountpoint !== "/" || storage.backing_device_confirmed !== false) {
       displayValue("root-storage-used", "##");
       displayValue("root-storage-total", "##");
