@@ -8,6 +8,8 @@ The first components are a read-only host report and a conservative installer pr
 
 For a clean, manually confirmed X4 target whose exact Linux combination is listed as planned but remains unverified, the report may show a separate `test_install` candidate. It requires later explicit confirmation of the detected Linux release/architecture and acceptance of the unverified status; it never bypasses unknown/partial-state checks and never changes compatibility evidence. This is a preview only, not an executable installer mode.
 
+`test_install_confirmation.py` is a read-only gate for that later executor. It requires the user to repeat the manually selected model, the observed Linux ID/version and Debian base release, and architecture, accept the unverified status, and type the generated target phrase. It also requires a clean standard Manager state and unblocked host-readiness checks. A successful result only means the confirmations passed; execution remains disabled and no compatibility evidence is written.
+
 `systemd/x4-manager.service` is a template for an unprivileged service with filesystem and address-family restrictions. `DynamicUser=yes` asks systemd for a temporary service identity rather than creating a permanent account. Before install/update/recovery/reinstall, the read-only preflight checks local account files and the NSS lookup configuration; a persistent `x4-manager` user/group or an unknown account provider blocks these modes. `service_unit.py` compares a unit file with the exact bundled template. It still performs no system changes; `service_activation.py` is the separately invoked writer described above. The template and service still need validation on each printer/Linux combination.
 
 Run on Linux with the standard library:
