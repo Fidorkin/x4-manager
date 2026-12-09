@@ -11,6 +11,7 @@
   };
 
   Object.assign(translations.ru, {
+    versionHistory: "История версий", coreVersionTitle: "Ядро X4 Manager", apiVersionTitle: "API", currentVersion: "Текущая версия", unpublishedCore: "Сборка разработки; дата публикации не назначена.", unpublishedApi: "Версия API включена в сборку; отдельная публикация не выпускалась.", sourceRevision: "Ревизия исходного кода", noPublishedHistory: "История опубликованных версий появится после выпуска первого релиза.", closeVersionDialog: "Закрыть", versionDialogLabel: "История версий ядра и API",
     firmware: "Прошивка", firmwareTitle: "Прошивка платы", firmwarePending: "Версия прошивки платы пока не проверялась. Обновление прошивки здесь не выполняется.", sendDataSelection: "Что включить в диагностический пакет", sendSystem: "Сведения о Linux, Python и архитектуре", sendManager: "Отчёт диагностики X4 Manager", sendServices: "Состояние служб Klipper, Moonraker и экрана", sendKlipperLog: "Журнал Klipper", sendMoonrakerLog: "Журнал Moonraker", sendScreenLog: "Журнал экранного клиента", sendPrinterConfig: "Конфигурация принтера и макросы", configPrivacyNote: "Файлы конфигурации могут содержать пароли и токены. Перед будущей отправкой их нужно будет просмотреть.", saveSelection: "Сохранить выбор", selectionNotSaved: "Настройки выбора хранятся только в этом браузере.", selectionSaved: "Выбор сохранён в этом браузере. Данные не отправлялись.",
     orderSettings: "Порядок модулей и карточек", orderHelp: "Перетащите строку за значок с девятью точками. На телефоне используйте стрелки.", moduleOrder: "Порядок модулей", cardOrder: "Карточки раздела", reorderUp: "Переместить вверх", reorderDown: "Переместить вниз",
     diagnostics: "Диагностика", hostReport: "Состояние и совместимость",
@@ -30,6 +31,7 @@
     statusLabels: { supported_unverified: "В плане, не проверена", planned_not_verified: "В плане, не проверена", not_in_target_plan: "Не входит в план проверки", verified: "Проверена", blocked: "Заблокировано", invalid_verification_record: "Запись проверки некорректна", core_revision_unknown: "Ревизия ядра неизвестна", tested_on_another_core_revision: "Проверена другая ревизия ядра", unsupported: "Не поддерживается", unknown: "Не определена", ready: "Готово", gates_satisfied_but_executor_not_implemented: "Проверки пройдены, исполнитель ещё не создан", diagnostic_only: "Только диагностика", clean_install_candidate: "Возможна чистая установка (предварительно)", installed_and_responding: "Установлен и отвечает", installed_but_needs_recovery: "Установлен, требуется восстановление", healthy: "Работает", unavailable: "Недоступно", installation_markers_found: "Найдены признаки установки", possible_partial_installation: "Возможно, установлена частично", no_standard_installation_markers_found: "В стандартных местах не найдена" }
   });
   Object.assign(translations.en, {
+    versionHistory: "Version history", coreVersionTitle: "X4 Manager core", apiVersionTitle: "API", currentVersion: "Current version", unpublishedCore: "Development build; no publication date is assigned.", unpublishedApi: "The API version is included in this build; no separate release has been published.", sourceRevision: "Source revision", noPublishedHistory: "Published version history will appear after the first release.", closeVersionDialog: "Close", versionDialogLabel: "Core and API version history",
     firmware: "Firmware", firmwareTitle: "Controller firmware", firmwarePending: "The controller firmware version has not been checked. Firmware is not updated here.", sendDataSelection: "Choose what to include in a diagnostic package", sendSystem: "Linux, Python, and architecture details", sendManager: "X4 Manager diagnostic report", sendServices: "Klipper, Moonraker, and screen service states", sendKlipperLog: "Klipper log", sendMoonrakerLog: "Moonraker log", sendScreenLog: "Screen client log", sendPrinterConfig: "Printer configuration and macros", configPrivacyNote: "Configuration files may contain passwords or tokens. They will need review before any future upload.", saveSelection: "Save selection", selectionNotSaved: "Selection preferences are stored only in this browser.", selectionSaved: "Selection saved in this browser. No data was sent.",
     orderSettings: "Module and card order", orderHelp: "Drag a row by the nine-dot handle. On phones, use the arrows.", moduleOrder: "Module order", cardOrder: "Cards in section", reorderUp: "Move up", reorderDown: "Move down",
     diagnostics: "Diagnostics", hostReport: "State and compatibility",
@@ -73,6 +75,8 @@
     });
     var labels = translations[activeLanguage];
     document.getElementById("menu-button").setAttribute("aria-label", labels.openingMenu);
+    document.getElementById("versions-button").setAttribute("aria-label", labels.versionDialogLabel);
+    document.getElementById("version-dialog-close").setAttribute("aria-label", labels.closeVersionDialog);
     document.getElementById("sidebar-backdrop").setAttribute("aria-label", labels.closeMenu);
     updateSidebarLabel();
     updateConnectionLabel();
@@ -211,6 +215,9 @@
         setConnection(data.manager_id === "x4-manager");
         displayValue("core-version", data.version);
         displayValue("api-version", data.api_version);
+        displayValue("history-core-version", data.version);
+        displayValue("history-api-version", data.api_version);
+        displayValue("history-source-commit", data.source_commit);
         displayValue("home-version", "v" + (data.version || "—"));
         displayValue("os-name", system.os_name, translations[activeLanguage].systemError);
         displayValue("os-version", system.os_version_id);
@@ -562,6 +569,19 @@
       status.textContent = translations[activeLanguage].selectionSaved;
     });
   }
+
+  var versionDialog = document.getElementById("version-dialog");
+  document.getElementById("versions-button").addEventListener("click", function () {
+    if (typeof versionDialog.showModal === "function") versionDialog.showModal();
+    else versionDialog.setAttribute("open", "");
+  });
+  document.getElementById("version-dialog-close").addEventListener("click", function () {
+    if (typeof versionDialog.close === "function") versionDialog.close();
+    else versionDialog.removeAttribute("open");
+  });
+  versionDialog.addEventListener("click", function (event) {
+    if (event.target === versionDialog && typeof versionDialog.close === "function") versionDialog.close();
+  });
 
   document.getElementById("theme-button").addEventListener("click", toggleTheme);
   document.getElementById("settings-theme-button").addEventListener("click", toggleTheme);
