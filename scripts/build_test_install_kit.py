@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Build a single-file PuTTY transfer kit for a gated core test install."""
+
+from __future__ import annotations
+
+import gzip
+import hashlib
+import io
+import json
+import re
+import sys
+import tarfile
+from pathlib import Path
+from typing import Iterable
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+ALLOWED_SUFFIXES = {".py", ".json", ".service", ".html", ".css", ".js"}
+COMMIT_PATTERN = re.compile(r"^[0-9a-f]{40}$")
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+from build_core_package import build as build_core_package  # noqa: E402
+
+sys.path.insert(0, str(REPO_ROOT / "core"))
+from core_package_validator import validate_package  # noqa: E402
+
+
+def _add_file(archive: tarfile.TarFile, name: str, content: bytes, mode: int = 0o644) -> None:
+    info = tarfile.TarInfo(name)
+    info.size = len(content)
+    info.mode = mode
+    info.uid = 0
+    info.gid = 0
+    info.uname = ""
+    info.gname = ""
+    info.mtime = 0
+    archive.addfile(info, io.BytesIO(content))
+
+
+def _kit_sources(package_path: Path, kit_root: str) -> list[tuple[str, bytes]]:
+    sources: list[tuple[str, bytes]] = []
+    core_root = REPO_ROOT / "core"
+    for path in sorted(core_root.rglob("*")):
+        if path.is_symlink():
+            raise RuntimeError("symbolic links are not allowed in the transfer kit")
+        if not path.is_file() or path.suffix not in ALLOWED_SUFFIXES:
+            continue
+        relative = path.relative_to(REPO_ROOT).as_posix()
+        sources.append((kit_root + "/" + relative, path.read_bytes()))
+
+    for suffix in ("", ".sha256"):
+        path = package_path if not suffix else package_path.with_name(package_path.name + suffix)
+        if path.is_symlink() or not path.is_file():
+            raise RuntimeError("validated payload or its SHA-256 sidecar is missing")
+        sources.append((kit_root + "/payload/" + path.name, path.read_bytes()))
+
+    build_info = json.loads((core_root / "build_info.json").read_text(encoding="utf-8"))
+    package = validate_package(package_path)
+    revision = package["source_revision"]
+    if revision != "source-tree" and not COMMIT_PATTERN.fullmatch(revision):
+        raise RuntimeError("core payload has an invalid source revision")
+    payload_name = package_path.name
+    instructions = (
+        "X4 Manager core development test-install kit\n"
+        "================================================\n\n"
+        "This is a gated development test install. The target compatibility is not verified.\n"
+        "It installs only the Manager core. It does not update Linux, install modules/extensions,\n"
+        "change printer firmware, or edit printer configuration.\n\n"
+        "Transfer this archive to the printer, then in PuTTY run:\n\n"
+        "  mkdir -p ~/x4-manager-test-kit\n"
+        "  tar -xzf " + kit_root + ".tar.gz -C ~/x4-manager-test-kit\n"
+        "  cd ~/x4-manager-test-kit/" + kit_root + "\n"
+        "  sudo python3 core/test_install_cli.py payload/" + payload_name + "\n\n"
+        "The payload SHA-256 sidecar is next to it in payload/. The installer verifies the payload\n"
+        "and checks that its own source files match the payload before making changes. It asks you\n"
+        "to confirm the physical printer model, Linux release, architecture, unverified status,\n"
+        "target phrase, and final INSTALL X4 MANAGER CORE phrase.\n\n"
+        "If the checks block the operation, stop and keep the printer unchanged. After a successful\n"
+        "install, open http://<printer-ip>:8088/ from a device on the same LAN.\n"
+    )
+    sources.append((kit_root + "/INSTALL-PUTTY.txt", instructions.encode("utf-8")))
+    checksum_lines = []
+    for name, content in sorted(sources):
+        relative = name[len(kit_root) + 1:]
+        checksum_lines.append("{}  {}".format(hashlib.sha256(content).hexdigest(), relative))
+    checksum_text = ("\n".join(checksum_lines) + "\n").encode("utf-8")
+    sources.append((kit_root + "/SHA256SUMS", checksum_text))
+    return sources
+
+
+def build(output_dir: Path) -> Path:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    package_path = build_core_package(output_dir)
+    package = validate_package(package_path)
+    version = package["core_version"]
+    revision = package["source_revision"]
+    kit_root = "x4-manager-test-install-kit-{}-{}".format(version, revision[:12])
+    output_path = output_dir / (kit_root + ".tar.gz")
+    sources = _kit_sources(package_path, kit_root)
+
+    with output_path.open("wb") as raw_output:
+        with gzip.GzipFile(fileobj=raw_output, mode="wb", filename="", mtime=0) as compressed:
+            with tarfile.open(fileobj=compressed, mode="w", format=tarfile.GNU_FORMAT) as archive:
+                for name, content in sorted(sources):
+                    _add_file(archive, name, content)
+
+    digest = hashlib.sha256(output_path.read_bytes()).hexdigest()
+    output_path.with_name(output_path.name + ".sha256").write_text(
+        "{}  {}\n".format(digest, output_path.name), encoding="utf-8"
+    )
+    return output_path
+
+
+def main() -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", type=Path, default=REPO_ROOT / "dist")
+    args = parser.parse_args()
+    try:
+        output = build(args.output_dir.resolve())
+    except (OSError, KeyError, TypeError, ValueError, RuntimeError) as error:
+        parser.error(str(error))
+    print("Created PuTTY test-install kit: {}".format(output))
+    print("SHA-256 sidecar: {}.sha256".format(output.name))
+    print("This kit only enables a gated, unverified clean core test install.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
