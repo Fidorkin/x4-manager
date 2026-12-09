@@ -19,10 +19,10 @@ from printer_stack_recovery import (
     inspect_factory_archive,
     recover_printer_stack,
 )
+from terminal_menu import select_menu
 from test_install_cli import run as run_test_install
 
 
-MODEL_CHOICES = {"1": "x4-pro", "2": "x4-plus"}
 MODEL_LABELS = {
     "x4-pro": "Artillery Sidewinder X4 Pro",
     "x4-plus": "Artillery Sidewinder X4 Plus",
@@ -49,17 +49,15 @@ def _read(prompt: str) -> Optional[str]:
 
 
 def _choose_model() -> Optional[str]:
-    print("\nПодтвердите модель физического принтера:")
-    print("  1. Artillery Sidewinder X4 Pro")
-    print("  2. Artillery Sidewinder X4 Plus")
-    print("  0. Выход")
-    choice = _read("Выбор: ")
-    if choice is None or choice == "0":
-        return None
-    model = MODEL_CHOICES.get(choice)
-    if model is None:
-        print("Неизвестный выбор. Система не изменена.")
-    return model
+    return select_menu(
+        "Подтвердите модель физического принтера",
+        [
+            ("Artillery Sidewinder X4 Pro", "x4-pro"),
+            ("Artillery Sidewinder X4 Plus", "x4-plus"),
+            ("Выход", None),
+        ],
+        "Выбирайте модель самого принтера; сведения платы сами по себе её не подтверждают.",
+    )
 
 
 def _validate_payload(archive: Path) -> dict[str, Any]:
@@ -82,24 +80,16 @@ def _choose_mode(report: dict[str, Any]) -> Optional[str]:
         for reason in report.get("installer_preview", {}).get("reasons", []):
             print("  - {}".format(reason))
         return None
-    print("\nДоступные действия:")
-    for index, mode in enumerate(available, 1):
+    choices = []
+    for mode in available:
         readiness = report.get("installer_preview", {}).get("mode_readiness", {}).get(mode, {})
         status = readiness.get("status", "неизвестно")
-        print("  {}. {} [{}]".format(index, MODE_LABELS[mode], status))
-    print("  0. Выход")
-    answer = _read("Выбор: ")
-    if answer is None or answer == "0":
-        return None
-    try:
-        index = int(answer) - 1
-    except ValueError:
-        print("Неверный выбор. Система не изменена.")
-        return None
-    if index < 0 or index >= len(available):
-        print("Неверный выбор. Система не изменена.")
-        return None
-    return available[index]
+        choices.append(("{}  [{}]".format(MODE_LABELS[mode], status), mode))
+    return select_menu(
+        "Выберите действие",
+        choices,
+        "Только перечисленные действия подходят к обнаруженному состоянию принтера.",
+    )
 
 
 def _readiness_blockers(report: dict[str, Any], mode: str) -> list[str]:
