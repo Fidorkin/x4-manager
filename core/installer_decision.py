@@ -295,6 +295,7 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
             candidate_modes.append("test_install")
             mode_requirements["test_install"] = [
                 "root_privileges", "confirm_printer_model", "confirm_linux_release",
+                "confirm_architecture",
                 "linux_adapter_available", "python_runtime_compatible",
                 "service_unit_template_valid", "systemd_version_compatible",
                 "service_identity_available", "nginx_proxy_ready", "confirm_install_target",
@@ -303,7 +304,7 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
             ]
             mode_notes["test_install"] = (
                 "Development test installation for a manually confirmed model and a planned Linux target. "
-                "Require explicit confirmation of the detected Linux release and acceptance that compatibility "
+                "Require explicit confirmation of the detected Linux release and architecture, and acceptance that compatibility "
                 "is unverified. Never record this installation as compatibility evidence or mark the target verified."
             )
         return finish({
