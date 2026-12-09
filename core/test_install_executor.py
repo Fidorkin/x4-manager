@@ -199,7 +199,9 @@ def execute_test_install(
     staged: Optional[Path] = None
     app_identity: Optional[tuple[int, int]] = None
     app_snapshot: Optional[dict[str, tuple[str, int, int, int, int]]] = None
+    app_published = False
     data_identity: Optional[tuple[int, int]] = None
+    data_created = False
     service_started = False
     proxy_added = False
     rollback_errors: list[str] = []
@@ -212,11 +214,15 @@ def execute_test_install(
             raise TestInstallError("The Manager destination appeared during staging.")
         _rename_directory_noreplace(staged, MANAGER_ROOT)
         staged = None
+        app_published = True
         app_metadata = MANAGER_ROOT.lstat()
         app_identity = (app_metadata.st_dev, app_metadata.st_ino)
         app_snapshot = _tree_signature(MANAGER_ROOT)
 
         os.mkdir(str(DATA_ROOT), 0o755)
+        data_created = True
+        initial_data = DATA_ROOT.lstat()
+        data_identity = (initial_data.st_dev, initial_data.st_ino)
         directory_flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
         directory_flags |= getattr(os, "O_NOFOLLOW", 0)
         data_descriptor = os.open(str(DATA_ROOT), directory_flags)
@@ -224,7 +230,8 @@ def execute_test_install(
             os.fchown(data_descriptor, 0, 0)
             os.fchmod(data_descriptor, 0o755)
             data_metadata = os.fstat(data_descriptor)
-            data_identity = (data_metadata.st_dev, data_metadata.st_ino)
+            if (data_metadata.st_dev, data_metadata.st_ino) != data_identity:
+                raise TestInstallError("Manager data path changed while it was opened.")
         finally:
             os.close(data_descriptor)
         current_data = DATA_ROOT.lstat()
