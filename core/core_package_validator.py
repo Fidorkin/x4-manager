@@ -321,12 +321,13 @@ def validate_package(archive_path: Path,
         "CORE-PACKAGE-INFO.json", "SHA256SUMS"
     }}
     info = _validate_metadata(info_content, files, checksums, expected_root)
+    build_info = _load_json(files["core/build_info.json"], "core/build_info.json")
     _validate_adapters(files, checksums)
     result = {
         "state": "validated_core_payload",
         "bundle_type": info["bundle_type"],
         "core_version": info["core_version"],
-        "api_version": build["api_version"],
+        "api_version": build_info.get("api_version"),
         "minimum_python": info["minimum_python"],
         "minimum_systemd_version": info["minimum_systemd_version"],
         "source_revision": info["source_revision"],
