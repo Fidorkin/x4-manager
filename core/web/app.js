@@ -11,6 +11,7 @@
   };
 
   Object.assign(translations.ru, {
+    orderSettings: "Порядок модулей и карточек", orderHelp: "Перетащите строку за значок с девятью точками. На телефоне используйте стрелки.", moduleOrder: "Порядок модулей", cardOrder: "Карточки раздела", reorderUp: "Переместить вверх", reorderDown: "Переместить вниз",
     diagnostics: "Диагностика", hostReport: "Состояние и совместимость",
     modelConfirmationNote: "Выберите модель принтера вручную. Название платы само по себе её не подтверждает.",
     printerModel: "Модель принтера", modelUnknown: "Не подтверждена",
@@ -28,6 +29,7 @@
     statusLabels: { supported_unverified: "В плане, не проверена", planned_not_verified: "В плане, не проверена", not_in_target_plan: "Не входит в план проверки", verified: "Проверена", blocked: "Заблокировано", invalid_verification_record: "Запись проверки некорректна", core_revision_unknown: "Ревизия ядра неизвестна", tested_on_another_core_revision: "Проверена другая ревизия ядра", unsupported: "Не поддерживается", unknown: "Не определена", ready: "Готово", gates_satisfied_but_executor_not_implemented: "Проверки пройдены, исполнитель ещё не создан", diagnostic_only: "Только диагностика", clean_install_candidate: "Возможна чистая установка (предварительно)", installed_and_responding: "Установлен и отвечает", installed_but_needs_recovery: "Установлен, требуется восстановление", healthy: "Работает", unavailable: "Недоступно", installation_markers_found: "Найдены признаки установки", possible_partial_installation: "Возможно, установлена частично", no_standard_installation_markers_found: "В стандартных местах не найдена" }
   });
   Object.assign(translations.en, {
+    orderSettings: "Module and card order", orderHelp: "Drag a row by the nine-dot handle. On phones, use the arrows.", moduleOrder: "Module order", cardOrder: "Cards in section", reorderUp: "Move up", reorderDown: "Move down",
     diagnostics: "Diagnostics", hostReport: "State and compatibility",
     modelConfirmationNote: "Select the printer model manually. The board name alone does not confirm it.",
     printerModel: "Printer model", modelUnknown: "Not confirmed",
@@ -78,6 +80,7 @@
       updateServicePill("screen-service-state", lastPrinterServices.screen_client, labels);
     }
     updatePageTitle();
+    renderOrderSettings();
   }
 
   function initializeCards() {
@@ -380,6 +383,159 @@
       });
   }
 
+  var orderViews = ["home", "system", "equipment", "development"];
+  var moduleOrderKey = "x4-manager-module-order";
+  var cardOrderPrefix = "x4-manager-card-order-";
+  var selectedOrderView = "home";
+
+  function readOrder(key, defaults) {
+    var saved = getPreference(key);
+    if (!saved) return defaults.slice();
+    try {
+      var parsed = JSON.parse(saved);
+      if (!Array.isArray(parsed)) return defaults.slice();
+      var valid = parsed.filter(function (item) { return defaults.indexOf(item) !== -1; });
+      defaults.forEach(function (item) { if (valid.indexOf(item) === -1) valid.push(item); });
+      return valid;
+    } catch (_error) { return defaults.slice(); }
+  }
+
+  function moduleIds() {
+    return Array.prototype.map.call(document.querySelectorAll('#main-nav .nav-item[data-page]:not([data-page="home"])'), function (item) {
+      return item.getAttribute("data-page");
+    });
+  }
+
+  function applyModuleOrder(order) {
+    var nav = document.getElementById("main-nav");
+    var items = {};
+    nav.querySelectorAll('.nav-item[data-page]:not([data-page="home"])').forEach(function (item) { items[item.getAttribute("data-page")] = item; });
+    order.forEach(function (id) { if (items[id]) nav.appendChild(items[id]); });
+  }
+
+  function cardIds(view) {
+    var grid = document.querySelector('.page[data-view="' + view + '"] .card-grid');
+    if (!grid) return [];
+    return Array.prototype.map.call(grid.querySelectorAll(".card"), function (card, index) {
+      if (!card.getAttribute("data-order-id")) card.setAttribute("data-order-id", view + "-" + index);
+      return card.getAttribute("data-order-id");
+    });
+  }
+
+  function applyCardOrder(view, order) {
+    var grid = document.querySelector('.page[data-view="' + view + '"] .card-grid');
+    if (!grid) return;
+    var items = {};
+    grid.querySelectorAll(".card").forEach(function (card) { items[card.getAttribute("data-order-id")] = card; });
+    order.forEach(function (id) { if (items[id]) grid.appendChild(items[id]); });
+  }
+
+  function reorderValues(values, from, to) {
+    if (to < 0 || to >= values.length || from === to) return values;
+    var next = values.slice();
+    next.splice(to, 0, next.splice(from, 1)[0]);
+    return next;
+  }
+
+  function orderLabel(id) {
+    var navItem = document.querySelector('#main-nav [data-page="' + id + '"] .nav-label');
+    return navItem ? navItem.textContent : id;
+  }
+
+  function createOrderRow(id, label, values, onChange, index) {
+    var item = document.createElement("li");
+    item.className = "order-item";
+    item.draggable = true;
+    item.dataset.orderId = id;
+    var handle = document.createElement("span");
+    handle.className = "order-handle";
+    handle.setAttribute("aria-hidden", "true");
+    handle.textContent = "⠿";
+    var name = document.createElement("span");
+    name.className = "order-name";
+    name.textContent = label;
+    var controls = document.createElement("span");
+    controls.className = "order-controls";
+    [["↑", -1, "reorderUp"], ["↓", 1, "reorderDown"]].forEach(function (entry) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "order-move";
+      button.textContent = entry[0];
+      button.setAttribute("aria-label", translations[activeLanguage][entry[2]]);
+      button.title = translations[activeLanguage][entry[2]];
+      button.addEventListener("click", function () {
+        var next = reorderValues(values, index, index + entry[1]);
+        onChange(next);
+      });
+      controls.appendChild(button);
+    });
+    item.append(handle, name, controls);
+    item.addEventListener("dragstart", function (event) {
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", id);
+      item.classList.add("is-dragging");
+    });
+    item.addEventListener("dragend", function () { item.classList.remove("is-dragging"); });
+    item.addEventListener("dragover", function (event) { event.preventDefault(); });
+    item.addEventListener("drop", function (event) {
+      event.preventDefault();
+      var draggedId = event.dataTransfer.getData("text/plain");
+      var from = values.indexOf(draggedId);
+      var to = values.indexOf(id);
+      var next = reorderValues(values, from, to);
+      onChange(next);
+    });
+    return item;
+  }
+
+  function renderOrderSettings() {
+    var moduleList = document.getElementById("module-order-list");
+    var cardList = document.getElementById("card-order-list");
+    var pageSelect = document.getElementById("card-order-page");
+    if (!moduleList || !cardList || !pageSelect) return;
+    var labels = translations[activeLanguage];
+    var modules = readOrder(moduleOrderKey, moduleIds());
+    applyModuleOrder(modules);
+    moduleList.replaceChildren();
+    modules.forEach(function (id, index) {
+      moduleList.appendChild(createOrderRow(id, orderLabel(id), modules, function (next) {
+        setPreference(moduleOrderKey, JSON.stringify(next));
+        renderOrderSettings();
+      }, index));
+    });
+    if (!pageSelect.options.length) {
+      orderViews.forEach(function (view) {
+        var option = document.createElement("option");
+        option.value = view;
+        pageSelect.appendChild(option);
+      });
+      pageSelect.addEventListener("change", function () {
+        selectedOrderView = this.value;
+        renderOrderSettings();
+      });
+    }
+    var viewLabels = { home: labels.home, system: labels.system, equipment: labels.equipment, development: labels.development };
+    Array.prototype.forEach.call(pageSelect.options, function (option) { option.textContent = viewLabels[option.value] || option.value; });
+    pageSelect.value = selectedOrderView;
+    var ids = cardIds(selectedOrderView);
+    var cards = readOrder(cardOrderPrefix + selectedOrderView, ids);
+    applyCardOrder(selectedOrderView, cards);
+    cardList.replaceChildren();
+    cards.forEach(function (id, index) {
+      var card = document.querySelector('.page[data-view="' + selectedOrderView + '"] [data-order-id="' + id + '"]');
+      var heading = card && card.querySelector("h2");
+      cardList.appendChild(createOrderRow(id, heading ? heading.textContent : id, cards, function (next) {
+        setPreference(cardOrderPrefix + selectedOrderView, JSON.stringify(next));
+        renderOrderSettings();
+      }, index));
+    });
+  }
+
+  function initializeOrdering() {
+    orderViews.forEach(function (view) { cardIds(view); });
+    renderOrderSettings();
+  }
+
   document.getElementById("theme-button").addEventListener("click", toggleTheme);
   document.getElementById("settings-theme-button").addEventListener("click", toggleTheme);
   document.getElementById("run-report").addEventListener("click", refreshReport);
@@ -397,6 +553,7 @@
   window.addEventListener("hashchange", routePage);
 
   initializeCards();
+  initializeOrdering();
   applyTheme(getPreference("x4-theme") || "light");
   applySidebarState(getPreference("x4-sidebar-collapsed") === "true", false);
   applyLanguage(activeLanguage);
