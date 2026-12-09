@@ -154,7 +154,7 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
         "readiness_checks": checks,
         "blocked_by": [check["id"] for check in checks
                        if check["status"] not in {"passed", "not_applicable"}],
-        "readiness": "gates_satisfied_but_executor_not_implemented"
+        "readiness": "gates_satisfied_for_explicit_installer_confirmation"
         if all(check["status"] in {"passed", "not_applicable"} for check in checks)
         else "blocked",
         "operation_plans": plans_for_modes(
@@ -190,11 +190,15 @@ def _with_readiness(result: dict[str, Any], manager: dict[str, Any],
             pending.append(requirement)
             if check and check["status"] == "blocked":
                 blocked.append(requirement)
+        executable_by_cli = mode in {
+            "test_install", "core_recovery", "full_reinstall", "remove"
+        }
         mode_readiness[mode] = {
             "status": (
                 "blocked" if blocked else
                 "confirmation_or_action_required" if pending else
-                "gates_satisfied_but_executor_not_implemented"
+                "ready_for_cli_confirmation" if executable_by_cli else
+                "executor_unavailable"
             ),
             "blocked_requirements": blocked,
             "pending_requirements": pending,
@@ -361,7 +365,7 @@ def plan_operations(manager: dict[str, Any], os_release: dict[str, str],
             "mode_notes": {
                 "update": "Stage and validate the release, stop only X4 Manager, create and verify a backup, replace the Manager release, restart only X4 Manager, and check its local health. A failed activation is left for manual diagnosis; no automatic rollback is performed.",
                 "core_recovery": "Replace the core only and preserve Manager settings, modules, and extensions.",
-                "full_reinstall": "Create a Manager backup by default, remove the Manager-owned installation, then install afresh.",
+                "full_reinstall": "Create a Manager backup, replace the recognized installation, then install a fresh core with empty Manager data.",
                 "remove": "Offer a Manager backup by default and remove only Manager-owned files and services.",
             },
             "reasons": reasons + ([

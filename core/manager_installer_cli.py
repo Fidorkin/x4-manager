@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+"""PuTTY installer for clean install, core recovery, reinstall, and removal."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+from typing import Any, Optional
+
+from core_package_validator import validate_package
+from host_report import collect_report, print_human
+from install_preflight import _verify_installer_sources
+from installer_lifecycle import full_reinstall, recover_core, remove_manager
+from test_install_cli import run as run_test_install
+
+
+MODEL_CHOICES = {"1": "x4-pro", "2": "x4-plus"}
+MODEL_LABELS = {
+    "x4-pro": "Artillery Sidewinder X4 Pro",
+    "x4-plus": "Artillery Sidewinder X4 Plus",
+}
+MODE_LABELS = {
+    "test_install": "Чистая тестовая установка ядра",
+    "core_recovery": "Восстановление ядра с сохранением данных",
+    "full_reinstall": "Полная переустановка с резервной копией",
+    "remove": "Полное удаление X4 Manager",
+}
+FINAL_CONFIRMATIONS = {
+    "core_recovery": "RECOVER X4 MANAGER CORE",
+    "full_reinstall": "REINSTALL X4 MANAGER COMPLETELY",
+    "remove": "REMOVE X4 MANAGER COMPLETELY",
+}
+def _read(prompt: str) -> Optional[str]:
+    try:
+        return input(prompt).strip()
+    except (EOFError, KeyboardInterrupt):
+        print("\nОперация отменена.")
+        return None
+
+
+def _choose_model() -> Optional[str]:
+    print("\nПодтвердите модель физического принтера:")
+    print("  1. Artillery Sidewinder X4 Pro")
+    print("  2. Artillery Sidewinder X4 Plus")
+    print("  0. Выход")
+    choice = _read("Выбор: ")
+    if choice is None or choice == "0":
+        return None
+    model = MODEL_CHOICES.get(choice)
+    if model is None:
+        print("Неизвестный выбор. Система не изменена.")
+    return model
+
+
+def _validate_payload(archive: Path) -> dict[str, Any]:
+    package = validate_package(archive, include_source_checksums=True)
+    checksums = package.pop("_source_checksums", {})
+    _verify_installer_sources(checksums, package)
+    return package
+
+
+def _available_modes(report: dict[str, Any]) -> list[str]:
+    preview = report.get("installer_preview", {})
+    candidates = preview.get("candidate_modes", [])
+    return [mode for mode in candidates if mode in MODE_LABELS]
+
+
+def _choose_mode(report: dict[str, Any]) -> Optional[str]:
+    available = _available_modes(report)
+    if not available:
+        print("\nНет безопасных режимов для этого состояния. Система не изменена.")
+        for reason in report.get("installer_preview", {}).get("reasons", []):
+            print("  - {}".format(reason))
+        return None
+    print("\nДоступные действия:")
+    for index, mode in enumerate(available, 1):
+        readiness = report.get("installer_preview", {}).get("mode_readiness", {}).get(mode, {})
+        status = readiness.get("status", "неизвестно")
+        print("  {}. {} [{}]".format(index, MODE_LABELS[mode], status))
+    print("  0. Выход")
+    answer = _read("Выбор: ")
+    if answer is None or answer == "0":
+        return None
+    try:
+        index = int(answer) - 1
+    except ValueError:
+        print("Неверный выбор. Система не изменена.")
+        return None
+    if index < 0 or index >= len(available):
+        print("Неверный выбор. Система не изменена.")
+        return None
+    return available[index]
+
+
+def _readiness_blockers(report: dict[str, Any], mode: str) -> list[str]:
+    readiness = report.get("installer_preview", {}).get("mode_readiness", {}).get(mode, {})
+    blocked = readiness.get("blocked_requirements", [])
+    if not isinstance(blocked, list):
+        return ["invalid_readiness_record"]
+    if mode in {"core_recovery", "full_reinstall"}:
+        compatibility = report.get("compatibility_preview", {})
+        if (compatibility.get("status") == "planned_not_verified"
+                and compatibility.get("compatibility_verified") is False):
+            return [item for item in blocked if item != "compatibility_verified"]
+    return list(blocked)
+
+
+def _confirm_unverified_target(report: dict[str, Any], model: str) -> bool:
+    system = report.get("system", {})
+    compatibility = report.get("compatibility_preview", {})
+    if compatibility.get("compatibility_verified") is True:
+        return True
+    linux = compatibility.get("linux", {})
+    os_id = system.get("os_id")
+    os_version = system.get("os_version_id")
+    base_release = linux.get("base_release")
+    architecture = system.get("architecture")
+    if (compatibility.get("status") != "planned_not_verified"
+            or compatibility.get("compatibility_verified") is not False
+            or not all(isinstance(value, str) and value for value in (
+                os_id, os_version, base_release, architecture))):
+        print("Совместимость этой цели нельзя подтвердить как запланированную непроверенную.")
+        return False
+    label = "{} {} (Debian base {})".format(os_id, os_version, base_release)
+    print("\nЦель: {} / {} / {}".format(MODEL_LABELS[model], label, architecture))
+    print("Совместимость не подтверждена испытаниями. Операция не добавит запись о совместимости.")
+    confirmed_model = _read("Введите модель [{}]: ".format(model))
+    confirmed_linux = _read("Введите Linux точно [{}]: ".format(label))
+    confirmed_arch = _read("Введите архитектуру точно [{}]: ".format(architecture))
+    risk = _read("Для принятия риска введите UNVERIFIED: ")
+    if None in (confirmed_model, confirmed_linux, confirmed_arch, risk):
+        return False
+    return (
+        confirmed_model == model
+        and confirmed_linux == label
+        and confirmed_arch == architecture
+        and risk == "UNVERIFIED"
+    )
+
+
+def _show_owned_scope(report: dict[str, Any]) -> None:
+    ownership = report.get("manager_ownership", {})
+    print("\nОбласть установки X4 Manager, подтверждённая манифестом:")
+    for entry in ownership.get("owned_paths", []):
+        if isinstance(entry, dict):
+            print("  - {} ({}, {})".format(
+                entry.get("path"), entry.get("kind"), entry.get("state")
+            ))
+    print("Резервная копия хранится отдельно: /var/backups/x4-manager")
+
+
+def _confirm_action(report: dict[str, Any], mode: str) -> tuple[bool, bool]:
+    """Return (confirmed, create_backup)."""
+    readiness = report.get("installer_preview", {}).get("mode_readiness", {}).get(mode, {})
+    blocked = _readiness_blockers(report, mode)
+    if blocked:
+        print("\nОперация заблокирована проверками:")
+        for requirement in blocked:
+            print("  - {}".format(requirement))
+        return False, False
+    if mode in {"core_recovery", "full_reinstall"}:
+        if not _confirm_unverified_target(report, report["printer_model"]["value"]):
+            print("Подтверждения цели не приняты. Изменений не внесено.")
+            return False, False
+    create_backup = True
+    if mode == "remove":
+        _show_owned_scope(report)
+        answer = _read("Создать резервную копию перед удалением? [Д/н]: ")
+        if answer is None:
+            return False, False
+        create_backup = answer.lower() not in {"н", "нет", "n", "no"}
+        if not create_backup:
+            skip = _read("Для удаления без копии введите WITHOUT BACKUP: ")
+            if skip != "WITHOUT BACKUP":
+                print("Пропуск копии не подтверждён. Удаление отменено.")
+                return False, False
+    else:
+        _show_owned_scope(report)
+        if mode == "core_recovery":
+            print("Будет заменено только ядро; данные и установленные дополнения сохранятся.")
+        else:
+            print("Будет создана проверенная резервная копия, затем данные Manager будут очищены.")
+            print("После переустановки модулей и расширений не будет: они пока не входят в пакет.")
+    expected = FINAL_CONFIRMATIONS[mode]
+    print("\nВыбранное действие: {}".format(MODE_LABELS[mode]))
+    final = _read("Для продолжения введите точно [{}]: ".format(expected))
+    if final != expected:
+        print("Финальное подтверждение не совпало. Изменений не внесено.")
+        return False, create_backup
+    return True, create_backup
+
+
+def run(archive: Path, model: Optional[str] = None) -> int:
+    if os.geteuid() != 0:
+        print("Запустите установщик через sudo; до подтверждений система не меняется.")
+        return 2
+    selected_model = model or _choose_model()
+    if selected_model not in MODEL_LABELS:
+        print("Модель не выбрана. Изменений не внесено.")
+        return 1
+    try:
+        package = _validate_payload(archive)
+        report = collect_report(model_confirmation=selected_model)
+    except Exception as error:
+        print("Предварительная проверка не пройдена: {}".format(error))
+        print("Файлы и службы не изменены.")
+        return 2
+    print_human(report)
+    print("\nПакет: {} {}".format(package.get("core_version"), package.get("source_revision")))
+    print("В пакет не входят Linux/eMMC-образы, прошивки, модули и расширения.")
+    mode = _choose_mode(report)
+    if mode is None:
+        return 0
+    if mode == "test_install":
+        return run_test_install(archive, selected_model)
+    if mode not in {"core_recovery", "full_reinstall", "remove"}:
+        print("Этот режим пока недоступен. Изменений не внесено.")
+        return 2
+    confirmed, create_backup = _confirm_action(report, mode)
+    if not confirmed:
+        return 1
+    try:
+        if mode == "core_recovery":
+            result = recover_core(archive, selected_model)
+        elif mode == "full_reinstall":
+            result = full_reinstall(archive, selected_model)
+        else:
+            result = remove_manager(selected_model, create_backup)
+    except Exception as error:
+        print("\nОперация не завершена: {}".format(error))
+        return 2
+    print("\nОперация завершена:")
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", type=Path,
+                        help="validated offline core package with adjacent .sha256 sidecar")
+    parser.add_argument("--model", choices=tuple(MODEL_LABELS),
+                        help="skip model menu only when the physical printer is confirmed")
+    parser.add_argument("--json", action="store_true", help="print the read-only diagnostic report")
+    args = parser.parse_args()
+    if args.json:
+        if not args.model:
+            parser.error("--json requires --model")
+        try:
+            print(json.dumps(collect_report(model_confirmation=args.model), ensure_ascii=False, indent=2))
+        except Exception as error:
+            parser.error("diagnostic report could not be collected: {}".format(error))
+        return 0
+    return run(args.archive, args.model)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

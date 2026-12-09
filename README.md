@@ -4,7 +4,7 @@ This is the rebuilt X4 Manager. The previous application is preserved in the `ol
 
 ## Current stage
 
-The repository contains the rebuilt Manager core, read-only host/API diagnostics, guarded service and Nginx activation components, package validation, and a PuTTY test-install kit builder. The only write path is a development test install of the core on a clean, manually confirmed X4 Pro/Plus target that is planned but not verified. It writes the Manager app/data paths, exact systemd unit/link, and dedicated Nginx proxy, then checks the local API and writes the ownership manifest. No modules, extensions, Linux/eMMC images, firmware, or printer configuration are included. Core syntax targets Python 3.7 on Debian 10, but it has not been run or verified on a printer.
+The repository contains the rebuilt Manager core, read-only host/API diagnostics, a guarded PuTTY installer, and lifecycle actions for core recovery, full reinstall, and complete removal. A clean install is offered as a controlled development test when the exact printer/Linux target is planned but unverified. Recovery replaces only the core and preserves Manager data; full reinstall backs up the current Manager and installs a fresh core with empty Manager data; removal deletes only the validated Manager-owned paths, systemd unit/link, and dedicated Nginx proxy. These actions require root, package/source validation, fresh preflight, and typed confirmations. The kit contains no modules/extensions, Linux/eMMC images, firmware, or printer configuration. Compatibility remains unverified until the package is tested on the printer.
 
 The preview reads Linux metadata, architecture, kernel, device-tree model text, the standard Manager application/data directories, systemd service, and known autostart link, a bounded local Manager health endpoint, and the existing Nginx service/include path needed for the LAN web interface. It lists candidate installer modes only when the observed state is recognizable. A known installation with a failed service/API may offer core recovery; partial or unknown states show which directory, service, path-match, or API observations led to the result and require manual diagnosis.
 
@@ -14,7 +14,7 @@ For a clean, manually confirmed X4 printer on an exact Linux target listed as pl
 
 The adapter catalog is included with the core and checked locally. The resolver can match the manually confirmed printer model and Linux release to bundled descriptors, then requires an allowlisted implementation whose capabilities match its descriptor. The Debian-family adapter has a read-only systemd status implementation. The X4 Pro adapter can read Klipper and Moonraker service states on its Debian 10 target; the X4 Plus adapter also probes the Makerbase screen-client service. These names are provisional observations and must be confirmed on each printer/Linux combination. No printer-specific changes are made and target compatibility remains unverified.
 
-The read-only installer preview stays diagnostic-only for partial/uncertain states and unsupported adapters. The development `test_install` path is the only mode with an executor. It installs core files only, and the payload remains marked `installation_supported: false` for general installations. Update, recovery, full reinstall, removal, Linux upgrades, firmware changes, and printer-configuration edits are not implemented. Linux/eMMC images and modules/extensions are excluded until the core is installed and tested on a printer.
+The read-only installer preview stays diagnostic-only for partial/uncertain states and unsupported adapters. Executable paths are limited to the gated development core install, core recovery, full reinstall, and full removal. The payload remains marked `installation_supported: false` for general installations; supported compatibility is not claimed before printer validation. Manager updates, Linux upgrades, firmware changes, and printer-configuration edits are not implemented. Modules/extensions and Linux/eMMC images are postponed until the core is installed on a printer.
 
 ## Development commands
 
@@ -48,7 +48,7 @@ python3 core/core_package_validator.py dist/CORE_PACKAGE_NAME.tar.gz
 
 Replace `CORE_PACKAGE_NAME.tar.gz` with the filename printed by the builder. The archive carries the current core source and bundled adapters. Its metadata remains `installation_supported: false` for general installation. The separate test-install kit below is limited to a gated development install on a planned, unverified target. SHA-256 detects transfer corruption but does not authenticate the publisher. Linux and eMMC images are excluded.
 
-The PuTTY-friendly `installer_cli.py` remains a read-only diagnosis and plan preview. The separate `test_install_cli.py` performs only the guarded clean core test install. The report does not prove a physical printer model or board revision, and the test path does not establish compatibility.
+The PuTTY-friendly `installer_cli.py` remains read-only. `manager_installer_cli.py` is the interactive entry point for the gated clean test install and validated lifecycle actions. A report does not prove a physical printer model or board revision, and a test install does not establish compatibility.
 
 ## PuTTY core test-install kit
 
@@ -60,7 +60,7 @@ python3 scripts/build_test_install_kit.py
 
 The builder writes the kit and its adjacent `.sha256` sidecar under `dist/`. Transfer both files to the printer. In PuTTY, change to the download directory, verify the sidecar with `sha256sum -c <kit>.tar.gz.sha256`, extract the kit as the normal `mks` user, then follow `INSTALL-PUTTY.txt` inside it. The kit includes matching installer source and the validated core payload.
 
-The installer repeats host and package checks, asks for the physical printer model, Linux release, architecture, and explicit acceptance of unverified compatibility. It requires the target phrase and `INSTALL X4 MANAGER CORE` before writing. If it succeeds, open `http://<printer-ip>:8088/` from the same LAN. This test path has not yet been run on a printer and does not represent a general supported release.
+The installer repeats host and package checks, asks for the physical printer model, Linux release, architecture, and explicit acceptance of unverified compatibility. It requires a final typed phrase before any write or removal. Recovery and reinstall create and verify a backup first; removal offers one by default. If a clean install succeeds, open `http://<printer-ip>:8088/` from the same LAN. None of these paths has yet been run on a printer and they do not represent a generally supported release.
 
 ## Project direction
 

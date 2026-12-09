@@ -1,714 +1,61 @@
-(function () {
-  "use strict";
-
-  var translations = {
-    ru: {
-      home: "Ğ“Ğ»Ğ°Ğ²Ğ½Ğ°Ñ", system: "Ğ¡Ğ¸ÑÑ‚ĞµĞ¼Ğ°", equipment: "ĞĞ±Ğ¾Ñ€ÑƒĞ´Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ", development: "ĞŸĞ¾Ğ¼Ğ¾Ñ‰ÑŒ Ğ² Ñ€Ğ°Ğ·Ñ€Ğ°Ğ±Ğ¾Ñ‚ĞºĞµ", settings: "ĞĞ°ÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞ¸", core: "Ğ¯Ğ´Ñ€Ğ¾", workspace: "Ğ Ğ°Ğ±Ğ¾Ñ‡Ğ¸Ğ¹ ÑÑ‚Ğ¾Ğ»", about: "Ğ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚Ğµ", managerTitle: "X4 Manager", aboutText: "Ğ›Ğ¾ĞºĞ°Ğ»ÑŒĞ½Ğ°Ñ Ğ¿Ğ°Ğ½ĞµĞ»ÑŒ ÑƒĞ¿Ñ€Ğ°Ğ²Ğ»ĞµĞ½Ğ¸Ñ Ğ¸ Ğ´Ğ¸Ğ°Ğ³Ğ½Ğ¾ÑÑ‚Ğ¸ĞºĞ¸ Ğ¿Ñ€Ğ¸Ğ½Ñ‚ĞµÑ€Ğ°. Ğ¯Ğ´Ñ€Ğ¾ Ğ¾Ğ¿Ñ€ĞµĞ´ĞµĞ»ÑĞµÑ‚ ÑÑ€ĞµĞ´Ñƒ Linux Ğ¸ Ğ¿Ğ¾Ğ´ĞºĞ»ÑÑ‡Ğ°ĞµÑ‚ Ğ¿Ğ¾Ğ´Ñ…Ğ¾Ğ´ÑÑ‰Ğ¸Ğµ Ğ¼Ğ¾Ğ´ÑƒĞ»Ğ¸.", previewNote: "Ğ¡ĞµĞ¹Ñ‡Ğ°Ñ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ° Ğ±Ğ°Ğ·Ğ¾Ğ²Ğ°Ñ Ğ´Ğ¸Ğ°Ğ³Ğ½Ğ¾ÑÑ‚Ğ¸ĞºĞ°. Ğ£ÑÑ‚Ğ°Ğ½Ğ¾Ğ²ĞºĞ° Ğ¸ Ğ¸Ğ·Ğ¼ĞµĞ½ĞµĞ½Ğ¸Ğµ ÑĞ¸ÑÑ‚ĞµĞ¼Ñ‹ Ğ¿Ğ¾ĞºĞ° Ğ¾Ñ‚ĞºĞ»ÑÑ‡ĞµĞ½Ñ‹.", currentSystem: "Ğ¢ĞµĞºÑƒÑ‰Ğ°Ñ ÑĞ¸ÑÑ‚ĞµĞ¼Ğ°", linuxVersion: "Ğ’ĞµÑ€ÑĞ¸Ñ Linux", architecture: "ĞÑ€Ñ…Ğ¸Ñ‚ĞµĞºÑ‚ÑƒÑ€Ğ°", details: "ĞŸĞ¾Ğ´Ñ€Ğ¾Ğ±Ğ½ĞµĞµ Ğ¾ ÑĞ¸ÑÑ‚ĞµĞ¼Ğµ â†’", printer: "ĞŸÑ€Ğ¸Ğ½Ñ‚ĞµÑ€", boardNote: "ĞĞ°Ğ·Ğ²Ğ°Ğ½Ğ¸Ğµ Ğ¿Ğ»Ğ°Ñ‚Ñ‹ â€” Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ½Ğ°Ğ±Ğ»ÑĞ´ĞµĞ½Ğ¸Ğµ. ĞœĞ¾Ğ´ĞµĞ»ÑŒ Ğ¿Ñ€Ğ¸Ğ½Ñ‚ĞµÑ€Ğ° Ğ½ÑƒĞ¶Ğ½Ğ¾ Ğ¿Ğ¾Ğ´Ñ‚Ğ²ĞµÑ€Ğ´Ğ¸Ñ‚ÑŒ Ğ²Ñ€ÑƒÑ‡Ğ½ÑƒÑ.", compatibility: "Ğ¡Ğ¾Ğ²Ğ¼ĞµÑÑ‚Ğ¸Ğ¼Ğ¾ÑÑ‚ÑŒ", notVerified: "ĞĞµ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€ĞµĞ½Ğ°", nextSteps: "Ğ¡Ğ»ĞµĞ´ÑƒÑÑ‰Ğ¸Ğµ Ğ²Ğ¾Ğ·Ğ¼Ğ¾Ğ¶Ğ½Ğ¾ÑÑ‚Ğ¸", modulesExtensions: "ĞœĞ¾Ğ´ÑƒĞ»Ğ¸ Ğ¸ Ñ€Ğ°ÑÑˆĞ¸Ñ€ĞµĞ½Ğ¸Ñ", systemModule: "Ğ¡Ğ¸ÑÑ‚ĞµĞ¼Ğ°", systemModuleText: "Ğ˜Ğ½Ñ„Ğ¾Ñ€Ğ¼Ğ°Ñ†Ğ¸Ñ Ğ¾ Linux Ğ¸ ĞºĞ¾Ğ¼Ğ¿Ğ¾Ğ½ĞµĞ½Ñ‚Ğ°Ñ… Ğ¿Ñ€Ğ¸Ğ½Ñ‚ĞµÑ€Ğ°.", available: "Ğ”Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾", lifecycle: "Ğ£ÑÑ‚Ğ°Ğ½Ğ¾Ğ²Ñ‰Ğ¸Ğº", lifecycleText: "Ğ£ÑÑ‚Ğ°Ğ½Ğ¾Ğ²ĞºĞ°, Ğ²Ğ¾ÑÑÑ‚Ğ°Ğ½Ğ¾Ğ²Ğ»ĞµĞ½Ğ¸Ğµ, Ğ¿ĞµÑ€ĞµÑƒÑÑ‚Ğ°Ğ½Ğ¾Ğ²ĞºĞ° Ğ¸ ÑƒĞ´Ğ°Ğ»ĞµĞ½Ğ¸Ğµ.", inDevelopment: "Ğ’ Ñ€Ğ°Ğ·Ñ€Ğ°Ğ±Ğ¾Ñ‚ĞºĞµ", modules: "ĞœĞ¾Ğ´ÑƒĞ»Ğ¸", operatingSystem: "ĞĞ¿ĞµÑ€Ğ°Ñ†Ğ¸Ğ¾Ğ½Ğ½Ğ°Ñ ÑĞ¸ÑÑ‚ĞµĞ¼Ğ°", distribution: "Ğ”Ğ¸ÑÑ‚Ñ€Ğ¸Ğ±ÑƒÑ‚Ğ¸Ğ²", version: "Ğ’ĞµÑ€ÑĞ¸Ñ", codename: "ĞšĞ¾Ğ´Ğ¾Ğ²Ğ¾Ğµ Ğ¸Ğ¼Ñ", kernel: "Ğ¯Ğ´Ñ€Ğ¾ Linux", runtime: "Ğ¡Ñ€ĞµĞ´Ğ°", pythonNote: "Ğ’ĞµÑ€ÑĞ¸Ñ ÑÑ€ĞµĞ´Ñ‹, Ğ² ĞºĞ¾Ñ‚Ğ¾Ñ€Ğ¾Ğ¹ Ğ·Ğ°Ğ¿ÑƒÑ‰ĞµĞ½Ğ¾ ÑĞ´Ñ€Ğ¾ X4 Manager.", printerService: "Ğ¡Ğ»ÑƒĞ¶Ğ±Ğ° Ğ¿Ñ€Ğ¸Ğ½Ñ‚ĞµÑ€Ğ°", servicePending: "ĞĞ°Ğ¶Ğ¼Ğ¸Ñ‚Ğµ Â«ĞĞ±Ğ½Ğ¾Ğ²Ğ¸Ñ‚ÑŒ Ğ´Ğ¸Ğ°Ğ³Ğ½Ğ¾ÑÑ‚Ğ¸ĞºÑƒÂ» Ğ½Ğ¸Ğ¶Ğµ, Ñ‡Ñ‚Ğ¾Ğ±Ñ‹ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€Ğ¸Ñ‚ÑŒ ÑĞ»ÑƒĞ¶Ğ±Ñ‹ Klipper Ğ¸ Moonraker.", notChecked: "ĞĞµ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€ĞµĞ½Ğ¾", webInterface: "Ğ’ĞµĞ±-Ğ¸Ğ½Ñ‚ĞµÑ€Ñ„ĞµĞ¹Ñ", fluiddPending: "ĞŸĞ¾Ğ´ĞºĞ»ÑÑ‡ĞµĞ½Ğ¸Ğµ Fluidd Ğ±ÑƒĞ´ĞµÑ‚ Ğ´Ğ¾Ğ±Ğ°Ğ²Ğ»ĞµĞ½Ğ¾ Ğ¾Ñ‚Ğ´ĞµĞ»ÑŒĞ½Ñ‹Ğ¼ Ñ€Ğ°ÑÑˆĞ¸Ñ€ĞµĞ½Ğ¸ĞµĞ¼.", storage: "ĞĞ°ĞºĞ¾Ğ¿Ğ¸Ñ‚ĞµĞ»ÑŒ", storagePending: "Ğ¡Ğ²ĞµĞ´ĞµĞ½Ğ¸Ñ Ğ±ÑƒĞ´ÑƒÑ‚ Ğ¾Ñ‚Ğ¾Ğ±Ñ€Ğ°Ğ¶Ğ°Ñ‚ÑŒÑÑ Ğ¿Ğ¾ÑĞ»Ğµ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€ĞºĞ¸ Ğ¼Ğ¾Ğ´ĞµĞ»Ğ¸ Ğ¸ Ğ½Ğ°ĞºĞ¾Ğ¿Ğ¸Ñ‚ĞµĞ»Ñ.", screen: "Ğ­ĞºÑ€Ğ°Ğ½", screenClient: "Ğ­ĞºÑ€Ğ°Ğ½Ğ½Ñ‹Ğ¹ ĞºĞ»Ğ¸ĞµĞ½Ñ‚", screenPending: "ĞĞ°Ğ¶Ğ¼Ğ¸Ñ‚Ğµ Â«ĞĞ±Ğ½Ğ¾Ğ²Ğ¸Ñ‚ÑŒ Ğ´Ğ¸Ğ°Ğ³Ğ½Ğ¾ÑÑ‚Ğ¸ĞºÑƒÂ» Ğ½Ğ¸Ğ¶Ğµ, Ñ‡Ñ‚Ğ¾Ğ±Ñ‹ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€Ğ¸Ñ‚ÑŒ ÑĞºÑ€Ğ°Ğ½Ğ½ÑƒÑ ÑĞ»ÑƒĞ¶Ğ±Ñƒ X4 Plus.", sensors: "Ğ”Ğ°Ñ‚Ñ‡Ğ¸ĞºĞ¸", sensorStatus: "Ğ¡Ğ¾ÑÑ‚Ğ¾ÑĞ½Ğ¸Ğµ Ğ´Ğ°Ñ‚Ñ‡Ğ¸ĞºĞ¾Ğ²", sensorsPending: "ĞœĞ¾Ğ´ÑƒĞ»ÑŒ Ğ´Ğ°Ñ‚Ñ‡Ğ¸ĞºĞ¾Ğ² Ğ·Ğ°Ğ¿Ğ»Ğ°Ğ½Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½.", planned: "Ğ—Ğ°Ğ¿Ğ»Ğ°Ğ½Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¾", extension: "Ğ Ğ°ÑÑˆĞ¸Ñ€ĞµĞ½Ğ¸Ğµ", sendData: "ĞÑ‚Ğ¿Ñ€Ğ°Ğ²Ğ¸Ñ‚ÑŒ Ğ´Ğ°Ğ½Ğ½Ñ‹Ğµ Ğ¿Ñ€Ğ¸Ğ½Ñ‚ĞµÑ€Ğ°", sendDataText: "ĞŸĞµÑ€ĞµĞ´ Ğ¾Ñ‚Ğ¿Ñ€Ğ°Ğ²ĞºĞ¾Ğ¹ Ğ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ñ‚ĞµĞ»ÑŒ ÑĞ¼Ğ¾Ğ¶ĞµÑ‚ Ğ²Ñ‹Ğ±Ñ€Ğ°Ñ‚ÑŒ, ĞºĞ°ĞºĞ¸Ğµ Ğ´Ğ¸Ğ°Ğ³Ğ½Ğ¾ÑÑ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ğµ ÑĞ²ĞµĞ´ĞµĞ½Ğ¸Ñ Ğ²ĞºĞ»ÑÑ‡Ğ¸Ñ‚ÑŒ.", notReady: "Ğ Ğ°ÑÑˆĞ¸Ñ€ĞµĞ½Ğ¸Ğµ Ğ¿Ğ¾ĞºĞ° Ğ½Ğµ Ğ¿Ğ¾Ğ´ĞºĞ»ÑÑ‡ĞµĞ½Ğ¾; Ğ´Ğ°Ğ½Ğ½Ñ‹Ğµ Ğ½Ğµ ÑĞ¾Ğ±Ğ¸Ñ€Ğ°ÑÑ‚ÑÑ Ğ¸ Ğ½Ğµ Ğ¾Ñ‚Ğ¿Ñ€Ğ°Ğ²Ğ»ÑÑÑ‚ÑÑ.", preferences: "ĞŸÑ€ĞµĞ´Ğ¿Ğ¾Ñ‡Ñ‚ĞµĞ½Ğ¸Ñ", appearance: "Ğ’Ğ½ĞµÑˆĞ½Ğ¸Ğ¹ Ğ²Ğ¸Ğ´", theme: "Ğ¢ĞµĞ¼Ğ°", themeText: "Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑĞ²ĞµÑ‚Ğ»Ğ¾Ğµ Ğ¸Ğ»Ğ¸ Ñ‚Ñ‘Ğ¼Ğ½Ğ¾Ğµ Ğ¾Ñ„Ğ¾Ñ€Ğ¼Ğ»ĞµĞ½Ğ¸Ğµ.", switchTheme: "ĞŸĞµÑ€ĞµĞºĞ»ÑÑ‡Ğ¸Ñ‚ÑŒ Ñ‚ĞµĞ¼Ñƒ", localRuntime: "Ğ›Ğ¾ĞºĞ°Ğ»ÑŒĞ½Ğ¾Ğµ ÑĞ´Ñ€Ğ¾ X4 Manager", loading: "Ğ—Ğ°Ğ³Ñ€ÑƒĞ·ĞºĞ°â€¦", unknown: "ĞĞµ Ğ¾Ğ¿Ñ€ĞµĞ´ĞµĞ»Ñ‘Ğ½", offline: "ĞĞµÑ‚ ÑĞ²ÑĞ·Ğ¸", online: "ĞĞ° ÑĞ²ÑĞ·Ğ¸", openingMenu: "ĞÑ‚ĞºÑ€Ñ‹Ñ‚ÑŒ Ğ¼ĞµĞ½Ñ", closeMenu: "Ğ—Ğ°ĞºÑ€Ñ‹Ñ‚ÑŒ Ğ¼ĞµĞ½Ñ", collapseMenu: "Ğ¡Ğ²ĞµÑ€Ğ½ÑƒÑ‚ÑŒ", expandMenu: "Ğ Ğ°Ğ·Ğ²ĞµÑ€Ğ½ÑƒÑ‚ÑŒ", collapseCard: "Ğ¡Ğ²ĞµÑ€Ğ½ÑƒÑ‚ÑŒ ĞºĞ°Ñ€Ñ‚Ğ¾Ñ‡ĞºÑƒ", expandCard: "Ğ Ğ°Ğ·Ğ²ĞµÑ€Ğ½ÑƒÑ‚ÑŒ ĞºĞ°Ñ€Ñ‚Ğ¾Ñ‡ĞºÑƒ", connecting: "ĞŸĞ¾Ğ´ĞºĞ»ÑÑ‡ĞµĞ½Ğ¸Ğµâ€¦", systemError: "Ğ”Ğ°Ğ½Ğ½Ñ‹Ğµ ÑĞ¸ÑÑ‚ĞµĞ¼Ñ‹ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹"
-    },
-    en: {
-      home: "Home", system: "System", equipment: "Equipment", development: "Development help", settings: "Settings", core: "Core", workspace: "Workspace", about: "About", managerTitle: "X4 Manager", aboutText: "A local printer management and diagnostic panel. The core identifies the Linux environment and connects suitable modules.", previewNote: "Basic diagnostics are available now. Installation and system changes are disabled.", currentSystem: "Current system", linuxVersion: "Linux version", architecture: "Architecture", details: "System details â†’", printer: "Printer", boardNote: "The board name is only an observation. Confirm the printer model manually.", compatibility: "Compatibility", notVerified: "Not verified", nextSteps: "Coming capabilities", modulesExtensions: "Modules and extensions", systemModule: "System", systemModuleText: "Linux and printer component information.", available: "Available", lifecycle: "Installer", lifecycleText: "Install, recover, reinstall, and remove.", inDevelopment: "In development", modules: "Modules", operatingSystem: "Operating system", distribution: "Distribution", version: "Version", codename: "Codename", kernel: "Linux kernel", runtime: "Runtime", pythonNote: "Runtime used by the X4 Manager core.", printerService: "Printer service", servicePending: "Click â€œRefresh diagnosticsâ€ below to check Klipper and Moonraker services.", notChecked: "Not checked", webInterface: "Web interface", fluiddPending: "Fluidd integration will be added as a separate extension.", storage: "Storage", storagePending: "Storage details will appear after the model and device are verified.", screen: "Screen", screenClient: "Screen client", screenPending: "Click â€œRefresh diagnosticsâ€ below to check the X4 Plus screen service.", sensors: "Sensors", sensorStatus: "Sensor status", sensorsPending: "The sensor module is planned.", planned: "Planned", extension: "Extension", sendData: "Send printer data", sendDataText: "Before sending, the user will be able to choose which diagnostic details to include.", notReady: "The extension is not connected yet; no data is collected or sent.", preferences: "Preferences", appearance: "Appearance", theme: "Theme", themeText: "Choose a light or dark appearance.", switchTheme: "Switch theme", localRuntime: "Local X4 Manager core", loading: "Loadingâ€¦", unknown: "Not identified", offline: "Offline", online: "Online", openingMenu: "Open menu", closeMenu: "Close menu", collapseMenu: "Collapse", expandMenu: "Expand", collapseCard: "Collapse card", expandCard: "Expand card", connecting: "Connectingâ€¦", systemError: "System data is unavailable"
-    }
-  };
-
-  Object.assign(translations.ru, {
-    versionHistory: "Ğ˜ÑÑ‚Ğ¾Ñ€Ğ¸Ñ Ğ²ĞµÑ€ÑĞ¸Ğ¹", coreVersionTitle: "Ğ¯Ğ´Ñ€Ğ¾ X4 Manager", apiVersionTitle: "API", currentVersion: "Ğ¢ĞµĞºÑƒÑ‰Ğ°Ñ Ğ²ĞµÑ€ÑĞ¸Ñ", unpublishedCore: "Ğ¡Ğ±Ğ¾Ñ€ĞºĞ° Ñ€Ğ°Ğ·Ñ€Ğ°Ğ±Ğ¾Ñ‚ĞºĞ¸; Ğ´Ğ°Ñ‚Ğ° Ğ¿ÑƒĞ±Ğ»Ğ¸ĞºĞ°Ñ†Ğ¸Ğ¸ Ğ½Ğµ Ğ½Ğ°Ğ·Ğ½Ğ°Ñ‡ĞµĞ½Ğ°.", unpublishedApi: "Ğ’ĞµÑ€ÑĞ¸Ñ API Ğ²ĞºĞ»ÑÑ‡ĞµĞ½Ğ° Ğ² ÑĞ±Ğ¾Ñ€ĞºÑƒ; Ğ¾Ñ‚Ğ´ĞµĞ»ÑŒĞ½Ğ°Ñ Ğ¿ÑƒĞ±Ğ»Ğ¸ĞºĞ°Ñ†Ğ¸Ñ Ğ½Ğµ Ğ²Ñ‹Ğ¿ÑƒÑĞºĞ°Ğ»Ğ°ÑÑŒ.", sourceRevision: "Ğ ĞµĞ²Ğ¸Ğ·Ğ¸Ñ Ğ¸ÑÑ…Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ ĞºĞ¾Ğ´Ğ°", noPublishedHistory: "Ğ˜ÑÑ‚Ğ¾Ñ€Ğ¸Ñ Ğ¾Ğ¿ÑƒĞ±Ğ»Ğ¸ĞºĞ¾Ğ²Ğ°Ğ½Ğ½Ñ‹Ñ… Ğ²ĞµÑ€ÑĞ¸Ğ¹ Ğ¿Ğ¾ÑĞ²Ğ¸Ñ‚ÑÑ Ğ¿Ğ¾ÑĞ»Ğµ Ğ²Ñ‹Ğ¿ÑƒÑĞºĞ° Ğ¿ĞµÑ€Ğ²Ğ¾Ğ³Ğ¾ Ñ€ĞµĞ»Ğ¸Ğ·Ğ°.", closeVersionDialog: "Ğ—Ğ°ĞºÑ€Ñ‹Ñ‚ÑŒ", versionDialogLabel: "Ğ˜ÑÑ‚Ğ¾Ñ€Ğ¸Ñ Ğ²ĞµÑ€ÑĞ¸Ğ¹ ÑĞ´Ñ€Ğ° Ğ¸ API", sshGuide: "ĞŸĞ¾Ğ´ĞºĞ»ÑÑ‡ĞµĞ½Ğ¸Ğµ Ğº Ğ¿Ñ€Ğ¸Ğ½Ñ‚ĞµÑ€Ñƒ", puttyTitle: "PuTTY Ğ¸ SSH", puttyIntro: "Ğ˜Ğ»Ğ»ÑÑÑ‚Ñ€Ğ°Ñ†Ğ¸Ñ Ğ¿Ğ¾ĞºĞ°Ğ·Ñ‹Ğ²Ğ°ĞµÑ‚, ĞºĞ°ĞºĞ¸Ğµ Ğ¿Ğ°Ñ€Ğ°Ğ¼ĞµÑ‚Ñ€Ñ‹ Ğ²Ñ‹Ğ±Ñ€Ğ°Ñ‚ÑŒ Ğ´Ğ»Ñ Ğ¿Ğ¾Ğ´ĞºĞ»ÑÑ‡ĞµĞ½Ğ¸Ñ Ğº Ğ¿Ñ€Ğ¸Ğ½Ñ‚ĞµÑ€Ñƒ Ğ² Ğ»Ğ¾ĞºĞ°Ğ»ÑŒĞ½Ğ¾Ğ¹ ÑĞµÑ‚Ğ¸.", puttyImageCaption: "ĞŸÑ€Ğ¸Ğ¼ĞµÑ€ Ğ¾ĞºĞ½Ğ° PuTTY; Ñƒ Ğ¿Ñ€Ğ¸Ğ½Ñ‚ĞµÑ€Ğ° ÑƒĞºĞ°Ğ¶Ğ¸Ñ‚Ğµ ĞµĞ³Ğ¾ Ñ„Ğ°ĞºÑ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ğ¹ IP-Ğ°Ğ´Ñ€ĞµÑ.", puttyStepIp: "ĞĞ°Ğ¹Ğ´Ğ¸Ñ‚Ğµ IP-Ğ°Ğ´Ñ€ĞµÑ Ğ¿Ñ€Ğ¸Ğ½Ñ‚ĞµÑ€Ğ° Ğ² Fluidd Ğ¸Ğ»Ğ¸ Ğ² ÑĞ¿Ğ¸ÑĞºĞµ ÑƒÑÑ‚Ñ€Ğ¾Ğ¹ÑÑ‚Ğ² Ñ€Ğ¾ÑƒÑ‚ĞµÑ€Ğ°.", puttyStepConnect: "Ğ£ĞºĞ°Ğ¶Ğ¸Ñ‚Ğµ IP-Ğ°Ğ´Ñ€ĞµÑ, Ğ¿Ğ¾Ñ€Ñ‚ 22 Ğ¸ Ñ‚Ğ¸Ğ¿ ÑĞ¾ĞµĞ´Ğ¸Ğ½ĞµĞ½Ğ¸Ñ SSH, Ğ·Ğ°Ñ‚ĞµĞ¼ Ğ½Ğ°Ğ¶Ğ¼Ğ¸Ñ‚Ğµ Open.", puttyStepLogin: "Ğ’Ğ¾Ğ¹Ğ´Ğ¸Ñ‚Ğµ Ğ¿Ğ¾Ğ´ Ğ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ñ‚ĞµĞ»ĞµĞ¼ mks. ĞŸÑ€Ğ¸ Ğ²Ğ²Ğ¾Ğ´Ğµ Ğ¿Ğ°Ñ€Ğ¾Ğ»Ñ ÑĞ¸Ğ¼Ğ²Ğ¾Ğ»Ñ‹ Ğ½Ğµ Ğ¾Ñ‚Ğ¾Ğ±Ñ€Ğ°Ğ¶Ğ°ÑÑ‚ÑÑ.", puttyStepCheck: "Ğ”Ğ»Ñ Ñ‡Ñ‚ĞµĞ½Ğ¸Ñ ÑĞ²ĞµĞ´ĞµĞ½Ğ¸Ğ¹ Ğ¾ ÑĞ¸ÑÑ‚ĞµĞ¼Ğµ Ğ²Ñ‹Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚Ğµ ĞºĞ¾Ğ¼Ğ°Ğ½Ğ´Ñ‹:", puttyInstallStatus: "Ğ­Ñ‚Ğ¾ Ğ¿Ğ¾Ğ´Ğ³Ğ¾Ñ‚Ğ¾Ğ²ĞºĞ° SSH, Ğ° Ğ½Ğµ ÑƒÑÑ‚Ğ°Ğ½Ğ¾Ğ²ĞºĞ° Manager. ĞšĞ¾Ğ¼Ğ°Ğ½Ğ´Ñ‹ ÑƒÑÑ‚Ğ°Ğ½Ğ¾Ğ²ĞºĞ¸ Ğ¿Ğ¾ÑĞ²ÑÑ‚ÑÑ Ğ¿Ğ¾ÑĞ»Ğµ Ñ€ĞµĞ°Ğ»Ğ¸Ğ·Ğ°Ñ†Ğ¸Ğ¸ Ğ¸ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€ĞºĞ¸ ÑƒÑÑ‚Ğ°Ğ½Ğ¾Ğ²Ñ‰Ğ¸ĞºĞ°.", sourceRevisionUnavailable: "Ğ ĞµĞ²Ğ¸Ğ·Ğ¸Ñ Ğ½Ğµ Ğ²ĞºĞ»ÑÑ‡ĞµĞ½Ğ° Ğ² Ğ¼ĞµÑ‚Ğ°Ğ´Ğ°Ğ½Ğ½Ñ‹Ğµ ÑĞ±Ğ¾Ñ€ĞºĞ¸.",
-    dataScopeNote: "Ğ’ Ğ¿Ğ°ĞºĞµÑ‚ Ğ²Ñ…Ğ¾Ğ´ÑÑ‚ Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ ÑĞ²ĞµĞ´ĞµĞ½Ğ¸Ñ Ğ¾ ÑĞ¸ÑÑ‚ĞµĞ¼Ğµ, Ğ´Ğ¸Ğ°Ğ³Ğ½Ğ¾ÑÑ‚Ğ¸ĞºĞ° Manager Ğ¸ ÑĞ¾ÑÑ‚Ğ¾ÑĞ½Ğ¸Ğµ ÑĞ»ÑƒĞ¶Ğ±. Ğ–ÑƒÑ€Ğ½Ğ°Ğ»Ñ‹ Ğ¸ Ñ„Ğ°Ğ¹Ğ»Ñ‹ ĞºĞ¾Ğ½Ñ„Ğ¸Ğ³ÑƒÑ€Ğ°Ñ†Ğ¸Ğ¸ Ğ¿Ğ¾ĞºĞ° Ğ½Ğµ Ğ²ĞºĞ»ÑÑ‡ĞµĞ½Ñ‹.", downloadDiagnostic: "Ğ¡Ñ„Ğ¾Ñ€Ğ¼Ğ¸Ñ€Ğ¾Ğ²Ğ°Ñ‚ÑŒ Ğ¸ ÑĞºĞ°Ñ‡Ğ°Ñ‚ÑŒ Ğ¾Ñ‚Ñ‡Ñ‘Ñ‚", downloadInProgress: "Ğ¡Ğ±Ğ¾Ñ€ Ğ²Ñ‹Ğ±Ñ€Ğ°Ğ½Ğ½Ñ‹Ñ… ÑĞ²ĞµĞ´ĞµĞ½Ğ¸Ğ¹â€¦", downloadSuccess: "ĞÑ‚Ñ‡Ñ‘Ñ‚ ÑĞºĞ°Ñ‡Ğ°Ğ½ Ğ½Ğ° ÑÑ‚Ğ¾ ÑƒÑÑ‚Ñ€Ğ¾Ğ¹ÑÑ‚Ğ²Ğ¾. Ğ”Ğ°Ğ½Ğ½Ñ‹Ğµ Ğ½Ğµ Ğ¾Ñ‚Ğ¿Ñ€Ğ°Ğ²Ğ»ÑĞ»Ğ¸ÑÑŒ.", downloadFailure: "ĞĞµ ÑƒĞ´Ğ°Ğ»Ğ¾ÑÑŒ ÑÑ„Ğ¾Ñ€Ğ¼Ğ¸Ñ€Ğ¾Ğ²Ğ°Ñ‚ÑŒ Ğ¾Ñ‚Ñ‡Ñ‘Ñ‚.", nothingSelected: "Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ñ…Ğ¾Ñ‚Ñ Ğ±Ñ‹ Ğ¾Ğ´Ğ¸Ğ½ Ğ¿ÑƒĞ½ĞºÑ‚.",
-    usedSpace: "Ğ—Ğ°Ğ½ÑÑ‚Ğ¾", totalSpace: "Ğ’ÑĞµĞ³Ğ¾", availableSpace: "Ğ”Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾", rootPartition: "Ğ Ğ°Ğ·Ğ´ĞµĞ»", storageNote: "Ğ­Ñ‚Ğ¾ Ğ´Ğ°Ğ½Ğ½Ñ‹Ğµ Ñ„Ğ°Ğ¹Ğ»Ğ¾Ğ²Ğ¾Ğ¹ ÑĞ¸ÑÑ‚ĞµĞ¼Ñ‹ /; Ñ‚Ğ¸Ğ¿ Ñ„Ğ¸Ğ·Ğ¸Ñ‡ĞµÑĞºĞ¾Ğ³Ğ¾ Ğ½Ğ°ĞºĞ¾Ğ¿Ğ¸Ñ‚ĞµĞ»Ñ Ğ½Ğµ Ğ¿Ğ¾Ğ´Ñ‚Ğ²ĞµÑ€Ğ¶Ğ´Ñ‘Ğ½.",
-    firmware: "ĞŸÑ€Ğ¾ÑˆĞ¸Ğ²ĞºĞ°", firmwareTitle: "ĞŸÑ€Ğ¾ÑˆĞ¸Ğ²ĞºĞ° Ğ¿Ğ»Ğ°Ñ‚Ñ‹", firmwarePending: "Ğ’ĞµÑ€ÑĞ¸Ñ Ğ¿Ñ€Ğ¾ÑˆĞ¸Ğ²ĞºĞ¸ Ğ¿Ğ»Ğ°Ñ‚Ñ‹ Ğ¿Ğ¾ĞºĞ° Ğ½Ğµ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€ÑĞ»Ğ°ÑÑŒ. ĞĞ±Ğ½Ğ¾Ğ²Ğ»ĞµĞ½Ğ¸Ğµ Ğ¿Ñ€Ğ¾ÑˆĞ¸Ğ²ĞºĞ¸ Ğ·Ğ´ĞµÑÑŒ Ğ½Ğµ Ğ²Ñ‹Ğ¿Ğ¾Ğ»Ğ½ÑĞµÑ‚ÑÑ.", sendDataSelection: "Ğ§Ñ‚Ğ¾ Ğ²ĞºĞ»ÑÑ‡Ğ¸Ñ‚ÑŒ Ğ² Ğ´Ğ¸Ğ°Ğ³Ğ½Ğ¾ÑÑ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ğ¹ Ğ¿Ğ°ĞºĞµÑ‚", sendSystem: "Ğ¡Ğ²ĞµĞ´ĞµĞ½Ğ¸Ñ Ğ¾ Linux, Python Ğ¸ Ğ°Ñ€Ñ…Ğ¸Ñ‚ĞµĞºÑ‚ÑƒÑ€Ğµ", sendManager: "ĞÑ‚Ñ‡Ñ‘Ñ‚ Ğ´Ğ¸Ğ°Ğ³Ğ½Ğ¾ÑÑ‚Ğ¸ĞºĞ¸ X4 Manager", sendServices: "Ğ¡Ğ¾ÑÑ‚Ğ¾ÑĞ½Ğ¸Ğµ ÑĞ»ÑƒĞ¶Ğ± Klipper, Moonraker Ğ¸ ÑĞºÑ€Ğ°Ğ½Ğ°", sendKlipperLog: "Ğ–ÑƒÑ€Ğ½Ğ°Ğ» Klipper", sendMoonrakerLog: "Ğ–ÑƒÑ€Ğ½Ğ°Ğ» Moonraker", sendScreenLog: "Ğ–ÑƒÑ€Ğ½Ğ°Ğ» ÑĞºÑ€Ğ°Ğ½Ğ½Ğ¾Ğ³Ğ¾ ĞºĞ»Ğ¸ĞµĞ½Ñ‚Ğ°", sendPrinterConfig: "ĞšĞ¾Ğ½Ñ„Ğ¸Ğ³ÑƒÑ€Ğ°Ñ†Ğ¸Ñ Ğ¿Ñ€Ğ¸Ğ½Ñ‚ĞµÑ€Ğ° Ğ¸ Ğ¼Ğ°ĞºÑ€Ğ¾ÑÑ‹", configPrivacyNote: "Ğ¤Ğ°Ğ¹Ğ»Ñ‹ ĞºĞ¾Ğ½Ñ„Ğ¸Ğ³ÑƒÑ€Ğ°Ñ†Ğ¸Ğ¸ Ğ¼Ğ¾Ğ³ÑƒÑ‚ ÑĞ¾Ğ´ĞµÑ€Ğ¶Ğ°Ñ‚ÑŒ Ğ¿Ğ°Ñ€Ğ¾Ğ»Ğ¸ Ğ¸ Ñ‚Ğ¾ĞºĞµĞ½Ñ‹. ĞŸĞµÑ€ĞµĞ´ Ğ±ÑƒĞ´ÑƒÑ‰ĞµĞ¹ Ğ¾Ñ‚Ğ¿Ñ€Ğ°Ğ²ĞºĞ¾Ğ¹ Ğ¸Ñ… Ğ½ÑƒĞ¶Ğ½Ğ¾ Ğ±ÑƒĞ´ĞµÑ‚ Ğ¿Ñ€Ğ¾ÑĞ¼Ğ¾Ñ‚Ñ€ĞµÑ‚ÑŒ.", saveSelection: "Ğ¡Ğ¾Ñ…Ñ€Ğ°Ğ½Ğ¸Ñ‚ÑŒ Ğ²Ñ‹Ğ±Ğ¾Ñ€", selectionNotSaved: "ĞĞ°ÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞ¸ Ğ²Ñ‹Ğ±Ğ¾Ñ€Ğ° Ñ…Ñ€Ğ°Ğ½ÑÑ‚ÑÑ Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ² ÑÑ‚Ğ¾Ğ¼ Ğ±Ñ€Ğ°ÑƒĞ·ĞµÑ€Ğµ.", selectionSaved: "Ğ’Ñ‹Ğ±Ğ¾Ñ€ ÑĞ¾Ñ…Ñ€Ğ°Ğ½Ñ‘Ğ½ Ğ² ÑÑ‚Ğ¾Ğ¼ Ğ±Ñ€Ğ°ÑƒĞ·ĞµÑ€Ğµ. Ğ”Ğ°Ğ½Ğ½Ñ‹Ğµ Ğ½Ğµ Ğ¾Ñ‚Ğ¿Ñ€Ğ°Ğ²Ğ»ÑĞ»Ğ¸ÑÑŒ.",
-    orderSettings: "ĞŸĞ¾Ñ€ÑĞ´Ğ¾Ğº Ğ¼Ğ¾Ğ´ÑƒĞ»ĞµĞ¹ Ğ¸ ĞºĞ°Ñ€Ñ‚Ğ¾Ñ‡ĞµĞº", orderHelp: "ĞŸĞµÑ€ĞµÑ‚Ğ°Ñ‰Ğ¸Ñ‚Ğµ ÑÑ‚Ñ€Ğ¾ĞºÑƒ Ğ·Ğ° Ğ·Ğ½Ğ°Ñ‡Ğ¾Ğº Ñ Ğ´ĞµĞ²ÑÑ‚ÑŒÑ Ñ‚Ğ¾Ñ‡ĞºĞ°Ğ¼Ğ¸. ĞĞ° Ñ‚ĞµĞ»ĞµÑ„Ğ¾Ğ½Ğµ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·ÑƒĞ¹Ñ‚Ğµ ÑÑ‚Ñ€ĞµĞ»ĞºĞ¸.", moduleOrder: "ĞŸĞ¾Ñ€ÑĞ´Ğ¾Ğº Ğ¼Ğ¾Ğ´ÑƒĞ»ĞµĞ¹", cardOrder: "ĞšĞ°Ñ€Ñ‚Ğ¾Ñ‡ĞºĞ¸ Ñ€Ğ°Ğ·Ğ´ĞµĞ»Ğ°", reorderUp: "ĞŸĞµÑ€ĞµĞ¼ĞµÑÑ‚Ğ¸Ñ‚ÑŒ Ğ²Ğ²ĞµÑ€Ñ…", reorderDown: "ĞŸĞµÑ€ĞµĞ¼ĞµÑÑ‚Ğ¸Ñ‚ÑŒ Ğ²Ğ½Ğ¸Ğ·",
-    diagnostics: "Ğ”Ğ¸Ğ°Ğ³Ğ½Ğ¾ÑÑ‚Ğ¸ĞºĞ°", hostReport: "Ğ¡Ğ¾ÑÑ‚Ğ¾ÑĞ½Ğ¸Ğµ Ğ¸ ÑĞ¾Ğ²Ğ¼ĞµÑÑ‚Ğ¸Ğ¼Ğ¾ÑÑ‚ÑŒ",
-    modelConfirmationNote: "Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¼Ğ¾Ğ´ĞµĞ»ÑŒ Ğ¿Ñ€Ğ¸Ğ½Ñ‚ĞµÑ€Ğ° Ğ²Ñ€ÑƒÑ‡Ğ½ÑƒÑ. ĞĞ°Ğ·Ğ²Ğ°Ğ½Ğ¸Ğµ Ğ¿Ğ»Ğ°Ñ‚Ñ‹ ÑĞ°Ğ¼Ğ¾ Ğ¿Ğ¾ ÑĞµĞ±Ğµ ĞµÑ‘ Ğ½Ğµ Ğ¿Ğ¾Ğ´Ñ‚Ğ²ĞµÑ€Ğ¶Ğ´Ğ°ĞµÑ‚.",
-    printerModel: "ĞœĞ¾Ğ´ĞµĞ»ÑŒ Ğ¿Ñ€Ğ¸Ğ½Ñ‚ĞµÑ€Ğ°", modelUnknown: "ĞĞµ Ğ¿Ğ¾Ğ´Ñ‚Ğ²ĞµÑ€Ğ¶Ğ´ĞµĞ½Ğ°",
-    runDiagnostics: "ĞĞ±Ğ½Ğ¾Ğ²Ğ¸Ñ‚ÑŒ Ğ´Ğ¸Ğ°Ğ³Ğ½Ğ¾ÑÑ‚Ğ¸ĞºÑƒ", reportNotRun: "Ğ”Ğ¸Ğ°Ğ³Ğ½Ğ¾ÑÑ‚Ğ¸ĞºĞ° ĞµÑ‰Ñ‘ Ğ½Ğµ Ğ·Ğ°Ğ¿ÑƒÑĞºĞ°Ğ»Ğ°ÑÑŒ.",
-    reportLoading: "Ğ¡Ğ±Ğ¾Ñ€ Ğ»Ğ¾ĞºĞ°Ğ»ÑŒĞ½Ñ‹Ñ… ÑĞ²ĞµĞ´ĞµĞ½Ğ¸Ğ¹â€¦", reportError: "ĞĞµ ÑƒĞ´Ğ°Ğ»Ğ¾ÑÑŒ Ğ¿Ğ¾Ğ»ÑƒÑ‡Ğ¸Ñ‚ÑŒ Ğ´Ğ¸Ğ°Ğ³Ğ½Ğ¾ÑÑ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ğ¹ Ğ¾Ñ‚Ñ‡Ñ‘Ñ‚.",
-    reportLinux: "Linux", reportModel: "ĞŸĞ¾Ğ´Ñ‚Ğ²ĞµÑ€Ğ¶Ğ´Ñ‘Ğ½Ğ½Ğ°Ñ Ğ¼Ğ¾Ğ´ĞµĞ»ÑŒ", reportCompatibility: "Ğ¡Ğ¾Ğ²Ğ¼ĞµÑÑ‚Ğ¸Ğ¼Ğ¾ÑÑ‚ÑŒ",
-    reportManager: "Ğ£ÑÑ‚Ğ°Ğ½Ğ¾Ğ²ĞºĞ° X4 Manager", reportNginx: "Ğ’ĞµĞ±-Ğ¸Ğ½Ñ‚ĞµÑ€Ñ„ĞµĞ¹Ñ Nginx", reportDecision: "Ğ ĞµÑˆĞµĞ½Ğ¸Ğµ ÑƒÑÑ‚Ğ°Ğ½Ğ¾Ğ²Ñ‰Ğ¸ĞºĞ°",
-    reportReadiness: "Ğ“Ğ¾Ñ‚Ğ¾Ğ²Ğ½Ğ¾ÑÑ‚ÑŒ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ğ¹",
-    reportModes: "ĞŸÑ€ĞµĞ´Ğ²Ğ°Ñ€Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ğ¾ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹Ğµ Ñ€ĞµĞ¶Ğ¸Ğ¼Ñ‹", noModes: "Ğ”Ğ»Ñ Ñ‚ĞµĞºÑƒÑ‰ĞµĞ³Ğ¾ ÑĞ¾ÑÑ‚Ğ¾ÑĞ½Ğ¸Ñ Ğ²Ğ°Ñ€Ğ¸Ğ°Ğ½Ñ‚ ÑƒÑÑ‚Ğ°Ğ½Ğ¾Ğ²ĞºĞ¸ Ğ½Ğµ Ğ¿Ñ€ĞµĞ´Ğ»Ğ¾Ğ¶ĞµĞ½.", modeClean: "Ğ§Ğ¸ÑÑ‚Ğ°Ñ ÑƒÑÑ‚Ğ°Ğ½Ğ¾Ğ²ĞºĞ°", modeTestInstall: "Ğ¢ĞµÑÑ‚Ğ¾Ğ²Ğ°Ñ ÑƒÑÑ‚Ğ°Ğ½Ğ¾Ğ²ĞºĞ°", modeTestWarning: "Ğ¢Ğ¾Ğ»ÑŒĞºĞ¾ Ğ´Ğ»Ñ Ğ·Ğ°Ğ¿Ğ»Ğ°Ğ½Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ½Ğ¾Ğ¹, ĞµÑ‰Ñ‘ Ğ½Ğµ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€ĞµĞ½Ğ½Ğ¾Ğ¹ ĞºĞ¾Ğ¼Ğ±Ğ¸Ğ½Ğ°Ñ†Ğ¸Ğ¸. Ğ£ÑÑ‚Ğ°Ğ½Ğ¾Ğ²ĞºĞ° Ğ½Ğµ Ğ¾Ğ·Ğ½Ğ°Ñ‡Ğ°ĞµÑ‚ Ğ¿Ğ¾Ğ´Ñ‚Ğ²ĞµÑ€Ğ¶Ğ´ĞµĞ½Ğ¸Ğµ ÑĞ¾Ğ²Ğ¼ĞµÑÑ‚Ğ¸Ğ¼Ğ¾ÑÑ‚Ğ¸.", modeUpdate: "ĞĞ±Ğ½Ğ¾Ğ²Ğ»ĞµĞ½Ğ¸Ğµ", modeRecovery: "Ğ’Ğ¾ÑÑÑ‚Ğ°Ğ½Ğ¾Ğ²Ğ»ĞµĞ½Ğ¸Ğµ ÑĞ´Ñ€Ğ°", modeReinstall: "ĞŸĞ¾Ğ»Ğ½Ğ°Ñ Ğ¿ĞµÑ€ĞµÑƒÑÑ‚Ğ°Ğ½Ğ¾Ğ²ĞºĞ°", modeRemove: "Ğ£Ğ´Ğ°Ğ»ĞµĞ½Ğ¸Ğµ X4 Manager", modePreviewOnly: "Ğ¢Ğ¾Ğ»ÑŒĞºĞ¾ Ğ¿Ñ€ĞµĞ´Ğ²Ğ°Ñ€Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ğ°Ñ Ğ¾Ñ†ĞµĞ½ĞºĞ°; Ğ·Ğ°Ğ¿ÑƒÑĞº Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ğ¹ Ğ¿Ğ¾ĞºĞ° Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½.", modeBlocked: "Ğ•ÑÑ‚ÑŒ Ğ±Ğ»Ğ¾ĞºĞ¸Ñ€ÑƒÑÑ‰Ğ¸Ğµ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€ĞºĞ¸", modeNeedsConfirmation: "ĞÑƒĞ¶Ğ½Ñ‹ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€ĞºĞ¸ Ğ¸ Ğ¿Ğ¾Ğ´Ñ‚Ğ²ĞµÑ€Ğ¶Ğ´ĞµĞ½Ğ¸Ğµ", modeExecutorMissing: "ĞŸÑ€Ğ¾Ğ²ĞµÑ€ĞºĞ¸ Ğ¿Ñ€Ğ¾Ğ¹Ğ´ĞµĞ½Ñ‹, Ğ¸ÑĞ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ¿Ğ¾ĞºĞ° Ğ½Ğµ Ñ€ĞµĞ°Ğ»Ğ¸Ğ·Ğ¾Ğ²Ğ°Ğ½",
-    requirements: { root_privileges: "ĞÑƒĞ¶Ğ½Ñ‹ Ğ¿Ñ€Ğ°Ğ²Ğ° Ğ°Ğ´Ğ¼Ğ¸Ğ½Ğ¸ÑÑ‚Ñ€Ğ°Ñ‚Ğ¾Ñ€Ğ°", confirm_printer_model: "ĞÑƒĞ¶Ğ½Ğ¾ Ğ²Ñ€ÑƒÑ‡Ğ½ÑƒÑ Ğ¿Ğ¾Ğ´Ñ‚Ğ²ĞµÑ€Ğ´Ğ¸Ñ‚ÑŒ Ğ¼Ğ¾Ğ´ĞµĞ»ÑŒ Ğ¿Ñ€Ğ¸Ğ½Ñ‚ĞµÑ€Ğ°", confirm_linux_release: "ĞÑƒĞ¶Ğ½Ğ¾ Ğ²Ñ€ÑƒÑ‡Ğ½ÑƒÑ Ğ¿Ğ¾Ğ´Ñ‚Ğ²ĞµÑ€Ğ´Ğ¸Ñ‚ÑŒ Ğ¾Ğ¿Ñ€ĞµĞ´ĞµĞ»Ñ‘Ğ½Ğ½ÑƒÑ Ğ²ĞµÑ€ÑĞ¸Ñ Linux", confirm_architecture: "ĞÑƒĞ¶Ğ½Ğ¾ Ğ²Ñ€ÑƒÑ‡Ğ½ÑƒÑ Ğ¿Ğ¾Ğ´Ñ‚Ğ²ĞµÑ€Ğ´Ğ¸Ñ‚ÑŒ Ğ°Ñ€Ñ…Ğ¸Ñ‚ĞµĞºÑ‚ÑƒÑ€Ñƒ Ğ¿Ñ€Ğ¸Ğ½Ñ‚ĞµÑ€Ğ°", accept_unverified_compatibility: "ĞÑƒĞ¶Ğ½Ğ¾ ÑĞ²Ğ½Ğ¾ Ğ¿Ñ€Ğ¸Ğ½ÑÑ‚ÑŒ Ñ€Ğ¸ÑĞº Ğ½ĞµĞ¿Ñ€Ğ¾Ğ²ĞµÑ€ĞµĞ½Ğ½Ğ¾Ğ¹ ÑĞ¾Ğ²Ğ¼ĞµÑÑ‚Ğ¸Ğ¼Ğ¾ÑÑ‚Ğ¸", linux_adapter_available: "ĞĞµÑ‚ Ğ¿Ğ¾Ğ´Ñ…Ğ¾Ğ´ÑÑ‰ĞµĞ³Ğ¾ Ğ°Ğ´Ğ°Ğ¿Ñ‚ĞµÑ€Ğ° Linux", verify_linux_adapter: "ĞÑƒĞ¶Ğ½Ğ¾ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€Ğ¸Ñ‚ÑŒ Ğ°Ğ´Ğ°Ğ¿Ñ‚ĞµÑ€ Linux", nginx_proxy_ready: "ĞŸÑ€Ğ¾ĞºÑĞ¸ Nginx Ğ½ĞµĞ»ÑŒĞ·Ñ Ğ±ĞµĞ·Ğ¾Ğ¿Ğ°ÑĞ½Ğ¾ Ğ¿Ğ¾Ğ´ĞºĞ»ÑÑ‡Ğ¸Ñ‚ÑŒ Ğº Ğ°ĞºÑ‚Ğ¸Ğ²Ğ½Ğ¾Ğ¼Ñƒ Ğ²ĞµĞ±-Ğ¸Ğ½Ñ‚ĞµÑ€Ñ„ĞµĞ¹ÑÑƒ", python_runtime_compatible: "Ğ’ĞµÑ€ÑĞ¸Ñ Python Ğ½Ğµ Ğ¿Ğ¾Ğ´Ñ…Ğ¾Ğ´Ğ¸Ñ‚", service_unit_template_valid: "Ğ¨Ğ°Ğ±Ğ»Ğ¾Ğ½ ÑĞ»ÑƒĞ¶Ğ±Ñ‹ Ğ½Ğµ Ğ¿Ñ€Ğ¾ÑˆÑ‘Ğ» Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€ĞºÑƒ", systemd_version_compatible: "Ğ’ĞµÑ€ÑĞ¸Ñ systemd Ğ½Ğµ Ğ¿Ğ¾Ğ´Ñ…Ğ¾Ğ´Ğ¸Ñ‚", service_identity_available: "ĞĞµÑ‚ Ğ±ĞµĞ·Ğ¾Ğ¿Ğ°ÑĞ½Ğ¾Ğ³Ğ¾ ÑĞ¸ÑÑ‚ĞµĞ¼Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ñ‚ĞµĞ»Ñ ÑĞ»ÑƒĞ¶Ğ±Ñ‹", compatibility_verified: "Ğ¡Ğ¾Ğ²Ğ¼ĞµÑÑ‚Ğ¸Ğ¼Ğ¾ÑÑ‚ÑŒ ÑÑ‚Ğ¾Ğ¹ Ğ¼Ğ¾Ğ´ĞµĞ»Ğ¸ Ğ¸ Linux ĞµÑ‰Ñ‘ Ğ½Ğµ Ğ¿Ğ¾Ğ´Ñ‚Ğ²ĞµÑ€Ğ¶Ğ´ĞµĞ½Ğ° Ğ¸ÑĞ¿Ñ‹Ñ‚Ğ°Ğ½Ğ¸ÑĞ¼Ğ¸", check_compatibility_evidence: "ĞÑƒĞ¶Ğ½Ğ¾ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€Ğ¸Ñ‚ÑŒ Ğ´Ğ¾ĞºĞ°Ğ·Ğ°Ñ‚ĞµĞ»ÑŒÑÑ‚Ğ²Ğ° ÑĞ¾Ğ²Ğ¼ĞµÑÑ‚Ğ¸Ğ¼Ğ¾ÑÑ‚Ğ¸", confirm_install_target: "ĞÑƒĞ¶Ğ½Ğ¾ Ğ¿Ğ¾Ğ´Ñ‚Ğ²ĞµÑ€Ğ´Ğ¸Ñ‚ÑŒ Ñ†ĞµĞ»ÑŒ ÑƒÑÑ‚Ğ°Ğ½Ğ¾Ğ²ĞºĞ¸", confirm_no_existing_manager_installation: "ĞÑƒĞ¶Ğ½Ğ¾ Ğ¿Ğ¾Ğ´Ñ‚Ğ²ĞµÑ€Ğ´Ğ¸Ñ‚ÑŒ Ğ¾Ñ‚ÑÑƒÑ‚ÑÑ‚Ğ²Ğ¸Ğµ Ğ´Ñ€ÑƒĞ³Ğ¾Ğ¹ ÑƒÑÑ‚Ğ°Ğ½Ğ¾Ğ²ĞºĞ¸ X4 Manager", manager_owned_scope_verified: "ĞĞ±Ğ»Ğ°ÑÑ‚ÑŒ Ñ„Ğ°Ğ¹Ğ»Ğ¾Ğ² X4 Manager Ğ½Ğµ Ğ¿Ğ¾Ğ´Ñ‚Ğ²ĞµÑ€Ğ¶Ğ´ĞµĞ½Ğ° Ğ¼Ğ°Ğ½Ğ¸Ñ„ĞµÑÑ‚Ğ¾Ğ¼", backup_created: "ĞÑƒĞ¶Ğ½Ğ° Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€ĞµĞ½Ğ½Ğ°Ñ Ñ€ĞµĞ·ĞµÑ€Ğ²Ğ½Ğ°Ñ ĞºĞ¾Ğ¿Ğ¸Ñ", backup_offered_or_skipped: "ĞÑƒĞ¶Ğ½Ğ¾ Ğ²Ñ‹Ğ±Ñ€Ğ°Ñ‚ÑŒ Ñ€ĞµĞ·ĞµÑ€Ğ²Ğ½Ğ¾Ğµ ĞºĞ¾Ğ¿Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ Ğ¸Ğ»Ğ¸ Ğ¾Ñ‚ĞºĞ°Ğ· Ğ¾Ñ‚ Ğ½ĞµĞ³Ğ¾", explicit_confirmation: "ĞÑƒĞ¶Ğ½Ğ¾ ÑĞ²Ğ½Ğ¾Ğµ Ğ¿Ğ¾Ğ´Ñ‚Ğ²ĞµÑ€Ğ¶Ğ´ĞµĞ½Ğ¸Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ", healthy_manager: "Ğ¢ĞµĞºÑƒÑ‰Ğ¸Ğ¹ X4 Manager Ğ½Ğµ Ğ¿Ñ€Ğ¾ÑˆÑ‘Ğ» Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€ĞºÑƒ ÑĞ¾ÑÑ‚Ğ¾ÑĞ½Ğ¸Ñ", recognized_manager_installation: "Ğ¡ÑƒÑ‰ĞµÑÑ‚Ğ²ÑƒÑÑ‰Ğ°Ñ ÑƒÑÑ‚Ğ°Ğ½Ğ¾Ğ²ĞºĞ° Ğ½Ğµ Ñ€Ğ°ÑĞ¿Ğ¾Ğ·Ğ½Ğ°Ğ½Ğ°", manual_diagnosis: "Ğ¢Ñ€ĞµĞ±ÑƒĞµÑ‚ÑÑ Ñ€ÑƒÑ‡Ğ½Ğ°Ñ Ğ´Ğ¸Ğ°Ğ³Ğ½Ğ¾ÑÑ‚Ğ¸ĞºĞ°", repair_core_package: "ĞŸĞ°ĞºĞµÑ‚ ÑĞ´Ñ€Ğ° Ğ½ĞµĞ¿Ğ¾Ğ»Ğ½Ñ‹Ğ¹ Ğ¸Ğ»Ğ¸ Ğ½ĞµĞºĞ¾Ñ€Ñ€ĞµĞºÑ‚Ğ½Ñ‹Ğ¹" },
-    reportServices: "Ğ¡Ğ»ÑƒĞ¶Ğ±Ñ‹ Ğ¿Ñ€Ğ¸Ğ½Ñ‚ĞµÑ€Ğ°", reportFindings: "Ğ—Ğ°Ğ¼ĞµÑ‡Ğ°Ğ½Ğ¸Ñ Ğ´Ğ¸Ğ°Ğ³Ğ½Ğ¾ÑÑ‚Ğ¸ĞºĞ¸",
-    noServiceData: "Ğ¡Ğ»ÑƒĞ¶Ğ±Ñ‹ Ğ´Ğ»Ñ Ğ²Ñ‹Ğ±Ñ€Ğ°Ğ½Ğ½Ğ¾Ğ¹ Ğ¼Ğ¾Ğ´ĞµĞ»Ğ¸ Ğ½Ğµ Ğ¾Ğ¿Ñ€ĞµĞ´ĞµĞ»ĞµĞ½Ñ‹.", noFindings: "Ğ—Ğ°Ğ¼ĞµÑ‡Ğ°Ğ½Ğ¸Ğ¹ Ğ½ĞµÑ‚.",
-    readOnlyNotice: "ĞÑ‚Ñ‡Ñ‘Ñ‚ Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ñ‡Ğ¸Ñ‚Ğ°ĞµÑ‚ ÑĞ²ĞµĞ´ĞµĞ½Ğ¸Ñ. ĞĞ½ Ğ½Ğµ Ğ¼ĞµĞ½ÑĞµÑ‚ Ñ„Ğ°Ğ¹Ğ»Ñ‹, ÑĞ»ÑƒĞ¶Ğ±Ñ‹, Ğ¿Ñ€Ğ¾ÑˆĞ¸Ğ²ĞºÑƒ Ğ¸Ğ»Ğ¸ Ğ½Ğ°ÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞ¸ Ğ¿Ñ€Ğ¸Ğ½Ñ‚ĞµÑ€Ğ°.",
-    serviceStates: { active: "Ğ Ğ°Ğ±Ğ¾Ñ‚Ğ°ĞµÑ‚", inactive: "ĞÑÑ‚Ğ°Ğ½Ğ¾Ğ²Ğ»ĞµĞ½Ğ°", failed: "ĞÑˆĞ¸Ğ±ĞºĞ°", activating: "Ğ—Ğ°Ğ¿ÑƒÑĞºĞ°ĞµÑ‚ÑÑ", deactivating: "ĞÑÑ‚Ğ°Ğ½Ğ°Ğ²Ğ»Ğ¸Ğ²Ğ°ĞµÑ‚ÑÑ", unknown: "ĞĞµ Ğ¾Ğ¿Ñ€ĞµĞ´ĞµĞ»ĞµĞ½Ğ¾" },
-    statusLabels: { supported_unverified: "Ğ’ Ğ¿Ğ»Ğ°Ğ½Ğµ, Ğ½Ğµ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€ĞµĞ½Ğ°", planned_not_verified: "Ğ’ Ğ¿Ğ»Ğ°Ğ½Ğµ, Ğ½Ğµ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€ĞµĞ½Ğ°", not_in_target_plan: "ĞĞµ Ğ²Ñ…Ğ¾Ğ´Ğ¸Ñ‚ Ğ² Ğ¿Ğ»Ğ°Ğ½ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€ĞºĞ¸", verified: "ĞŸÑ€Ğ¾Ğ²ĞµÑ€ĞµĞ½Ğ°", blocked: "Ğ—Ğ°Ğ±Ğ»Ğ¾ĞºĞ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¾", invalid_verification_record: "Ğ—Ğ°Ğ¿Ğ¸ÑÑŒ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€ĞºĞ¸ Ğ½ĞµĞºĞ¾Ñ€Ñ€ĞµĞºÑ‚Ğ½Ğ°", core_revision_unknown: "Ğ ĞµĞ²Ğ¸Ğ·Ğ¸Ñ ÑĞ´Ñ€Ğ° Ğ½ĞµĞ¸Ğ·Ğ²ĞµÑÑ‚Ğ½Ğ°", tested_on_another_core_revision: "ĞŸÑ€Ğ¾Ğ²ĞµÑ€ĞµĞ½Ğ° Ğ´Ñ€ÑƒĞ³Ğ°Ñ Ñ€ĞµĞ²Ğ¸Ğ·Ğ¸Ñ ÑĞ´Ñ€Ğ°", unsupported: "ĞĞµ Ğ¿Ğ¾Ğ´Ğ´ĞµÑ€Ğ¶Ğ¸Ğ²Ğ°ĞµÑ‚ÑÑ", unknown: "ĞĞµ Ğ¾Ğ¿Ñ€ĞµĞ´ĞµĞ»ĞµĞ½Ğ°", ready: "Ğ“Ğ¾Ñ‚Ğ¾Ğ²Ğ¾", gates_satisfied_but_executor_not_implemented: "ĞŸÑ€Ğ¾Ğ²ĞµÑ€ĞºĞ¸ Ğ¿Ñ€Ğ¾Ğ¹Ğ´ĞµĞ½Ñ‹, Ğ¸ÑĞ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒ ĞµÑ‰Ñ‘ Ğ½Ğµ ÑĞ¾Ğ·Ğ´Ğ°Ğ½", diagnostic_only: "Ğ¢Ğ¾Ğ»ÑŒĞºĞ¾ Ğ´Ğ¸Ğ°Ğ³Ğ½Ğ¾ÑÑ‚Ğ¸ĞºĞ°", clean_install_candidate: "Ğ’Ğ¾Ğ·Ğ¼Ğ¾Ğ¶Ğ½Ğ° Ñ‡Ğ¸ÑÑ‚Ğ°Ñ ÑƒÑÑ‚Ğ°Ğ½Ğ¾Ğ²ĞºĞ° (Ğ¿Ñ€ĞµĞ´Ğ²Ğ°Ñ€Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ğ¾)", installed_and_responding: "Ğ£ÑÑ‚Ğ°Ğ½Ğ¾Ğ²Ğ»ĞµĞ½ Ğ¸ Ğ¾Ñ‚Ğ²ĞµÑ‡Ğ°ĞµÑ‚", installed_but_needs_recovery: "Ğ£ÑÑ‚Ğ°Ğ½Ğ¾Ğ²Ğ»ĞµĞ½, Ñ‚Ñ€ĞµĞ±ÑƒĞµÑ‚ÑÑ Ğ²Ğ¾ÑÑÑ‚Ğ°Ğ½Ğ¾Ğ²Ğ»ĞµĞ½Ğ¸Ğµ", healthy: "Ğ Ğ°Ğ±Ğ¾Ñ‚Ğ°ĞµÑ‚", unavailable: "ĞĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾", installation_markers_found: "ĞĞ°Ğ¹Ğ´ĞµĞ½Ñ‹ Ğ¿Ñ€Ğ¸Ğ·Ğ½Ğ°ĞºĞ¸ ÑƒÑÑ‚Ğ°Ğ½Ğ¾Ğ²ĞºĞ¸", possible_partial_installation: "Ğ’Ğ¾Ğ·Ğ¼Ğ¾Ğ¶Ğ½Ğ¾, ÑƒÑÑ‚Ğ°Ğ½Ğ¾Ğ²Ğ»ĞµĞ½Ğ° Ñ‡Ğ°ÑÑ‚Ğ¸Ñ‡Ğ½Ğ¾", no_standard_installation_markers_found: "Ğ’ ÑÑ‚Ğ°Ğ½Ğ´Ğ°Ñ€Ñ‚Ğ½Ñ‹Ñ… Ğ¼ĞµÑÑ‚Ğ°Ñ… Ğ½Ğµ Ğ½Ğ°Ğ¹Ğ´ĞµĞ½Ğ°" }
-  });
-  Object.assign(translations.en, {
-    versionHistory: "Version history", coreVersionTitle: "X4 Manager core", apiVersionTitle: "API", currentVersion: "Current version", unpublishedCore: "Development build; no publication date is assigned.", unpublishedApi: "The API version is included in this build; no separate release has been published.", sourceRevision: "Source revision", noPublishedHistory: "Published version history will appear after the first release.", closeVersionDialog: "Close", versionDialogLabel: "Core and API version history", sshGuide: "Connect to the printer", puttyTitle: "PuTTY and SSH", puttyIntro: "This illustration shows the settings to use when connecting to the printer on your local network.", puttyImageCaption: "Example PuTTY window; enter the printer's actual IP address.", puttyStepIp: "Find the printer IP address in Fluidd or your router's device list.", puttyStepConnect: "Enter the IP address, port 22, and SSH connection type, then click Open.", puttyStepLogin: "Sign in as mks. Password characters are not displayed while typing.", puttyStepCheck: "Run these commands to read system details:", puttyInstallStatus: "These steps prepare an SSH connection; they do not install Manager. Installation commands will appear after the installer is implemented and checked.", sourceRevisionUnavailable: "No source revision is included in build metadata.",
-    dataScopeNote: "The package includes system details, the Manager report, and service states. Logs and configuration files are not included yet.", downloadDiagnostic: "Create and download report", downloadInProgress: "Collecting the selected detailsâ€¦", downloadSuccess: "Report downloaded to this device. No data was sent.", downloadFailure: "Could not create the report.", nothingSelected: "Select at least one item.",
-    usedSpace: "Used", totalSpace: "Total", availableSpace: "Available", rootPartition: "Mount point", storageNote: "These figures describe the / filesystem; the physical storage device is not confirmed.",
-    firmware: "Firmware", firmwareTitle: "Controller firmware", firmwarePending: "The controller firmware version has not been checked. Firmware is not updated here.", sendDataSelection: "Choose what to include in a diagnostic package", sendSystem: "Linux, Python, and architecture details", sendManager: "X4 Manager diagnostic report", sendServices: "Klipper, Moonraker, and screen service states", sendKlipperLog: "Klipper log", sendMoonrakerLog: "Moonraker log", sendScreenLog: "Screen client log", sendPrinterConfig: "Printer configuration and macros", configPrivacyNote: "Configuration files may contain passwords or tokens. They will need review before any future upload.", saveSelection: "Save selection", selectionNotSaved: "Selection preferences are stored only in this browser.", selectionSaved: "Selection saved in this browser. No data was sent.",
-    orderSettings: "Module and card order", orderHelp: "Drag a row by the nine-dot handle. On phones, use the arrows.", moduleOrder: "Module order", cardOrder: "Cards in section", reorderUp: "Move up", reorderDown: "Move down",
-    diagnostics: "Diagnostics", hostReport: "State and compatibility",
-    modelConfirmationNote: "Select the printer model manually. The board name alone does not confirm it.",
-    printerModel: "Printer model", modelUnknown: "Not confirmed",
-    runDiagnostics: "Refresh diagnostics", reportNotRun: "Diagnostics have not run yet.",
-    reportLoading: "Collecting local informationâ€¦", reportError: "Could not retrieve the diagnostic report.",
-    reportLinux: "Linux", reportModel: "Confirmed model", reportCompatibility: "Compatibility",
-    reportManager: "X4 Manager installation", reportNginx: "Nginx web access", reportDecision: "Installer decision",
-    reportReadiness: "Operation readiness",
-    reportModes: "Candidate modes", noModes: "No installation option is suggested for the current state.", modeClean: "Clean install", modeTestInstall: "Test install", modeTestWarning: "Only for a planned, unverified combination. Installing does not approve compatibility.", modeUpdate: "Update", modeRecovery: "Core recovery", modeReinstall: "Full reinstall", modeRemove: "Remove X4 Manager", modePreviewOnly: "Preview only; operations cannot be run yet.", modeBlocked: "Blocking checks remain", modeNeedsConfirmation: "Checks and confirmation required", modeExecutorMissing: "Checks pass; executor is not implemented",
-    requirements: { root_privileges: "Administrator privileges are required", confirm_printer_model: "Confirm the printer model manually", confirm_linux_release: "Manually confirm the detected Linux release", confirm_architecture: "Manually confirm the detected printer architecture", accept_unverified_compatibility: "Explicitly accept the unverified compatibility risk", linux_adapter_available: "No matching Linux adapter", verify_linux_adapter: "Verify the Linux adapter", nginx_proxy_ready: "Nginx cannot safely expose the Manager web interface", python_runtime_compatible: "Python version is not supported", service_unit_template_valid: "Service unit template did not pass validation", systemd_version_compatible: "systemd version is not supported", service_identity_available: "No safe service identity is available", compatibility_verified: "This printer and Linux combination has not been verified by testing", check_compatibility_evidence: "Check compatibility evidence", confirm_install_target: "Confirm the installation target", confirm_no_existing_manager_installation: "Confirm no other X4 Manager installation exists", manager_owned_scope_verified: "The Manager file scope is not confirmed by its manifest", backup_created: "A verified backup is required", backup_offered_or_skipped: "Choose whether to create a backup", explicit_confirmation: "Explicit action confirmation is required", healthy_manager: "The current Manager health check failed", recognized_manager_installation: "The existing installation is not recognized", manual_diagnosis: "Manual diagnosis is required", repair_core_package: "The core package is incomplete or invalid" },
-    reportServices: "Printer services", reportFindings: "Diagnostic notes",
-    noServiceData: "No services are defined for the selected model.", noFindings: "No notes.",
-    readOnlyNotice: "This report only reads system information. It does not change files, services, firmware, or printer settings.",
-    serviceStates: { active: "Active", inactive: "Inactive", failed: "Failed", activating: "Starting", deactivating: "Stopping", unknown: "Unknown" },
-    statusLabels: { supported_unverified: "Planned, unverified", planned_not_verified: "Planned, unverified", not_in_target_plan: "Not in validation plan", verified: "Verified", blocked: "Blocked", invalid_verification_record: "Invalid verification record", core_revision_unknown: "Core revision unknown", tested_on_another_core_revision: "Tested on another core revision", unsupported: "Unsupported", unknown: "Unknown", ready: "Ready", gates_satisfied_but_executor_not_implemented: "Checks pass; executor not implemented", diagnostic_only: "Diagnostics only", clean_install_candidate: "Clean install candidate (preview)", installed_and_responding: "Installed and responding", installed_but_needs_recovery: "Installed, recovery needed", healthy: "Healthy", unavailable: "Unavailable", installation_markers_found: "Installation markers found", possible_partial_installation: "Possible partial installation", no_standard_installation_markers_found: "Not found in standard paths" }
-  });
-
-  var root = document.documentElement;
-  var shell = document.getElementById("app-shell");
-  function getPreference(key) {
-    try { return window.localStorage.getItem(key); } catch (_error) { return null; }
-  }
-  function setPreference(key, value) {
-    try { window.localStorage.setItem(key, value); } catch (_error) { /* preference remains session-only */ }
-  }
-  var activeLanguage = getPreference("x4-language") || "ru";
-  var lastPrinterServices = null;
-  var lastRootFilesystem = null;
-
-  function applyLanguage(language) {
-    activeLanguage = translations[language] ? language : "ru";
-    setPreference("x4-language", activeLanguage);
-    root.lang = activeLanguage;
-    document.querySelectorAll("[data-i18n]").forEach(function (element) {
-      var value = translations[activeLanguage][element.getAttribute("data-i18n")];
-      if (value) element.textContent = value;
-    });
-    document.querySelectorAll("[data-language]").forEach(function (button) {
-      button.classList.toggle("active", button.getAttribute("data-language") === activeLanguage);
-    });
-    var labels = translations[activeLanguage];
-    document.getElementById("menu-button").setAttribute("aria-label", labels.openingMenu);
-    document.getElementById("versions-button").setAttribute("aria-label", labels.versionDialogLabel);
-    document.getElementById("version-dialog-close").setAttribute("aria-label", labels.closeVersionDialog);
-    document.getElementById("sidebar-backdrop").setAttribute("aria-label", labels.closeMenu);
-    updateSidebarLabel();
-    updateConnectionLabel();
-    updateCardLabels();
-    if (lastPrinterServices) {
-      updateServicePill("klipper-service-state", lastPrinterServices.klipper, labels);
-      updateServicePill("screen-service-state", lastPrinterServices.screen_client, labels);
-    }
-    updatePageTitle();
-    renderOrderSettings();
-    updateRootStorage(lastRootFilesystem);
-    var selectionStatus = document.getElementById("data-selection-status");
-    if (selectionStatus && selectionStatus.dataset.saved === "true") selectionStatus.textContent = labels.selectionSaved;
-  }
-
-  function initializeCards() {
-    document.querySelectorAll(".card").forEach(function (card, index) {
-      var body = card.querySelector(".card-body");
-      var header = card.querySelector(".card-header");
-      if (!body || !header) return;
-      body.id = "x4-card-body-" + index;
-      var button = document.createElement("button");
-      button.type = "button";
-      button.className = "card-collapse";
-      button.textContent = "âŒ„";
-      button.setAttribute("aria-controls", body.id);
-      button.setAttribute("aria-expanded", "true");
-      button.addEventListener("click", function () {
-        var expanded = this.getAttribute("aria-expanded") !== "false";
-        this.setAttribute("aria-expanded", expanded ? "false" : "true");
-        body.hidden = expanded;
-        card.classList.toggle("is-collapsed", expanded);
-        updateCardLabels();
-      });
-      header.appendChild(button);
-    });
-  }
-
-  function updateCardLabels() {
-    if (!translations[activeLanguage]) return;
-    document.querySelectorAll(".card-collapse").forEach(function (button) {
-      var expanded = button.getAttribute("aria-expanded") !== "false";
-      button.setAttribute("aria-label", translations[activeLanguage][expanded ? "collapseCard" : "expandCard"]);
-      button.title = translations[activeLanguage][expanded ? "collapseCard" : "expandCard"];
-    });
-  }
-
-  function applyTheme(theme) {
-    var selected = theme === "dark" ? "dark" : "light";
-    root.setAttribute("data-theme", selected);
-    setPreference("x4-theme", selected);
-    document.getElementById("theme-symbol").textContent = selected === "dark" ? "â˜¼" : "â˜¾";
-  }
-
-  function updateSidebarLabel() {
-    var labels = translations[activeLanguage];
-    var collapsed = shell.classList.contains("sidebar-collapsed");
-    var button = document.getElementById("collapse-button");
-    button.setAttribute("aria-expanded", collapsed ? "false" : "true");
-    button.setAttribute("aria-label", collapsed ? labels.expandMenu : labels.collapseMenu);
-    button.querySelector(".collapse-label").textContent = collapsed ? labels.expandMenu : labels.collapseMenu;
-  }
-
-  function applySidebarState(collapsed, persist) {
-    shell.classList.toggle("sidebar-collapsed", Boolean(collapsed));
-    if (persist) setPreference("x4-sidebar-collapsed", collapsed ? "true" : "false");
-    updateSidebarLabel();
-  }
-
-  function toggleTheme() {
-    applyTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
-  }
-
-  function routePage() {
-    var page = (window.location.hash || "#home").slice(1);
-    if (page === "dev-help") page = "development";
-    if (["home", "system", "equipment", "development", "settings"].indexOf(page) < 0) {
-      page = "home";
-      window.location.hash = "#home";
-    }
-    document.querySelectorAll(".page").forEach(function (section) {
-      section.classList.toggle("active", section.getAttribute("data-view") === page);
-    });
-    document.querySelectorAll(".nav-item[data-page]").forEach(function (link) {
-      link.classList.toggle("active", link.getAttribute("data-page") === page);
-    });
-    updatePageTitle();
-    closeMobileMenu();
-  }
-
-  function updatePageTitle() {
-    var page = (window.location.hash || "#home").slice(1);
-    if (page === "dev-help") page = "development";
-    var active = null;
-    document.querySelectorAll(".nav-item[data-page]").forEach(function (link) {
-      if (link.getAttribute("data-page") === page) active = link.querySelector(".nav-label");
-    });
-    var title = active ? active.textContent : translations[activeLanguage].home;
-    document.getElementById("breadcrumb").textContent = title;
-  }
-
-  function updateConnectionLabel() {
-    var text = translations[activeLanguage];
-    document.getElementById("connection-label").textContent = connectionOnline ? text.online : (connectionKnown ? text.offline : text.connecting);
-  }
-
-  function closeMobileMenu() {
-    shell.classList.remove("sidebar-open");
-    document.getElementById("menu-button").setAttribute("aria-expanded", "false");
-  }
-
-  var connectionKnown = false;
-  var connectionOnline = false;
-  var dot = document.getElementById("connection-dot");
-
-  function setConnection(isOnline) {
-    connectionKnown = true;
-    connectionOnline = isOnline;
-    dot.classList.toggle("online", isOnline);
-    dot.classList.toggle("offline", !isOnline);
-    updateConnectionLabel();
-  }
-
-  function displayValue(id, value, fallback) {
-    document.getElementById(id).textContent = value || fallback || "â€”";
-  }
-
-  function formatStorageBytes(value) {
-    if (typeof value !== "number" || !isFinite(value) || value < 0) return "##";
-    var amount = value;
-    var units = ["B", "KiB", "MiB", "GiB", "TiB"];
-    var unitIndex = 0;
-    while (amount >= 1024 && unitIndex < units.length - 1) {
-      amount /= 1024;
-      unitIndex += 1;
-    }
-    var locale = activeLanguage === "ru" ? "ru-RU" : "en-US";
-    return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(amount) + " " + units[unitIndex];
-  }
-
-  function updateRootStorage(storage) {
-    lastRootFilesystem = storage;
-    if (!storage || storage.mountpoint !== "/" || storage.backing_device_confirmed !== false) {
-      displayValue("root-storage-used", "##");
-      displayValue("root-storage-total", "##");
-      displayValue("root-storage-available", "##");
-      displayValue("root-storage-mount", "##");
-      return;
-    }
-    displayValue("root-storage-used", formatStorageBytes(storage.used_bytes), "##");
-    displayValue("root-storage-total", formatStorageBytes(storage.total_bytes), "##");
-    displayValue("root-storage-available", formatStorageBytes(storage.available_bytes), "##");
-    displayValue("root-storage-mount", storage.mountpoint, "##");
-  }
-
-  function refreshSystem() {
-    fetch("/api/system", { cache: "no-store", headers: { "Accept": "application/json" } })
-      .then(function (response) {
-        if (!response.ok) throw new Error("status");
-        return response.json();
-      })
-      .then(function (data) {
-        var system = data.system || {};
-        var runtime = data.runtime || {};
-        setConnection(data.manager_id === "x4-manager");
-        displayValue("core-version", data.version);
-        displayValue("api-version", data.api_version);
-        displayValue("history-core-version", data.version);
-        displayValue("history-api-version", data.api_version);
-        displayValue("history-source-commit", data.core_commit, translations[activeLanguage].sourceRevisionUnavailable);
-        displayValue("home-version", "v" + (data.version || "â€”"));
-        displayValue("os-name", system.os_name, translations[activeLanguage].systemError);
-        displayValue("os-version", system.os_version_id);
-        displayValue("architecture", system.architecture);
-        displayValue("board-name", system.device_tree_model, translations[activeLanguage].unknown);
-        displayValue("sys-os-name", system.os_name);
-        displayValue("sys-os-version", system.os_version_id);
-        displayValue("sys-codename", system.os_codename);
-        displayValue("sys-architecture", system.architecture);
-        displayValue("sys-kernel", system.kernel);
-        updateRootStorage(system.root_filesystem);
-        displayValue("python-version", runtime.python);
-        displayValue("footer-system", [system.os_name, system.os_version_id].filter(Boolean).join(" Â· "));
-      })
-      .catch(function () {
-        setConnection(false);
-        document.getElementById("os-name").textContent = translations[activeLanguage].systemError;
-      });
-  }
-
-  function reportText(value, labels) {
-    return labels.statusLabels[value] || value || labels.unknown;
-  }
-
-  function addReportRow(list, label, value) {
-    var row = document.createElement("div");
-    var term = document.createElement("dt");
-    var description = document.createElement("dd");
-    term.textContent = label;
-    description.textContent = value || "â€”";
-    row.appendChild(term);
-    row.appendChild(description);
-    list.appendChild(row);
-  }
-
-  function updateServicePill(id, service, labels) {
-    var pill = document.getElementById(id);
-    if (!pill) return;
-    pill.classList.remove("status-neutral", "status-good", "status-bad");
-    if (!service) {
-      pill.textContent = translations[activeLanguage].notChecked;
-      pill.classList.add("status-neutral");
-      return;
-    }
-    var state = service.active_state || service.load_state || "unknown";
-    pill.textContent = labels.serviceStates[state] || state;
-    pill.classList.add(state === "active" ? "status-good" : state === "failed" ? "status-bad" : "status-neutral");
-  }
-
-  function refreshReport() {
-    var labels = translations[activeLanguage];
-    var status = document.getElementById("report-status");
-    var model = document.getElementById("report-model").value;
-    var url = "/api/report" + (model ? "?model=" + encodeURIComponent(model) : "");
-    status.textContent = labels.reportLoading;
-    document.getElementById("run-report").disabled = true;
-    fetch(url, { cache: "no-store", headers: { "Accept": "application/json" } })
-      .then(function (response) {
-        if (!response.ok) throw new Error("status");
-        return response.json();
-      })
-      .then(function (report) {
-        var summary = document.getElementById("report-summary");
-        var services = document.getElementById("report-services");
-        var findings = document.getElementById("report-findings");
-        var linux = report.system || {};
-        var serviceMap = report.printer_services || {};
-        lastPrinterServices = serviceMap;
-        summary.replaceChildren();
-        var modes = document.getElementById("report-modes");
-        services.replaceChildren();
-        modes.replaceChildren();
-        findings.replaceChildren();
-        addReportRow(summary, labels.reportLinux, [linux.os_name, linux.os_version_id, linux.architecture].filter(Boolean).join(" Â· "));
-        addReportRow(summary, labels.reportModel, report.printer_model && report.printer_model.value ? report.printer_model.value : labels.unknown);
-        addReportRow(summary, labels.reportCompatibility, reportText(report.compatibility_preview && report.compatibility_preview.status, labels));
-        addReportRow(summary, labels.reportManager, reportText(report.manager && report.manager.state, labels));
-        addReportRow(summary, labels.reportDecision, reportText(report.installer_preview && report.installer_preview.decision, labels));
-        addReportRow(summary, labels.reportReadiness, reportText(report.installer_preview && report.installer_preview.readiness, labels));
-        addReportRow(summary, labels.reportNginx, reportText(report.nginx_preflight && report.nginx_preflight.state, labels));
-        updateServicePill("klipper-service-state", serviceMap.klipper, labels);
-        updateServicePill("screen-service-state", serviceMap.screen_client, labels);
-        summary.hidden = false;
-        var modesTitle = document.createElement("h3");
-        modesTitle.textContent = labels.reportModes;
-        modes.appendChild(modesTitle);
-        var previewNote = document.createElement("p");
-        previewNote.className = "muted";
-        previewNote.textContent = labels.modePreviewOnly;
-        modes.appendChild(previewNote);
-        var modeNames = { clean_install: labels.modeClean, test_install: labels.modeTestInstall, update: labels.modeUpdate, core_recovery: labels.modeRecovery, full_reinstall: labels.modeReinstall, remove: labels.modeRemove };
-        var candidateModes = report.installer_preview && report.installer_preview.candidate_modes || [];
-        if (!candidateModes.length) {
-          var noModes = document.createElement("p");
-          noModes.className = "muted";
-          noModes.textContent = labels.noModes;
-          modes.appendChild(noModes);
-        } else {
-          var modeList = document.createElement("ul");
-          modeList.className = "mode-list";
-          candidateModes.forEach(function (mode) {
-            var item = document.createElement("li");
-            var readiness = report.installer_preview.mode_readiness && report.installer_preview.mode_readiness[mode] || {};
-            var stateLabel = readiness.status === "blocked" ? labels.modeBlocked : readiness.status === "confirmation_or_action_required" ? labels.modeNeedsConfirmation : labels.modeExecutorMissing;
-            item.textContent = (modeNames[mode] || mode) + " â€” " + stateLabel;
-            if (mode === "test_install") {
-              var warning = document.createElement("p");
-              warning.className = "mode-warning";
-              warning.textContent = labels.modeTestWarning;
-              item.appendChild(warning);
-            }
-            var pending = readiness.pending_requirements || readiness.blocked_requirements || [];
-            if (pending.length) {
-              var detail = document.createElement("ul");
-              pending.forEach(function (requirement) {
-                var detailItem = document.createElement("li");
-                detailItem.textContent = labels.requirements[requirement] || requirement;
-                detail.appendChild(detailItem);
-              });
-              item.appendChild(detail);
-            }
-            modeList.appendChild(item);
-          });
-          modes.appendChild(modeList);
-        }
-        modes.hidden = false;
-        var serviceTitle = document.createElement("h3");
-        serviceTitle.textContent = labels.reportServices;
-        services.appendChild(serviceTitle);
-        var serviceKeys = Object.keys(serviceMap);
-        if (!serviceKeys.length) {
-          var empty = document.createElement("p");
-          empty.className = "muted";
-          empty.textContent = labels.noServiceData;
-          services.appendChild(empty);
-        } else {
-          serviceKeys.forEach(function (key) {
-            var line = document.createElement("p");
-            var service = serviceMap[key] || {};
-            line.textContent = key.replace(/_/g, " ") + ": " + (service.active_state || service.load_state || labels.unknown);
-            services.appendChild(line);
-          });
-        }
-        services.hidden = false;
-        var notes = [];
-        if (report.compatibility_preview && report.compatibility_preview.reason) notes.push(report.compatibility_preview.reason);
-        if (report.adapter_resolution && report.adapter_resolution.reason) notes.push(report.adapter_resolution.reason);
-        notes = notes.concat(report.manager && report.manager.diagnostic_findings || [], report.installer_preview && report.installer_preview.reasons || []);
-        var heading = document.createElement("strong");
-        heading.textContent = labels.reportFindings;
-        findings.appendChild(heading);
-        if (!notes.length) {
-          var noNotes = document.createElement("li");
-          noNotes.textContent = labels.noFindings;
-          findings.appendChild(noNotes);
-        } else {
-          notes.forEach(function (note) {
-            var item = document.createElement("li");
-            item.textContent = note;
-            findings.appendChild(item);
-          });
-        }
-        findings.hidden = false;
-        var readOnly = document.createElement("p");
-        readOnly.className = "muted report-readonly";
-        readOnly.textContent = labels.readOnlyNotice;
-        services.appendChild(readOnly);
-        status.textContent = "";
-      })
-      .catch(function () {
-        status.textContent = labels.reportError;
-      })
-      .finally(function () {
-        document.getElementById("run-report").disabled = false;
-      });
-  }
-
-  var orderViews = ["home", "system", "equipment", "development"];
-  var moduleOrderKey = "x4-manager-module-order";
-  var cardOrderPrefix = "x4-manager-card-order-";
-  var selectedOrderView = "home";
-
-  function readOrder(key, defaults) {
-    var saved = getPreference(key);
-    if (!saved) return defaults.slice();
-    try {
-      var parsed = JSON.parse(saved);
-      if (!Array.isArray(parsed)) return defaults.slice();
-      var valid = parsed.filter(function (item) { return defaults.indexOf(item) !== -1; });
-      defaults.forEach(function (item) { if (valid.indexOf(item) === -1) valid.push(item); });
-      return valid;
-    } catch (_error) { return defaults.slice(); }
-  }
-
-  function moduleIds() {
-    return Array.prototype.map.call(document.querySelectorAll('#main-nav .nav-item[data-page]:not([data-page="home"])'), function (item) {
-      return item.getAttribute("data-page");
-    });
-  }
-
-  function applyModuleOrder(order) {
-    var nav = document.getElementById("main-nav");
-    var items = {};
-    nav.querySelectorAll('.nav-item[data-page]:not([data-page="home"])').forEach(function (item) { items[item.getAttribute("data-page")] = item; });
-    order.forEach(function (id) { if (items[id]) nav.appendChild(items[id]); });
-  }
-
-  function cardIds(view) {
-    var grid = document.querySelector('.page[data-view="' + view + '"] .card-grid');
-    if (!grid) return [];
-    return Array.prototype.map.call(grid.querySelectorAll(".card"), function (card, index) {
-      if (!card.getAttribute("data-order-id")) {
-        card.setAttribute("data-order-id", card.id || view + "-" + index);
-      }
-      return card.getAttribute("data-order-id");
-    });
-  }
-
-  function applyCardOrder(view, order) {
-    var grid = document.querySelector('.page[data-view="' + view + '"] .card-grid');
-    if (!grid) return;
-    var items = {};
-    grid.querySelectorAll(".card").forEach(function (card) { items[card.getAttribute("data-order-id")] = card; });
-    order.forEach(function (id) { if (items[id]) grid.appendChild(items[id]); });
-  }
-
-  function reorderValues(values, from, to) {
-    if (to < 0 || to >= values.length || from === to) return values;
-    var next = values.slice();
-    next.splice(to, 0, next.splice(from, 1)[0]);
-    return next;
-  }
-
-  function orderLabel(id) {
-    var navItem = document.querySelector('#main-nav [data-page="' + id + '"] .nav-label');
-    return navItem ? navItem.textContent : id;
-  }
-
-  function createOrderRow(id, label, values, onChange, index) {
-    var item = document.createElement("li");
-    item.className = "order-item";
-    item.draggable = true;
-    item.dataset.orderId = id;
-    var handle = document.createElement("span");
-    handle.className = "order-handle";
-    handle.setAttribute("aria-hidden", "true");
-    for (var dot = 0; dot < 9; dot += 1) handle.appendChild(document.createElement("i"));
-    var name = document.createElement("span");
-    name.className = "order-name";
-    name.textContent = label;
-    var controls = document.createElement("span");
-    controls.className = "order-controls";
-    [["â†‘", -1, "reorderUp"], ["â†“", 1, "reorderDown"]].forEach(function (entry) {
-      var button = document.createElement("button");
-      button.type = "button";
-      button.className = "order-move";
-      button.textContent = entry[0];
-      button.setAttribute("aria-label", translations[activeLanguage][entry[2]]);
-      button.title = translations[activeLanguage][entry[2]];
-      button.addEventListener("click", function () {
-        var next = reorderValues(values, index, index + entry[1]);
-        onChange(next);
-      });
-      controls.appendChild(button);
-    });
-    item.append(handle, name, controls);
-    item.addEventListener("dragstart", function (event) {
-      event.dataTransfer.effectAllowed = "move";
-      event.dataTransfer.setData("text/plain", id);
-      item.classList.add("is-dragging");
-    });
-    item.addEventListener("dragend", function () { item.classList.remove("is-dragging"); });
-    item.addEventListener("dragover", function (event) { event.preventDefault(); });
-    item.addEventListener("drop", function (event) {
-      event.preventDefault();
-      var draggedId = event.dataTransfer.getData("text/plain");
-      var from = values.indexOf(draggedId);
-      var to = values.indexOf(id);
-      var next = reorderValues(values, from, to);
-      onChange(next);
-    });
-    return item;
-  }
-
-  function renderOrderSettings() {
-    var moduleList = document.getElementById("module-order-list");
-    var cardList = document.getElementById("card-order-list");
-    var pageSelect = document.getElementById("card-order-page");
-    if (!moduleList || !cardList || !pageSelect) return;
-    var labels = translations[activeLanguage];
-    var modules = readOrder(moduleOrderKey, moduleIds());
-    applyModuleOrder(modules);
-    moduleList.replaceChildren();
-    modules.forEach(function (id, index) {
-      moduleList.appendChild(createOrderRow(id, orderLabel(id), modules, function (next) {
-        setPreference(moduleOrderKey, JSON.stringify(next));
-        renderOrderSettings();
-      }, index));
-    });
-    if (!pageSelect.options.length) {
-      orderViews.forEach(function (view) {
-        var option = document.createElement("option");
-        option.value = view;
-        pageSelect.appendChild(option);
-      });
-      pageSelect.addEventListener("change", function () {
-        selectedOrderView = this.value;
-        renderOrderSettings();
-      });
-    }
-    var viewLabels = { home: labels.home, system: labels.system, equipment: labels.equipment, development: labels.development };
-    Array.prototype.forEach.call(pageSelect.options, function (option) { option.textContent = viewLabels[option.value] || option.value; });
-    pageSelect.value = selectedOrderView;
-    var ids = cardIds(selectedOrderView);
-    var cards = readOrder(cardOrderPrefix + selectedOrderView, ids);
-    applyCardOrder(selectedOrderView, cards);
-    cardList.replaceChildren();
-    cards.forEach(function (id, index) {
-      var card = document.querySelector('.page[data-view="' + selectedOrderView + '"] [data-order-id="' + id + '"]');
-      var heading = card && card.querySelector("h2");
-      cardList.appendChild(createOrderRow(id, heading ? heading.textContent : id, cards, function (next) {
-        setPreference(cardOrderPrefix + selectedOrderView, JSON.stringify(next));
-        renderOrderSettings();
-      }, index));
-    });
-  }
-
-  function initializeOrdering() {
-    orderViews.forEach(function (view) { cardIds(view); });
-    renderOrderSettings();
-  }
-
-  function initializeDataSelection() {
-    var key = "x4-manager-diagnostic-selection";
-    var checkboxes = Array.prototype.slice.call(document.querySelectorAll('input[name="diagnostic-item"]'));
-    var saved = getPreference(key);
-    if (saved) {
-      try {
-        var selected = JSON.parse(saved);
-        if (Array.isArray(selected)) {
-          checkboxes.forEach(function (box) { box.checked = selected.indexOf(box.value) !== -1; });
-        }
-      } catch (_error) { /* default to the displayed checked choices */ }
-    }
-    var saveButton = document.getElementById("save-data-selection");
-    var downloadButton = document.getElementById("download-diagnostic-bundle");
-    var status = document.getElementById("data-selection-status");
-    if (!saveButton || !downloadButton || !status) return;
-
-    function currentSelection() {
-      return checkboxes.filter(function (box) { return box.checked; }).map(function (box) { return box.value; });
-    }
-
-    saveButton.addEventListener("click", function () {
-      setPreference(key, JSON.stringify(currentSelection()));
-      status.dataset.saved = "true";
-      status.textContent = translations[activeLanguage].selectionSaved;
-    });
-
-    downloadButton.addEventListener("click", function () {
-      var labels = translations[activeLanguage];
-      var selected = currentSelection();
-      if (!selected.length) {
-        status.textContent = labels.nothingSelected;
-        return;
-      }
-      setPreference(key, JSON.stringify(selected));
-      downloadButton.disabled = true;
-      status.textContent = labels.downloadInProgress;
-      var bundle = {
-        format: "x4-manager-diagnostic-selection-v1",
-        created_at: new Date().toISOString(),
-        selected: selected,
-        included: {},
-        not_included: ["klipper_log", "moonraker_log", "screen_log", "printer_configuration"],
-        note: "Generated locally in the browser. The report is downloaded and is not uploaded or transmitted."
-      };
-      var tasks = [];
-      if (selected.indexOf("system") !== -1) {
-        tasks.push(fetch("/api/system", { cache: "no-store", headers: { "Accept": "application/json" } })
-          .then(function (response) { if (!response.ok) throw new Error("system"); return response.json(); })
-          .then(function (data) { bundle.included.system = data; }));
-      }
-      if (selected.indexOf("manager") !== -1 || selected.indexOf("services") !== -1) {
-        var model = document.getElementById("report-model").value;
-        var reportUrl = "/api/report" + (model ? "?model=" + encodeURIComponent(model) : "");
-        tasks.push(fetch(reportUrl, { cache: "no-store", headers: { "Accept": "application/json" } })
-          .then(function (response) { if (!response.ok) throw new Error("report"); return response.json(); })
-          .then(function (report) {
-            if (selected.indexOf("manager") !== -1) {
-              bundle.included.manager = {
-                manager: report.manager,
-                installer_preview: report.installer_preview,
-                compatibility_preview: report.compatibility_preview,
-                adapter_resolution: report.adapter_resolution,
-                nginx_preflight: report.nginx_preflight
-              };
-            }
-            if (selected.indexOf("services") !== -1) bundle.included.services = report.printer_services || {};
-          }));
-      }
-      Promise.all(tasks).then(function () {
-        var blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
-        var objectUrl = URL.createObjectURL(blob);
-        var link = document.createElement("a");
-        link.href = objectUrl;
-        link.download = "x4-manager-diagnostic-" + bundle.created_at.slice(0, 10) + ".json";
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        window.setTimeout(function () { URL.revokeObjectURL(objectUrl); }, 1000);
-        status.dataset.saved = "true";
-        status.textContent = labels.downloadSuccess;
-      }).catch(function () {
-        status.textContent = labels.downloadFailure;
-      }).finally(function () {
-        downloadButton.disabled = false;
-      });
-    });
-  }
-
-  var versionDialog = document.getElementById("version-dialog");
-  document.getElementById("versions-button").addEventListener("click", function () {
-    if (typeof versionDialog.showModal === "function") versionDialog.showModal();
-    else versionDialog.setAttribute("open", "");
-  });
-  document.getElementById("version-dialog-close").addEventListener("click", function () {
-    if (typeof versionDialog.close === "function") versionDialog.close();
-    else versionDialog.removeAttribute("open");
-  });
-  versionDialog.addEventListener("click", function (event) {
-    if (event.target === versionDialog && typeof versionDialog.close === "function") versionDialog.close();
-  });
-
-  document.getElementById("theme-button").addEventListener("click", toggleTheme);
-  document.getElementById("settings-theme-button").addEventListener("click", toggleTheme);
-  document.getElementById("run-report").addEventListener("click", refreshReport);
-  document.getElementById("collapse-button").addEventListener("click", function () {
-    applySidebarState(!shell.classList.contains("sidebar-collapsed"), true);
-  });
-  document.getElementById("menu-button").addEventListener("click", function () {
-    var open = shell.classList.toggle("sidebar-open");
-    this.setAttribute("aria-expanded", open ? "true" : "false");
-  });
-  document.getElementById("sidebar-backdrop").addEventListener("click", closeMobileMenu);
-  document.querySelectorAll("[data-language]").forEach(function (button) {
-    button.addEventListener("click", function () { applyLanguage(this.getAttribute("data-language")); });
-  });
-  window.addEventListener("hashchange", routePage);
-
-  initializeCards();
-  initializeOrdering();
-  initializeDataSelection();
-  applyTheme(getPreference("x4-theme") || "light");
-  applySidebarState(getPreference("x4-sidebar-collapsed") === "true", false);
-  applyLanguage(activeLanguage);
-  routePage();
-  refreshSystem();
-  window.setInterval(refreshSystem, 30000);
-}());
+YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éí×Ï7á:-jZ.¶›­–)Ş³R†gVæ7F–öâ‚’°¢'W6R7G&–7B#° ¢f"G&ç6ÆF–öç2Ò°¢'S¢°¢†öÖS¢-	=½-İò"Â7—7FVÓ¢-
+-]Í"ÂWV—ÖVçC¢-	íí=Mí-İR"ÂFWfVÆ÷ÖVçC¢-	ıíÍíÂ"}í-­R"Â6WGF–æw3¢-	İ-í­‚"Â6÷&S¢-
+ıMâ"Âv÷&·76S¢-
+í}’-í²"Â&÷WC¢-	âıí]­-R"ÂÖævW%F—FÆS¢%ƒBÖævW""Â&÷WEFW‡C¢-	½í­½Íİòıİ]½Â=ı-½]İò‚M=İí-­‚ıİ-]â
+ıMâíı]M]½ı]"]M2Æ–çW‚‚ıíM­½í}]"ıíM]íMıRÍíM=½‚â"Â&Wf–Wtæ÷FS¢-
+]}Mí-=ıİ}í-òM=İí-­â
+=-İí-­‚}Í]İ]İR-]Í²ıí­í-­½í}]İ²â"Â7W'&VçE7—7FVÓ¢-
+-]­=ò-]Í"ÂÆ–çW…fW'6–öã¢-	-]òÆ–çW‚"Â&6†—FV7GW&S¢-	]-]­-="ÂFWF–Ç3¢-	ıíMíİ]Râ-]ÍR(i""Â&–çFW#¢-	ıİ-]"Â&ö&Dæ÷FS¢-	İ}-İRı½-²(	B-í½Í­âİ½íM]İRâ	ÍíM]½Âıİ-]İ=mİâıíM--]M-Â-=}İ=ââ"Â6ö×F–&–Æ—G“¢-
+í-Í]-Íí-Â"Âæ÷EfW&–f–VC¢-	İRıí-]]İ"ÂæW‡E7FW3¢-
+½]M=íR-í}Íímİí-‚"ÂÖöGVÆW4W‡FVç6–öç3¢-	ÍíM=½‚‚]İò"Â7—7FVÔÖöGVÆS¢-
+-]Í"Â7—7FVÔÖöGVÆUFW‡C¢-	İMíÍmòâÆ–çW‚‚­íÍıíİ]İ-Rıİ-]â"Âf–Æ&ÆS¢-	Mí-=ıİâ"ÂÆ–fV7–6ÆS¢-
+=-İí-¢"ÂÆ–fV7–6ÆUFW‡C¢-
+=-İí-­Â-í-İí-½]İRÂı]]=-İí-­‚=M½]İRâ"Â–äFWfVÆ÷ÖVçC¢-	"}í-­R"ÂÖöGVÆW3¢-	ÍíM=½‚"Â÷W&F–æu7—7FVÓ¢-	íı]míİİò-]Í"ÂF—7G&–'WF–öã¢-	M-=-""ÂfW'6–öã¢-	-]ò"Â6öFVæÖS¢-	­íMí-íRÍò"Â¶W&æVÃ¢-
+ıMâÆ–çW‚"Â'VçF–ÖS¢-
+]M"Â—F†öäæ÷FS¢-	-]ò]M²Â"­í-íí’}ı=]İâıMâƒBÖævW"â"Â&–çFW%6W'f–6S¢-
+½=mıİ-]"Â6W'f–6UVæF–æs¢-	İmÍ-R*½	íİí--ÂM=İí-­<+²İmRÂ}-í²ıí-]-Â½=m²¶Æ—W"‚Öööç&¶W"â"Âæ÷D6†V6¶VC¢-	İRıí-]]İâ"ÂvV$–çFW&f6S¢-	-]İİ-]M]"ÂfÇV–FEVæF–æs¢-	ıíM­½í}]İRfÇV–FB=M]"Mí-½]İâí-M]½Íİ½Â]İ]Ââ"Â7F÷&vS¢-	İ­íı-]½Â"Â7F÷&vUVæF–æs¢-
+-]M]İò=M="í-ím-Íòıí½Rıí-]­‚ÍíM]½‚‚İ­íı-]½òâ"Â67&VVã¢-
+İ­Ò"Â67&VVä6Æ–VçC¢-
+İ­İİ½’­½]İ""Â67&VVåVæF–æs¢-	İmÍ-R*½	íİí--ÂM=İí-­<+²İmRÂ}-í²ıí-]-Âİ­İİ=â½=m2ƒBÇW2â"Â6Vç6÷'3¢-	M-}­‚"Â6Vç6÷%7FGW3¢-
+í-íıİRM-}­í""Â6Vç6÷'5VæF–æs¢-	ÍíM=½ÂM-}­í"}ı½İí-Òâ"ÂÆææVC¢-	}ı½İí-İâ"ÂW‡FVç6–öã¢-
+]İR"Â6VæDFF¢-	í-ı--ÂMİİ½Rıİ-]"Â6VæDFFFW‡C¢-	ı]]Bí-ı-­í’ıí½Í}í--]½ÂÍím]"-½-ÂÂ­­RM=İí-}]­R-]M]İò-­½í}-Ââ"Âæ÷E&VG“¢-
+]İRıí­İRıíM­½í}]İã²Mİİ½RİRíí-ò‚İRí-ı-½ıí-òâ"Â&VfW&Væ6W3¢-	ı]Mıí}-]İò"ÂV&æ6S¢-	-İ]İ’-B"ÂF†VÖS¢-
+-]Í"ÂF†VÖUFW‡C¢-	-½]-R-]-½íR½‚-ÍİíRíMíÍ½]İRâ"Â7v—F6…F†VÖS¢-	ı]]­½í}-Â-]Í2"ÂÆö6Å'VçF–ÖS¢-	½í­½ÍİíRıMâƒBÖævW""ÂÆöF–æs¢-	}==}­(
+b"ÂVæ¶æ÷vã¢-	İRíı]M]½Ò"ÂöffÆ–æS¢-	İ]"-ı}‚"ÂöæÆ–æS¢-	İ-ı}‚"Â÷Væ–ætÖVçS¢-	í-­½-ÂÍ]İâ"Â6Æ÷6TÖVçS¢-	}­½-ÂÍ]İâ"Â6öÆÆ6TÖVçS¢-
+-]İ=-Â"ÂW‡æDÖVçS¢-
+}-]İ=-Â"Â6öÆÆ6T6&C¢-
+-]İ=-Â­-í}­2"ÂW‡æD6&C¢-
+}-]İ=-Â­-í}­2"Â6öææV7F–æs¢-	ıíM­½í}]İ^(
+b"Â7—7FVÔW'&÷#¢-	Mİİ½R-]Í²İ]Mí-=ıİ² ¢ÒÀ¢Vã¢°¢†öÖS¢$†öÖR"Â7—7FVÓ¢%7—7FVÒ"ÂWV—ÖVçC¢$WV—ÖVçB"ÂFWfVÆ÷ÖVçC¢$FWfVÆ÷ÖVçB†VÇ"Â6WGF–æw3¢%6WGF–æw2"Â6÷&S¢$6÷&R"Âv÷&·76S¢%v÷&·76R"Â&÷WC¢$&÷WB"ÂÖævW%F—FÆS¢%ƒBÖævW""Â&÷WEFW‡C¢$Æö6Â&–çFW"ÖævVÖVçBæBF–væ÷7F–2æVÂâF†R6÷&R–FVçF–f–W2F†RÆ–çW‚Vçf—&öæÖVçBæB6öææV7G27V—F&ÆRÖöGVÆW2â"Â&Wf–Wtæ÷FS¢$&6–2F–væ÷7F–72&Rf–Æ&ÆRæ÷râ–ç7FÆÆF–öâæB7—7FVÒ6†ævW2&RF—6&ÆVBâ"Â7W'&VçE7—7FVÓ¢$7W'&VçB7—7FVÒ"ÂÆ–çW…fW'6–öã¢$Æ–çW‚fW'6–öâ"Â&6†—FV7GW&S¢$&6†—FV7GW&R"ÂFWF–Ç3¢%7—7FVÒFWF–Ç2(i""Â&–çFW#¢%&–çFW""Â&ö&Dæ÷FS¢%F†R&ö&BæÖR—2öæÇ’âö'6W'fF–öââ6öæf—&ÒF†R&–çFW"ÖöFVÂÖçVÆÇ’â"Â6ö×F–&–Æ—G“¢$6ö×F–&–Æ—G’"Âæ÷EfW&–f–VC¢$æ÷BfW&–f–VB"ÂæW‡E7FW3¢$6öÖ–ær6&–Æ—F–W2"ÂÖöGVÆW4W‡FVç6–öç3¢$ÖöGVÆW2æBW‡FVç6–öç2"Â7—7FVÔÖöGVÆS¢%7—7FVÒ"Â7—7FVÔÖöGVÆUFW‡C¢$Æ–çW‚æB&–çFW"6ö×öæVçB–æf÷&ÖF–öââ"Âf–Æ&ÆS¢$f–Æ&ÆR"ÂÆ–fV7–6ÆS¢$–ç7FÆÆW""ÂÆ–fV7–6ÆUFW‡C¢$–ç7FÆÂÂ&V6÷fW"Â&V–ç7FÆÂÂæB&VÖ÷fRâ"Â–äFWfVÆ÷ÖVçC¢$–âFWfVÆ÷ÖVçB"ÂÖöGVÆW3¢$ÖöGVÆW2"Â÷W&F–æu7—7FVÓ¢$÷W&F–ær7—7FVÒ"ÂF—7G&–'WF–öã¢$F—7G&–'WF–öâ"ÂfW'6–öã¢%fW'6–öâ"Â6öFVæÖS¢$6öFVæÖR"Â¶W&æVÃ¢$Æ–çW‚¶W&æVÂ"Â'VçF–ÖS¢%'VçF–ÖR"Â—F†öäæ÷FS¢%'VçF–ÖRW6VB'’F†RƒBÖævW"6÷&Râ"Â&–çFW%6W'f–6S¢%&–çFW"6W'f–6R"Â6W'f–6UVæF–æs¢$6Æ–6²(	Å&Vg&W6‚F–væ÷7F–7>(	Ò&VÆ÷rFò6†V6²¶Æ—W"æBÖööç&¶W"6W'f–6W2â"Âæ÷D6†V6¶VC¢$æ÷B6†V6¶VB"ÂvV$–çFW&f6S¢%vV"–çFW&f6R"ÂfÇV–FEVæF–æs¢$fÇV–FB–çFVw&F–öâv–ÆÂ&RFFVB26W&FRW‡FVç6–öââ"Â7F÷&vS¢%7F÷&vR"Â7F÷&vUVæF–æs¢%7F÷&vRFWF–Ç2v–ÆÂV"gFW"F†RÖöFVÂæBFWf–6R&RfW&–f–VBâ"Â67&VVã¢%67&VVâ"Â67&VVä6Æ–VçC¢%67&VVâ6Æ–VçB"Â67&VVåVæF–æs¢$6Æ–6²(	Å&Vg&W6‚F–væ÷7F–7>(	Ò&VÆ÷rFò6†V6²F†RƒBÇW267&VVâ6W'f–6Râ"Â6Vç6÷'3¢%6Vç6÷'2"Â6Vç6÷%7FGW3¢%6Vç6÷"7FGW2"Â6Vç6÷'5VæF–æs¢%F†R6Vç6÷"ÖöGVÆR—2ÆææVBâ"ÂÆææVC¢%ÆææVB"ÂW‡FVç6–öã¢$W‡FVç6–öâ"Â6VæDFF¢%6VæB&–çFW"FF"Â6VæDFFFW‡C¢$&Vf÷&R6VæF–ærÂF†RW6W"v–ÆÂ&R&ÆRFò6†ö÷6Rv†–6‚F–væ÷7F–2FWF–Ç2Fò–æ6ÇVFRâ"Âæ÷E&VG“¢%F†RW‡FVç6–öâ—2æ÷B6öææV7FVB–WC²æòFF—26öÆÆV7FVB÷"6VçBâ"Â&VfW&Væ6W3¢%&VfW&Væ6W2"ÂV&æ6S¢$V&æ6R"ÂF†VÖS¢%F†VÖR"ÂF†VÖUFW‡C¢$6†ö÷6RÆ–v‡B÷"F&²V&æ6Râ"Â7v—F6…F†VÖS¢%7v—F6‚F†VÖR"ÂÆö6Å'VçF–ÖS¢$Æö6ÂƒBÖævW"6÷&R"ÂÆöF–æs¢$ÆöF–æ~(
+b"ÂVæ¶æ÷vã¢$æ÷B–FVçF–f–VB"ÂöffÆ–æS¢$öffÆ–æR"ÂöæÆ–æS¢$öæÆ–æR"Â÷Væ–ætÖVçS¢$÷VâÖVçR"Â6Æ÷6TÖVçS¢$6Æ÷6RÖVçR"Â6öÆÆ6TÖVçS¢$6öÆÆ6R"ÂW‡æDÖVçS¢$W‡æB"Â6öÆÆ6T6&C¢$6öÆÆ6R6&B"ÂW‡æD6&C¢$W‡æB6&B"Â6öææV7F–æs¢$6öææV7F–æ~(
+b"Â7—7FVÔW'&÷#¢%7—7FVÒFF—2Væf–Æ&ÆR ¢Ğ¢Ó° ¢ö&¦V7Bæ76–vâ‡G&ç6ÆF–öç2ç'RÂ°¢fW'6–öä†—7F÷'“¢-	-íò-]’"Â6÷&UfW'6–öåF—FÆS¢-
+ıMâƒBÖævW""Â•fW'6–öåF—FÆS¢$’"Â7W'&VçEfW'6–öã¢-
+-]­=ò-]ò"ÂVçV&Æ—6†VD6÷&S¢-
+í­}í-­ƒ²M-ı=½­m‚İRİ}İ}]İâ"ÂVçV&Æ—6†VD“¢-	-]ò’-­½í}]İ"í­3²í-M]½Íİòı=½­mòİR-½ı=­½Ââ"Â6÷W&6U&Wf—6–öã¢-
+]-}ò]íMİí=â­íM"ÂæõV&Æ—6†VD†—7F÷'“¢-	-íòíı=½­í-İİ½R-]’ıíı--òıí½R-½ı=­ı]-í=â]½}â"Â6Æ÷6UfW'6–öäF–Æös¢-	}­½-Â"ÂfW'6–öäF–ÆötÆ&VÃ¢-	-íò-]’ıM‚’"Â76„wV–FS¢-	ıíM­½í}]İR¢ıİ-]2"ÂWGG•F—FÆS¢%UEE’‚54‚"ÂWGG”–çG&ó¢-	½½í-mòıí­}½-]"Â­­RıÍ]-²-½-ÂM½òıíM­½í}]İò¢ıİ-]2"½í­½Íİí’]-‚â"ÂWGG”–ÖvT6F–öã¢-	ıÍ]í­İUEE“²2ıİ-]=­m-R]=âM­-}]­’•İM]â"ÂWGG•7FW—¢-	İM-R•İM]ıİ-]"fÇV–FB½‚"ı­R=-í-"í=-]â"ÂWGG•7FW6öææV7C¢-
+=­m-R•İM]Âıí"#"‚-òí]Mİ]İò54‚Â}-]ÂİmÍ-R÷Vââ"ÂWGG•7FWÆöv–ã¢-	-íM-RıíBıí½Í}í--]½]ÂÖ·2â	ı‚--íMRıí½òÍ-í½²İRí-ímí-òâ"ÂWGG•7FW6†V6³¢-	M½ò}-]İò-]M]İ’â-]ÍR-½ıí½İ-R­íÍİM³¢"ÂWGG”–ç7FÆÅ7FGW3¢-
+İ-âıíM=í-í-­54‚ÂİR=-İí-­ÖævW"â	­íÍİM²=-İí-­‚ıíı-ı-òıí½R]½}m‚‚ıí-]­‚=-İí-­â"Â6÷W&6U&Wf—6–öåVæf–Æ&ÆS¢-
+]-}òİR-­½í}]İ"Í]-Mİİ½Rí­‚â"À¢FF66÷Tæ÷FS¢-	"ı­]"-]íMı"-í½Í­â-]M]İòâ-]ÍRÂM=İí-­ÖævW"‚í-íıİR½=mâ	m=İ½²‚M½²­íİM==m‚ıí­İR-­½í}]İ²â"ÂF÷væÆöDF–væ÷7F–3¢-
+MíÍí--Â‚­}-Âí-}""ÂF÷væÆöD–å&öw&W73¢-
+í-½İİ½R-]M]İ(
+b"ÂF÷væÆöE7V66W73¢-	í-}"­}Òİİ-â=-í--ââ	Mİİ½RİRí-ı-½ı½Ââ"ÂF÷væÆöDf–ÇW&S¢-	İR=M½íÂMíÍí--Âí-}"â"Âæ÷F†–æu6VÆV7FVC¢-	-½]-R]í-ò²íMÒı=İ­"â"À¢W6VE76S¢-	}İı-â"ÂF÷FÅ76S¢-	-]=â"Âf–Æ&ÆU76S¢-	Mí-=ıİâ"Â&ö÷E'F—F–öã¢-
+}M]²"Â7F÷&vTæ÷FS¢-
+İ-âMİİ½RM½í-í’-]Í²ó²-òM}}]­í=âİ­íı-]½òİRıíM--]mMÒâ"À¢f—&×v&S¢-	ıí-­"Âf—&×v&UF—FÆS¢-	ıí-­ı½-²"Âf—&×v&UVæF–æs¢-	-]òıí-­‚ı½-²ıí­İRıí-]ı½Ââ	íİí-½]İRıí-­‚}M]ÂİR-½ıí½İı]-òâ"Â6VæDFF6VÆV7F–öã¢-
+}-â-­½í}-Â"M=İí-}]­’ı­]""Â6VæE7—7FVÓ¢-
+-]M]İòâÆ–çW‚Â—F†öâ‚]-]­-=R"Â6VæDÖævW#¢-	í-}"M=İí-­‚ƒBÖævW""Â6VæE6W'f–6W3¢-
+í-íıİR½=m¶Æ—W"ÂÖööç&¶W"‚İ­İ"Â6VæD¶Æ—W$Æös¢-	m=İ²¶Æ—W""Â6VæDÖööç&¶W$Æös¢-	m=İ²Öööç&¶W""Â6VæE67&VVäÆös¢-	m=İ²İ­İİí=â­½]İ-"Â6VæE&–çFW$6öæf–s¢-	­íİM==mòıİ-]‚Í­í²"Â6öæf–u&—f7”æ÷FS¢-
+M½²­íİM==m‚Íí=="íM]m-Âıí½‚‚-í­]İ²â	ı]]B=M=]’í-ı-­í’Rİ=mİâ=M]"ıíÍí-]-Ââ"Â6fU6VÆV7F–öã¢-
+í]İ-Â-½í"Â6VÆV7F–öäæ÷E6fVC¢-	İ-í­‚-½í]İı-ò-í½Í­â"İ-íÂ=}]Râ"Â6VÆV7F–öå6fVC¢-	-½íí]İÒ"İ-íÂ=}]Râ	Mİİ½RİRí-ı-½ı½Ââ"À¢÷&FW%6WGF–æw3¢-	ıíıMí¢ÍíM=½]’‚­-í}]¢"Â÷&FW$†VÇ¢-	ı]]--R-í­2}}İ}í¢M]-ı-Íâ-í}­Í‚â	İ-]½]MíİRıí½Í}=-R-]½­‚â"ÂÖöGVÆT÷&FW#¢-	ıíıMí¢ÍíM=½]’"Â6&D÷&FW#¢-	­-í}­‚}M]½"Â&V÷&FW%W¢-	ı]]Í]--Â--]R"Â&V÷&FW$F÷vã¢-	ı]]Í]--Â-İr"À¢F–væ÷7F–73¢-	M=İí-­"Â†÷7E&W÷'C¢-
+í-íıİR‚í-Í]-Íí-Â"À¢ÖöFVÄ6öæf—&ÖF–öäæ÷FS¢-	-½]-RÍíM]½Âıİ-]-=}İ=ââ	İ}-İRı½-²Íâıâ]R]İRıíM--]mM]"â"À¢&–çFW$ÖöFVÃ¢-	ÍíM]½Âıİ-]"ÂÖöFVÅVæ¶æ÷vã¢-	İRıíM--]mM]İ"À¢'VäF–væ÷7F–73¢-	íİí--ÂM=İí-­2"Â&W÷'Dæ÷E'Vã¢-	M=İí-­]İR}ı=­½Ââ"À¢&W÷'DÆöF–æs¢-
+í½í­½Íİ½R-]M]İ(
+b"Â&W÷'DW'&÷#¢-	İR=M½íÂıí½=}-ÂM=İí-}]­’í-}"â"À¢&W÷'DÆ–çWƒ¢$Æ–çW‚"Â&W÷'DÖöFVÃ¢-	ıíM--]mMİİòÍíM]½Â"Â&W÷'D6ö×F–&–Æ—G“¢-
+í-Í]-Íí-Â"À¢&W÷'DÖævW#¢-
+=-İí-­ƒBÖævW""Â&W÷'Dæv–çƒ¢-	-]İİ-]M]æv–ç‚"Â&W÷'DFV6—6–öã¢-
+]]İR=-İí-­"À¢&W÷'E&VF–æW73¢-	=í-í-İí-Âíı]m’"À¢&W÷'DÖöFW3¢-	ı]M--]½ÍİâMí-=ıİ½R]mÍ²"ÂæôÖöFW3¢-	M½ò-]­=]=âí-íıİò-İ"=-İí-­‚İRı]M½ím]Òâ"ÂÖöFT6ÆVã¢-
+}-ò=-İí-­"ÂÖöFUFW7D–ç7FÆÃ¢-
+-]-í-ò=-İí-­"ÂÖöFUFW7Ev&æ–æs¢-
+-í½Í­âM½ò}ı½İí-İİí’Â]İRıí-]]İİí’­íÍİm‚â
+=-İí-­İRí}İ}]"ıíM--]mM]İRí-Í]-Íí-‚â"ÂÖöFUWFFS¢-	íİí-½]İR"ÂÖöFU&V6÷fW'“¢-	-í-İí-½]İRıM"ÂÖöFU&V–ç7FÆÃ¢-	ıí½İòı]]=-İí-­"ÂÖöFU&VÖ÷fS¢-
+=M½]İRƒBÖævW""ÂÖöFU&Wf–WtöæÇ“¢-	í-}"-í½Í­âıí­}½-]"í-íıİRâ	M½òM]--’ıí½Í}=-RUEE’=-İí-¢r­íÍı½]­-â"ÂÖöFT&Æö6¶VC¢-	]-Â½í­=íRıí-]­‚"ÂÖöFTæVVG46öæf—&ÖF–öã¢-	İ=mİ²ıí-]­‚‚ıíM--]mM]İR"ÂÖöFTW†V7WF÷$Ö—76–æs¢-	ıí-]­‚ıíM]İ³²}ı=--RUEE’=-İí-¢M½òıíM--]mM]İò"À¢&WV—&VÖVçG3¢²&ö÷E÷&—f–ÆVvW3¢-	İ=mİ²ı-MÍİ--í"Â6öæf—&Õ÷&–çFW%öÖöFVÃ¢-	İ=mİâ-=}İ=âıíM--]M-ÂÍíM]½Âıİ-]"Â6öæf—&ÕöÆ–çW…÷&VÆV6S¢-	İ=mİâ-=}İ=âıíM--]M-Âíı]M]½İİ=â-]âÆ–çW‚"Â6öæf—&Õö&6†—FV7GW&S¢-	İ=mİâ-=}İ=âıíM--]M-Â]-]­-=2ıİ-]"Â66WE÷VçfW&–f–VEö6ö×F–&–Æ—G“¢-	İ=mİâı-İâıİı-Â¢İ]ıí-]]İİí’í-Í]-Íí-‚"ÂÆ–çW…öFFW%öf–Æ&ÆS¢-	İ]"ıíM]íMı]=âMı-]Æ–çW‚"ÂfW&–g•öÆ–çW…öFFW#¢-	İ=mİâıí-]-ÂMı-]Æ–çW‚"Âæv–ç…÷&÷‡•÷&VG“¢-	ıí­‚æv–ç‚İ]½Í}ò]}íıİâıíM­½í}-Â¢­--İíÍ2-]İİ-]M]2"Â—F†öå÷'VçF–ÖUö6ö×F–&ÆS¢-	-]ò—F†öâİRıíM]íM""Â6W'f–6U÷Væ—E÷FV×ÆFU÷fÆ–C¢-
+½íÒ½=m²İRıí²ıí-]­2"Â7—7FVÖE÷fW'6–öåö6ö×F–&ÆS¢-	-]ò7—7FVÖBİRıíM]íM""Â6W'f–6Uö–FVçF—G•öf–Æ&ÆS¢-	İ]"]}íıİí=â-]Íİí=âıí½Í}í--]½ò½=m²"Â6ö×F–&–Æ—G•÷fW&–f–VC¢-
+í-Í]/<ß‹h‘éì¶»§q«^t€€€€€µ½‘•Ì¹¡¥‘‘•¸€ô™…±Í”ì(€€€€€€€Ù…ÈÍ•ÉÙ¥•Q¥Ñ±”€ô‘½Õµ•¹Ğ¹É•…Ñ•±•µ•¹Ğ ‰ Ìˆ¤ì(€€€€€€€Í•ÉÙ¥•Q¥Ñ±”¹Ñ•áÑ½¹Ñ•¹Ğ€ô±…‰•±Ì¹É•Á½ÉÑM•ÉÙ¥•Ìì(€€€€€€€Í•ÉÙ¥•Ì¹…ÁÁ•¹‘¡¥±¡Í•ÉÙ¥•Q¥Ñ±”¤ì(€€€€€€€Ù…ÈÍ•ÉÙ¥•-•åÌ€ô=‰©•Ğ¹­•åÌ¡Í•ÉÙ¥•5…À¤ì(€€€€€€€¥˜€ …Í•ÉÙ¥•-•åÌ¹±•¹Ñ ¤ì(€€€€€€€€€Ù…È•µÁÑä€ô‘½Õµ•¹Ğ¹É•…Ñ•±•µ•¹Ğ ‰Àˆ¤ì(€€€€€€€€€•µÁÑä¹±…ÍÍ9…µ”€ô€‰µÕÑ•ˆì(€€€€€€€€€•µÁÑä¹Ñ•áÑ½¹Ñ•¹Ğ€ô±…‰•±Ì¹¹½M•ÉÙ¥•…Ñ„ì(€€€€€€€€€Í•ÉÙ¥•Ì¹…ÁÁ•¹‘¡¥±¡•µÁÑä¤ì(€€€€€€€ô•±Í”ì(€€€€€€€€€Í•ÉÙ¥•-•åÌ¹™½É… ¡™Õ¹Ñ¥½¸€¡­•ä¤ì(€€€€€€€€€€€Ù…È±¥¹”€ô‘½Õµ•¹Ğ¹É•…Ñ•±•µ•¹Ğ ‰Àˆ¤ì(€€€€€€€€€€€Ù…ÈÍ•ÉÙ¥”€ôÍ•ÉÙ¥•5…Ám­•åtñğíôì(€€€€€€€€€€€±¥¹”¹Ñ•áÑ½¹Ñ•¹Ğ€ô­•ä¹É•Á±…” ½|½œ°€ˆ€ˆ¤€¬€ˆè€ˆ€¬€¡Í•ÉÙ¥”¹…Ñ¥Ù•}ÍÑ…Ñ”ñğÍ•ÉÙ¥”¹±½…‘}ÍÑ…Ñ”ñğ±…‰•±Ì¹Õ¹­¹½İ¸¤ì(€€€€€€€€€€€Í•ÉÙ¥•Ì¹…ÁÁ•¹‘¡¥±¡±¥¹”¤ì(€€€€€€€€€ô¤ì(€€€€€€€ô(€€€€€€€Í•ÉÙ¥•Ì¹¡¥‘‘•¸€ô™…±Í”ì(€€€€€€€Ù…È¹½Ñ•Ì€ômtì(€€€€€€€¥˜€¡É•Á½ÉĞ¹½µÁ…Ñ¥‰¥±¥Ñå}ÁÉ•Ù¥•Ü€˜˜É•Á½ÉĞ¹½µÁ…Ñ¥‰¥±¥Ñå}ÁÉ•Ù¥•Ü¹É•…Í½¸¤¹½Ñ•Ì¹ÁÕÍ ¡É•Á½ÉĞ¹½µÁ…Ñ¥‰¥±¥Ñå}ÁÉ•Ù¥•Ü¹É•…Í½¸¤ì(€€€€€€€¥˜€¡É•Á½ÉĞ¹…‘…ÁÑ•É}É•Í½±ÕÑ¥½¸€˜˜É•Á½ÉĞ¹…‘…ÁÑ•É}É•Í½±ÕÑ¥½¸¹É•…Í½¸¤¹½Ñ•Ì¹ÁÕÍ ¡É•Á½ÉĞ¹…‘…ÁÑ•É}É•Í½±ÕÑ¥½¸¹É•…Í½¸¤ì(€€€€€€€¹½Ñ•Ì€ô¹½Ñ•Ì¹½¹…Ğ¡É•Á½ÉĞ¹µ…¹…•È€˜˜É•Á½ÉĞ¹µ…¹…•È¹‘¥…¹½ÍÑ¥}™¥¹‘¥¹Ìñğmt°É•Á½ÉĞ¹¥¹ÍÑ…±±•É}ÁÉ•Ù¥•Ü€˜˜É•Á½ÉĞ¹¥¹ÍÑ…±±•É}ÁÉ•Ù¥•Ü¹É•…Í½¹Ìñğmt¤ì(€€€€€€€Ù…È¡•…‘¥¹œ€ô‘½Õµ•¹Ğ¹É•…Ñ•±•µ•¹Ğ ‰ÍÑÉ½¹œˆ¤ì(€€€€€€€¡•…‘¥¹œ¹Ñ•áÑ½¹Ñ•¹Ğ€ô±…‰•±Ì¹É•Á½ÉÑ¥¹‘¥¹Ìì(€€€€€€€™¥¹‘¥¹Ì¹…ÁÁ•¹‘¡¥±¡¡•…‘¥¹œ¤ì(€€€€€€€¥˜€ …¹½Ñ•Ì¹±•¹Ñ ¤ì(€€€€€€€€€Ù…È¹½9½Ñ•Ì€ô‘½Õµ•¹Ğ¹É•…Ñ•±•µ•¹Ğ ‰±¤ˆ¤ì(€€€€€€€€€¹½9½Ñ•Ì¹Ñ•áÑ½¹Ñ•¹Ğ€ô±…‰•±Ì¹¹½¥¹‘¥¹Ìì(€€€€€€€€€™¥¹‘¥¹Ì¹…ÁÁ•¹‘¡¥±¡¹½9½Ñ•Ì¤ì(€€€€€€€ô•±Í”ì(€€€€€€€€€¹½Ñ•Ì¹™½É… ¡™Õ¹Ñ¥½¸€¡¹½Ñ”¤ì(€€€€€€€€€€€Ù…È¥Ñ•´€ô‘½Õµ•¹Ğ¹É•…Ñ•±•µ•¹Ğ ‰±¤ˆ¤ì(€€€€€€€€€€€¥Ñ•´¹Ñ•áÑ½¹Ñ•¹Ğ€ô¹½Ñ”ì(€€€€€€€€€€€™¥¹‘¥¹Ì¹…ÁÁ•¹‘¡¥±¡¥Ñ•´¤ì(€€€€€€€€€ô¤ì(€€€€€€€ô(€€€€€€€™¥¹‘¥¹Ì¹¡¥‘‘•¸€ô™…±Í”ì(€€€€€€€Ù…ÈÉ•…‘=¹±ä€ô‘½Õµ•¹Ğ¹É•…Ñ•±•µ•¹Ğ ‰Àˆ¤ì(€€€€€€€É•…‘=¹±ä¹±…ÍÍ9…µ”€ô€‰µÕÑ•É•Á½ÉĞµÉ•…‘½¹±äˆì(€€€€€€€É•…‘=¹±ä¹Ñ•áÑ½¹Ñ•¹Ğ€ô±…‰•±Ì¹É•…‘=¹±å9½Ñ¥”ì(€€€€€€€Í•ÉÙ¥•Ì¹…ÁÁ•¹‘¡¥±¡É•…‘=¹±ä¤ì(€€€€€€€ÍÑ…ÑÕÌ¹Ñ•áÑ½¹Ñ•¹Ğ€ô€ˆˆì(€€€€€ô¤(€€€€€€¹…Ñ ¡™Õ¹Ñ¥½¸€ ¤ì(€€€€€€€ÍÑ…ÑÕÌ¹Ñ•áÑ½¹Ñ•¹Ğ€ô±…‰•±Ì¹É•Á½ÉÑÉÉ½Èì(€€€€€ô¤(€€€€€€¹™¥¹…±±ä¡™Õ¹Ñ¥½¸€ ¤ì(€€€€€€€‘½Õµ•¹Ğ¹•Ñ±•µ•¹Ñ	å% ‰ÉÕ¸µÉ•Á½ÉĞˆ¤¹‘¥Í…‰±•€ô™…±Í”ì(€€€€€ô¤ì(€ô((€Ù…È½É‘•ÉY¥•İÌ€ôl‰¡½µ”ˆ°€‰ÍåÍÑ•´ˆ°€‰•ÅÕ¥Áµ•¹Ğˆ°€‰‘•Ù•±½Áµ•¹Ğ‰tì(€Ù…Èµ½‘Õ±•=É‘•É-•ä€ô€‰àĞµµ…¹…•Èµµ½‘Õ±”µ½É‘•Èˆì(€Ù…È…É‘=É‘•ÉAÉ•™¥à€ô€‰àĞµµ…¹…•Èµ…Éµ½É‘•È´ˆì(€Ù…ÈÍ•±•Ñ•‘=É‘•ÉY¥•Ü€ô€‰¡½µ”ˆì((€™Õ¹Ñ¥½¸É•…‘=É‘•È¡­•ä°‘•™…Õ±ÑÌ¤ì(€€€Ù…ÈÍ…Ù•€ô•ÑAÉ•™•É•¹”¡­•ä¤ì(€€€¥˜€ …Í…Ù•¤É•ÑÕÉ¸‘•™…Õ±ÑÌ¹Í±¥” ¤ì(€€€ÑÉäì(€€€€€Ù…ÈÁ…ÉÍ•€ô)M=8¹Á…ÉÍ”¡Í…Ù•¤ì(€€€€€¥˜€ …ÉÉ…ä¹¥ÍÉÉ…ä¡Á…ÉÍ•¤¤É•ÑÕÉ¸‘•™…Õ±ÑÌ¹Í±¥” ¤ì(€€€€€Ù…ÈÙ…±¥€ôÁ…ÉÍ•¹™¥±Ñ•È¡™Õ¹Ñ¥½¸€¡¥Ñ•´¤ìÉ•ÑÕÉ¸‘•™…Õ±ÑÌ¹¥¹‘•á=˜¡¥Ñ•´¤€„ôô€´Äìô¤ì(€€€€€‘•™…Õ±ÑÌ¹™½É… ¡™Õ¹Ñ¥½¸€¡¥Ñ•´¤ì¥˜€¡Ù…±¥¹¥¹‘•á=˜¡¥Ñ•´¤€ôôô€´Ä¤Ù…±¥¹ÁÕÍ ¡¥Ñ•´¤ìô¤ì(€€€€€É•ÑÕÉ¸Ù…±¥ì(€€€ô…Ñ €¡}•ÉÉ½È¤ìÉ•ÑÕÉ¸‘•™…Õ±ÑÌ¹Í±¥” ¤ìô(€ô((€™Õ¹Ñ¥½¸µ½‘Õ±•%‘Ì ¤ì(€€€É•ÑÕÉ¸ÉÉ…ä¹ÁÉ½Ñ½ÑåÁ”¹µ…À¹…±°¡‘½Õµ•¹Ğ¹ÅÕ•ÉåM•±•Ñ½É±° œµ…¥¸µ¹…Ø€¹¹…Øµ¥Ñ•µm‘…Ñ„µÁ…•té¹½Ğ¡m‘…Ñ„µÁ…”ô‰¡½µ”‰t¤œ¤°™Õ¹Ñ¥½¸€¡¥Ñ•´¤ì(€€€€€É•ÑÕÉ¸¥Ñ•´¹•ÑÑÑÉ¥‰ÕÑ” ‰‘…Ñ„µÁ…”ˆ¤ì(€€€ô¤ì(€ô((€™Õ¹Ñ¥½¸…ÁÁ±å5½‘Õ±•=É‘•È¡½É‘•È¤ì(€€€Ù…È¹…Ø€ô‘½Õµ•¹Ğ¹•Ñ±•µ•¹Ñ	å% ‰µ…¥¸µ¹…Øˆ¤ì(€€€Ù…È¥Ñ•µÌ€ôíôì(€€€¹…Ø¹ÅÕ•ÉåM•±•Ñ½É±° œ¹¹…Øµ¥Ñ•µm‘…Ñ„µÁ…•té¹½Ğ¡m‘…Ñ„µÁ…”ô‰¡½µ”‰t¤œ¤¹™½É… ¡™Õ¹Ñ¥½¸€¡¥Ñ•´¤ì¥Ñ•µÍm¥Ñ•´¹•ÑÑÑÉ¥‰ÕÑ” ‰‘…Ñ„µÁ…”ˆ¥t€ô¥Ñ•´ìô¤ì(€€€½É‘•È¹™½É… ¡™Õ¹Ñ¥½¸€¡¥¤ì¥˜€¡¥Ñ•µÍm¥‘t¤¹…Ø¹…ÁÁ•¹‘¡¥±¡¥Ñ•µÍm¥‘t¤ìô¤ì(€ô((€™Õ¹Ñ¥½¸…É‘%‘Ì¡Ù¥•Ü¤ì(€€€Ù…ÈÉ¥€ô‘½Õµ•¹Ğ¹ÅÕ•ÉåM•±•Ñ½È œ¹Á…•m‘…Ñ„µÙ¥•Üôˆœ€¬Ù¥•Ü€¬€œ‰t€¹…ÉµÉ¥œ¤ì(€€€¥˜€ …É¥¤É•ÑÕÉ¸mtì(€€€É•ÑÕÉ¸ÉÉ…ä¹ÁÉ½Ñ½ÑåÁ”¹µ…À¹…±°¡É¥¹ÅÕ•ÉåM•±•Ñ½É±° ˆ¹…Éˆ¤°™Õ¹Ñ¥½¸€¡…É°¥¹‘•à¤ì(€€€€€¥˜€ ……É¹•ÑÑÑÉ¥‰ÕÑ” ‰‘…Ñ„µ½É‘•Èµ¥ˆ¤¤ì(€€€€€€€…É¹Í•ÑÑÑÉ¥‰ÕÑ” ‰‘…Ñ„µ½É‘•Èµ¥ˆ°…É¹¥ñğÙ¥•Ü€¬€ˆ´ˆ€¬¥¹‘•à¤ì(€€€€€ô(€€€€€É•ÑÕÉ¸…É¹•ÑÑÑÉ¥‰ÕÑ” ‰‘…Ñ„µ½É‘•Èµ¥ˆ¤ì(€€€ô¤ì(€ô((€™Õ¹Ñ¥½¸…ÁÁ±å…É‘=É‘•È¡Ù¥•Ü°½É‘•È¤ì(€€€Ù…ÈÉ¥€ô‘½Õµ•¹Ğ¹ÅÕ•ÉåM•±•Ñ½È œ¹Á…•m‘…Ñ„µÙ¥•Üôˆœ€¬Ù¥•Ü€¬€œ‰t€¹…ÉµÉ¥œ¤ì(€€€¥˜€ …É¥¤É•ÑÕÉ¸ì(€€€Ù…È¥Ñ•µÌ€ôíôì(€€€É¥¹ÅÕ•ÉåM•±•Ñ½É±° ˆ¹…Éˆ¤¹™½É… ¡™Õ¹Ñ¥½¸€¡…É¤ì¥Ñ•µÍm…É¹•ÑÑÑÉ¥‰ÕÑ” ‰‘…Ñ„µ½É‘•Èµ¥ˆ¥t€ô…Éìô¤ì(€€€½É‘•È¹™½É… ¡™Õ¹Ñ¥½¸€¡¥¤ì¥˜€¡¥Ñ•µÍm¥‘t¤É¥¹…ÁÁ•¹‘¡¥±¡¥Ñ•µÍm¥‘t¤ìô¤ì(€ô((€™Õ¹Ñ¥½¸É•½É‘•ÉY…±Õ•Ì¡Ù…±Õ•Ì°™É½´°Ñ¼¤ì(€€€¥˜€¡Ñ¼€ğ€ÀñğÑ¼€øôÙ…±Õ•Ì¹±•¹Ñ ñğ™É½´€ôôôÑ¼¤É•ÑÕÉ¸Ù…±Õ•Ìì(€€€Ù…È¹•áĞ€ôÙ…±Õ•Ì¹Í±¥” ¤ì(€€€¹•áĞ¹ÍÁ±¥”¡Ñ¼°€À°¹•áĞ¹ÍÁ±¥”¡™É½´°€Ä¥lÁt¤ì(€€€É•ÑÕÉ¸¹•áĞì(€ô((€™Õ¹Ñ¥½¸½É‘•É1…‰•°¡¥¤ì(€€€Ù…È¹…Ù%Ñ•´€ô‘½Õµ•¹Ğ¹ÅÕ•ÉåM•±•Ñ½È œµ…¥¸µ¹…Øm‘…Ñ„µÁ…”ôˆœ€¬¥€¬€œ‰t€¹¹…Øµ±…‰•°œ¤ì(€€€É•ÑÕÉ¸¹…Ù%Ñ•´€ü¹…Ù%Ñ•´¹Ñ•áÑ½¹Ñ•¹Ğ€è¥ì(€ô((€™Õ¹Ñ¥½¸É•…Ñ•=É‘•ÉI½Ü¡¥°±…‰•°°Ù…±Õ•Ì°½¹¡…¹”°¥¹‘•à¤ì(€€€Ù…È¥Ñ•´€ô‘½Õµ•¹Ğ¹É•…Ñ•±•µ•¹Ğ ‰±¤ˆ¤ì(€€€¥Ñ•´¹±…ÍÍ9…µ”€ô€‰½É‘•Èµ¥Ñ•´ˆì(€€€¥Ñ•´¹‘É……‰±”€ôÑÉÕ”ì(€€€¥Ñ•´¹‘…Ñ…Í•Ğ¹½É‘•É%€ô¥ì(€€€Ù…È¡…¹‘±”€ô‘½Õµ•¹Ğ¹É•…Ñ•±•µ•¹Ğ ‰ÍÁ…¸ˆ¤ì(€€€¡…¹‘±”¹±…ÍÍ9…µ”€ô€‰½É‘•Èµ¡…¹‘±”ˆì(€€€¡…¹‘±”¹Í•ÑÑÑÉ¥‰ÕÑ” ‰…É¥„µ¡¥‘‘•¸ˆ°€‰ÑÉÕ”ˆ¤ì(€€€™½È€¡Ù…È‘½Ğ€ô€Àì‘½Ğ€ğ€äì‘½Ğ€¬ô€Ä¤¡…¹‘±”¹…ÁÁ•¹‘¡¥±¡‘½Õµ•¹Ğ¹É•…Ñ•±•µ•¹Ğ ‰¤ˆ¤¤ì(€€€Ù…È¹…µ”€ô‘½Õµ•¹Ğ¹É•…Ñ•±•µ•¹Ğ ‰ÍÁ…¸ˆ¤ì(€€€¹…µ”¹±…ÍÍ9…µ”€ô€‰½É‘•Èµ¹…µ”ˆì(€€€¹…µ”¹Ñ•áÑ½¹Ñ•¹Ğ€ô±…‰•°ì(€€€Ù…È½¹ÑÉ½±Ì€ô‘½Õµ•¹Ğ¹É•…Ñ•±•µ•¹Ğ ‰ÍÁ…¸ˆ¤ì(€€€½¹ÑÉ½±Ì¹±…ÍÍ9…µ”€ô€‰½É‘•Èµ½¹ÑÉ½±Ìˆì(€€€ml‹ŠDˆ°€´Ä°€‰É•½É‘•ÉUÀ‰t°l‹ŠLˆ°€Ä°€‰É•½É‘•É½İ¸‰ut¹™½É… ¡™Õ¹Ñ¥½¸€¡•¹ÑÉä¤ì(€€€€€Ù…È‰ÕÑÑ½¸€ô‘½Õµ•¹Ğ¹É•…Ñ•±•µ•¹Ğ ‰‰ÕÑÑ½¸ˆ¤ì(€€€€€‰ÕÑÑ½¸¹ÑåÁ”€ô€‰‰ÕÑÑ½¸ˆì(€€€€€‰ÕÑÑ½¸¹±…ÍÍ9…µ”€ô€‰½É‘•Èµµ½Ù”ˆì(€€€€€‰ÕÑÑ½¸¹Ñ•áÑ½¹Ñ•¹Ğ€ô•¹ÑÉålÁtì(€€€€€‰ÕÑÑ½¸¹Í•ÑÑÑÉ¥‰ÕÑ” ‰…É¥„µ±…‰•°ˆ°ÑÉ…¹Í±…Ñ¥½¹Ím…Ñ¥Ù•1…¹Õ…•um•¹ÑÉålÉut¤ì(€€€€€‰ÕÑÑ½¸¹Ñ¥Ñ±”€ôÑÉ…¹Í±…Ñ¥½¹Ím…Ñ¥Ù•1…¹Õ…•um•¹ÑÉålÉutì(€€€€€‰ÕÑÑ½¸¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ‰±¥¬ˆ°™Õ¹Ñ¥½¸€ ¤ì(€€€€€€€Ù…È¹•áĞ€ôÉ•½É‘•ÉY…±Õ•Ì¡Ù…±Õ•Ì°¥¹‘•à°¥¹‘•à€¬•¹ÑÉålÅt¤ì(€€€€€€€½¹¡…¹”¡¹•áĞ¤ì(€€€€€ô¤ì(€€€€€½¹ÑÉ½±Ì¹…ÁÁ•¹‘¡¥±¡‰ÕÑÑ½¸¤ì(€€€ô¤ì(€€€¥Ñ•´¹…ÁÁ•¹¡¡…¹‘±”°¹…µ”°½¹ÑÉ½±Ì¤ì(€€€¥Ñ•´¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ‰‘É…ÍÑ…ÉĞˆ°™Õ¹Ñ¥½¸€¡•Ù•¹Ğ¤ì(€€€€€•Ù•¹Ğ¹‘…Ñ…QÉ…¹Í™•È¹•™™•Ñ±±½İ•€ô€‰µ½Ù”ˆì(€€€€€•Ù•¹Ğ¹‘…Ñ…QÉ…¹Í™•È¹Í•Ñ…Ñ„ ‰Ñ•áĞ½Á±…¥¸ˆ°¥¤ì(€€€€€¥Ñ•´¹±…ÍÍ1¥ÍĞ¹…‘ ‰¥Ìµ‘É…¥¹œˆ¤ì(€€€ô¤ì(€€€¥Ñ•´¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ‰‘É…•¹ˆ°™Õ¹Ñ¥½¸€ ¤ì¥Ñ•´¹±…ÍÍ1¥ÍĞ¹É•µ½Ù” ‰¥Ìµ‘É…¥¹œˆ¤ìô¤ì(€€€¥Ñ•´¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ‰‘É…½Ù•Èˆ°™Õ¹Ñ¥½¸€¡•Ù•¹Ğ¤ì•Ù•¹Ğ¹ÁÉ•Ù•¹Ñ•™…Õ±Ğ ¤ìô¤ì(€€€¥Ñ•´¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ‰‘É½Àˆ°™Õ¹Ñ¥½¸€¡•Ù•¹Ğ¤ì(€€€€€•Ù•¹Ğ¹ÁÉ•Ù•¹Ñ•™…Õ±Ğ ¤ì(€€€€€Ù…È‘É…•‘%€ô•Ù•¹Ğ¹‘…Ñ…QÉ…¹Í™•È¹•Ñ…Ñ„ ‰Ñ•áĞ½Á±…¥¸ˆ¤ì(€€€€€Ù…È™É½´€ôÙ…±Õ•Ì¹¥¹‘•á=˜¡‘É…•‘%¤ì(€€€€€Ù…ÈÑ¼€ôÙ…±Õ•Ì¹¥¹‘•á=˜¡¥¤ì(€€€€€Ù…È¹•áĞ€ôÉ•½É‘•ÉY…±Õ•Ì¡Ù…±Õ•Ì°™É½´°Ñ¼¤ì(€€€€€½¹¡…¹”¡¹•áĞ¤ì(€€€ô¤ì(€€€É•ÑÕÉ¸¥Ñ•´ì(€ô((€™Õ¹Ñ¥½¸É•¹‘•É=É‘•ÉM•ÑÑ¥¹Ì ¤ì(€€€Ù…Èµ½‘Õ±•1¥ÍĞ€ô‘½Õµ•¹Ğ¹•Ñ±•µ•¹Ñ	å% ‰µ½‘Õ±”µ½É‘•Èµ±¥ÍĞˆ¤ì(€€€Ù…È…É‘1¥ÍĞ€ô‘½Õµ•¹Ğ¹•Ñ±•µ•¹Ñ	å% ‰…Éµ½É‘•Èµ±¥ÍĞˆ¤ì(€€€Ù…ÈÁ…•M•±•Ğ€ô‘½Õµ•¹Ğ¹•Ñ±•µ•¹Ñ	å% ‰…Éµ½É‘•ÈµÁ…”ˆ¤ì(€€€¥˜€ …µ½‘Õ±•1¥ÍĞñğ€……É‘1¥ÍĞñğ€…Á…•M•±•Ğ¤É•ÑÕÉ¸ì(€€€Ù…È±…‰•±Ì€ôÑÉ…¹Í±…Ñ¥½¹Ím…Ñ¥Ù•1…¹Õ…•tì(€€€Ù…Èµ½‘Õ±•Ì€ôÉ•…‘=É‘•È¡µ½‘Õ±•=É‘•É-•ä°µ½‘Õ±•%‘Ì ¤¤ì(€€€…ÁÁ±å5½‘Õ±•=É‘•È¡µ½‘Õ±•Ì¤ì(€€€µ½‘Õ±•1¥ÍĞ¹É•Á±…•¡¥±‘É•¸ ¤ì(€€€µ½‘Õ±•Ì¹™½É… ¡™Õ¹Ñ¥½¸€¡¥°¥¹‘•à¤ì(€€€€€µ½‘Õ±•1¥ÍĞ¹…ÁÁ•¹‘¡¥±¡É•…Ñ•=É‘•ÉI½Ü¡¥°½É‘•É1…‰•°¡¥¤°µ½‘Õ±•Ì°™Õ¹Ñ¥½¸€¡¹•áĞ¤ì(€€€€€€€Í•ÑAÉ•™•É•¹”¡µ½‘Õ±•=É‘•É-•ä°)M=8¹ÍÑÉ¥¹¥™ä¡¹•áĞ¤¤ì(€€€€€€€É•¹‘•É=É‘•ÉM•ÑÑ¥¹Ì ¤ì(€€€€€ô°¥¹‘•à¤¤ì(€€€ô¤ì(€€€¥˜€ …Á…•M•±•Ğ¹½ÁÑ¥½¹Ì¹±•¹Ñ ¤ì(€€€€€½É‘•ÉY¥•İÌ¹™½É… ¡™Õ¹Ñ¥½¸€¡Ù¥•Ü¤ì(€€€€€€€Ù…È½ÁÑ¥½¸€ô‘½Õµ•¹Ğ¹É•…Ñ•±•µ•¹Ğ ‰½ÁÑ¥½¸ˆ¤ì(€€€€€€€½ÁÑ¥½¸¹Ù…±Õ”€ôÙ¥•Üì(€€€€€€€Á…•M•±•Ğ¹…ÁÁ•¹‘¡¥±¡½ÁÑ¥½¸¤ì(€€€€€ô¤ì(€€€€€Á…•M•±•Ğ¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ‰¡…¹”ˆ°™Õ¹Ñ¥½¸€ ¤ì(€€€€€€€Í•±•Ñ•‘=É‘•ÉY¥•Ü€ôÑ¡¥Ì¹Ù…±Õ”ì(€€€€€€€É•¹‘•É=É‘•ÉM•ÑÑ¥¹Ì ¤ì(€€€€€ô¤ì(€€€ô(€€€Ù…ÈÙ¥•İ1…‰•±Ì€ôì¡½µ”è±…‰•±Ì¹¡½µ”°ÍåÍÑ•´è±…‰•±Ì¹ÍåÍÑ•´°•ÅÕ¥Áµ•¹Ğè±…‰•±Ì¹•ÅÕ¥Áµ•¹Ğ°‘•Ù•±½Áµ•¹Ğè±…‰•±Ì¹‘•Ù•±½Áµ•¹Ğôì(€€€ÉÉ…ä¹ÁÉ½Ñ½ÑåÁ”¹™½É… ¹…±°¡Á…•M•±•Ğ¹½ÁÑ¥½¹Ì°™Õ¹Ñ¥½¸€¡½ÁÑ¥½¸¤ì½ÁÑ¥½¸¹Ñ•áÑ½¹Ñ•¹Ğ€ôÙ¥•İ1…‰•±Ím½ÁÑ¥½¸¹Ù…±Õ•tñğ½ÁÑ¥½¸¹Ù…±Õ”ìô¤ì(€€€Á…•M•±•Ğ¹Ù…±Õ”€ôÍ•±•Ñ•‘=É‘•ÉY¥•Üì(€€€Ù…È¥‘Ì€ô…É‘%‘Ì¡Í•±•Ñ•‘=É‘•ÉY¥•Ü¤ì(€€€Ù…È…É‘Ì€ôÉ•…‘=É‘•È¡…É‘=É‘•ÉAÉ•™¥à€¬Í•±•Ñ•‘=É‘•ÉY¥•Ü°¥‘Ì¤ì(€€€…ÁÁ±å…É‘=É‘•È¡Í•±•Ñ•‘=É‘•ÉY¥•Ü°…É‘Ì¤ì(€€€…É‘1¥ÍĞ¹É•Á±…•¡¥±‘É•¸ ¤ì(€€€…É‘Ì¹™½É… ¡™Õ¹Ñ¥½¸€¡¥°¥¹‘•à¤ì(€€€€€Ù…È…É€ô‘½Õµ•¹Ğ¹ÅÕ•ÉåM•±•Ñ½È œ¹Á…•m‘…Ñ„µÙ¥•Üôˆœ€¬Í•±•Ñ•‘=É‘•ÉY¥•Ü€¬€œ‰tm‘…Ñ„µ½É‘•Èµ¥ôˆœ€¬¥€¬€œ‰tœ¤ì(€€€€€Ù…È¡•…‘¥¹œ€ô…É€˜˜…É¹ÅÕ•ÉåM•±•Ñ½È ‰ Èˆ¤ì(€€€€€…É‘1¥ÍĞ¹…ÁÁ•¹‘¡¥±¡É•…Ñ•=É‘•ÉI½Ü¡¥°¡•…‘¥¹œ€ü¡•…‘¥¹œ¹Ñ•áÑ½¹Ñ•¹Ğ€è¥°…É‘Ì°™Õ¹Ñ¥½¸€¡¹•áĞ¤ì(€€€€€€€Í•ÑAÉ•™•É•¹”¡…É‘=É‘•ÉAÉ•™¥à€¬Í•±•Ñ•‘=É‘•ÉY¥•Ü°)M=8¹ÍÑÉ¥¹¥™ä¡¹•áĞ¤¤ì(€€€€€€€É•¹‘•É=É‘•ÉM•ÑÑ¥¹Ì ¤ì(€€€€€ô°¥¹‘•à¤¤ì(€€€ô¤ì(€ô((€™Õ¹Ñ¥½¸¥¹¥Ñ¥…±¥é•=É‘•É¥¹œ ¤ì(€€€½É‘•ÉY¥•İÌ¹™½É… ¡™Õ¹Ñ¥½¸€¡Ù¥•Ü¤ì…É‘%‘Ì¡Ù¥•Ü¤ìô¤ì(€€€É•¹‘•É=É‘•ÉM•ÑÑ¥¹Ì ¤ì(€ô((€™Õ¹Ñ¥½¸¥¹¥Ñ¥…±¥é•…Ñ…M•±•Ñ¥½¸ ¤ì(€€€Ù…È­•ä€ô€‰àĞµµ…¹…•Èµ‘¥…¹½ÍÑ¥ŒµÍ•±•Ñ¥½¸ˆì(€€€Ù…È¡•­‰½á•Ì€ôÉÉ…ä¹ÁÉ½Ñ½ÑåÁ”¹Í±¥”¹…±°¡‘½Õµ•¹Ğ¹ÅÕ•ÉåM•±•Ñ½É±° ¥¹ÁÕÑm¹…µ”ô‰‘¥…¹½ÍÑ¥Œµ¥Ñ•´‰tœ¤¤ì(€€€Ù…ÈÍ…Ù•€ô•ÑAÉ•™•É•¹”¡­•ä¤ì(€€€¥˜€¡Í…Ù•¤ì(€€€€€ÑÉäì(€€€€€€€Ù…ÈÍ•±•Ñ•€ô)M=8¹Á…ÉÍ”¡Í…Ù•¤ì(€€€€€€€¥˜€¡ÉÉ…ä¹¥ÍÉÉ…ä¡Í•±•Ñ•¤¤ì(€€€€€€€€€¡•­‰½á•Ì¹™½É… ¡™Õ¹Ñ¥½¸€¡‰½à¤ì‰½à¹¡•­•€ôÍ•±•Ñ•¹¥¹‘•á=˜¡‰½à¹Ù…±Õ”¤€„ôô€´Äìô¤ì(€€€€€€€ô(€€€€€ô…Ñ €¡}•ÉÉ½È¤ì€¼¨‘•™…Õ±ĞÑ¼Ñ¡”‘¥ÍÁ±…å•¡•­•¡½¥•Ì€¨¼ô(€€€ô(€€€Ù…ÈÍ…Ù•	ÕÑÑ½¸€ô‘½Õµ•¹Ğ¹•Ñ±•µ•¹Ñ	å% ‰Í…Ù”µ‘…Ñ„µÍ•±•Ñ¥½¸ˆ¤ì(€€€Ù…È‘½İ¹±½…‘	ÕÑÑ½¸€ô‘½Õµ•¹Ğ¹•Ñ±•µ•¹Ñ	å% ‰‘½İ¹±½…µ‘¥…¹½ÍÑ¥Œµ‰Õ¹‘±”ˆ¤ì(€€€Ù…ÈÍÑ…ÑÕÌ€ô‘½Õµ•¹Ğ¹•Ñ±•µ•¹Ñ	å% ‰‘…Ñ„µÍ•±•Ñ¥½¸µÍÑ…ÑÕÌˆ¤ì(€€€¥˜€ …Í…Ù•	ÕÑÑ½¸ñğ€…‘½İ¹±½…‘	ÕÑÑ½¸ñğ€…ÍÑ…ÑÕÌ¤É•ÑÕÉ¸ì((€€€™Õ¹Ñ¥½¸ÕÉÉ•¹ÑM•±•Ñ¥½¸ ¤ì(€€€€€É•ÑÕÉ¸¡•­‰½á•Ì¹™¥±Ñ•È¡™Õ¹Ñ¥½¸€¡‰½à¤ìÉ•ÑÕÉ¸‰½à¹¡•­•ìô¤¹µ…À¡™Õ¹Ñ¥½¸€¡‰½à¤ìÉ•ÑÕÉ¸‰½à¹Ù…±Õ”ìô¤ì(€€€ô((€€€Í…Ù•	ÕÑÑ½¸¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ‰±¥¬ˆ°™Õ¹Ñ¥½¸€ ¤ì(€€€€€Í•ÑAÉ•™•É•¹”¡­•ä°)M=8¹ÍÑÉ¥¹¥™ä¡ÕÉÉ•¹ÑM•±•Ñ¥½¸ ¤¤¤ì(€€€€€ÍÑ…ÑÕÌ¹‘…Ñ…Í•Ğ¹Í…Ù•€ô€‰ÑÉÕ”ˆì(€€€€€ÍÑ…ÑÕÌ¹Ñ•áÑ½¹Ñ•¹Ğ€ôÑÉ…¹Í±…Ñ¥½¹Ím…Ñ¥Ù•1…¹Õ…•t¹Í•±•Ñ¥½¹M…Ù•ì(€€€ô¤ì((€€€‘½İ¹±½…‘	ÕÑÑ½¸¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ‰±¥¬ˆ°™Õ¹Ñ¥½¸€ ¤ì(€€€€€Ù…È±…‰•±Ì€ôÑÉ…¹Í±…Ñ¥½¹Ím…Ñ¥Ù•1…¹Õ…•tì(€€€€€Ù…ÈÍ•±•Ñ•€ôÕÉÉ•¹ÑM•±•Ñ¥½¸ ¤ì(€€€€€¥˜€ …Í•±•Ñ•¹±•¹Ñ ¤ì(€€€€€€€ÍÑ…ÑÕÌ¹Ñ•áÑ½¹Ñ•¹Ğ€ô±…‰•±Ì¹¹½Ñ¡¥¹M•±•Ñ•ì(€€€€€€€É•ÑÕÉ¸ì(€€€€€ô(€€€€€Í•ÑAÉ•™•É•¹”¡­•ä°)M=8¹ÍÑÉ¥¹¥™ä¡Í•±•Ñ•¤¤ì(€€€€€‘½İ¹±½…‘	ÕÑÑ½¸¹‘¥Í…‰±•€ôÑÉÕ”ì(€€€€€ÍÑ…ÑÕÌ¹Ñ•áÑ½¹Ñ•¹Ğ€ô±…‰•±Ì¹‘½İ¹±½…‘%¹AÉ½É•ÍÌì(€€€€€Ù…È‰Õ¹‘±”€ôì(€€€€€€€™½Éµ…Ğè€‰àĞµµ…¹…•Èµ‘¥…¹½ÍÑ¥ŒµÍ•±•Ñ¥½¸µØÄˆ°(€€€€€€€É•…Ñ•‘}…Ğè¹•Ü…Ñ” ¤¹Ñ½%M=MÑÉ¥¹œ ¤°(€€€€€€€Í•±•Ñ•èÍ•±•Ñ•°(€€€€€€€¥¹±Õ‘•èíô°(€€€€€€€¹½Ñ}¥¹±Õ‘•èl‰­±¥ÁÁ•É}±½œˆ°€‰µ½½¹É…­•É}±½œˆ°€‰ÍÉ••¹}±½œˆ°€‰ÁÉ¥¹Ñ•É}½¹™¥ÕÉ…Ñ¥½¸‰t°(€€€€€€€¹½Ñ”è€‰•¹•É…Ñ•±½…±±ä¥¸Ñ¡”‰É½İÍ•È¸Q¡”É•Á½ÉĞ¥Ì‘½İ¹±½…‘•…¹¥Ì¹½ĞÕÁ±½…‘•½ÈÑÉ…¹Íµ¥ÑÑ•¸ˆ(€€€€€ôì(€€€€€Ù…ÈÑ…Í­Ì€ômtì(€€€€€¥˜€¡Í•±•Ñ•¹¥¹‘•á=˜ ‰ÍåÍÑ•´ˆ¤€„ôô€´Ä¤ì(€€€€€€€Ñ…Í­Ì¹ÁÕÍ ¡™•Ñ  ˆ½…Á¤½ÍåÍÑ•´ˆ°ì…¡”è€‰¹¼µÍÑ½É”ˆ°¡•…‘•ÉÌèì€‰•ÁĞˆè€‰…ÁÁ±¥…Ñ¥½¸½©Í½¸ˆôô¤(€€€€€€€€€€¹Ñ¡•¸¡™Õ¹Ñ¥½¸€¡É•ÍÁ½¹Í”¤ì¥˜€ …É•ÍÁ½¹Í”¹½¬¤Ñ¡É½Ü¹•ÜÉÉ½È ‰ÍåÍÑ•´ˆ¤ìÉ•ÑÕÉ¸É•ÍÁ½¹Í”¹©Í½¸ ¤ìô¤(€€€€€€€€€€¹Ñ¡•¸¡™Õ¹Ñ¥½¸€¡‘…Ñ„¤ì‰Õ¹‘±”¹¥¹±Õ‘•¹ÍåÍÑ•´€ô‘…Ñ„ìô¤¤ì(€€€€€ô(€€€€€¥˜€¡Í•±•Ñ•¹¥¹‘•á=˜ ‰µ…¹…•Èˆ¤€„ôô€´ÄñğÍ•±•Ñ•¹¥¹‘•á=˜ ‰Í•ÉÙ¥•Ìˆ¤€„ôô€´Ä¤ì(€€€€€€€Ù…Èµ½‘•°€ô‘½Õµ•¹Ğ¹•Ñ±•µ•¹Ñ	å% ‰É•Á½ÉĞµµ½‘•°ˆ¤¹Ù…±Õ”ì(€€€€€€€Ù…ÈÉ•Á½ÉÑUÉ°€ô€ˆ½…Á¤½É•Á½ÉĞˆ€¬€¡µ½‘•°€ü€ˆıµ½‘•°ôˆ€¬•¹½‘•UI%½µÁ½¹•¹Ğ¡µ½‘•°¤€è€ˆˆ¤ì(€€€€€€€Ñ…Í­Ì¹ÁÕÍ ¡™•Ñ ¡É•Á½ÉÑUÉ°°ì…¡”è€‰¹¼µÍÑ½É”ˆ°¡•…‘•ÉÌèì€‰•ÁĞˆè€‰…ÁÁ±¥…Ñ¥½¸½©Í½¸ˆôô¤(€€€€€€€€€€¹Ñ¡•¸¡™Õ¹Ñ¥½¸€¡É•ÍÁ½¹Í”¤ì¥˜€ …É•ÍÁ½¹Í”¹½¬¤Ñ¡É½Ü¹•ÜÉÉ½È ‰É•Á½ÉĞˆ¤ìÉ•ÑÕÉ¸É•ÍÁ½¹Í”¹©Í½¸ ¤ìô¤(€€€€€€€€€€¹Ñ¡•¸¡™Õ¹Ñ¥½¸€¡É•Á½ÉĞ¤ì(€€€€€€€€€€€¥˜€¡Í•±•Ñ•¹¥¹‘•á=˜ ‰µ…¹…•Èˆ¤€„ôô€´Ä¤ì(€€€€€€€€€€€€€‰Õ¹‘±”¹¥¹±Õ‘•¹µ…¹…•È€ôì(€€€€€€€€€€€€€€€µ…¹…•ÈèÉ•Á½ÉĞ¹µ…¹…•È°(€€€€€€€€€€€€€€€¥¹ÍÑ…±±•É}ÁÉ•Ù¥•ÜèÉ•Á½ÉĞ¹¥¹ÍÑ…±±•É}ÁÉ•Ù¥•Ü°(€€€€€€€€€€€€€€€½µÁ…Ñ¥‰¥±¥Ñå}ÁÉ•Ù¥•ÜèÉ•Á½ÉĞ¹½µÁ…Ñ¥‰¥±¥Ñå}ÁÉ•Ù¥•Ü°(€€€€€€€€€€€€€€€…‘…ÁÑ•É}É•Í½±ÕÑ¥½¸èÉ•Á½ÉĞ¹…‘…ÁÑ•É}É•Í½±ÕÑ¥½¸°(€€€€€€€€€€€€€€€¹¥¹á}ÁÉ•™±¥¡ĞèÉ•Á½ÉĞ¹¹¥¹á}ÁÉ•™±¥¡Ğ(€€€€€€€€€€€€€ôì(€€€€€€€€€€€ô(€€€€€€€€€€€¥˜€¡Í•±•Ñ•¹¥¹‘•á=˜ ‰Í•ÉÙ¥•Ìˆ¤€„ôô€´Ä¤‰Õ¹‘±”¹¥¹±Õ‘•¹Í•ÉÙ¥•Ì€ôÉ•Á½ÉĞ¹ÁÉ¥¹Ñ•É}Í•ÉÙ¥•Ìñğíôì(€€€€€€€€€ô¤¤ì(€€€€€ô(€€€€€AÉ½µ¥Í”¹…±°¡Ñ…Í­Ì¤¹Ñ¡•¸¡™Õ¹Ñ¥½¸€ ¤ì(€€€€€€€Ù…È‰±½ˆ€ô¹•Ü	±½ˆ¡m)M=8¹ÍÑÉ¥¹¥™ä¡‰Õ¹‘±”°¹Õ±°°€È¥t°ìÑåÁ”è€‰…ÁÁ±¥…Ñ¥½¸½©Í½¸ˆô¤ì(€€€€€€€Ù…È½‰©•ÑUÉ°€ôUI0¹É•…Ñ•=‰©•ÑUI0¡‰±½ˆ¤ì(€€€€€€€Ù…È±¥¹¬€ô‘½Õµ•¹Ğ¹É•…Ñ•±•µ•¹Ğ ‰„ˆ¤ì(€€€€€€€±¥¹¬¹¡É•˜€ô½‰©•ÑUÉ°ì(€€€€€€€±¥¹¬¹‘½İ¹±½…€ô€‰àĞµµ…¹…•Èµ‘¥…¹½ÍÑ¥Œ´ˆ€¬‰Õ¹‘±”¹É•…Ñ•‘}…Ğ¹Í±¥” À°€ÄÀ¤€¬€ˆ¹©Í½¸ˆì(€€€€€€€‘½Õµ•¹Ğ¹‰½‘ä¹…ÁÁ•¹‘¡¥±¡±¥¹¬¤ì(€€€€€€€±¥¹¬¹±¥¬ ¤ì(€€€€€€€±¥¹¬¹É•µ½Ù” ¤ì(€€€€€€€İ¥¹‘½Ü¹Í•ÑQ¥µ•½ÕĞ¡™Õ¹Ñ¥½¸€ ¤ìUI0¹É•Ù½­•=‰©•ÑUI0¡½‰©•ÑUÉ°¤ìô°€ÄÀÀÀ¤ì(€€€€€€€ÍÑ…ÑÕÌ¹‘…Ñ…Í•Ğ¹Í…Ù•€ô€‰ÑÉÕ”ˆì(€€€€€€€ÍÑ…ÑÕÌ¹Ñ•áÑ½¹Ñ•¹Ğ€ô±…‰•±Ì¹‘½İ¹±½…‘MÕ•ÍÌì(€€€€€ô¤¹…Ñ ¡™Õ¹Ñ¥½¸€ ¤ì(€€€€€€€ÍÑ…ÑÕÌ¹Ñ•áÑ½¹Ñ•¹Ğ€ô±…‰•±Ì¹‘½İ¹±½…‘…¥±ÕÉ”ì(€€€€€ô¤¹™¥¹…±±ä¡™Õ¹Ñ¥½¸€ ¤ì(€€€€€€€‘½İ¹±½…‘	ÕÑÑ½¸¹‘¥Í…‰±•€ô™…±Í”ì(€€€€€ô¤ì(€€€ô¤ì(€ô((€Ù…ÈÙ•ÉÍ¥½¹¥…±½œ€ô‘½Õµ•¹Ğ¹•Ñ±•µ•¹Ñ	å% ‰Ù•ÉÍ¥½¸µ‘¥…±½œˆ¤ì(€‘½Õµ•¹Ğ¹•Ñ±•µ•¹Ñ	å% ‰Ù•ÉÍ¥½¹Ìµ‰ÕÑÑ½¸ˆ¤¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ‰±¥¬ˆ°™Õ¹Ñ¥½¸€ ¤ì(€€€¥˜€¡ÑåÁ•½˜Ù•ÉÍ¥½¹¥…±½œ¹Í¡½İ5½‘…°€ôôô€‰™Õ¹Ñ¥½¸ˆ¤Ù•ÉÍ¥½¹¥…±½œ¹Í¡½İ5½‘…° ¤ì(€€€•±Í”Ù•ÉÍ¥½¹¥…±½œ¹Í•ÑÑÑÉ¥‰ÕÑ” ‰½Á•¸ˆ°€ˆˆ¤ì(€ô¤ì(€‘½Õµ•¹Ğ¹•Ñ±•µ•¹Ñ	å% ‰Ù•ÉÍ¥½¸µ‘¥…±½œµ±½Í”ˆ¤¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ‰±¥¬ˆ°™Õ¹Ñ¥½¸€ ¤ì(€€€¥˜€¡ÑåÁ•½˜Ù•ÉÍ¥½¹¥…±½œ¹±½Í”€ôôô€‰™Õ¹Ñ¥½¸ˆ¤Ù•ÉÍ¥½¹¥…±½œ¹±½Í” ¤ì(€€€•±Í”Ù•ÉÍ¥½¹¥…±½œ¹É•µ½Ù•ÑÑÉ¥‰ÕÑ” ‰½Á•¸ˆ¤ì(€ô¤ì(€Ù•ÉÍ¥½¹¥…±½œ¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ‰±¥¬ˆ°™Õ¹Ñ¥½¸€¡•Ù•¹Ğ¤ì(€€€¥˜€¡•Ù•¹Ğ¹Ñ…É•Ğ€ôôôÙ•ÉÍ¥½¹¥…±½œ€˜˜ÑåÁ•½˜Ù•ÉÍ¥½¹¥…±½œ¹±½Í”€ôôô€‰™Õ¹Ñ¥½¸ˆ¤Ù•ÉÍ¥½¹¥…±½œ¹±½Í” ¤ì(€ô¤ì((€‘½Õµ•¹Ğ¹•Ñ±•µ•¹Ñ	å% ‰Ñ¡•µ”µ‰ÕÑÑ½¸ˆ¤¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ‰±¥¬ˆ°Ñ½±•Q¡•µ”¤ì(€‘½Õµ•¹Ğ¹•Ñ±•µ•¹Ñ	å% ‰Í•ÑÑ¥¹ÌµÑ¡•µ”µ‰ÕÑÑ½¸ˆ¤¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ‰±¥¬ˆ°Ñ½±•Q¡•µ”¤ì(€‘½Õµ•¹Ğ¹•Ñ±•µ•¹Ñ	å% ‰ÉÕ¸µÉ•Á½ÉĞˆ¤¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ‰±¥¬ˆ°É•™É•Í¡I•Á½ÉĞ¤ì(€‘½Õµ•¹Ğ¹•Ñ±•µ•¹Ñ	å% ‰½±±…ÁÍ”µ‰ÕÑÑ½¸ˆ¤¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ‰±¥¬ˆ°™Õ¹Ñ¥½¸€ ¤ì(€€€…ÁÁ±åM¥‘•‰…ÉMÑ…Ñ” …Í¡•±°¹±…ÍÍ1¥ÍĞ¹½¹Ñ…¥¹Ì ‰Í¥‘•‰…Èµ½±±…ÁÍ•ˆ¤°ÑÉÕ”¤ì(€ô¤ì(€‘½Õµ•¹Ğ¹•Ñ±•µ•¹Ñ	å% ‰µ•¹Ôµ‰ÕÑÑ½¸ˆ¤¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ‰±¥¬ˆ°™Õ¹Ñ¥½¸€ ¤ì(€€€Ù…È½Á•¸€ôÍ¡•±°¹±…ÍÍ1¥ÍĞ¹Ñ½±” ‰Í¥‘•‰…Èµ½Á•¸ˆ¤ì(€€€Ñ¡¥Ì¹Í•ÑÑÑÉ¥‰ÕÑ” ‰…É¥„µ•áÁ…¹‘•ˆ°½Á•¸€ü€‰ÑÉÕ”ˆ€è€‰™…±Í”ˆ¤ì(€ô¤ì(€‘½Õµ•¹Ğ¹•Ñ±•µ•¹Ñ	å% ‰Í¥‘•‰…Èµ‰…­‘É½Àˆ¤¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ‰±¥¬ˆ°±½Í•5½‰¥±•5•¹Ô¤ì(€‘½Õµ•¹Ğ¹ÅÕ•ÉåM•±•Ñ½É±° ‰m‘…Ñ„µ±…¹Õ…•tˆ¤¹™½É… ¡™Õ¹Ñ¥½¸€¡‰ÕÑÑ½¸¤ì(€€€‰ÕÑÑ½¸¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ‰±¥¬ˆ°™Õ¹Ñ¥½¸€ ¤ì…ÁÁ±å1…¹Õ…”¡Ñ¡¥Ì¹•ÑÑÑÉ¥‰ÕÑ” ‰‘…Ñ„µ±…¹Õ…”ˆ¤¤ìô¤ì(€ô¤ì(€İ¥¹‘½Ü¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ‰¡…Í¡¡…¹”ˆ°É½ÕÑ•A…”¤ì((€¥¹¥Ñ¥…±¥é•…É‘Ì ¤ì(€¥¹¥Ñ¥…±¥é•=É‘•É¥¹œ ¤ì(€¥¹¥Ñ¥…±¥é•…Ñ…M•±•Ñ¥½¸ ¤ì(€…ÁÁ±åQ¡•µ”¡•ÑAÉ•™•É•¹” ‰àĞµÑ¡•µ”ˆ¤ñğ€‰±¥¡Ğˆ¤ì(€…ÁÁ±åM¥‘•‰…ÉMÑ…Ñ”¡•ÑAÉ•™•É•¹” ‰àĞµÍ¥‘•‰…Èµ½±±…ÁÍ•ˆ¤€ôôô€‰ÑÉÕ”ˆ°™…±Í”¤ì(€…ÁÁ±å1…¹Õ…”¡…Ñ¥Ù•1…¹Õ…”¤ì(€É½ÕÑ•A…” ¤ì(€É•™É•Í¡MåÍÑ•´ ¤ì(€İ¥¹‘½Ü¹Í•Ñ%¹Ñ•ÉÙ…°¡É•™É•Í¡MåÍÑ•´°€ÌÀÀÀÀ¤ì)ô ¤¤ì(

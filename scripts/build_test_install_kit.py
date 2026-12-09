@@ -68,11 +68,12 @@ def _kit_sources(package_path: Path, kit_root: str) -> list[tuple[str, bytes]]:
         "  mkdir -p ~/x4-manager-test-kit\n"
         "  tar -xzf " + kit_root + ".tar.gz -C ~/x4-manager-test-kit\n"
         "  cd ~/x4-manager-test-kit/" + kit_root + "\n"
-        "  sudo python3 core/test_install_cli.py payload/" + payload_name + "\n\n"
+        "  sudo python3 core/manager_installer_cli.py payload/" + payload_name + "\n\n"
         "The payload SHA-256 sidecar is next to it in payload/. The installer verifies the payload\n"
         "and checks that its own source files match the payload before making changes. It asks you\n"
-        "to confirm the physical printer model, Linux release, architecture, unverified status,\n"
-        "target phrase, and final INSTALL X4 MANAGER CORE phrase.\n\n"
+        "to confirm the physical printer model, Linux release and architecture for unverified install\n"
+        "or recovery actions, and a separate final phrase before every write or removal. Recovery\n"
+        "and full reinstall create and verify a backup first. Removal asks whether to keep a backup.\n\n"
         "If the checks block the operation, stop and keep the printer unchanged. After a successful\n"
         "install, open http://<printer-ip>:8088/ from a device on the same LAN.\n"
     )
@@ -121,7 +122,7 @@ def main() -> int:
         parser.error(str(error))
     print("Created PuTTY test-install kit: {}".format(output))
     print("SHA-256 sidecar: {}.sha256".format(output.name))
-    print("This kit only enables a gated, unverified clean core test install.")
+    print("This development kit supports a gated core install, recovery, reinstall, and removal on recognized targets.")
     return 0
 
 

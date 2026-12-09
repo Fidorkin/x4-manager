@@ -7,7 +7,7 @@
       "adapter_id": "printer.artillery.x4-pro",
       "kind": "printer",
       "descriptor": "printers/x4-pro.json",
-      "sha256": "e9e7b275b5da379f337fa55f1d401d7fbe84efb495c77a0a2d3327840506ed9c"
+      "sha256": "1376c9d6ae22da1513b6da81acf08660bba7a939bc5c526c5112c24885f1257e"
     },
     {
       "adapter_id": "printer.artillery.x4-plus",

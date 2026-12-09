@@ -14,7 +14,7 @@
   ],
   "notes": [
     "The physical model is not yet identified automatically.",
-    "The factory Linux 10 image boot issue remains unresolved.",
+    "The factory Linux 10 image boot issue is resolved; core compatibility still needs printer validation.",
     "The service names are provisional and must be confirmed on each printer/Linux combination.",
     "This adapter reads service status only and performs no printer-specific changes."
   ]

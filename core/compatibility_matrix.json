@@ -8,7 +8,7 @@
       "stage": "factory_baseline",
       "status": "planned",
       "evidence": [],
-      "note": "The factory image boot issue must be resolved before this baseline can be tested."
+      "note": "The factory image boot issue is resolved; the Manager core still needs its first installation and printer validation."
     },
     {
       "printer_model": "x4-plus",

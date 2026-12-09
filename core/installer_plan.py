@@ -1,4 +1,4 @@
-"""Read-only descriptions of the future universal installer modes."""
+"""Read-only descriptions of installer operations supported by the CLI."""
 
 from __future__ import annotations
 
@@ -21,12 +21,12 @@ MODE_PLANS: dict[str, dict[str, Any]] = {
         "compatibility_evidence_created": False,
     },
     "clean_install": {
-        "purpose": "Install the core and all modules/extensions selected for this release on a printer with no existing Manager installation.",
+        "purpose": "Install the Manager core on a printer with no recognized Manager installation after compatibility is verified.",
         "steps": [
             {"id": "preflight", "effect": "read_only", "summary": "Recheck the confirmed printer model, Linux release, architecture, compatibility evidence, package, and standard Manager locations."},
             {"id": "confirm_install", "effect": "confirmation", "summary": "Show the target and require explicit confirmation that this is a clean install and no Manager exists outside the locations inspected."},
             {"id": "stage_package", "effect": "filesystem_write", "summary": "Stage the complete offline Manager release and validate its checksums before activation."},
-            {"id": "activate_manager", "effect": "service_change", "summary": "Install the Manager-owned application files and unit, start only x4-manager.service, and confirm its local API health. Then add the dedicated Nginx proxy file, validate the full configuration with nginx -t, and reload only Nginx."},
+            {"id": "activate_manager", "effect": "service_change", "summary": "Install the Manager core and its unit, start only x4-manager.service, and confirm its local API health. Then add the dedicated Nginx proxy file, validate the full configuration with nginx -t, and reload only Nginx."},
             {"id": "verify_health", "effect": "read_only_after_change", "summary": "Confirm the Manager service and local health endpoint respond."},
         ],
         "failure_handling": "If staging or validation fails, do not activate the service; remove only the incomplete staging directory.",
@@ -72,11 +72,11 @@ MODE_PLANS: dict[str, dict[str, Any]] = {
             {"id": "stop_manager", "effect": "service_change", "summary": "Stop only x4-manager.service before snapshotting Manager data."},
             {"id": "backup", "effect": "filesystem_write", "summary": "Create and verify a backup outside the Manager-owned paths before removing anything."},
             {"id": "remove_manager", "effect": "destructive_filesystem_and_service_change", "summary": "Remove only the recognized Manager-owned files and service."},
-            {"id": "install_fresh", "effect": "filesystem_and_service_change", "summary": "Install the core and all modules/extensions selected for this release as a fresh Manager instance."},
+            {"id": "install_fresh", "effect": "filesystem_and_service_change", "summary": "Install a fresh Manager core instance with empty Manager data. Modules and extensions are not included at this stage."},
             {"id": "verify_health", "effect": "read_only_after_change", "summary": "Confirm the fresh Manager service and local health endpoint respond; retain the backup without restoring it automatically."},
         ],
         "failure_handling": "If release staging fails, leave the active Manager running. If backup fails after it is stopped, retain the original installation and restart its service. Never begin removal without a verified backup and staged release. If fresh installation fails after removal, keep the backup and stop for diagnosis; do not restore it automatically.",
-        "preserves": ["Linux", "Klipper", "Moonraker", "printer firmware", "printer configuration", "screen software", "unrelated services"],
+        "preserves": ["Linux", "Klipper", "Moonraker", "printer firmware", "printer configuration", "screen software", "unrelated services", "the verified backup"],
         "automatic_backup": True,
     },
     "remove": {
