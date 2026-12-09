@@ -165,7 +165,8 @@ def main() -> int:
     digest = hashlib.sha256(output_path.read_bytes()).hexdigest()
     print("Created offline core payload: {}".format(output_path))
     print("SHA-256: {} ({}.sha256)".format(digest, output_path.name))
-    print("This payload is not an executable installer and cannot change a printer.")
+    print("This is not a generally supported installer; only test_install_cli.py offers a gated")
+    print("development test install for a planned, unverified printer/Linux target.")
     return 0
 
 
