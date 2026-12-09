@@ -6,8 +6,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
+import shutil
+import stat
 import tarfile
+import tempfile
 from pathlib import Path, PurePosixPath
 from typing import Any, Optional, Tuple
 
@@ -51,6 +55,7 @@ REQUIRED_CORE_FILES = {
     "core/web/app.js",
     "core/web/index.html",
 }
+STAGING_PARENT = Path("/opt")
 
 
 class PackageValidationError(ValueError):
@@ -236,7 +241,8 @@ def _validate_adapters(files: dict[str, bytes], checksums: dict[str, str]) -> No
                 raise PackageValidationError("adapter implementation is missing: {}".format(adapter_id))
 
 
-def validate_package(archive_path: Path) -> dict[str, Any]:
+def validate_package(archive_path: Path,
+                     include_source_checksums: bool = False) -> dict[str, Any]:
     """Check hashes, metadata, source paths, and adapters without extracting."""
     archive_path = archive_path.expanduser()
     if archive_path.is_symlink() or not archive_path.is_file():
@@ -311,7 +317,7 @@ def validate_package(archive_path: Path) -> dict[str, Any]:
     }}
     info = _validate_metadata(info_content, files, checksums, expected_root)
     _validate_adapters(files, checksums)
-    return {
+    result = {
         "state": "validated_core_payload",
         "bundle_type": info["bundle_type"],
         "core_version": info["core_version"],
@@ -322,14 +328,160 @@ def validate_package(archive_path: Path) -> dict[str, Any]:
         "sha256": actual_hash.hexdigest(),
         "writes_performed": False,
     }
+    if include_source_checksums:
+        result["_source_checksums"] = checksums
+    return result
+
+
+def _protected_directory(path: Path) -> bool:
+    if not path.is_absolute():
+        return False
+    current = Path(path.anchor)
+    for part in path.parts[1:]:
+        current = current / part
+        try:
+            metadata = current.lstat()
+        except OSError:
+            return False
+        if (not stat.S_ISDIR(metadata.st_mode)
+                or stat.S_ISLNK(metadata.st_mode)
+                or metadata.st_uid != 0
+                or metadata.st_mode & (stat.S_IWGRP | stat.S_IWOTH)):
+            return False
+    return True
+
+
+def _archive_digest(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for block in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def stage_package(archive_path: Path) -> dict[str, Any]:
+    """Safely stage a validated payload under /opt without activating it."""
+    if os.geteuid() != 0:
+        raise PackageValidationError("staging a core payload requires root privileges")
+    if not _protected_directory(STAGING_PARENT):
+        raise PackageValidationError("/opt is missing or not protected for root-only staging")
+
+    validation = validate_package(archive_path, include_source_checksums=True)
+    expected_checksums = validation.pop("_source_checksums")
+    archive_path = archive_path.expanduser()
+    revision = validation["source_revision"]
+    initial_archive_digest = validation["sha256"]
+    temporary_path = Path(tempfile.mkdtemp(prefix=".x4-manager-stage-", dir=str(STAGING_PARENT)))
+    directories: set[Path] = {temporary_path}
+    extracted: set[str] = set()
+    try:
+        expected_root = archive_path.name[:-len(".tar.gz")]
+        with archive_path.open("rb") as source:
+            with tarfile.open(fileobj=source, mode="r|gz") as archive:
+                for member in archive:
+                    if not (member.isfile() and member.type in {tarfile.REGTYPE, tarfile.AREGTYPE}):
+                        raise PackageValidationError("core package may contain regular files only")
+                    if member.mode & 0o7000 or member.size < 0 or member.size > MAX_MEMBER_BYTES:
+                        raise PackageValidationError("package member has unsafe mode or size")
+                    raw_name = _safe_path(member.name)
+                    components = PurePosixPath(raw_name).parts
+                    if len(components) < 2:
+                        raise PackageValidationError("package member is outside its root directory")
+                    root = components[0]
+                    relative = "/".join(components[1:])
+                    if root != expected_root:
+                        raise PackageValidationError("package root changed during staging")
+                    relative_path = _safe_path(relative)
+                    if relative_path in extracted:
+                        raise PackageValidationError("package contains a duplicate path during staging")
+                    extracted.add(relative_path)
+                    target = temporary_path.joinpath(*PurePosixPath(relative_path).parts)
+                    current_parent = temporary_path
+                    for part in PurePosixPath(relative_path).parts[:-1]:
+                        current_parent = current_parent / part
+                        if current_parent.exists():
+                            info = current_parent.lstat()
+                            if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+                                raise PackageValidationError("staging path contains an unsafe parent")
+                        else:
+                            current_parent.mkdir(mode=0o755)
+                            directories.add(current_parent)
+
+                    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+                    flags |= getattr(os, "O_NOFOLLOW", 0)
+                    descriptor = os.open(str(target), flags, 0o644)
+                    digest = hashlib.sha256()
+                    member_source = archive.extractfile(member)
+                    if member_source is None:
+                        os.close(descriptor)
+                        raise PackageValidationError("package member became unreadable during staging")
+                    with os.fdopen(descriptor, "wb", closefd=True) as output:
+                        byte_count = 0
+                        while True:
+                            block = member_source.read(64 * 1024)
+                            if not block:
+                                break
+                            byte_count += len(block)
+                            if byte_count > member.size:
+                                raise PackageValidationError("package member exceeded its declared size")
+                            output.write(block)
+                            digest.update(block)
+                        output.flush()
+                        os.fsync(output.fileno())
+                    if byte_count != member.size:
+                        raise PackageValidationError("package member was truncated during staging")
+                    expected = expected_checksums.get(relative_path)
+                    if expected is not None and digest.hexdigest() != expected:
+                        raise PackageValidationError("source changed while staging: {}".format(relative_path))
+
+        if extracted != set(expected_checksums) | {"CORE-PACKAGE-INFO.json", "SHA256SUMS"}:
+            raise PackageValidationError("staged package file list differs from the validated inventory")
+        if _archive_digest(archive_path) != initial_archive_digest:
+            raise PackageValidationError("source archive changed while staging")
+
+        for directory in sorted(directories, key=lambda item: len(item.parts), reverse=True):
+            descriptor = os.open(str(directory), os.O_RDONLY)
+            try:
+                os.fsync(descriptor)
+            finally:
+                os.close(descriptor)
+        os.chmod(str(temporary_path), 0o755)
+        stage_fd = os.open(str(temporary_path), os.O_RDONLY)
+        try:
+            os.fsync(stage_fd)
+        finally:
+            os.close(stage_fd)
+        parent_fd = os.open(str(STAGING_PARENT), os.O_RDONLY)
+        try:
+            os.fsync(parent_fd)
+        finally:
+            os.close(parent_fd)
+    except BaseException:
+        try:
+            shutil.rmtree(str(temporary_path))
+        except OSError:
+            pass
+        raise
+
+    return {
+        "state": "payload_staged",
+        "path": str(temporary_path),
+        "core_version": validation["core_version"],
+        "source_revision": revision,
+        "installation_supported": False,
+        "services_changed": False,
+        "printer_files_changed": False,
+        "writes_performed": True,
+    }
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path, help="offline core payload and adjacent .sha256 file")
+    parser.add_argument("--stage", action="store_true", help="stage validated files under /opt; does not install or activate them")
     args = parser.parse_args()
     try:
-        result = validate_package(args.archive)
+        result = stage_package(args.archive) if args.stage else validate_package(args.archive)
     except (OSError, PackageValidationError) as error:
         parser.error(str(error))
     print(json.dumps(result, ensure_ascii=False, indent=2))
