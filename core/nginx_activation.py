@@ -192,3 +192,135 @@ def activate_proxy() -> dict[str, Any]:
         "nginx_reloaded": True,
         "writes_performed": True,
     }
+
+
+def _restore_proxy(content: bytes) -> bool:
+    """Restore the exact bundled proxy after a failed removal check."""
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    flags |= getattr(os, "O_NOFOLLOW", 0)
+    try:
+        descriptor = os.open(str(PROXY_FILE), flags, 0o640)
+    except OSError:
+        return False
+    try:
+        os.fchmod(descriptor, 0o640)
+        os.fchown(descriptor, 0, 0)
+        with os.fdopen(descriptor, "wb", closefd=True) as output:
+            output.write(content)
+            output.flush()
+            os.fsync(output.fileno())
+        directory_fd = os.open(str(PROXY_FILE.parent), os.O_RDONLY)
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
+        return True
+    except OSError:
+        try:
+            os.close(descriptor)
+        except OSError:
+            pass
+        try:
+            PROXY_FILE.unlink()
+        except OSError:
+            pass
+        return False
+
+
+def deactivate_proxy() -> dict[str, Any]:
+    """Remove only the exact bundled Manager proxy and reload only Nginx.
+
+    This is a rollback/removal primitive. Callers must validate the ownership
+    manifest and obtain explicit confirmation before invoking it.
+    """
+    if os.geteuid() != 0:
+        raise NginxActivationError("Removing the Manager Nginx proxy requires root privileges.")
+    if not _protected_directory(PROXY_FILE.parent):
+        raise NginxActivationError("The Nginx configuration directory is missing or unsafe.")
+    if not shutil.which(str(NGINX)):
+        raise NginxActivationError("The Nginx executable is unavailable.")
+
+    template = _read_template()
+    try:
+        metadata = PROXY_FILE.lstat()
+    except OSError as error:
+        raise NginxActivationError("The Manager Nginx proxy is missing or cannot be inspected.") from error
+    if (not stat.S_ISREG(metadata.st_mode)
+            or metadata.st_uid != 0
+            or metadata.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
+            or metadata.st_size > MAX_TEMPLATE_BYTES):
+        raise NginxActivationError("The installed Manager Nginx proxy is unsafe; refusing to remove it.")
+    try:
+        installed = PROXY_FILE.read_bytes()
+    except OSError as error:
+        raise NginxActivationError("The installed Manager Nginx proxy cannot be read.") from error
+    if installed != template:
+        raise NginxActivationError("The installed Manager Nginx proxy differs from the bundled template.")
+
+    try:
+        service_state = subprocess.run(
+            ["/bin/systemctl", "is-active", "--quiet", "nginx.service"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=30,
+            check=False,
+            close_fds=True,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        raise NginxActivationError("Could not determine whether Nginx is running.") from error
+    if service_state.returncode not in {0, 3, 4}:
+        raise NginxActivationError("Nginx service state is ambiguous; refusing to remove its proxy.")
+
+    identity = (metadata.st_dev, metadata.st_ino)
+    if not _remove_if_same_inode(PROXY_FILE, identity):
+        raise NginxActivationError("The Manager Nginx proxy changed during removal.")
+
+    try:
+        checked = subprocess.run(
+            [str(NGINX), "-t"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=30,
+            check=False,
+            close_fds=True,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        restored = _restore_proxy(template)
+        detail = "proxy restored" if restored else "manual review required"
+        raise NginxActivationError("Nginx configuration validation failed after removal; {}.".format(detail)) from error
+    if checked.returncode != 0:
+        restored = _restore_proxy(template)
+        detail = "proxy restored" if restored else "manual review required"
+        raise NginxActivationError("Nginx rejected the configuration without the Manager proxy; {}.".format(detail))
+
+    reloaded = False
+    if service_state.returncode == 0:
+        try:
+            result = subprocess.run(
+                ["/bin/systemctl", "reload", "nginx.service"],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                timeout=30,
+                check=False,
+                close_fds=True,
+            )
+        except (OSError, subprocess.SubprocessError) as error:
+            restored = _restore_proxy(template)
+            detail = "proxy restored" if restored else "manual review required"
+            raise NginxActivationError("Nginx reload failed after removal; {}.".format(detail)) from error
+        if result.returncode != 0:
+            restored = _restore_proxy(template)
+            detail = "proxy restored" if restored else "manual review required"
+            raise NginxActivationError("Nginx reload failed after removal; {}.".format(detail))
+        reloaded = True
+
+    return {
+        "state": "proxy_removed",
+        "path": str(PROXY_FILE),
+        "nginx_config_test": "passed",
+        "nginx_reloaded": reloaded,
+        "writes_performed": True,
+    }
