@@ -11,6 +11,7 @@
   };
 
   Object.assign(translations.ru, {
+    firmware: "Прошивка", firmwareTitle: "Прошивка платы", firmwarePending: "Версия прошивки платы пока не проверялась. Обновление прошивки здесь не выполняется.", sendDataSelection: "Что включить в диагностический пакет", sendSystem: "Сведения о Linux, Python и архитектуре", sendManager: "Отчёт диагностики X4 Manager", sendServices: "Состояние служб Klipper, Moonraker и экрана", sendKlipperLog: "Журнал Klipper", sendMoonrakerLog: "Журнал Moonraker", sendScreenLog: "Журнал экранного клиента", sendPrinterConfig: "Конфигурация принтера и макросы", configPrivacyNote: "Файлы конфигурации могут содержать пароли и токены. Перед будущей отправкой их нужно будет просмотреть.", saveSelection: "Сохранить выбор", selectionNotSaved: "Настройки выбора хранятся только в этом браузере.", selectionSaved: "Выбор сохранён в этом браузере. Данные не отправлялись.",
     orderSettings: "Порядок модулей и карточек", orderHelp: "Перетащите строку за значок с девятью точками. На телефоне используйте стрелки.", moduleOrder: "Порядок модулей", cardOrder: "Карточки раздела", reorderUp: "Переместить вверх", reorderDown: "Переместить вниз",
     diagnostics: "Диагностика", hostReport: "Состояние и совместимость",
     modelConfirmationNote: "Выберите модель принтера вручную. Название платы само по себе её не подтверждает.",
@@ -29,6 +30,7 @@
     statusLabels: { supported_unverified: "В плане, не проверена", planned_not_verified: "В плане, не проверена", not_in_target_plan: "Не входит в план проверки", verified: "Проверена", blocked: "Заблокировано", invalid_verification_record: "Запись проверки некорректна", core_revision_unknown: "Ревизия ядра неизвестна", tested_on_another_core_revision: "Проверена другая ревизия ядра", unsupported: "Не поддерживается", unknown: "Не определена", ready: "Готово", gates_satisfied_but_executor_not_implemented: "Проверки пройдены, исполнитель ещё не создан", diagnostic_only: "Только диагностика", clean_install_candidate: "Возможна чистая установка (предварительно)", installed_and_responding: "Установлен и отвечает", installed_but_needs_recovery: "Установлен, требуется восстановление", healthy: "Работает", unavailable: "Недоступно", installation_markers_found: "Найдены признаки установки", possible_partial_installation: "Возможно, установлена частично", no_standard_installation_markers_found: "В стандартных местах не найдена" }
   });
   Object.assign(translations.en, {
+    firmware: "Firmware", firmwareTitle: "Controller firmware", firmwarePending: "The controller firmware version has not been checked. Firmware is not updated here.", sendDataSelection: "Choose what to include in a diagnostic package", sendSystem: "Linux, Python, and architecture details", sendManager: "X4 Manager diagnostic report", sendServices: "Klipper, Moonraker, and screen service states", sendKlipperLog: "Klipper log", sendMoonrakerLog: "Moonraker log", sendScreenLog: "Screen client log", sendPrinterConfig: "Printer configuration and macros", configPrivacyNote: "Configuration files may contain passwords or tokens. They will need review before any future upload.", saveSelection: "Save selection", selectionNotSaved: "Selection preferences are stored only in this browser.", selectionSaved: "Selection saved in this browser. No data was sent.",
     orderSettings: "Module and card order", orderHelp: "Drag a row by the nine-dot handle. On phones, use the arrows.", moduleOrder: "Module order", cardOrder: "Cards in section", reorderUp: "Move up", reorderDown: "Move down",
     diagnostics: "Diagnostics", hostReport: "State and compatibility",
     modelConfirmationNote: "Select the printer model manually. The board name alone does not confirm it.",
@@ -81,6 +83,8 @@
     }
     updatePageTitle();
     renderOrderSettings();
+    var selectionStatus = document.getElementById("data-selection-status");
+    if (selectionStatus && selectionStatus.dataset.saved === "true") selectionStatus.textContent = labels.selectionSaved;
   }
 
   function initializeCards() {
@@ -536,6 +540,29 @@
     renderOrderSettings();
   }
 
+  function initializeDataSelection() {
+    var key = "x4-manager-diagnostic-selection";
+    var checkboxes = Array.prototype.slice.call(document.querySelectorAll('input[name="diagnostic-item"]'));
+    var saved = getPreference(key);
+    if (saved) {
+      try {
+        var selected = JSON.parse(saved);
+        if (Array.isArray(selected)) {
+          checkboxes.forEach(function (box) { box.checked = selected.indexOf(box.value) !== -1; });
+        }
+      } catch (_error) { /* default to the displayed checked choices */ }
+    }
+    var button = document.getElementById("save-data-selection");
+    var status = document.getElementById("data-selection-status");
+    if (!button || !status) return;
+    button.addEventListener("click", function () {
+      var selected = checkboxes.filter(function (box) { return box.checked; }).map(function (box) { return box.value; });
+      setPreference(key, JSON.stringify(selected));
+      status.dataset.saved = "true";
+      status.textContent = translations[activeLanguage].selectionSaved;
+    });
+  }
+
   document.getElementById("theme-button").addEventListener("click", toggleTheme);
   document.getElementById("settings-theme-button").addEventListener("click", toggleTheme);
   document.getElementById("run-report").addEventListener("click", refreshReport);
@@ -554,6 +581,7 @@
 
   initializeCards();
   initializeOrdering();
+  initializeDataSelection();
   applyTheme(getPreference("x4-theme") || "light");
   applySidebarState(getPreference("x4-sidebar-collapsed") === "true", false);
   applyLanguage(activeLanguage);
