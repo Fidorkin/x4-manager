@@ -450,7 +450,7 @@
     var handle = document.createElement("span");
     handle.className = "order-handle";
     handle.setAttribute("aria-hidden", "true");
-    handle.textContent = "⠿";
+    for (var dot = 0; dot < 9; dot += 1) handle.appendChild(document.createElement("i"));
     var name = document.createElement("span");
     name.className = "order-name";
     name.textContent = label;
