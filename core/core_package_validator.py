@@ -425,6 +425,7 @@ def stage_package(archive_path: Path) -> dict[str, Any]:
                         os.close(descriptor)
                         raise PackageValidationError("package member became unreadable during staging")
                     with os.fdopen(descriptor, "wb", closefd=True) as output:
+                        os.fchmod(output.fileno(), 0o644)
                         byte_count = 0
                         while True:
                             block = member_source.read(64 * 1024)
@@ -449,17 +450,12 @@ def stage_package(archive_path: Path) -> dict[str, Any]:
             raise PackageValidationError("source archive changed while staging")
 
         for directory in sorted(directories, key=lambda item: len(item.parts), reverse=True):
+            os.chmod(str(directory), 0o755)
             descriptor = os.open(str(directory), os.O_RDONLY)
             try:
                 os.fsync(descriptor)
             finally:
                 os.close(descriptor)
-        os.chmod(str(temporary_path), 0o755)
-        stage_fd = os.open(str(temporary_path), os.O_RDONLY)
-        try:
-            os.fsync(stage_fd)
-        finally:
-            os.close(stage_fd)
         parent_fd = os.open(str(STAGING_PARENT), os.O_RDONLY)
         try:
             os.fsync(parent_fd)
