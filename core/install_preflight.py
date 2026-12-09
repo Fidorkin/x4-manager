@@ -4,12 +4,73 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
 
 from core_package_validator import PackageValidationError, validate_package
 from host_report import collect_report
+
+
+class InstallerSourceMismatchError(ValueError):
+    """The installer source does not match the validated core payload."""
+
+
+def _verify_installer_sources(
+        source_checksums: dict[str, str], package: dict[str, Any]) -> None:
+    """Require the running installer code to match the validated archive."""
+    core_root = Path(__file__).resolve().parent
+    for source_path, expected_digest in source_checksums.items():
+        if not source_path.startswith("core/") or source_path == "core/build_info.json":
+            continue
+        relative = Path(source_path).parts[1:]
+        local_path = core_root.joinpath(*relative)
+        current = core_root
+        for part in relative[:-1]:
+            current = current / part
+            try:
+                metadata = current.lstat()
+            except OSError as error:
+                raise InstallerSourceMismatchError(
+                    "Installer source path is missing: {}".format(source_path)
+                ) from error
+            if not __import__("stat").S_ISDIR(metadata.st_mode) or __import__("stat").S_ISLNK(metadata.st_mode):
+                raise InstallerSourceMismatchError(
+                    "Installer source path is unsafe: {}".format(source_path)
+                )
+        try:
+            metadata = local_path.lstat()
+            if not __import__("stat").S_ISREG(metadata.st_mode) or __import__("stat").S_ISLNK(metadata.st_mode):
+                raise InstallerSourceMismatchError(
+                    "Installer source file is unsafe: {}".format(source_path)
+                )
+            actual_digest = hashlib.sha256(local_path.read_bytes()).hexdigest()
+        except OSError as error:
+            raise InstallerSourceMismatchError(
+                "Installer source file is unavailable: {}".format(source_path)
+            ) from error
+        if actual_digest != expected_digest:
+            raise InstallerSourceMismatchError(
+                "Installer source differs from the package: {}".format(source_path)
+            )
+
+    build_path = core_root / "build_info.json"
+    try:
+        if build_path.is_symlink() or not build_path.is_file():
+            raise InstallerSourceMismatchError("Installer build metadata is missing or unsafe.")
+        build = json.loads(build_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise InstallerSourceMismatchError("Installer build metadata could not be read.") from error
+    if (not isinstance(build, dict)
+            or build.get("bundle_format") != 1
+            or build.get("core_version") != package.get("core_version")
+            or build.get("api_version") != package.get("api_version")
+            or build.get("minimum_python") != package.get("minimum_python")
+            or build.get("minimum_systemd_version") != package.get("minimum_systemd_version")):
+        raise InstallerSourceMismatchError(
+            "Installer build metadata does not match the validated package."
+        )
 
 
 CONFIRMATION_ONLY = {
@@ -26,8 +87,13 @@ def collect_install_preflight(archive: Path, model: str) -> dict[str, Any]:
     """Validate package and host observations without staging or changing either."""
     package: dict[str, Any]
     try:
-        package = validate_package(archive)
+        package = validate_package(archive, include_source_checksums=True)
+        source_checksums = package.pop("_source_checksums", {})
+        _verify_installer_sources(source_checksums, package)
         package_error = None
+    except InstallerSourceMismatchError as error:
+        package = {"state": "blocked"}
+        package_error = str(error)
     except (OSError, PackageValidationError) as error:
         package = {"state": "blocked"}
         package_error = str(error)
