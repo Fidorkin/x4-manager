@@ -42,6 +42,60 @@ REASON_LABELS = {
     "typed_target_confirmation_missing_or_mismatched": "Итоговая фраза подтверждения не совпадает.",
 }
 
+STATUS_LABELS = {
+    "blocked": "заблокирован проверками",
+    "confirmation_or_action_required": "нужны подтверждения",
+    "gates_satisfied_but_executor_not_implemented": "проверки пройдены, исполнитель пока не подключён",
+}
+REQUIREMENT_LABELS = {
+    "root_privileges": "запуск от имени root",
+    "confirm_printer_model": "подтвердить физическую модель принтера",
+    "confirm_linux_release": "подтвердить обнаруженную версию Linux",
+    "confirm_architecture": "подтвердить архитектуру системы",
+    "linux_adapter_available": "наличие автономного адаптера Linux",
+    "python_runtime_compatible": "поддерживаемая версия Python",
+    "service_unit_template_valid": "проверенный шаблон службы X4 Manager",
+    "systemd_version_compatible": "совместимая версия systemd",
+    "service_identity_available": "доступность системной учётной записи службы",
+    "nginx_proxy_ready": "готовность Nginx для локального интерфейса",
+    "compatibility_verified": "подтверждённая совместимость принтера и Linux",
+    "confirm_install_target": "подтвердить цель установки",
+    "confirm_no_existing_manager_installation": "подтвердить отсутствие другой установки Manager",
+    "explicit_confirmation": "явно подтвердить выбранное действие",
+    "accept_unverified_compatibility": "принять риск непроверенной совместимости",
+    "healthy_manager": "работающий Manager и локальный API",
+    "recognized_manager_installation": "распознанная установка Manager",
+    "manager_owned_scope_verified": "проверенный список файлов Manager",
+    "backup_created": "создать и проверить резервную копию",
+    "backup_offered_or_skipped": "выбрать создание или пропуск резервной копии",
+    "check_compatibility_evidence": "проверить данные о совместимости",
+    "verify_linux_adapter": "проверить адаптер Linux",
+}
+STEP_LABELS = {
+    "preflight": "Повторно проверить состояние принтера, системы и Manager.",
+    "confirm_unverified_target": "Показать модель, Linux и архитектуру; отдельно подтвердить каждое значение и принять непроверенный статус.",
+    "stage_package": "Подготовить полный пакет офлайн и проверить контрольные суммы.",
+    "activate_test_manager": "Установить только файлы Manager, запустить только его службу, проверить API и затем включить локальный прокси Nginx.",
+    "verify_health": "Проверить службу Manager и ответ локального API.",
+    "confirm_install": "Показать цель и запросить подтверждение чистой установки.",
+    "activate_manager": "Установить файлы Manager, запустить его службу и включить прокси Nginx после проверки конфигурации.",
+    "confirm_update": "Показать текущую и целевую версии и запросить подтверждение.",
+    "stage_update": "Подготовить и проверить выпуск до остановки Manager.",
+    "stop_manager": "Остановить только службу x4-manager.service.",
+    "backup": "Создать и проверить резервную копию вне папок Manager.",
+    "activate_update": "Обновить Manager и запустить только его службу.",
+    "confirm_recovery": "Показать объём восстановления и запросить подтверждение.",
+    "stage_core": "Подготовить и проверить файлы ядра.",
+    "replace_core": "Заменить только ядро, сохранив модули, расширения и данные.",
+    "confirm_full_reinstall": "Показать состав удаления и новую версию; запросить подтверждение.",
+    "stage_release": "Подготовить и проверить полный выпуск до остановки или удаления.",
+    "remove_manager": "Удалить только файлы и службу, принадлежащие Manager.",
+    "install_fresh": "Установить ядро, выбранные модули и расширения как новую установку.",
+    "offer_backup": "Предложить резервную копию вне папок Manager.",
+    "confirm_removal": "Показать точный список файлов Manager и запросить окончательное подтверждение.",
+    "backup_if_selected": "Если выбрана копия, создать и проверить её до удаления.",
+}
+
 
 def _read(prompt: str) -> Optional[str]:
     try:
@@ -84,7 +138,7 @@ def _show_candidate_modes(report: dict[str, Any]) -> None:
     for mode in candidates:
         readiness = preview.get("mode_readiness", {}).get(mode, {})
         status = readiness.get("status", "unknown")
-        print("  - {}: {}".format(names.get(mode, mode), status))
+        print("  - {}: {}".format(names.get(mode, mode), STATUS_LABELS.get(status, status)))
     print("Сейчас режимы показываются для диагностики; действия установки не выполняются.")
 
 
@@ -124,20 +178,26 @@ def _select_candidate_mode(report: dict[str, Any]) -> Optional[str]:
 def _show_mode_plan(report: dict[str, Any], mode: str) -> None:
     preview = report.get("installer_preview", {})
     readiness = preview.get("mode_readiness", {}).get(mode, {})
-    print("\nГотовность режима: {}".format(readiness.get("status", "неизвестно")))
+    status = readiness.get("status", "неизвестно")
+    print("\nГотовность режима: {}".format(STATUS_LABELS.get(status, status)))
     blocked = readiness.get("blocked_requirements", [])
     if blocked:
-        print("Блокирующие проверки:")
+        print("Что блокирует режим:")
         for requirement in blocked:
-            print("  - {}".format(requirement))
+            print("  - {}".format(REQUIREMENT_LABELS.get(requirement, requirement)))
 
     plan = preview.get("operation_plans", {}).get(mode, {})
+    purpose = plan.get("purpose")
+    if purpose:
+        print("Назначение: {}".format(purpose))
     steps = plan.get("steps", [])
     if steps:
         print("План режима:")
         for step in steps:
             if isinstance(step, dict):
-                print("  - {}".format(step.get("summary", step.get("id", "шаг"))))
+                step_id = step.get("id", "")
+                label = STEP_LABELS.get(step_id, step.get("summary", step_id or "шаг"))
+                print("  - {}".format(label))
     print("\nИсполнитель этого режима ещё не подключён. Изменений не внесено.")
 
 
