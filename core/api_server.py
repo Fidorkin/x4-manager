@@ -9,7 +9,7 @@ import os
 import platform
 import re
 import stat
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, Optional
 from urllib.parse import parse_qs, urlsplit
@@ -97,6 +97,7 @@ class ManagerAPIHandler(BaseHTTPRequestHandler):
     """Small read-only API handler; server binds only to IPv4 loopback."""
 
     protocol_version = "HTTP/1.0"
+    timeout = 10
     server_version = "X4Manager"
     sys_version = ""
 
@@ -203,7 +204,7 @@ class ManagerAPIHandler(BaseHTTPRequestHandler):
 
 def serve(port: int = DEFAULT_PORT) -> None:
     """Run the API on loopback only; no LAN listener is exposed by this process."""
-    server = HTTPServer(("127.0.0.1", port), ManagerAPIHandler)
+    server = ThreadingHTTPServer(("127.0.0.1", port), ManagerAPIHandler)
     try:
         server.serve_forever(poll_interval=0.5)
     except KeyboardInterrupt:
