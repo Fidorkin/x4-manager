@@ -12,13 +12,52 @@ import sys
 from pathlib import Path
 
 from api_server import LOOPBACK, validate_listen_address
-from core_package_validator import PackageValidationError, stage_user_package
+from core_package_validator import stage_user_package
 from test_install_executor import TestInstallError, _rename_directory_noreplace
 
 
 WORKSPACE = Path("/home/mks/x4-manager")
 APP_DIRECTORY = "app"
 DEFAULT_PORT = 8088
+
+
+SERVICE_NAME = "x4-manager-home.service"
+SERVICE_PATH = Path("/etc/systemd/system") / SERVICE_NAME
+SERVICE_UNIT = """[Unit]
+Description=X4 Manager on the local network
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=mks
+WorkingDirectory=/home/mks/x4-manager
+ExecStart=/usr/bin/python3 -B /home/mks/x4-manager/app/core/home_install.py start
+Restart=on-failure
+RestartSec=10s
+
+[Install]
+WantedBy=multi-user.target
+"""
+
+
+def _enable_autostart(workspace: Path) -> None:
+    if not (workspace / APP_DIRECTORY / "core" / "home_install.py").is_file():
+        raise ValueError("Сначала установите X4 Manager.")
+    if SERVICE_PATH.is_symlink():
+        raise ValueError("Файл службы X4 Manager является символической ссылкой.")
+    if SERVICE_PATH.exists():
+        if not SERVICE_PATH.is_file() or SERVICE_PATH.read_text(encoding="utf-8") != SERVICE_UNIT:
+            raise ValueError("Уже существует другая конфигурация службы X4 Manager.")
+    else:
+        subprocess.run(["sudo", "tee", str(SERVICE_PATH)], input=SERVICE_UNIT,
+                       text=True, stdout=subprocess.DEVNULL, check=True)
+    subprocess.run(["sudo", "systemctl", "daemon-reload"], check=True)
+    subprocess.run(["sudo", "systemctl", "enable", SERVICE_NAME], check=True)
+    subprocess.run(["sudo", "systemctl", "restart", SERVICE_NAME], check=True)
+    print("Автозапуск X4 Manager включён. Адрес службы можно посмотреть командой:")
+    print("journalctl -u {} -n 10 --no-pager".format(SERVICE_NAME))
 
 
 def _workspace() -> Path:
@@ -87,6 +126,8 @@ def main() -> int:
     actions = parser.add_subparsers(dest="action", required=True)
     install = actions.add_parser("install")
     install.add_argument("archive", type=Path)
+    install.add_argument("--autostart", action="store_true", help="включить системную службу через sudo")
+    actions.add_parser("enable-autostart", help="включить автозапуск установленного Manager")
     start = actions.add_parser("start")
     start.add_argument("--port", type=int, default=DEFAULT_PORT)
     address = start.add_mutually_exclusive_group()
@@ -97,13 +138,17 @@ def main() -> int:
         workspace = _workspace()
         if args.action == "install":
             _install(args.archive, workspace)
+            if args.autostart:
+                _enable_autostart(workspace)
+        elif args.action == "enable-autostart":
+            _enable_autostart(workspace)
         else:
             if not 1 <= args.port <= 65535:
                 raise ValueError("Номер порта должен быть между 1 и 65535.")
             host = LOOPBACK if args.loopback else args.host
             host = validate_listen_address(host) if host else _lan_address()
             _start(workspace, args.port, host)
-    except (OSError, ValueError, PackageValidationError, TestInstallError) as error:
+    except (OSError, ValueError, TestInstallError, subprocess.SubprocessError) as error:
         parser.error(str(error))
     return 0
 

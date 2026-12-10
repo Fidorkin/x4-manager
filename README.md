@@ -69,8 +69,10 @@ as `mks` without `sudo`. It validates the core payload, stages it alongside the 
 and extracted kit, and installs the core in `/home/mks/x4-manager/app`.
 Start the web interface manually and open the printer's local IPv4 address on port 8088.
 Use `start --host PRINTER_IP` to select an address or `start --loopback` for an SSH tunnel.
-The home installation runs in the foreground and creates no system service or Nginx
-configuration. If the previous system installation is running on port 8088, use its original
+Pass `install --autostart` to register a systemd unit via sudo. It runs as `mks` and
+keeps the app in the same workspace across printer restarts. On an existing installation,
+run the new kit's `home_install.py enable-autostart` after stopping the foreground process.
+For manual use, omit `--autostart` and run `start` in PuTTY. If the previous system installation is running on port 8088, use its original
 installer to remove it or run the home instance with `start --port 8089` and open that port instead. Both paths remain available for their respective installation layouts.
 
 ### Printer data and statistics
