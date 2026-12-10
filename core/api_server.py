@@ -82,6 +82,7 @@ def load_system_payload() -> Dict[str, Any]:
         "manager_id": "x4-manager",
         "version": version,
         "api_version": api_version,
+        "installer_version": build_info.get("installer_version"),
         "core_commit": source_commit,
         "runtime": {"python": platform.python_version()},
         "system": {

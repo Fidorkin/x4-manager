@@ -57,7 +57,7 @@ def _kit_sources(package_path: Path, kit_root: str) -> list[tuple[str, bytes]]:
         raise RuntimeError("core payload has an invalid source revision")
     payload_name = package_path.name
     instructions = (
-        "X4 Manager core development test-install kit\n"
+        "X4 Manager installer " + (package.get("installer_version") or package["core_version"]) + "\n"
         "================================================\n\n"
         "This is a gated development test install. The target compatibility is not verified.\n"
         "It installs only the Manager core. It does not update Linux, install modules/extensions,\n"
@@ -109,7 +109,7 @@ def build(output_dir: Path) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
     package_path = build_core_package(output_dir)
     package = validate_package(package_path)
-    version = package["core_version"]
+    version = package.get("installer_version") or package["core_version"]
     revision = package["source_revision"]
     kit_root = "x4-manager-test-install-kit-{}-{}".format(version, revision[:12])
     output_path = output_dir / (kit_root + ".tar.gz")
