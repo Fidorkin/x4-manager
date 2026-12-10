@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import json
 import os
 import platform
@@ -21,6 +22,10 @@ BUILD_INFO_PATH = Path(__file__).with_name("build_info.json")
 DEVICE_TREE_MODEL_PATH = Path("/proc/device-tree/model")
 WEB_ROOT = Path(__file__).with_name("web")
 DEFAULT_PORT = 8081
+LOOPBACK = "127.0.0.1"
+LAN_NETWORKS = tuple(ipaddress.IPv4Network(network) for network in (
+    "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16",
+))
 CORE_COMMIT_PATTERN = re.compile(r"^[0-9a-f]{40}$")
 STATIC_ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8", 128 * 1024),
@@ -94,7 +99,7 @@ def load_system_payload() -> Dict[str, Any]:
 
 
 class ManagerAPIHandler(BaseHTTPRequestHandler):
-    """Small read-only API handler; server binds only to IPv4 loopback."""
+    """Small read-only API handler."""
 
     protocol_version = "HTTP/1.0"
     timeout = 10
@@ -202,9 +207,18 @@ class ManagerAPIHandler(BaseHTTPRequestHandler):
     do_OPTIONS = _method_not_allowed
 
 
-def serve(port: int = DEFAULT_PORT) -> None:
-    """Run the API on loopback only; no LAN listener is exposed by this process."""
-    server = ThreadingHTTPServer(("127.0.0.1", port), ManagerAPIHandler)
+def validate_listen_address(host: str) -> str:
+    address = ipaddress.IPv4Address(host)
+    if host != LOOPBACK and not any(address in network for network in LAN_NETWORKS):
+        raise ValueError("use loopback or a private LAN IPv4 address")
+    return str(address)
+
+
+def serve(port: int = DEFAULT_PORT, host: str = LOOPBACK) -> None:
+    """Serve on loopback by default or on an explicitly selected LAN address."""
+    server = ThreadingHTTPServer((validate_listen_address(host), port), ManagerAPIHandler)
+    if host != LOOPBACK:
+        print("X4 Manager: http://{}:{}/".format(host, port), flush=True)
     try:
         server.serve_forever(poll_interval=0.5)
     except KeyboardInterrupt:
@@ -215,14 +229,15 @@ def serve(port: int = DEFAULT_PORT) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="loopback TCP port (default: 8081)")
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="TCP port (default: 8081)")
+    parser.add_argument("--host", default=LOOPBACK, help="listen on loopback or a private LAN IPv4 address")
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
         parser.error("port must be between 1 and 65535")
     try:
         load_system_payload()
-        serve(args.port)
-    except (OSError, RuntimeError) as error:
+        serve(args.port, args.host)
+    except (OSError, RuntimeError, ValueError) as error:
         parser.error(str(error))
     return 0
 

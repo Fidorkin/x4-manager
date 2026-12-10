@@ -5,10 +5,13 @@ from __future__ import annotations
 import argparse
 import os
 import shutil
+import socket
 import stat
+import subprocess
 import sys
 from pathlib import Path
 
+from api_server import LOOPBACK, validate_listen_address
 from core_package_validator import PackageValidationError, stage_user_package
 from test_install_executor import TestInstallError, _rename_directory_noreplace
 
@@ -45,14 +48,38 @@ def _install(archive: Path, workspace: Path) -> None:
     print("X4 Manager установлен в {}".format(destination))
 
 
-def _start(workspace: Path, port: int) -> None:
+def _lan_address() -> str:
+    try:
+        # Select the source address of the default route without sending packets.
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.connect(("192.0.2.1", 9))
+            return validate_listen_address(probe.getsockname()[0])
+    except (OSError, ValueError):
+        pass
+    try:
+        output = subprocess.check_output(["hostname", "-I"], text=True, timeout=2)
+    except (OSError, subprocess.SubprocessError):
+        output = ""
+    addresses = set()
+    for candidate in output.split():
+        try:
+            address = validate_listen_address(candidate)
+        except ValueError:
+            continue
+        if address != LOOPBACK:
+            addresses.add(address)
+    if len(addresses) == 1:
+        return addresses.pop()
+    raise ValueError("Не удалось выбрать локальный IP. Узнайте его командой hostname -I "
+                     "и укажите при запуске --host IP.")
+
+def _start(workspace: Path, port: int, host: str) -> None:
     script = workspace / APP_DIRECTORY / "core" / "api_server.py"
     if not script.is_file():
         raise ValueError("Сначала установите X4 Manager.")
-    print("Запуск X4 Manager на 127.0.0.1:{}. Для остановки нажмите Ctrl+C.".format(port),
-          flush=True)
+    print("Для остановки X4 Manager нажмите Ctrl+C.", flush=True)
     os.chdir(str(script.parent))
-    os.execv(sys.executable, [sys.executable, "-B", str(script), "--port", str(port)])
+    os.execv(sys.executable, [sys.executable, "-B", str(script), "--host", host, "--port", str(port)])
 
 
 def main() -> int:
@@ -62,6 +89,9 @@ def main() -> int:
     install.add_argument("archive", type=Path)
     start = actions.add_parser("start")
     start.add_argument("--port", type=int, default=DEFAULT_PORT)
+    address = start.add_mutually_exclusive_group()
+    address.add_argument("--host", help="локальный IPv4-адрес принтера")
+    address.add_argument("--loopback", action="store_true", help="разрешить только доступ через SSH-туннель")
     args = parser.parse_args()
     try:
         workspace = _workspace()
@@ -70,7 +100,9 @@ def main() -> int:
         else:
             if not 1 <= args.port <= 65535:
                 raise ValueError("Номер порта должен быть между 1 и 65535.")
-            _start(workspace, args.port)
+            host = LOOPBACK if args.loopback else args.host
+            host = validate_listen_address(host) if host else _lan_address()
+            _start(workspace, args.port, host)
     except (OSError, ValueError, PackageValidationError, TestInstallError) as error:
         parser.error(str(error))
     return 0

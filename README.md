@@ -67,11 +67,11 @@ The installer repeats host and package checks, asks for the physical printer mod
 Use the single-directory commands in the kit's `INSTALL-PUTTY.txt`. Run the home installer
 as `mks` without `sudo`. It validates the core payload, stages it alongside the downloaded
 and extracted kit, and installs the core in `/home/mks/x4-manager/app`.
-Start the web interface manually and use a local PuTTY SSH tunnel to reach port 8088.
+Start the web interface manually and open the printer's local IPv4 address on port 8088.
+Use `start --host PRINTER_IP` to select an address or `start --loopback` for an SSH tunnel.
 The home installation runs in the foreground and creates no system service or Nginx
 configuration. If the previous system installation is running on port 8088, use its original
-installer to remove it or run the home instance with `start --port 8089` and forward that
-port instead. Both paths remain available for their respective installation layouts.
+installer to remove it or run the home instance with `start --port 8089` and open that port instead. Both paths remain available for their respective installation layouts.
 
 ### Printer data and statistics
 
