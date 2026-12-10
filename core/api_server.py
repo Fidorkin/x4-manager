@@ -83,6 +83,7 @@ def load_system_payload() -> Dict[str, Any]:
         "version": version,
         "api_version": api_version,
         "installer_version": build_info.get("installer_version"),
+        "core_published_on": build_info.get("core_published_on"),
         "core_commit": source_commit,
         "runtime": {"python": platform.python_version()},
         "system": {

@@ -3,15 +3,15 @@
 
   var translations = {
     ru: {
-      home: "Главная", system: "Система", equipment: "Оборудование", development: "Помощь в разработке", settings: "Настройки", core: "Ядро", workspace: "Рабочий стол", about: "О проекте", managerTitle: "X4 Manager", aboutText: "Локальная панель управления и диагностики принтера. Ядро определяет среду Linux и подключает подходящие модули.", previewNote: "Сейчас доступна базовая диагностика. Установка и изменение системы пока отключены.", currentSystem: "Текущая система", linuxVersion: "Версия Linux", architecture: "Архитектура", details: "Подробнее о системе →", printer: "Принтер", boardNote: "Название платы — только наблюдение. Модель принтера нужно подтвердить вручную.", compatibility: "Совместимость", notVerified: "Не проверена", nextSteps: "Следующие возможности", modulesExtensions: "Модули и расширения", systemModule: "Система", systemModuleText: "Информация о Linux и компонентах принтера.", available: "Доступно", lifecycle: "Установщик", lifecycleText: "Установка, восстановление, переустановка и удаление.", inDevelopment: "В разработке", modules: "Модули", operatingSystem: "Операционная система", distribution: "Дистрибутив", version: "Версия", codename: "Кодовое имя", kernel: "Ядро Linux", runtime: "Среда", pythonNote: "Версия среды, в которой запущено ядро X4 Manager.", printerService: "Служба принтера", servicePending: "Нажмите «Обновить диагностику» ниже, чтобы проверить службы Klipper и Moonraker.", notChecked: "Не проверено", webInterface: "Веб-интерфейс", fluiddPending: "Подключение Fluidd будет добавлено отдельным расширением.", storage: "Накопитель", storagePending: "Сведения будут отображаться после проверки модели и накопителя.", screen: "Экран", screenClient: "Экранный клиент", screenPending: "Нажмите «Обновить диагностику» ниже, чтобы проверить экранную службу X4 Plus.", sensors: "Датчики", sensorStatus: "Состояние датчиков", sensorsPending: "Модуль датчиков запланирован.", planned: "Запланировано", extension: "Расширение", sendData: "Отправить данные принтера", sendDataText: "Перед отправкой пользователь сможет выбрать, какие диагностические сведения включить.", notReady: "Расширение пока не подключено; данные не собираются и не отправляются.", preferences: "Предпочтения", appearance: "Внешний вид", theme: "Тема", themeText: "Выберите светлое или тёмное оформление.", switchTheme: "Переключить тему", localRuntime: "Локальное ядро X4 Manager", loading: "Загрузка…", unknown: "Не определён", offline: "Нет связи", online: "На связи", openingMenu: "Открыть меню", closeMenu: "Закрыть меню", collapseMenu: "Свернуть", expandMenu: "Развернуть", collapseCard: "Свернуть карточку", expandCard: "Развернуть карточку", connecting: "Подключение…", systemError: "Данные системы недоступны"
+      home: "Главная", system: "Система", equipment: "Оборудование", development: "Помощь в разработке", settings: "Настройки менеджера", core: "Ядро", workspace: "Рабочий стол", about: "О проекте", managerTitle: "X4 Manager", aboutText: "Локальная панель управления и диагностики принтера. Ядро определяет среду Linux и подключает подходящие модули.", previewNote: "Сейчас доступна базовая диагностика. Установка и изменение системы пока отключены.", currentSystem: "Текущая система", linuxVersion: "Версия Linux", architecture: "Архитектура", details: "Подробнее о системе →", printer: "Принтер", boardNote: "Название платы — только наблюдение. Модель принтера нужно подтвердить вручную.", compatibility: "Совместимость", notVerified: "Не проверена", nextSteps: "Следующие возможности", modulesExtensions: "Модули и расширения", systemModule: "Система", systemModuleText: "Информация о Linux и компонентах принтера.", available: "Доступно", lifecycle: "Установщик", lifecycleText: "Установка, восстановление, переустановка и удаление.", inDevelopment: "В разработке", modules: "Модули", operatingSystem: "Операционная система", distribution: "Дистрибутив", version: "Версия", codename: "Кодовое имя", kernel: "Ядро Linux", runtime: "Среда", pythonNote: "Версия среды, в которой запущено ядро X4 Manager.", printerService: "Служба принтера", servicePending: "Нажмите «Обновить диагностику» ниже, чтобы проверить службы Klipper и Moonraker.", notChecked: "Не проверено", webInterface: "Веб-интерфейс", fluiddPending: "Подключение Fluidd будет добавлено отдельным расширением.", storage: "Накопитель", storagePending: "Сведения будут отображаться после проверки модели и накопителя.", screen: "Экран", screenClient: "Экранный клиент", screenPending: "Нажмите «Обновить диагностику» ниже, чтобы проверить экранную службу X4 Plus.", sensors: "Датчики", sensorStatus: "Состояние датчиков", sensorsPending: "Модуль датчиков запланирован.", planned: "Запланировано", extension: "Расширение", sendData: "Отправить данные принтера", sendDataText: "Перед отправкой пользователь сможет выбрать, какие диагностические сведения включить.", notReady: "Расширение пока не подключено; данные не собираются и не отправляются.", preferences: "Предпочтения", appearance: "Внешний вид", theme: "Тема", themeText: "Выберите светлое или тёмное оформление.", switchTheme: "Переключить тему", localRuntime: "Локальное ядро X4 Manager", loading: "Загрузка…", unknown: "Не определён", offline: "Нет связи", online: "На связи", openingMenu: "Открыть меню", closeMenu: "Закрыть меню", collapseMenu: "Свернуть", expandMenu: "Развернуть", collapseCard: "Свернуть карточку", expandCard: "Развернуть карточку", connecting: "Подключение…", systemError: "Данные системы недоступны"
     },
     en: {
-      home: "Home", system: "System", equipment: "Equipment", development: "Development help", settings: "Settings", core: "Core", workspace: "Workspace", about: "About", managerTitle: "X4 Manager", aboutText: "A local printer management and diagnostic panel. The core identifies the Linux environment and connects suitable modules.", previewNote: "Basic diagnostics are available now. Installation and system changes are disabled.", currentSystem: "Current system", linuxVersion: "Linux version", architecture: "Architecture", details: "System details →", printer: "Printer", boardNote: "The board name is only an observation. Confirm the printer model manually.", compatibility: "Compatibility", notVerified: "Not verified", nextSteps: "Coming capabilities", modulesExtensions: "Modules and extensions", systemModule: "System", systemModuleText: "Linux and printer component information.", available: "Available", lifecycle: "Installer", lifecycleText: "Install, recover, reinstall, and remove.", inDevelopment: "In development", modules: "Modules", operatingSystem: "Operating system", distribution: "Distribution", version: "Version", codename: "Codename", kernel: "Linux kernel", runtime: "Runtime", pythonNote: "Runtime used by the X4 Manager core.", printerService: "Printer service", servicePending: "Click “Refresh diagnostics” below to check Klipper and Moonraker services.", notChecked: "Not checked", webInterface: "Web interface", fluiddPending: "Fluidd integration will be added as a separate extension.", storage: "Storage", storagePending: "Storage details will appear after the model and device are verified.", screen: "Screen", screenClient: "Screen client", screenPending: "Click “Refresh diagnostics” below to check the X4 Plus screen service.", sensors: "Sensors", sensorStatus: "Sensor status", sensorsPending: "The sensor module is planned.", planned: "Planned", extension: "Extension", sendData: "Send printer data", sendDataText: "Before sending, the user will be able to choose which diagnostic details to include.", notReady: "The extension is not connected yet; no data is collected or sent.", preferences: "Preferences", appearance: "Appearance", theme: "Theme", themeText: "Choose a light or dark appearance.", switchTheme: "Switch theme", localRuntime: "Local X4 Manager core", loading: "Loading…", unknown: "Not identified", offline: "Offline", online: "Online", openingMenu: "Open menu", closeMenu: "Close menu", collapseMenu: "Collapse", expandMenu: "Expand", collapseCard: "Collapse card", expandCard: "Expand card", connecting: "Connecting…", systemError: "System data is unavailable"
+      home: "Home", system: "System", equipment: "Equipment", development: "Development help", settings: "Manager settings", core: "Core", workspace: "Workspace", about: "About", managerTitle: "X4 Manager", aboutText: "A local printer management and diagnostic panel. The core identifies the Linux environment and connects suitable modules.", previewNote: "Basic diagnostics are available now. Installation and system changes are disabled.", currentSystem: "Current system", linuxVersion: "Linux version", architecture: "Architecture", details: "System details →", printer: "Printer", boardNote: "The board name is only an observation. Confirm the printer model manually.", compatibility: "Compatibility", notVerified: "Not verified", nextSteps: "Coming capabilities", modulesExtensions: "Modules and extensions", systemModule: "System", systemModuleText: "Linux and printer component information.", available: "Available", lifecycle: "Installer", lifecycleText: "Install, recover, reinstall, and remove.", inDevelopment: "In development", modules: "Modules", operatingSystem: "Operating system", distribution: "Distribution", version: "Version", codename: "Codename", kernel: "Linux kernel", runtime: "Runtime", pythonNote: "Runtime used by the X4 Manager core.", printerService: "Printer service", servicePending: "Click “Refresh diagnostics” below to check Klipper and Moonraker services.", notChecked: "Not checked", webInterface: "Web interface", fluiddPending: "Fluidd integration will be added as a separate extension.", storage: "Storage", storagePending: "Storage details will appear after the model and device are verified.", screen: "Screen", screenClient: "Screen client", screenPending: "Click “Refresh diagnostics” below to check the X4 Plus screen service.", sensors: "Sensors", sensorStatus: "Sensor status", sensorsPending: "The sensor module is planned.", planned: "Planned", extension: "Extension", sendData: "Send printer data", sendDataText: "Before sending, the user will be able to choose which diagnostic details to include.", notReady: "The extension is not connected yet; no data is collected or sent.", preferences: "Preferences", appearance: "Appearance", theme: "Theme", themeText: "Choose a light or dark appearance.", switchTheme: "Switch theme", localRuntime: "Local X4 Manager core", loading: "Loading…", unknown: "Not identified", offline: "Offline", online: "Online", openingMenu: "Open menu", closeMenu: "Close menu", collapseMenu: "Collapse", expandMenu: "Expand", collapseCard: "Collapse card", expandCard: "Expand card", connecting: "Connecting…", systemError: "System data is unavailable"
     }
   };
 
   Object.assign(translations.ru, {
-    versionHistory: "История версий", coreVersionTitle: "Ядро X4 Manager", apiVersionTitle: "API", installerVersionTitle: "Установщик", currentVersion: "Текущая версия", unpublishedCore: "Сборка разработки; дата публикации не назначена.", unpublishedApi: "Версия API включена в сборку; отдельная публикация не выпускалась.", sourceRevision: "Ревизия исходного кода", noPublishedHistory: "История опубликованных версий появится после выпуска первого релиза.", closeVersionDialog: "Закрыть", versionDialogLabel: "История версий ядра, API и установщика", sshGuide: "Подключение к принтеру", puttyTitle: "PuTTY и SSH", puttyIntro: "Иллюстрация показывает, какие параметры выбрать для подключения к принтеру в локальной сети.", puttyImageCaption: "Пример окна PuTTY; у принтера укажите его фактический IP-адрес.", puttyStepIp: "Найдите IP-адрес принтера в Fluidd или в списке устройств роутера.", puttyStepConnect: "Укажите IP-адрес, порт 22 и тип соединения SSH, затем нажмите Open.", puttyStepLogin: "Войдите под пользователем mks. При вводе пароля символы не отображаются.", puttyStepCheck: "Для чтения сведений о системе выполните команды:", puttyInstallStatus: "Это подготовка SSH, а не установка Manager. Команды установки появятся после реализации и проверки установщика.", sourceRevisionUnavailable: "Ревизия не включена в метаданные сборки.",
+    versionHistory: "История версий", coreVersionTitle: "Ядро X4 Manager", apiVersionTitle: "API", installerVersionTitle: "Установщик", currentVersion: "Текущая версия", publishedOn: "Опубликовано", printerConnection: "Подключение к принтеру", unpublishedCore: "Сборка разработки; дата публикации не назначена.", unpublishedApi: "Версия API включена в сборку; отдельная публикация не выпускалась.", sourceRevision: "Ревизия исходного кода", noPublishedHistory: "История опубликованных версий появится после выпуска первого релиза.", closeVersionDialog: "Закрыть", versionDialogLabel: "История версий ядра, API и установщика", sshGuide: "Подключение к принтеру", puttyTitle: "PuTTY и SSH", puttyIntro: "Иллюстрация показывает, какие параметры выбрать для подключения к принтеру в локальной сети.", puttyImageCaption: "Пример окна PuTTY; у принтера укажите его фактический IP-адрес.", puttyStepIp: "Найдите IP-адрес принтера в Fluidd или в списке устройств роутера.", puttyStepConnect: "Укажите IP-адрес, порт 22 и тип соединения SSH, затем нажмите Open.", puttyStepLogin: "Войдите под пользователем mks. При вводе пароля символы не отображаются.", puttyStepCheck: "Для чтения сведений о системе выполните команды:", puttyInstallStatus: "Это подготовка SSH, а не установка Manager. Команды установки появятся после реализации и проверки установщика.", sourceRevisionUnavailable: "Ревизия не включена в метаданные сборки.",
     dataScopeNote: "В пакет входят только сведения о системе, диагностика Manager и состояние служб. Журналы и файлы конфигурации пока не включены.", downloadDiagnostic: "Сформировать и скачать отчёт", downloadInProgress: "Сбор выбранных сведений…", downloadSuccess: "Отчёт скачан на это устройство. Данные не отправлялись.", downloadFailure: "Не удалось сформировать отчёт.", nothingSelected: "Выберите хотя бы один пункт.",
     usedSpace: "Занято", totalSpace: "Всего", availableSpace: "Доступно", rootPartition: "Раздел", storageNote: "Это данные файловой системы /; тип физического накопителя не подтверждён.",
     firmware: "Прошивка", firmwareTitle: "Прошивка платы", firmwarePending: "Версия прошивки платы пока не проверялась. Обновление прошивки здесь не выполняется.", sendDataSelection: "Что включить в диагностический пакет", sendSystem: "Сведения о Linux, Python и архитектуре", sendManager: "Отчёт диагностики X4 Manager", sendServices: "Состояние служб Klipper, Moonraker и экрана", sendKlipperLog: "Журнал Klipper", sendMoonrakerLog: "Журнал Moonraker", sendScreenLog: "Журнал экранного клиента", sendPrinterConfig: "Конфигурация принтера и макросы", configPrivacyNote: "Файлы конфигурации могут содержать пароли и токены. Перед будущей отправкой их нужно будет просмотреть.", saveSelection: "Сохранить выбор", selectionNotSaved: "Настройки выбора хранятся только в этом браузере.", selectionSaved: "Выбор сохранён в этом браузере. Данные не отправлялись.",
@@ -33,7 +33,7 @@
     statusLabels: { supported_unverified: "В плане, не проверена", planned_not_verified: "В плане, не проверена", not_in_target_plan: "Не входит в план проверки", verified: "Проверена", blocked: "Заблокировано", invalid_verification_record: "Запись проверки некорректна", core_revision_unknown: "Ревизия ядра неизвестна", tested_on_another_core_revision: "Проверена другая ревизия ядра", unsupported: "Не поддерживается", unknown: "Не определена", ready: "Готово", gates_satisfied_for_explicit_installer_confirmation: "Проверки пройдены; требуется подтверждение в PuTTY установщике", diagnostic_only: "Только диагностика", clean_install_candidate: "Возможна чистая установка (предварительно)", installed_and_responding: "Установлен и отвечает", installed_but_needs_recovery: "Установлен, требуется восстановление", healthy: "Работает", unavailable: "Недоступно", installation_markers_found: "Найдены признаки установки", possible_partial_installation: "Возможно, установлена частично", no_standard_installation_markers_found: "В стандартных местах не найдена" }
   });
   Object.assign(translations.en, {
-    versionHistory: "Version history", coreVersionTitle: "X4 Manager core", apiVersionTitle: "API", installerVersionTitle: "Installer", currentVersion: "Current version", unpublishedCore: "Development build; no publication date is assigned.", unpublishedApi: "The API version is included in this build; no separate release has been published.", sourceRevision: "Source revision", noPublishedHistory: "Published version history will appear after the first release.", closeVersionDialog: "Close", versionDialogLabel: "Core, API and installer version history", sshGuide: "Connect to the printer", puttyTitle: "PuTTY and SSH", puttyIntro: "This illustration shows the settings to use when connecting to the printer on your local network.", puttyImageCaption: "Example PuTTY window; enter the printer's actual IP address.", puttyStepIp: "Find the printer IP address in Fluidd or your router's device list.", puttyStepConnect: "Enter the IP address, port 22, and SSH connection type, then click Open.", puttyStepLogin: "Sign in as mks. Password characters are not displayed while typing.", puttyStepCheck: "Run these commands to read system details:", puttyInstallStatus: "These steps prepare an SSH connection; they do not install Manager. Installation commands will appear after the installer is implemented and checked.", sourceRevisionUnavailable: "No source revision is included in build metadata.",
+    versionHistory: "Version history", coreVersionTitle: "X4 Manager core", apiVersionTitle: "API", installerVersionTitle: "Installer", currentVersion: "Current version", publishedOn: "Published", printerConnection: "Printer connection", unpublishedCore: "Development build; no publication date is assigned.", unpublishedApi: "The API version is included in this build; no separate release has been published.", sourceRevision: "Source revision", noPublishedHistory: "Published version history will appear after the first release.", closeVersionDialog: "Close", versionDialogLabel: "Core, API and installer version history", sshGuide: "Connect to the printer", puttyTitle: "PuTTY and SSH", puttyIntro: "This illustration shows the settings to use when connecting to the printer on your local network.", puttyImageCaption: "Example PuTTY window; enter the printer's actual IP address.", puttyStepIp: "Find the printer IP address in Fluidd or your router's device list.", puttyStepConnect: "Enter the IP address, port 22, and SSH connection type, then click Open.", puttyStepLogin: "Sign in as mks. Password characters are not displayed while typing.", puttyStepCheck: "Run these commands to read system details:", puttyInstallStatus: "These steps prepare an SSH connection; they do not install Manager. Installation commands will appear after the installer is implemented and checked.", sourceRevisionUnavailable: "No source revision is included in build metadata.",
     dataScopeNote: "The package includes system details, the Manager report, and service states. Logs and configuration files are not included yet.", downloadDiagnostic: "Create and download report", downloadInProgress: "Collecting the selected details…", downloadSuccess: "Report downloaded to this device. No data was sent.", downloadFailure: "Could not create the report.", nothingSelected: "Select at least one item.",
     usedSpace: "Used", totalSpace: "Total", availableSpace: "Available", rootPartition: "Mount point", storageNote: "These figures describe the / filesystem; the physical storage device is not confirmed.",
     firmware: "Firmware", firmwareTitle: "Controller firmware", firmwarePending: "The controller firmware version has not been checked. Firmware is not updated here.", sendDataSelection: "Choose what to include in a diagnostic package", sendSystem: "Linux, Python, and architecture details", sendManager: "X4 Manager diagnostic report", sendServices: "Klipper, Moonraker, and screen service states", sendKlipperLog: "Klipper log", sendMoonrakerLog: "Moonraker log", sendScreenLog: "Screen client log", sendPrinterConfig: "Printer configuration and macros", configPrivacyNote: "Configuration files may contain passwords or tokens. They will need review before any future upload.", saveSelection: "Save selection", selectionNotSaved: "Selection preferences are stored only in this browser.", selectionSaved: "Selection saved in this browser. No data was sent.",
@@ -82,8 +82,10 @@
     document.getElementById("menu-button").setAttribute("aria-label", labels.openingMenu);
     document.getElementById("versions-button").setAttribute("aria-label", labels.versionDialogLabel);
     document.getElementById("version-dialog-close").setAttribute("aria-label", labels.closeVersionDialog);
+    document.getElementById("connection-dialog-close").setAttribute("aria-label", labels.closeVersionDialog);
     document.getElementById("sidebar-backdrop").setAttribute("aria-label", labels.closeMenu);
     updateSidebarLabel();
+    updateThemeLabel();
     updateConnectionLabel();
     updateCardLabels();
     if (lastPrinterServices) {
@@ -106,22 +108,41 @@
       var button = document.createElement("button");
       button.type = "button";
       button.className = "card-collapse";
-      button.textContent = "⌄";
+      button.textContent = "▾";
       button.setAttribute("aria-controls", body.id);
-      button.setAttribute("aria-expanded", "true");
+      var preference = "x4-manager-collapsed-" + (card.dataset.orderId || index);
+      var closed = getPreference(preference) === "true";
+      body.hidden = closed;
+      card.classList.toggle("is-collapsed", closed);
+      button.textContent = closed ? "▸" : "▾";
+      button.setAttribute("aria-expanded", String(!closed));
       button.addEventListener("click", function () {
         var expanded = this.getAttribute("aria-expanded") !== "false";
         this.setAttribute("aria-expanded", expanded ? "false" : "true");
         body.hidden = expanded;
         card.classList.toggle("is-collapsed", expanded);
+        button.textContent = expanded ? "▸" : "▾";
+        setPreference(preference, String(expanded));
         updateCardLabels();
       });
+      if (card.dataset.orderId) {
+        var version = document.createElement("button");
+        version.type = "button";
+        version.className = "card-version";
+        version.textContent = "—";
+        version.addEventListener("click", openVersions);
+        header.appendChild(version);
+      }
       header.appendChild(button);
     });
   }
 
   function updateCardLabels() {
     if (!translations[activeLanguage]) return;
+    document.querySelectorAll(".card-version").forEach(function (button) {
+      button.title = translations[activeLanguage].coreVersionTitle + " · " + translations[activeLanguage].versionHistory;
+      button.setAttribute("aria-label", button.title + " " + button.textContent);
+    });
     document.querySelectorAll(".card-collapse").forEach(function (button) {
       var expanded = button.getAttribute("aria-expanded") !== "false";
       button.setAttribute("aria-label", translations[activeLanguage][expanded ? "collapseCard" : "expandCard"]);
@@ -133,7 +154,16 @@
     var selected = theme === "dark" ? "dark" : "light";
     root.setAttribute("data-theme", selected);
     setPreference("x4-theme", selected);
-    document.getElementById("theme-symbol").textContent = selected === "dark" ? "☼" : "☾";
+    updateThemeLabel();
+  }
+
+  function updateThemeLabel() {
+    var light = root.getAttribute("data-theme") === "light";
+    var button = document.getElementById("theme-button");
+    var label = activeLanguage === "ru" ? (light ? "Тёмная тема" : "Светлая тема") :
+      (light ? "Dark theme" : "Light theme");
+    button.setAttribute("aria-label", label);
+    button.title = label;
   }
 
   function updateSidebarLabel() {
@@ -166,8 +196,12 @@
       section.classList.toggle("active", section.getAttribute("data-view") === page);
     });
     document.querySelectorAll(".nav-item[data-page]").forEach(function (link) {
-      link.classList.toggle("active", link.getAttribute("data-page") === page);
+      var selected = link.getAttribute("data-page") === page;
+      link.classList.toggle("active", selected);
+      if (selected) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
     });
+    shell.classList.toggle("menu-editing", page === "settings");
     updatePageTitle();
     closeMobileMenu();
   }
@@ -186,6 +220,7 @@
   function updateConnectionLabel() {
     var text = translations[activeLanguage];
     document.getElementById("connection-label").textContent = connectionOnline ? text.online : (connectionKnown ? text.offline : text.connecting);
+    document.getElementById("connection-dialog-state").textContent = document.getElementById("connection-label").textContent;
   }
 
   function closeMobileMenu() {
@@ -251,10 +286,17 @@
         displayValue("api-version", data.api_version);
         displayValue("installer-version", data.installer_version);
         displayValue("history-core-version", data.version);
+        var releaseDate = document.getElementById("history-core-date");
+        releaseDate.dateTime = data.core_published_on || "";
+        releaseDate.textContent = data.core_published_on || "";
+        document.getElementById("history-core-publication").hidden = !data.core_published_on;
         displayValue("history-api-version", data.api_version);
         displayValue("history-installer-version", data.installer_version);
         displayValue("history-source-commit", data.core_commit, translations[activeLanguage].sourceRevisionUnavailable);
-        displayValue("home-version", "v" + (data.version || "—"));
+        document.querySelectorAll(".card-version").forEach(function (button) {
+          button.textContent = data.version ? "v" + data.version : "—";
+        });
+        updateCardLabels();
         displayValue("os-name", system.os_name, translations[activeLanguage].systemError);
         displayValue("os-version", system.os_version_id);
         displayValue("architecture", system.architecture);
@@ -442,7 +484,7 @@
     try {
       var parsed = JSON.parse(saved);
       if (!Array.isArray(parsed)) return defaults.slice();
-      var valid = parsed.filter(function (item) { return defaults.indexOf(item) !== -1; });
+      var valid = parsed.filter(function (item, index) { return defaults.indexOf(item) !== -1 && parsed.indexOf(item) === index; });
       defaults.forEach(function (item) { if (valid.indexOf(item) === -1) valid.push(item); });
       return valid;
     } catch (_error) { return defaults.slice(); }
@@ -457,7 +499,7 @@
   function applyModuleOrder(order) {
     var nav = document.getElementById("main-nav");
     var items = {};
-    nav.querySelectorAll('.nav-item[data-page]:not([data-page="home"])').forEach(function (item) { items[item.getAttribute("data-page")] = item; });
+    nav.querySelectorAll(".nav-module").forEach(function (item) { items[item.dataset.module] = item; });
     order.forEach(function (id) { if (items[id]) nav.appendChild(items[id]); });
   }
 
@@ -477,7 +519,36 @@
     if (!grid) return;
     var items = {};
     grid.querySelectorAll(".card").forEach(function (card) { items[card.getAttribute("data-order-id")] = card; });
-    order.forEach(function (id) { if (items[id]) grid.appendChild(items[id]); });
+    var fragment = document.createDocumentFragment();
+    var group = [];
+    function addColumns() {
+      if (!group.length) return;
+      var row = document.createElement("div");
+      row.className = "card-columns";
+      var size = Math.ceil(group.length / 2);
+      [group.slice(0, size), group.slice(size)].filter(function (column) {
+        return column.length > 0;
+      }).forEach(function (cards) {
+        var column = document.createElement("div");
+        column.className = "card-column";
+        cards.forEach(function (card) { column.appendChild(card); });
+        row.appendChild(column);
+      });
+      fragment.appendChild(row);
+      group = [];
+    }
+    order.forEach(function (id) {
+      var card = items[id];
+      if (!card) return;
+      if (card.classList.contains("card-wide")) {
+        addColumns();
+        fragment.appendChild(card);
+      } else {
+        group.push(card);
+      }
+    });
+    addColumns();
+    grid.replaceChildren(fragment);
   }
 
   function reorderValues(values, from, to) {
@@ -495,10 +566,11 @@
   function createOrderRow(id, label, values, onChange, index) {
     var item = document.createElement("li");
     item.className = "order-item";
-    item.draggable = true;
+
     item.dataset.orderId = id;
     var handle = document.createElement("span");
     handle.className = "order-handle";
+    handle.draggable = true;
     handle.setAttribute("aria-hidden", "true");
     for (var dot = 0; dot < 9; dot += 1) handle.appendChild(document.createElement("i"));
     var name = document.createElement("span");
@@ -531,6 +603,7 @@
       event.preventDefault();
       var draggedId = event.dataTransfer.getData("text/plain");
       var from = values.indexOf(draggedId);
+      if (from < 0) return;
       var to = values.indexOf(id);
       var next = reorderValues(values, from, to);
       onChange(next);
@@ -569,20 +642,49 @@
     pageSelect.value = selectedOrderView;
     var ids = cardIds(selectedOrderView);
     var cards = readOrder(cardOrderPrefix + selectedOrderView, ids);
-    applyCardOrder(selectedOrderView, cards);
+
     cardList.replaceChildren();
     cards.forEach(function (id, index) {
       var card = document.querySelector('.page[data-view="' + selectedOrderView + '"] [data-order-id="' + id + '"]');
       var heading = card && card.querySelector("h2");
       cardList.appendChild(createOrderRow(id, heading ? heading.textContent : id, cards, function (next) {
         setPreference(cardOrderPrefix + selectedOrderView, JSON.stringify(next));
+        applyCardOrder(selectedOrderView, next);
         renderOrderSettings();
       }, index));
     });
   }
 
+  function initializeModuleHandles() {
+    var nav = document.getElementById("main-nav");
+    nav.querySelectorAll(".nav-module").forEach(function (row) {
+      var handle = row.querySelector(".order-handle");
+      handle.addEventListener("dragstart", function (event) {
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", row.dataset.module);
+        row.classList.add("is-dragging");
+      });
+      handle.addEventListener("dragend", function () { row.classList.remove("is-dragging"); });
+      row.addEventListener("dragover", function (event) {
+        if (shell.classList.contains("menu-editing")) event.preventDefault();
+      });
+      row.addEventListener("drop", function (event) {
+        if (!shell.classList.contains("menu-editing")) return;
+        event.preventDefault();
+        var values = readOrder(moduleOrderKey, moduleIds());
+        var from = values.indexOf(event.dataTransfer.getData("text/plain"));
+        if (from < 0) return;
+        var next = reorderValues(values, from, values.indexOf(row.dataset.module));
+        setPreference(moduleOrderKey, JSON.stringify(next));
+        renderOrderSettings();
+      });
+    });
+  }
+
   function initializeOrdering() {
-    orderViews.forEach(function (view) { cardIds(view); });
+    orderViews.forEach(function (view) {
+      applyCardOrder(view, readOrder(cardOrderPrefix + view, cardIds(view)));
+    });
     renderOrderSettings();
   }
 
@@ -676,10 +778,11 @@
   }
 
   var versionDialog = document.getElementById("version-dialog");
-  document.getElementById("versions-button").addEventListener("click", function () {
+  function openVersions() {
     if (typeof versionDialog.showModal === "function") versionDialog.showModal();
     else versionDialog.setAttribute("open", "");
-  });
+  }
+  document.getElementById("versions-button").addEventListener("click", openVersions);
   document.getElementById("version-dialog-close").addEventListener("click", function () {
     if (typeof versionDialog.close === "function") versionDialog.close();
     else versionDialog.removeAttribute("open");
@@ -688,6 +791,13 @@
     if (event.target === versionDialog && typeof versionDialog.close === "function") versionDialog.close();
   });
 
+  var connectionDialog = document.getElementById("connection-dialog");
+  document.getElementById("connection-button").addEventListener("click", function () {
+    connectionDialog.showModal();
+  });
+  document.getElementById("connection-dialog-close").addEventListener("click", function () {
+    connectionDialog.close();
+  });
   document.getElementById("theme-button").addEventListener("click", toggleTheme);
   document.getElementById("settings-theme-button").addEventListener("click", toggleTheme);
   document.getElementById("run-report").addEventListener("click", refreshReport);
@@ -697,17 +807,31 @@
   document.getElementById("menu-button").addEventListener("click", function () {
     var open = shell.classList.toggle("sidebar-open");
     this.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) document.querySelector(".nav-item.active").focus();
+  });
+  document.getElementById("sidebar").addEventListener("click", function (event) {
+    if (event.target.closest(".nav-item") && shell.classList.contains("sidebar-open")) {
+      closeMobileMenu();
+      document.getElementById("menu-button").focus();
+    }
   });
   document.getElementById("sidebar-backdrop").addEventListener("click", closeMobileMenu);
   document.querySelectorAll("[data-language]").forEach(function (button) {
     button.addEventListener("click", function () { applyLanguage(this.getAttribute("data-language")); });
   });
   window.addEventListener("hashchange", routePage);
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && shell.classList.contains("sidebar-open")) {
+      closeMobileMenu();
+      document.getElementById("menu-button").focus();
+    }
+  });
 
   initializeCards();
   initializeOrdering();
+  initializeModuleHandles();
   initializeDataSelection();
-  applyTheme(getPreference("x4-theme") || "light");
+  applyTheme(getPreference("x4-theme") || "dark");
   applySidebarState(getPreference("x4-sidebar-collapsed") === "true", false);
   applyLanguage(activeLanguage);
   routePage();

@@ -1,8 +1,9 @@
 {
   "bundle_format": 1,
-  "core_version": "0.1.1-dev",
+  "core_version": "0.1.2-dev",
   "api_version": "0.2.1",
   "minimum_python": "3.7",
   "minimum_systemd_version": 232,
-  "installer_version": "0.2.0-dev"
+  "installer_version": "0.2.0-dev",
+  "core_published_on": "2026-12-10"
 }
