@@ -62,6 +62,29 @@ The builder writes the kit and its adjacent `.sha256` sidecar under `dist/`. Tra
 
 The installer repeats host and package checks, asks for the physical printer model, Linux release, architecture, and explicit acceptance of unverified compatibility. It requires a final typed phrase before any write or removal. Recovery and reinstall create and verify a backup first; removal offers one by default. If a clean install succeeds, open `http://<printer-ip>:8088/` from the same LAN. None of these paths has yet been run on a printer and they do not represent a generally supported release.
 
+### Installation in /home/mks/x4-manager
+
+Use the single-directory commands in the kit's `INSTALL-PUTTY.txt`. Run the home installer
+as `mks` without `sudo`. It validates the core payload, stages it alongside the downloaded
+and extracted kit, and installs the core in `/home/mks/x4-manager/app`.
+Start the web interface manually and use a local PuTTY SSH tunnel to reach port 8088.
+The home installation runs in the foreground and creates no system service or Nginx
+configuration. If the previous system installation is running on port 8088, use its original
+installer to remove it or run the home instance with `start --port 8089` and forward that
+port instead. Both paths remain available for their respective installation layouts.
+
+### Printer data and statistics
+
+In the PuTTY installer, choose **Сбор данных и статистика** for a one-time JSON snapshot. The menu offers Linux and visible hardware, live Klipper/Moonraker status, print-history totals, or a combined report. The host section works even when Klipper and Moonraker are stopped. Print totals cover jobs tracked by Moonraker's history, with durations in seconds and filament in millimetres. Missing or inaccessible API data is marked unavailable.
+
+Run the same collector from the extracted kit without sudo. Save the output locally with shell redirection if needed:
+
+```sh
+python3 core/manager_installer_cli.py --collect-data all --model x4-plus > printer-data.json
+```
+
+Omit `--model` if the physical model is unknown. The collector reads Linux and the local Moonraker API. It does not collect source log or config files, upload reports, or start a background service.
+
 ## Project direction
 
 The first printer targets are Artillery Sidewinder X4 Pro and X4 Plus. Linux 10, 11, 12, and possibly 13 are the planned test range. Support status will be established through testing on the printers after the Manager reaches a complete, reviewable state.

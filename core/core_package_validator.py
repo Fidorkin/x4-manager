@@ -377,13 +377,26 @@ def stage_package(archive_path: Path) -> dict[str, Any]:
         raise PackageValidationError("staging a core payload requires root privileges")
     if not _protected_directory(STAGING_PARENT):
         raise PackageValidationError("/opt is missing or not protected for root-only staging")
+    return _stage_package(archive_path, STAGING_PARENT)
 
+
+def stage_user_package(archive_path: Path, parent: Path) -> dict[str, Any]:
+    """Stage in an existing user-owned workspace without elevated privileges."""
+    metadata = parent.lstat()
+    if (os.geteuid() == 0 or not stat.S_ISDIR(metadata.st_mode)
+            or metadata.st_uid != os.geteuid()
+            or metadata.st_mode & (stat.S_IWGRP | stat.S_IWOTH)):
+        raise PackageValidationError("User staging requires a protected directory owned by the current user")
+    return _stage_package(archive_path, parent)
+
+
+def _stage_package(archive_path: Path, parent: Path) -> dict[str, Any]:
     validation = validate_package(archive_path, include_source_checksums=True)
     expected_checksums = validation.pop("_source_checksums")
     archive_path = archive_path.expanduser()
     revision = validation["source_revision"]
     initial_archive_digest = validation["sha256"]
-    temporary_path = Path(tempfile.mkdtemp(prefix=".x4-manager-stage-", dir=str(STAGING_PARENT)))
+    temporary_path = Path(tempfile.mkdtemp(prefix=".x4-manager-stage-", dir=str(parent)))
     directories: set[Path] = {temporary_path}
     extracted: set[str] = set()
     try:
@@ -459,7 +472,7 @@ def stage_package(archive_path: Path) -> dict[str, Any]:
                 os.fsync(descriptor)
             finally:
                 os.close(descriptor)
-        parent_fd = os.open(str(STAGING_PARENT), os.O_RDONLY)
+        parent_fd = os.open(str(parent), os.O_RDONLY)
         try:
             os.fsync(parent_fd)
         finally:
