@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 from typing import Optional
 
-from host_report import collect_report, print_human
+from host_report import collect_report
 from install_preflight import collect_install_preflight
 from console_progress import report_step
 from test_install_confirmation import confirmation_token, evaluate_test_install_confirmations
@@ -60,7 +60,6 @@ def run(archive: Path, model: Optional[str] = None) -> int:
 
     try:
         report = collect_report(model_confirmation=selected_model)
-        print_human(report)
         preflight = collect_install_preflight(archive, selected_model)
     except Exception as error:
         print("Не удалось собрать предварительную проверку: {}".format(error))

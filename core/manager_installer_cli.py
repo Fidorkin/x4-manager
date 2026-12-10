@@ -10,9 +10,11 @@ from pathlib import Path
 from typing import Any, Optional
 
 from core_package_validator import validate_package
-from host_report import collect_report, print_human
+from host_report import collect_report
+from installer_cli import STATUS_LABELS
 from install_preflight import _verify_installer_sources
 from installer_lifecycle import full_reinstall, recover_core, remove_manager
+from printer_data import SECTIONS, collect_printer_data
 from printer_stack_recovery import (
     PrinterStackRecoveryError,
     check_printer_stack,
@@ -83,7 +85,7 @@ def _choose_mode(report: dict[str, Any]) -> Optional[str]:
     choices = []
     for mode in available:
         readiness = report.get("installer_preview", {}).get("mode_readiness", {}).get(mode, {})
-        status = readiness.get("status", "неизвестно")
+        status = STATUS_LABELS.get(readiness.get("status"), "статус неизвестен")
         choices.append(("{}  [{}]".format(MODE_LABELS[mode], status), mode))
     return select_menu(
         "Выберите действие",
@@ -252,7 +254,43 @@ def _confirm_printer_stack_check(report: dict[str, Any], model: str) -> bool:
     return True
 
 
+def _print_printer_data(section: str, model: Optional[str]) -> int:
+    report = collect_printer_data(section, model)
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _choose_data_section() -> Optional[str]:
+    return select_menu(
+        "Сбор данных и статистика",
+        [
+            ("Система и устройства", "system"),
+            ("Состояние Klipper и Moonraker", "printer"),
+            ("Итоги печати из истории Moonraker", "statistics"),
+            ("Полный отчёт", "all"),
+            ("Назад", None),
+        ],
+        "Разовый локальный снимок. Результат выводится в терминал в формате JSON.",
+    )
+
+
 def run(archive: Path, model: Optional[str] = None) -> int:
+    while True:
+        category = select_menu(
+            "Выберите категорию",
+            [
+                ("Установка и обслуживание", "maintenance"),
+                ("Сбор данных и статистика", "collection"),
+                ("Выход", None),
+            ],
+        )
+        if category is None:
+            return 0
+        if category == "maintenance":
+            break
+        section = _choose_data_section()
+        if section is not None:
+            return _print_printer_data(section, model)
     if os.geteuid() != 0:
         print("Запустите установщик через sudo; до подтверждений система не меняется.")
         return 2
@@ -267,9 +305,11 @@ def run(archive: Path, model: Optional[str] = None) -> int:
         print("Предварительная проверка не пройдена: {}".format(error))
         print("Файлы и службы не изменены.")
         return 2
-    print_human(report)
-    print("\nПакет: {} {}".format(package.get("core_version"), package.get("source_revision")))
-    print("В пакет не входят Linux/eMMC-образы, прошивки, модули и расширения.")
+    system = report["system"]
+    print("\n{}".format(MODEL_LABELS[selected_model]))
+    print("Linux: {} ({})".format(system.get("os_name") or system.get("os_id") or "не определён",
+                                  system.get("architecture") or "архитектура не определена"))
+    print("Пакет: {} {}".format(package.get("core_version"), package.get("source_revision")))
     mode = _choose_mode(report)
     if mode is None:
         return 0
@@ -329,12 +369,19 @@ def run(archive: Path, model: Optional[str] = None) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("archive", type=Path,
+    parser.add_argument("archive", type=Path, nargs="?",
                         help="validated offline core package with adjacent .sha256 sidecar")
     parser.add_argument("--model", choices=tuple(MODEL_LABELS),
                         help="skip model menu only when the physical printer is confirmed")
-    parser.add_argument("--json", action="store_true", help="print the read-only diagnostic report")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true", help="print the read-only diagnostic report")
+    output.add_argument("--collect-data", choices=(*SECTIONS, "all"),
+                        help="print a local printer snapshot as JSON without sudo or a payload")
     args = parser.parse_args()
+    if args.collect_data:
+        return _print_printer_data(args.collect_data, args.model)
+    if args.archive is None:
+        parser.error("archive is required for the installer or --json")
     if args.json:
         if not args.model:
             parser.error("--json requires --model")
