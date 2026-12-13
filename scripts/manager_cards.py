@@ -1,6 +1,8 @@
 """Install the X4 card runtime alongside the validated home installer payload."""
 import base64
+import getpass
 import gzip
+import hmac
 import hashlib
 import json
 import os
@@ -8,7 +10,6 @@ from pathlib import Path
 import re
 import secrets
 import shutil
-import shlex
 import subprocess
 import sys
 import tempfile
@@ -103,6 +104,10 @@ def sync(install=None):
     global last_sync
     with LOCK:
         state = json.loads(STATE.read_text())
+        if not server_enabled():
+            if install:
+                raise PermissionError("server_disabled")
+            return dict(state, online=False, server_enabled=False)
         if install or time.monotonic() - last_sync >= 25 or not last_sync:
             try:
                 latest = fetch()
@@ -118,7 +123,7 @@ def sync(install=None):
             except (OSError, ValueError, KeyError, TypeError):
                 if install:
                     raise
-                return dict(state, online=False)
+                return dict(state, online=False, server_enabled=True)
         if install:
             key = install["id"]
             if install["revision"] != state["revision"]:
@@ -128,7 +133,7 @@ def sync(install=None):
             check_package(item, key, entry)
             state["items"][key] = item
             save(STATE, state)
-        return dict(state, online=True)
+        return dict(state, online=True, server_enabled=True)
 
 
 def service(name):
@@ -138,105 +143,74 @@ def service(name):
         return "—"
 
 
-def authorize(operation):
-    if os.geteuid() == 0:
-        raise SystemExit("Run as the user running X4 Manager.")
-    token = secrets.token_urlsafe(24)
-    save(STATE.parent / ("." + operation + "-authorization"), {
-        "hash": hashlib.sha256(token.encode()).hexdigest(),
-        "expires": time.time() + 180,
-    })
-    print(token)
+MAINTENANCE_HELPER = "#!/usr/bin/python3\nimport ipaddress\nimport json\nimport os\nfrom pathlib import Path\nimport shutil\nimport stat\nimport subprocess\nimport sys\n\nROOT = Path(\"/home/mks/x4-manager\")\nHELPER = \"/usr/local/sbin/x4-manager-maintenance\"\nRULE = Path(\"/var/lib/x4-manager-local/ufw.json\")\nUNIT = \"x4-manager-home.service\"\n\n\ndef run(*args, **kwargs):\n    return subprocess.run(args, check=True, **kwargs)\n\n\ndef firewall():\n    ufw = shutil.which(\"ufw\")\n    if not ufw or RULE.exists():\n        return\n    status = run(ufw, \"status\", stdout=subprocess.PIPE, text=True,\n                 env=dict(os.environ, LC_ALL=\"C\")).stdout\n    if \"Status: active\" not in status:\n        return\n    route = run(\"ip\", \"-j\", \"-4\", \"route\", \"get\", \"192.0.2.1\",\n                stdout=subprocess.PIPE, text=True)\n    choice = json.loads(route.stdout)[0]\n    dev, ip = choice[\"dev\"], choice[\"prefsrc\"]\n    if dev == \"lo\" or not ipaddress.ip_address(ip).is_private:\n        raise ValueError(\"No private IPv4 interface\")\n    interfaces = run(\"ip\", \"-j\", \"-4\", \"addr\", \"show\", \"dev\", dev,\n                     stdout=subprocess.PIPE, text=True)\n    mask = next(row[\"prefixlen\"] for interface in json.loads(interfaces.stdout)\n                for row in interface[\"addr_info\"] if row[\"local\"] == ip)\n    network = str(ipaddress.ip_network(\"{}/{}\".format(ip, mask), strict=False))\n    args = [\"in\", \"on\", dev, \"proto\", \"tcp\", \"from\", network, \"to\", \"any\", \"port\", \"8088\"]\n    output = run(ufw, \"allow\", *args, stdout=subprocess.PIPE, text=True,\n                 env=dict(os.environ, LC_ALL=\"C\")).stdout\n    print(output, end=\"\")\n    if \"Rule added\" in output:\n        RULE.parent.mkdir(mode=0o700, exist_ok=True)\n        RULE.write_text(json.dumps(args))\n\n\ndef remove(path):\n    if path.is_symlink() or path.is_file():\n        path.unlink()\n    elif path.is_dir():\n        run(\"rm\", \"-rf\", \"--one-file-system\", \"--\", str(path))\n\n\ndef cleanup(mask):\n    if ROOT.resolve() != ROOT or ROOT.stat().st_uid != Path(\"/home/mks\").stat().st_uid:\n        raise ValueError(\"Unexpected Manager workspace\")\n    if mask & 1:\n        run(\"systemctl\", \"disable\", \"--now\", UNIT)\n        Path(\"/etc/systemd/system\", UNIT).unlink()\n        run(\"systemctl\", \"daemon-reload\")\n        result = subprocess.run([\"pkill\", \"-TERM\", \"-u\", \"mks\", \"-f\",\n                                 r\"^(/usr/bin/)?python3(\\.[0-9]+)?( -B)? /home/mks/x4-manager/app/core/api_server\\.py([[:space:]]|$)\"])\n        if result.returncode not in (0, 1):\n            raise RuntimeError(\"Could not stop manual Manager process\")\n        remove(ROOT / \"app\")\n        if RULE.exists():\n            run(\"ufw\", \"--force\", \"delete\", \"allow\", *json.loads(RULE.read_text()))\n            RULE.unlink()\n            RULE.parent.rmdir()\n    if mask & 2:\n        for path in ROOT.iterdir():\n            if path.name.startswith(\"x4-manager-test-install-kit-\"):\n                remove(path)\n    if mask & 4:\n        for path in ROOT.glob(\".app-backup.*\"):\n            remove(path)\n    if mask & 1:\n        Path(\"/etc/sudoers.d/x4-manager-maintenance\").unlink()\n        Path(HELPER).unlink()\n        if not any(ROOT.iterdir()):\n            ROOT.rmdir()\n\n\nRDP_SCRIPT = 'set -eu\\ngrep -Eq \\'^VERSION_ID=\"?10\"?$\\' /etc/os-release\\ntest \"$(findmnt -n -o SOURCE -T /var/log)\" = /dev/zram1\\ntest \"$(systemctl show -p User --value xrdp)\" = xrdp\\ntest \"$(systemctl show -p Group --value xrdp)\" = xrdp\\ntest ! -e /var/log/xrdp.log && test ! -L /var/log/xrdp.log || { echo \\'XRDP log exists; check journalctl -u xrdp.\\' >&2; exit 1; }\\nif systemctl is-active --quiet xrdp; then exit 1; fi\\ninstall -d /etc/systemd/system/xrdp.service.d\\nsh -c \\'set -C; umask 022; cat > /etc/systemd/system/xrdp.service.d/20-xrdp-log.conf\\' <<\\'X4XRDP\\'\\n[Unit]\\nAfter=armbian-zram-config.service armbian-ramlog.service\\nRequiresMountsFor=/var/log\\n\\n[Service]\\nExecStartPre=+/bin/sh -c \\'echo \"f /var/log/xrdp.log 0640 xrdp xrdp - -\" | /usr/bin/systemd-tmpfiles --create -\\'\\nX4XRDP\\nrollback() {\\n  rm -f /etc/systemd/system/xrdp.service.d/20-xrdp-log.conf\\n  systemctl daemon-reload\\n}\\ntrap rollback EXIT\\nsystemctl daemon-reload\\nsystemctl restart xrdp\\nsleep 3\\nsystemctl is-active xrdp\\nss -H -ltn \\'( sport = :3389 )\\' | grep LISTEN\\ntrap - EXIT\\n'\n\naction = sys.argv[1]\nif action == \"firewall\" and len(sys.argv) == 2:\n    try:\n        firewall()\n    except (OSError, ValueError, KeyError, IndexError, StopIteration, subprocess.SubprocessError) as error:\n        print(\"Manager port 8088: check local UFW rule ({})\".format(error), file=sys.stderr)\nelif action in (\"uninstall\", \"apply\") and len(sys.argv) == 3 and sys.argv[2] in \"1 2 3 4 5 6 7\".split():\n    if action == \"uninstall\":\n        run(\"systemd-run\", \"--unit=x4-manager-uninstall\", \"--collect\",\n            \"--on-active=4s\", HELPER, \"apply\", sys.argv[2])\n    else:\n        cleanup(int(sys.argv[2]))\nelif action == \"repair-rdp\" and len(sys.argv) == 2:\n    run(\"/bin/bash\", \"-c\", RDP_SCRIPT)\nelse:\n    raise SystemExit(2)\n"
+MAINTENANCE_BIN = "/usr/local/sbin/x4-manager-maintenance"
+CHALLENGES = {}
+SECURITY_LOCK = threading.Lock()
+PASSWORD_FILE = STATE.parent / ".maintenance-password"
+MODE_FILE = STATE.parent / ".server-mode"
 
 
-RDP_REPAIR = "set -eu\ngrep -Eq '^VERSION_ID=\"?10\"?$' /etc/os-release\ntest \"$(findmnt -n -o SOURCE -T /var/log)\" = /dev/zram1\ntest \"$(systemctl show -p User --value xrdp)\" = xrdp\ntest \"$(systemctl show -p Group --value xrdp)\" = xrdp\ntest ! -e /var/log/xrdp.log && test ! -L /var/log/xrdp.log || { echo 'XRDP log exists; check journalctl -u xrdp.' >&2; exit 1; }\nif systemctl is-active --quiet xrdp; then exit 1; fi\nsudo -n install -d /etc/systemd/system/xrdp.service.d\nsudo -n sh -c 'set -C; umask 022; cat > /etc/systemd/system/xrdp.service.d/20-xrdp-log.conf' <<'X4XRDP'\n[Unit]\nAfter=armbian-zram-config.service armbian-ramlog.service\nRequiresMountsFor=/var/log\n\n[Service]\nExecStartPre=+/bin/sh -c 'echo \"f /var/log/xrdp.log 0640 xrdp xrdp - -\" | /usr/bin/systemd-tmpfiles --create -'\nX4XRDP\nrollback() {\n  sudo -n rm -f /etc/systemd/system/xrdp.service.d/20-xrdp-log.conf\n  sudo -n systemctl daemon-reload\n}\ntrap rollback EXIT\nsudo -n systemctl daemon-reload\nsudo -n systemctl restart xrdp\nsleep 3\nsystemctl is-active xrdp\nss -H -ltn '( sport = :3389 )' | grep LISTEN\ntrap - EXIT"
+def server_enabled():
+    return not MODE_FILE.is_file() or MODE_FILE.read_text() != "offline"
 
 
-def repair_rdp(token):
-    with REPAIR_LOCK:
-        authorization = STATE.parent / ".rdp-authorization"
-        try:
-            expected = json.loads(authorization.read_text())
-        except FileNotFoundError:
-            raise PermissionError("authorization_required")
-        digest = hashlib.sha256(token.encode()).hexdigest()
-        if expected["expires"] < time.time() or not secrets.compare_digest(expected["hash"], digest):
-            raise PermissionError("authorization_required")
-        data = sync()
-        item = data["items"].get("system-rdp", {})
-        if "system-rdp" not in data["catalog"] or item.get("action") != "repair-xrdp-log":
-            raise ValueError("extension_disabled")
-        authorization.unlink()
-        result = subprocess.run(["/bin/bash", "-c", RDP_REPAIR],
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                timeout=45, text=True)
-        return {"ok":result.returncode == 0, "output":result.stdout[-3000:]}
+def configure_maintenance():
+    if not PASSWORD_FILE.is_file():
+        password = getpass.getpass("Пароль обслуживания Manager (мин. 12 символов, Enter — пропустить): ")
+        while password and len(password) < 12:
+            password = getpass.getpass("Нужно минимум 12 символов. Пароль обслуживания: ")
+        if password:
+            while password != getpass.getpass("Повтори пароль обслуживания: "):
+                password = getpass.getpass("Пароли не совпали. Введи новый пароль (мин. 12 символов): ")
+                if len(password) < 12:
+                    raise SystemExit("Пароль обслуживания должен содержать минимум 12 символов.")
+            salt = secrets.token_hex(16)
+            key = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), 4096)
+            save(PASSWORD_FILE, {"salt":salt, "key":key.hex()})
+    with tempfile.TemporaryDirectory() as temporary:
+        helper = Path(temporary) / "helper"
+        helper.write_text(MAINTENANCE_HELPER)
+        sudoers = Path(temporary) / "sudoers"
+        commands = [MAINTENANCE_BIN + " repair-rdp"]
+        commands.extend(MAINTENANCE_BIN + " uninstall " + str(mask) for mask in range(1,8))
+        sudoers.write_text("mks ALL=(root) NOPASSWD: " + ", ".join(commands) + "\n")
+        subprocess.run(["sudo", "install", "-o", "root", "-g", "root", "-m", "0755",
+                        str(helper), MAINTENANCE_BIN], check=True)
+        if PASSWORD_FILE.is_file():
+            subprocess.run(["sudo", "/usr/sbin/visudo", "-cf", str(sudoers)], check=True)
+            subprocess.run(["sudo", "install", "-o", "root", "-g", "root", "-m", "0440",
+                            str(sudoers), "/etc/sudoers.d/x4-manager-maintenance"], check=True)
+        subprocess.run(["sudo", MAINTENANCE_BIN, "firewall"], check=True)
 
 
-UNINSTALL_SCRIPT = "set -eu\nworkspace=/home/mks/x4-manager\nunit=/etc/systemd/system/x4-manager-home.service\ntest -d \"$workspace\"\ntest \"$(realpath -- \"$workspace\")\" = \"$workspace\"\ntest -f \"$workspace/app/core/manager_cards.py\"\nif systemctl cat x4-manager-home.service >/dev/null 2>&1; then\n    systemctl disable --now x4-manager-home.service\nfi\nrm -f -- \"$unit\" /etc/systemd/system/multi-user.target.wants/x4-manager-home.service\nsystemctl daemon-reload\npkill -TERM -u mks -f '^(/usr/bin/)?python3(\\.[0-9]+)?( -B)? /home/mks/x4-manager/app/core/api_server\\.py([[:space:]]|$)' || [ \"$?\" -eq 1 ]\nrm -rf --one-file-system -- \"$workspace\"\ntest ! -e \"$workspace\"\nprintf '%s\\n' 'X4 Manager installation removed.'"
+def maintenance_challenge(address):
+    if not PASSWORD_FILE.is_file():
+        raise PermissionError("maintenance_password_missing")
+    with SECURITY_LOCK:
+        now = time.monotonic()
+        for nonce, (_, expires) in list(CHALLENGES.items()):
+            if expires <= now or len(CHALLENGES) >= 128:
+                del CHALLENGES[nonce]
+        nonce = secrets.token_hex(24)
+        CHALLENGES[nonce] = (address, now + 60)
+    return {"nonce":nonce, "salt":json.loads(PASSWORD_FILE.read_text())["salt"]}
 
 
-def authorize_uninstall():
-    if os.geteuid() == 0:
-        raise SystemExit("Run as mks without sudo. The command will request sudo itself.")
-    marker_id = secrets.token_hex(16)
-    marker = STATE.parent / (".uninstall-confirm-" + marker_id)
-    wait_for_confirmation = """
-set -eu
-marker=$1
-attempt=0
-while [ "$attempt" -lt 180 ]; do
-    if [ -f "$marker" ]; then
-        rm -f -- "$marker"
-        sleep 3
-        exit 0
-    fi
-    sleep 1
-    attempt=$((attempt + 1))
-done
-exit 3
-"""
-    # The privileged service receives a fixed command. The only parameter is a
-    # fresh marker path generated here, independently of any HTTP input.
-    script = "(/bin/sh -c " + shlex.quote(wait_for_confirmation) + ' wait "$1") || exit $?\n'
-    script += UNINSTALL_SCRIPT
-    subprocess.run(
-        ["sudo", "/usr/bin/systemd-run", "--unit=x4-manager-uninstall",
-         "--collect", "--property=RuntimeMaxSec=210",
-         "/bin/sh", "-c", script, "uninstall", str(marker)],
-        check=True,
-    )
-    token = secrets.token_urlsafe(24)
-    save(STATE.parent / ".uninstall-authorization", {
-        "hash": hashlib.sha256(token.encode()).hexdigest(),
-        "expires": time.time() + 175,
-        "marker": marker_id,
-    })
-    print(token)
-
-
-def schedule_uninstall(token):
-    with UNINSTALL_LOCK:
-        workspace = Path("/home/mks/x4-manager")
-        if ROOT != workspace / "app" / "core" or workspace.resolve() != workspace:
-            raise ValueError("unsupported_installation")
-        authorization = STATE.parent / ".uninstall-authorization"
-        try:
-            expected = json.loads(authorization.read_text())
-        except FileNotFoundError:
-            raise PermissionError("authorization_required")
-        digest = hashlib.sha256(token.encode()).hexdigest()
-        if expected["expires"] < time.time() or not secrets.compare_digest(expected["hash"], digest):
-            raise PermissionError("authorization_required")
-        if not re.fullmatch(r"[a-f0-9]{32}", expected["marker"]):
-            raise PermissionError("authorization_required")
-        if service("x4-manager-uninstall.service") != "active":
-            return False
-        marker = STATE.parent / (".uninstall-confirm-" + expected["marker"])
-        authorization.unlink()
-        with marker.open("x"):
-            pass
-        return True
+def verify_maintenance(address, body, action, mask):
+    with SECURITY_LOCK:
+        nonce = body.get("nonce")
+        proof = body.get("proof")
+        if not isinstance(nonce, str) or not isinstance(proof, str):
+            raise PermissionError("invalid_maintenance_password")
+        stored = CHALLENGES.pop(nonce, None)
+        if not stored or stored[0] != address or stored[1] < time.monotonic():
+            raise PermissionError("invalid_maintenance_password")
+        key = bytes.fromhex(json.loads(PASSWORD_FILE.read_text())["key"])
+        message = "{}:{}:{}".format(nonce, action, mask)
+        expected = hmac.new(key, message.encode(), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(expected, proof):
+            raise PermissionError("invalid_maintenance_password")
 
 
 def handle(handler, install=False):
@@ -244,24 +218,42 @@ def handle(handler, install=False):
         body = None
         if install:
             size = int(handler.headers.get("Content-Length", "0"))
-            if (not 0 < size <= 512 or handler.headers.get("X-X4-Action") not in ("install", "repair-rdp", "uninstall")
+            if (not 0 < size <= 512 or handler.headers.get("X-X4-Action") not in ("install", "repair-rdp", "uninstall", "maintenance-challenge", "server-mode")
                     or handler.headers.get("Origin") != "http://" + handler.headers.get("Host", "")):
                 return handler._send_json(403, {"error":"invalid_request"})
             body = json.loads(handler.rfile.read(size))
             if not isinstance(body, dict) or not body:
                 raise ValueError("missing action")
             action = handler.headers.get("X-X4-Action")
+            if action == "maintenance-challenge":
+                return handler._send_json(200, maintenance_challenge(handler.client_address[0]))
+            if action == "server-mode":
+                if type(body.get("enabled")) is not bool:
+                    raise ValueError("invalid_mode")
+                with LOCK:
+                    if body["enabled"]:
+                        if MODE_FILE.exists():
+                            MODE_FILE.unlink()
+                    else:
+                        MODE_FILE.write_text("offline")
+                return handler._send_json(200, {"server_enabled":body["enabled"]})
             if action in ("repair-rdp", "uninstall"):
-                token = body.get("token")
-                if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{32}", token):
-                    raise PermissionError("authorization_required")
+                mask = body.get("mask", 0)
+                if action == "uninstall" and (type(mask) is not int or not 1 <= mask <= 7):
+                    raise ValueError("invalid_selection")
+                verify_maintenance(handler.client_address[0], body, action, mask)
+                if action == "repair-rdp":
+                    data = sync()
+                    item = data["items"].get("system-rdp", {})
+                    if "system-rdp" not in data["catalog"] or item.get("action") != "repair-xrdp-log":
+                        raise ValueError("extension_disabled")
+                command = ["sudo", "-n", MAINTENANCE_BIN, action]
                 if action == "uninstall":
-                    if body.get("confirm") is not True:
-                        raise PermissionError("confirmation_required")
-                    if not schedule_uninstall(token):
-                        return handler._send_json(503, {"error":"uninstall_not_scheduled"})
-                    return handler._send_json(202, {"scheduled":True})
-                return handler._send_json(200, repair_rdp(token))
+                    command.append(str(mask))
+                with REPAIR_LOCK if action == "repair-rdp" else UNINSTALL_LOCK:
+                    result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                            timeout=50, text=True)
+                return handler._send_json(200, {"ok":result.returncode == 0, "output":result.stdout[-3000:]})
         data = sync(body)
         info = os.statvfs("/")
         values = {
@@ -336,6 +328,11 @@ def install_runtime(app, bundle, previous_path=None):
             raise ValueError("older catalog snapshot")
         for key, item in previous["items"].items():
             bundle["items"].setdefault(key, item)
+        for name in (".maintenance-password", ".server-mode"):
+            old = previous_path.parent / name
+            if old.is_file():
+                shutil.copyfile(str(old), str(app / name))
+                (app / name).chmod(0o600)
     if "import manager_cards" not in source:
         if "    do_POST = _method_not_allowed" not in source or "    def do_GET(self)" not in source:
             raise ValueError("unknown server version")
@@ -745,10 +742,8 @@ RELEASE_DESIGN = (
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "authorize-uninstall":
-        authorize_uninstall()
-    elif sys.argv[1] == "authorize-rdp":
-        authorize("rdp")
+    if sys.argv[1] == "configure-maintenance":
+        configure_maintenance()
     elif sys.argv[1] == "download":
         package = fetch(kit=1)
         check_catalog(package)
