@@ -26,6 +26,88 @@
     status.hidden=!text;
     status.textContent=text;
   };
+  // SHA-256/HMAC fallback for the printer's local HTTP interface.
+  const hashConstants=Uint32Array.from([
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+  ]);
+  const rotate=(value,count)=>(value>>>count)|(value<<(32-count));
+  function sha256(data){
+    const padded=new Uint8Array(Math.ceil((data.length+9)/64)*64);
+    padded.set(data);padded[data.length]=128;
+    const input=new DataView(padded.buffer);
+    input.setUint32(padded.length-4,data.length*8);
+    const hash=Uint32Array.of(0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19);
+    const words=new Uint32Array(64);
+    for(let offset=0;offset<padded.length;offset+=64){
+      for(let i=0;i<16;i++)words[i]=input.getUint32(offset+i*4);
+      for(let i=16;i<64;i++){
+        const a=words[i-15],b=words[i-2];
+        words[i]=words[i-16]+(rotate(a,7)^rotate(a,18)^(a>>>3))+words[i-7]+(rotate(b,17)^rotate(b,19)^(b>>>10));
+      }
+      let [a,b,c,d,e,f,g,h]=hash;
+      for(let i=0;i<64;i++){
+        const first=(h+(rotate(e,6)^rotate(e,11)^rotate(e,25))+((e&f)^(~e&g))+hashConstants[i]+words[i])>>>0;
+        const second=((rotate(a,2)^rotate(a,13)^rotate(a,22))+((a&b)^(a&c)^(b&c)))>>>0;
+        h=g;g=f;f=e;e=(d+first)>>>0;d=c;c=b;b=a;a=(first+second)>>>0;
+      }
+      [a,b,c,d,e,f,g,h].forEach((value,i)=>{hash[i]+=value;});
+    }
+    const result=new Uint8Array(32);
+    const output=new DataView(result.buffer);
+    hash.forEach((value,i)=>output.setUint32(i*4,value));
+    return result;
+  }
+  function hmac(key,message){
+    if(key.length>64)key=sha256(key);
+    const inner=new Uint8Array(64+message.length),outer=new Uint8Array(96);
+    inner.fill(0x36,0,64);outer.fill(0x5c,0,64);
+    key.forEach((value,i)=>{inner[i]^=value;outer[i]^=value;});
+    inner.set(message,64);outer.set(sha256(inner),64);
+    return sha256(outer);
+  }
+  async function post(action,body){
+    const response=await fetch("/api/manager-cards",{
+      method:"POST",headers:{"Content-Type":"application/json","X-X4-Action":action},
+      body:JSON.stringify(body)
+    });
+    const data=await response.json();
+    if(!response.ok)throw Error(data.error);
+    return data;
+  }
+  async function maintenance(action,password,mask=0){
+    const {nonce,salt}=await post("maintenance-challenge",{request:true});
+    const encoder=new TextEncoder(),key=encoder.encode(password);
+    let block=hmac(key,encoder.encode(salt+"\x00\x00\x00\x01"));
+    const derived=block.slice();
+    for(let i=1;i<4096;i++){
+      block=hmac(key,block);
+      block.forEach((value,j)=>{derived[j]^=value;});
+    }
+    const proof=Array.from(hmac(derived,encoder.encode(nonce+":"+action+":"+mask)),v=>v.toString(16).padStart(2,"0")).join("");
+    return post(action,{nonce,proof,mask});
+  }
+  function passwordField(){
+    const field=make("input","");
+    field.type="password";
+    field.autocomplete="current-password";
+    field.placeholder=label("Пароль обслуживания Manager","Manager maintenance password");
+    field.setAttribute("aria-label",field.placeholder);
+    return field;
+  }
+  function maintenanceError(error){
+    const messages={
+      maintenance_password_missing:label("Пароль обслуживания не настроен. Обнови Manager через установщик и задай пароль.","Maintenance password is missing. Update Manager and set the password in the installer."),
+      invalid_maintenance_password:label("Неверный пароль обслуживания или истекло время подтверждения.","Incorrect maintenance password or expired request.")
+    };
+    return messages[error.message] || label("Операция не выполнена.","Operation failed.")+" "+error.message;
+  }
   const versions=document.getElementById("versions-button");
   if(versions){
     const remove=make("button","");
@@ -47,66 +129,89 @@
     remove.onclick=()=>{
       const dialog=make("dialog","");
       dialog.append(make("h2",remove.title));
-      dialog.append(make("p",label(
-        "Будут удалены приложение, расширения, данные и копии внутри /home/mks/x4-manager, а также служба автозапуска Manager.",
-        "The application, extensions, data and backups inside /home/mks/x4-manager and the Manager startup service will be removed."
-      )));
-      dialog.append(make("p",label("Создай одноразовый код в PuTTY от имени mks и подтверди запуск через sudo, если потребуется. Код действует около трёх минут.","Generate a one-time code over SSH as mks and approve the sudo request if prompted. The code expires in about three minutes.")));
-      dialog.append(make("pre","python3 -B /home/mks/x4-manager/app/core/manager_cards.py authorize-uninstall"));
-      const token=make("input","");
-      token.type="password";
-      token.autocomplete="off";
-      token.maxLength=32;
-      token.setAttribute("aria-label",label("Одноразовый код","One-time code"));
-      const confirm=make("button",label("Удалить полностью","Uninstall completely"));
-      confirm.type="button";
-      confirm.style.backgroundColor="#b91c1c";
-      confirm.style.color="#fff";
+      const options=make("fieldset","");
+      options.append(make("legend",label("Что удалить","Items to remove")));
+      const selected=[
+        [1,"Приложение, автозапуск, данные и расширения","Application, startup service, data and extensions"],
+        [2,"Скачанные архивы и файлы установщика в папке Manager","Downloaded archives and installer files in the Manager folder"],
+        [4,"Резервные копии Manager","Manager backups"]
+      ].map(([mask,ru,en])=>{
+        const row=make("label","");
+        row.style.display="block";
+        const box=make("input","");
+        box.type="checkbox";
+        box.checked=true;
+        row.append(box,document.createTextNode(" "+label(ru,en)));
+        options.append(row);
+        return [mask,box];
+      });
+      const field=passwordField();
       const cancel=make("button",label("Отмена","Cancel"));
       cancel.type="button";
       cancel.onclick=()=>dialog.close();
-      const status=make("p","");
-      status.setAttribute("role","status");
+      const confirm=make("button",label("Удалить выбранное","Remove selected"));
+      confirm.type="button";
+      confirm.style.backgroundColor="#b91c1c";
+      confirm.style.color="#fff";
+      const result=make("pre","");
+      result.setAttribute("role","status");
+      const selection=()=>selected.reduce((sum,[mask,box])=>sum+(box.checked?mask:0),0);
+      options.onchange=()=>{confirm.disabled=!selection();};
       confirm.onclick=async()=>{
-        if(!/^[A-Za-z0-9_-]{32}$/.test(token.value.trim())){
-          status.textContent=label("Введи одноразовый код из PuTTY.","Enter the one-time code from SSH.");
-          return;
-        }
+        if(!field.value || !selection())return;
+        const mask=selection(),password=field.value;
+        field.value="";
         confirm.disabled=true;
-        const code=token.value.trim();
-        token.value="";
-        let scheduled=false;
+        options.disabled=true;
         try{
-          const reply=await fetch("/api/manager-cards",{
-            method:"POST",headers:{"Content-Type":"application/json","X-X4-Action":"uninstall"},
-            body:JSON.stringify({token:code,confirm:true})
-          });
-          const data=await reply.json();
-          if(!reply.ok || !data.scheduled)throw Error(data.error);
-          scheduled=true;
-          status.textContent=label(
-            "Удаление запланировано. Страница перестанет открываться. Результат можно посмотреть по SSH командой journalctl -u x4-manager-uninstall.service.",
-            "Uninstallation is scheduled. This page will become unavailable. Check the result over SSH with journalctl -u x4-manager-uninstall.service."
-          );
+          const answer=await maintenance("uninstall",password,mask);
+          if(!answer.ok)throw Error(answer.output);
+          result.textContent=label("Удаление выбранного запланировано.","Removal of the selected items is scheduled.");
           cancel.textContent=label("Закрыть","Close");
-          token.disabled=true;
+          field.disabled=true;
         }catch(error){
-          status.textContent=error.message==="authorization_required"?label("Получи новый одноразовый код.","Generate a new one-time code."):label(
-            "Удаление не запустилось. Проверь доступ mks к sudo. Если код истёк, получи новый в PuTTY.",
-            "Uninstallation did not start. Check sudo access for mks. If the code has expired, get a new one over SSH."
-          );
-        }finally{
-          confirm.disabled=scheduled;
+          result.textContent=maintenanceError(error);
+          confirm.disabled=false;
+          options.disabled=false;
         }
       };
-      dialog.append(token,cancel,confirm,status);
+      dialog.append(options,field,cancel,confirm,result);
       dialog.addEventListener("close",()=>dialog.remove(),{once:true});
       document.body.append(dialog);
       dialog.showModal();
       cancel.focus();
     };
   }
-  let state, busy=false;
+  let state, busy=false, serverMode=true;
+  const oldConnection=document.getElementById("connection-button");
+  const modeButton=make("button","ONLINE");
+  modeButton.type="button";
+  modeButton.className="connection-state";
+  modeButton.setAttribute("role","switch");
+  function paintMode(){
+    modeButton.textContent=serverMode?"ONLINE":"OFFLINE";
+    modeButton.dataset.mode=serverMode?"online":"offline";
+    modeButton.setAttribute("aria-checked",String(serverMode));
+    modeButton.title=label("Подключение к серверу обновлений","Connection to the update server");
+    modeButton.setAttribute("aria-label",modeButton.title);
+    modeButton.style.color=serverMode?"var(--accent)":"var(--muted)";
+  }
+  if(oldConnection){
+    oldConnection.before(modeButton);
+    oldConnection.hidden=true;
+    oldConnection.style.display="none";
+  }
+  paintMode();
+  modeButton.onclick=async()=>{
+    modeButton.disabled=true;
+    try{
+      const data=await post("server-mode",{enabled:!serverMode});
+      serverMode=data.server_enabled;
+      paintMode();
+      await sync();
+    }catch(error){notify(label("Не удалось изменить режим сервера.","Could not change server mode."));}
+    finally{modeButton.disabled=false;}
+  };
   for(const card of cards.values())card.style.display="none";
   function paint() {
     if(!state)return;
@@ -175,38 +280,28 @@
           section.append(frame);
         }
         if(selected.action==="repair-xrdp-log"){
-          const help=make("p",label("Получите одноразовый код в PuTTY. Он действует 3 минуты.","Get a one-time code over SSH. It expires after three minutes."));
-          const authorize=make("pre","python3 -B /home/mks/x4-manager/app/core/manager_cards.py authorize-rdp");
-          const token=make("input","");
-          token.type="password";
-          token.autocomplete="off";
-          token.setAttribute("aria-label",label("Одноразовый код","One-time code"));
+          const field=passwordField();
           const repair=make("button",label("Исправить RDP","Repair RDP"));
           const result=make("pre","");
           result.setAttribute("role","status");
           repair.onclick=async()=>{
-            if(busy)return;
+            if(busy || !field.value)return;
+            const password=field.value;
+            field.value="";
             busy=true;
             repair.disabled=true;
             result.textContent=label("Проверяю XRDP…","Checking XRDP…");
-            const code=token.value.trim();
-            token.value="";
             try{
-              const response=await fetch("/api/manager-cards",{
-                method:"POST",headers:{"Content-Type":"application/json","X-X4-Action":"repair-rdp"},
-                body:JSON.stringify({token:code})
-              });
-              const data=await response.json();
-              if(!response.ok)throw Error(data.error);
-              result.textContent=(data.ok?label("XRDP запущен, порт 3389 открыт.","XRDP is running and listening on port 3389."):label("Исправление не применилось. Проверьте условия и вывод команды.","Repair did not complete. Check the prerequisites and output."))+"\n"+data.output;
+              const data=await maintenance("repair-rdp",password);
+              result.textContent=(data.ok?label("XRDP запущен, порт 3389 открыт.","XRDP is running and listening on port 3389."):label("Исправление не применилось.","Repair did not complete."))+"\n"+data.output;
             }catch(error){
-              result.textContent=error.message==="authorization_required"?label("Получите новый одноразовый код.","Get a new one-time code."):label("Ошибка исправления XRDP.","XRDP repair failed.")+" "+error.message;
+              result.textContent=maintenanceError(error);
             }finally{
               busy=false;
               repair.disabled=false;
             }
           };
-          section.append(help,authorize,token,repair,result);
+          section.append(field,repair,result);
           const manual=make("details","");
           manual.append(make("summary",label("Исправление вручную через PuTTY","Manual repair over SSH")));
           const command=make("textarea",repairCommand);
@@ -267,13 +362,15 @@
       if(!response.ok)throw Error();
       const result=await response.json();
       state=result;
+      serverMode=result.server_enabled!==false;
+      paintMode();
       paint();
       notify("");
       controls.replaceChildren(make("h2",label("Расширения","Extensions")));
       const refresh=make("button",label("Проверить обновления","Check for updates"));
       refresh.onclick=()=>sync();
       controls.append(refresh);
-      if(!state.online)controls.append(make("p",label("Нет связи с каталогом","Catalog offline")));
+      if(!state.online)controls.append(make("p",serverMode?label("Нет связи с каталогом","Catalog unreachable"):label("Подключение к серверу выключено","Server connection is off")));
       for(const [key,entry] of Object.entries(state.catalog)){
         const installed=state.items[key];
         if(installed?.version===entry.version)continue;
