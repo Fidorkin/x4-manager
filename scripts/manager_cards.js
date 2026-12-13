@@ -30,7 +30,7 @@
   if(versions){
     const remove=make("button","");
     remove.type="button";
-    remove.className="nav-item";
+    remove.className="nav-item manager-uninstall";
     remove.style.backgroundColor="#b91c1c";
     remove.style.color="#fff";
     remove.append(make("span","🗑"),make("span",""));
@@ -110,6 +110,10 @@
   for(const card of cards.values())card.style.display="none";
   function paint() {
     if(!state)return;
+    for(const [id,key] of Object.entries({"demo-printer-ip":"address","demo-memory":"memory","demo-python-env":"pythonEnv"})){
+      const element=document.getElementById(id);
+      if(element)element.textContent=state.values?.[key] || "—";
+    }
     for(const [id,item] of Object.entries(state.items)){
       if(item.schema!==2 || cards.has(id))continue;
       const grid=document.querySelector('[data-view="'+item.module+'"] .card-grid');
@@ -251,7 +255,7 @@
   new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
   const settings=document.querySelector('[data-view="settings"]');
   const controls=make("div","");
-  settings.prepend(controls);
+  settings.append(controls);
   async function sync(id){
     if(busy)return;
     busy=true;
