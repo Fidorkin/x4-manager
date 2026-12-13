@@ -22,7 +22,7 @@ last_sync = 0
 
 
 def fetch(**query):
-    with urlopen(API + "?" + urlencode(query), timeout=12) as response:
+    with urlopen(API + "?" + urlencode(dict(query, format=2)), timeout=12) as response:
         if response.url.split("?")[0] != API:
             raise ValueError("unexpected URL")
         raw = response.read(262145)
@@ -41,10 +41,14 @@ def check_catalog(data):
 
 def check_package(item, key, entry):
     raw = json.dumps(item, ensure_ascii=False, separators=(",", ":")).encode()
-    if (item["id"] != key or item["core"] != CORE or item["schema"] != 1
+    if (item["id"] != key or item["core"] != CORE or item["schema"] not in (1, 2)
             or item["version"] != entry["version"]
             or hashlib.sha256(raw).hexdigest() != entry["sha256"]):
         raise ValueError("incompatible or damaged card")
+    if item["schema"] == 2 and (item["module"] not in ("home", "system", "equipment", "development")
+            or item["action"] != "repair-xrdp-log"
+            or not all(isinstance(item["description"].get(lang), str) for lang in ("ru", "en"))):
+        raise ValueError("unsupported card behavior")
 
 
 def save(path, data):
@@ -114,7 +118,7 @@ def handle(handler, install=False):
             "memory": str(os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") // 1048576) + " MiB",
             "storage": "{:.1%}".format(1 - info.f_bfree / max(info.f_blocks, 1))
         }
-        for key, unit in [("klipper","klipper"),("screen","makerbase-client"),("moonraker","moonraker")]:
+        for key, unit in [("xrdp","xrdp"),("klipper","klipper"),("screen","makerbase-client"),("moonraker","moonraker")]:
             if any(key in data["items"][i]["fields"] for i in data["catalog"] if i in data["items"]):
                 values[key] = service(unit)
         handler._send_json(200, dict(data, values=values))
@@ -129,7 +133,7 @@ def os_release():
     return "Linux"
 
 
-def install_runtime(app, bundle):
+def install_runtime(app, bundle, previous_path=None):
     check_catalog(bundle)
     if set(bundle["items"]) != set(bundle["catalog"]):
         raise ValueError("incomplete kit")
@@ -142,8 +146,16 @@ def install_runtime(app, bundle):
     html = (web / "index.html").read_text()
     if json.loads((core / "build_info.json").read_text())["core_version"] != CORE:
         raise ValueError("incompatible core")
-    if not set(bundle["items"]).issubset(set(re.findall('data-order-id="([^"]+)"', html))):
+    builtin = {key for key, item in bundle["items"].items() if item["schema"] == 1}
+    if not builtin.issubset(set(re.findall('data-order-id="([^"]+)"', html))):
         raise ValueError("missing renderer")
+    if previous_path and previous_path.is_file():
+        previous = json.loads(previous_path.read_text())
+        check_catalog(previous)
+        if previous["revision"] > bundle["revision"]:
+            raise ValueError("older catalog snapshot")
+        for key, item in previous["items"].items():
+            bundle["items"].setdefault(key, item)
     if "import manager_cards" not in source:
         if "    do_POST = _method_not_allowed" not in source or "    def do_GET(self)" not in source:
             raise ValueError("unknown server version")
@@ -173,4 +185,5 @@ if __name__ == "__main__":
         check_catalog(package)
         save(ROOT / "kit.json", package)
     elif sys.argv[1] == "install":
-        install_runtime(Path(sys.argv[2]), json.loads((ROOT / "kit.json").read_text()))
+        previous_path = Path(sys.argv[3]) if len(sys.argv) > 3 else None
+        install_runtime(Path(sys.argv[2]), json.loads((ROOT / "kit.json").read_text()), previous_path)
