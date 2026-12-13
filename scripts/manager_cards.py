@@ -3,6 +3,7 @@ import base64
 import getpass
 import gzip
 import hmac
+import ipaddress
 import hashlib
 import json
 import os
@@ -149,6 +150,7 @@ CHALLENGES = {}
 SECURITY_LOCK = threading.Lock()
 PASSWORD_FILE = STATE.parent / ".maintenance-password"
 MODE_FILE = STATE.parent / ".server-mode"
+UNINSTALL_CLIENT = STATE.parent / ".uninstall-client"
 
 
 def server_enabled():
@@ -156,6 +158,12 @@ def server_enabled():
 
 
 def configure_maintenance():
+    peer = os.environ.get("SSH_CONNECTION", "").split()
+    try:
+        client = str(ipaddress.IPv4Address(peer[0])) if peer else "127.0.0.1"
+    except ValueError:
+        client = "127.0.0.1"
+    save(UNINSTALL_CLIENT, {"address":client})
     if not PASSWORD_FILE.is_file():
         password = getpass.getpass("Пароль обслуживания Manager (мин. 12 символов, Enter — пропустить): ")
         while password and len(password) < 12:
@@ -172,15 +180,15 @@ def configure_maintenance():
         helper = Path(temporary) / "helper"
         helper.write_text(MAINTENANCE_HELPER)
         sudoers = Path(temporary) / "sudoers"
-        commands = [MAINTENANCE_BIN + " repair-rdp"]
-        commands.extend(MAINTENANCE_BIN + " uninstall " + str(mask) for mask in range(1,8))
+        commands = [MAINTENANCE_BIN + " uninstall " + str(mask) for mask in range(1,8)]
+        if PASSWORD_FILE.is_file():
+            commands.append(MAINTENANCE_BIN + " repair-rdp")
         sudoers.write_text("mks ALL=(root) NOPASSWD: " + ", ".join(commands) + "\n")
         subprocess.run(["sudo", "install", "-o", "root", "-g", "root", "-m", "0755",
                         str(helper), MAINTENANCE_BIN], check=True)
-        if PASSWORD_FILE.is_file():
-            subprocess.run(["sudo", "/usr/sbin/visudo", "-cf", str(sudoers)], check=True)
-            subprocess.run(["sudo", "install", "-o", "root", "-g", "root", "-m", "0440",
-                            str(sudoers), "/etc/sudoers.d/x4-manager-maintenance"], check=True)
+        subprocess.run(["sudo", "/usr/sbin/visudo", "-cf", str(sudoers)], check=True)
+        subprocess.run(["sudo", "install", "-o", "root", "-g", "root", "-m", "0440",
+                        str(sudoers), "/etc/sudoers.d/x4-manager-maintenance"], check=True)
         subprocess.run(["sudo", MAINTENANCE_BIN, "firewall"], check=True)
 
 
@@ -213,6 +221,20 @@ def verify_maintenance(address, body, action, mask):
             raise PermissionError("invalid_maintenance_password")
 
 
+def check_uninstall_client(handler):
+    local, port = handler.connection.getsockname()[:2]
+    host = "{}:{}".format(local, port)
+    if (handler.headers.get("Host") != host
+            or handler.headers.get("Origin") != "http://" + host):
+        raise PermissionError("uninstall_direct_address_required")
+    try:
+        allowed = json.loads(UNINSTALL_CLIENT.read_text())["address"]
+    except FileNotFoundError:
+        raise PermissionError("uninstall_client_missing")
+    if handler.client_address[0] != allowed:
+        raise PermissionError("uninstall_client_not_allowed")
+
+
 def handle(handler, install=False):
     try:
         body = None
@@ -241,12 +263,14 @@ def handle(handler, install=False):
                 mask = body.get("mask", 0)
                 if action == "uninstall" and (type(mask) is not int or not 1 <= mask <= 7):
                     raise ValueError("invalid_selection")
-                verify_maintenance(handler.client_address[0], body, action, mask)
                 if action == "repair-rdp":
+                    verify_maintenance(handler.client_address[0], body, action, mask)
                     data = sync()
                     item = data["items"].get("system-rdp", {})
                     if "system-rdp" not in data["catalog"] or item.get("action") != "repair-xrdp-log":
                         raise ValueError("extension_disabled")
+                else:
+                    check_uninstall_client(handler)
                 command = ["sudo", "-n", MAINTENANCE_BIN, action]
                 if action == "uninstall":
                     command.append(str(mask))
