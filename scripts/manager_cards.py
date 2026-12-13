@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -18,6 +19,7 @@ CORE = "0.1.2-dev"
 ROOT = Path(__file__).resolve().parent
 STATE = ROOT.parent / "manager-cards.json"
 LOCK = threading.Lock()
+REPAIR_LOCK = threading.Lock()
 last_sync = 0
 
 
@@ -98,17 +100,57 @@ def service(name):
         return "—"
 
 
+def authorize_rdp():
+    if os.geteuid() == 0:
+        raise SystemExit("Run as the user running X4 Manager.")
+    token = secrets.token_urlsafe(24)
+    save(STATE.parent / ".rdp-authorization", {
+        "hash": hashlib.sha256(token.encode()).hexdigest(),
+        "expires": time.time() + 180,
+    })
+    print(token)
+
+
+RDP_REPAIR = "set -eu\ngrep -Eq '^VERSION_ID=\"?10\"?$' /etc/os-release\ntest \"$(findmnt -n -o SOURCE -T /var/log)\" = /dev/zram1\ntest \"$(systemctl show -p User --value xrdp)\" = xrdp\ntest \"$(systemctl show -p Group --value xrdp)\" = xrdp\ntest ! -e /var/log/xrdp.log && test ! -L /var/log/xrdp.log || { echo 'XRDP log exists; check journalctl -u xrdp.' >&2; exit 1; }\nif systemctl is-active --quiet xrdp; then exit 1; fi\nsudo -n install -d /etc/systemd/system/xrdp.service.d\nsudo -n sh -c 'set -C; umask 022; cat > /etc/systemd/system/xrdp.service.d/20-xrdp-log.conf' <<'X4XRDP'\n[Unit]\nAfter=armbian-zram-config.service armbian-ramlog.service\nRequiresMountsFor=/var/log\n\n[Service]\nExecStartPre=+/bin/sh -c 'echo \"f /var/log/xrdp.log 0640 xrdp xrdp - -\" | /usr/bin/systemd-tmpfiles --create -'\nX4XRDP\nrollback() {\n  sudo -n rm -f /etc/systemd/system/xrdp.service.d/20-xrdp-log.conf\n  sudo -n systemctl daemon-reload\n}\ntrap rollback EXIT\nsudo -n systemctl daemon-reload\nsudo -n systemctl restart xrdp\nsleep 3\nsystemctl is-active xrdp\nss -H -ltn '( sport = :3389 )' | grep LISTEN\ntrap - EXIT"
+
+
+def repair_rdp(token):
+    with REPAIR_LOCK:
+        authorization = STATE.parent / ".rdp-authorization"
+        try:
+            expected = json.loads(authorization.read_text())
+        except FileNotFoundError:
+            raise PermissionError("authorization_required")
+        digest = hashlib.sha256(token.encode()).hexdigest()
+        if expected["expires"] < time.time() or not secrets.compare_digest(expected["hash"], digest):
+            raise PermissionError("authorization_required")
+        data = sync()
+        item = data["items"].get("system-rdp", {})
+        if "system-rdp" not in data["catalog"] or item.get("action") != "repair-xrdp-log":
+            raise ValueError("extension_disabled")
+        authorization.unlink()
+        result = subprocess.run(["/bin/bash", "-c", RDP_REPAIR],
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                timeout=45, text=True)
+        return {"ok":result.returncode == 0, "output":result.stdout[-3000:]}
+
+
 def handle(handler, install=False):
     try:
         body = None
         if install:
             size = int(handler.headers.get("Content-Length", "0"))
-            if (not 0 < size <= 512 or handler.headers.get("X-X4-Action") != "install"
+            if (not 0 < size <= 512 or handler.headers.get("X-X4-Action") not in ("install", "repair-rdp")
                     or handler.headers.get("Origin") != "http://" + handler.headers.get("Host", "")):
                 return handler._send_json(403, {"error":"invalid_request"})
             body = json.loads(handler.rfile.read(size))
             if not isinstance(body, dict) or not body:
                 raise ValueError("missing action")
+            if handler.headers.get("X-X4-Action") == "repair-rdp":
+                token = body.get("token")
+                if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{32}", token):
+                    raise PermissionError("authorization_required")
+                return handler._send_json(200, repair_rdp(token))
         data = sync(body)
         info = os.statvfs("/")
         values = {
@@ -122,6 +164,10 @@ def handle(handler, install=False):
             if any(key in data["items"][i]["fields"] for i in data["catalog"] if i in data["items"]):
                 values[key] = service(unit)
         handler._send_json(200, dict(data, values=values))
+    except PermissionError as err:
+        handler._send_json(403, {"error":str(err)})
+    except subprocess.TimeoutExpired:
+        handler._send_json(504, {"error":"repair_timeout"})
     except (KeyError, OSError, TypeError, ValueError):
         handler._send_json(409, {"error":"card_sync_failed"})
 
@@ -180,7 +226,9 @@ def install_runtime(app, bundle, previous_path=None):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "download":
+    if sys.argv[1] == "authorize-rdp":
+        authorize_rdp()
+    elif sys.argv[1] == "download":
         package = fetch(kit=1)
         check_catalog(package)
         save(ROOT / "kit.json", package)
