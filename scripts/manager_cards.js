@@ -82,7 +82,40 @@
         section.dataset.release="";
         section.append(make("p",ru()?selected.description.ru:selected.description.en));
         if(selected.action==="repair-xrdp-log"){
-          section.append(make("p",label("Выполни команду в PuTTY. Она проверит Debian 10, журнал на zram и состояние службы перед исправлением.","Run the command over SSH. It checks Debian 10, the log on zram and the XRDP service before applying the fix.")));
+          const help=make("p",label("Получите одноразовый код в PuTTY. Он действует 3 минуты.","Get a one-time code over SSH. It expires after three minutes."));
+          const authorize=make("pre","python3 -B /home/mks/x4-manager/app/core/manager_cards.py authorize-rdp");
+          const token=make("input","");
+          token.type="password";
+          token.autocomplete="off";
+          token.setAttribute("aria-label",label("Одноразовый код","One-time code"));
+          const repair=make("button",label("Исправить RDP","Repair RDP"));
+          const result=make("pre","");
+          result.setAttribute("role","status");
+          repair.onclick=async()=>{
+            if(busy)return;
+            busy=true;
+            repair.disabled=true;
+            result.textContent=label("Проверяю XRDP…","Checking XRDP…");
+            const code=token.value.trim();
+            token.value="";
+            try{
+              const response=await fetch("/api/manager-cards",{
+                method:"POST",headers:{"Content-Type":"application/json","X-X4-Action":"repair-rdp"},
+                body:JSON.stringify({token:code})
+              });
+              const data=await response.json();
+              if(!response.ok)throw Error(data.error);
+              result.textContent=(data.ok?label("XRDP запущен, порт 3389 открыт.","XRDP is running and listening on port 3389."):label("Исправление не применилось. Проверьте условия и вывод команды.","Repair did not complete. Check the prerequisites and output."))+"\n"+data.output;
+            }catch(error){
+              result.textContent=error.message==="authorization_required"?label("Получите новый одноразовый код.","Get a new one-time code."):label("Ошибка исправления XRDP.","XRDP repair failed.")+" "+error.message;
+            }finally{
+              busy=false;
+              repair.disabled=false;
+            }
+          };
+          section.append(help,authorize,token,repair,result);
+          const manual=make("details","");
+          manual.append(make("summary",label("Исправление вручную через PuTTY","Manual repair over SSH")));
           const command=make("textarea",repairCommand);
           command.readOnly=true;
           command.rows=6;
@@ -93,7 +126,8 @@
             command.select();
             if(document.execCommand("copy"))copy.textContent=label("Скопировано","Copied");
           };
-          section.append(command,copy);
+          manual.append(command,copy);
+          section.append(manual);
         }
         body.append(section);
       }
@@ -168,6 +202,6 @@
   }
   document.querySelectorAll("[data-language]").forEach(button=>button.addEventListener("click",()=>sync()));
   sync();
-  setInterval(()=>{if(!document.hidden)sync();},60000);
+  setInterval(()=>{if(!document.hidden && !document.activeElement?.closest("[data-release]"))sync();},60000);
   window.addEventListener("hashchange",()=>{if(location.hash==="#settings")sync();});
 })();
