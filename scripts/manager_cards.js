@@ -104,7 +104,10 @@
   function maintenanceError(error){
     const messages={
       maintenance_password_missing:label("Пароль обслуживания не настроен. Обнови Manager через установщик и задай пароль.","Maintenance password is missing. Update Manager and set the password in the installer."),
-      invalid_maintenance_password:label("Неверный пароль обслуживания или истекло время подтверждения.","Incorrect maintenance password or expired request.")
+      invalid_maintenance_password:label("Неверный пароль обслуживания или истекло время подтверждения.","Incorrect maintenance password or expired request."),
+      uninstall_client_missing:label("Обнови Manager через установщик, чтобы включить удаление из меню.","Update Manager with the installer to enable removal from the menu."),
+      uninstall_client_not_allowed:label("Открой Manager на устройстве, с которого запускали установщик.","Open Manager on the device used to run the installer."),
+      uninstall_direct_address_required:label("Открой Manager напрямую по IP принтера и порту 8088.","Open Manager directly using the printer IP and port 8088.")
     };
     return messages[error.message] || label("Операция не выполнена.","Operation failed.")+" "+error.message;
   }
@@ -145,7 +148,6 @@
         options.append(row);
         return [mask,box];
       });
-      const field=passwordField();
       const cancel=make("button",label("Отмена","Cancel"));
       cancel.type="button";
       cancel.onclick=()=>dialog.close();
@@ -158,24 +160,22 @@
       const selection=()=>selected.reduce((sum,[mask,box])=>sum+(box.checked?mask:0),0);
       options.onchange=()=>{confirm.disabled=!selection();};
       confirm.onclick=async()=>{
-        if(!field.value || !selection())return;
-        const mask=selection(),password=field.value;
-        field.value="";
+        if(!selection())return;
+        const mask=selection();
         confirm.disabled=true;
         options.disabled=true;
         try{
-          const answer=await maintenance("uninstall",password,mask);
+          const answer=await post("uninstall",{mask});
           if(!answer.ok)throw Error(answer.output);
           result.textContent=label("Удаление выбранного запланировано.","Removal of the selected items is scheduled.");
           cancel.textContent=label("Закрыть","Close");
-          field.disabled=true;
         }catch(error){
           result.textContent=maintenanceError(error);
           confirm.disabled=false;
           options.disabled=false;
         }
       };
-      dialog.append(options,field,cancel,confirm,result);
+      dialog.append(options,cancel,confirm,result);
       dialog.addEventListener("close",()=>dialog.remove(),{once:true});
       document.body.append(dialog);
       dialog.showModal();
