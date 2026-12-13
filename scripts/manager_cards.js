@@ -136,7 +136,7 @@
       options.append(make("legend",label("Что удалить","Items to remove")));
       const selected=[
         [1,"Приложение, автозапуск, данные и расширения","Application, startup service, data and extensions"],
-        [2,"Скачанные архивы и файлы установщика в папке Manager","Downloaded archives and installer files in the Manager folder"],
+        [2,"Архивы и файлы установщика, включая x4-manager-downloads","Archives and installer files, including x4-manager-downloads"],
         [4,"Резервные копии Manager","Manager backups"]
       ].map(([mask,ru,en])=>{
         const row=make("label","");
