@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import secrets
 import shutil
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -20,6 +21,7 @@ ROOT = Path(__file__).resolve().parent
 STATE = ROOT.parent / "manager-cards.json"
 LOCK = threading.Lock()
 REPAIR_LOCK = threading.Lock()
+UNINSTALL_LOCK = threading.Lock()
 last_sync = 0
 
 
@@ -105,11 +107,11 @@ def service(name):
         return "—"
 
 
-def authorize_rdp():
+def authorize(operation):
     if os.geteuid() == 0:
         raise SystemExit("Run as the user running X4 Manager.")
     token = secrets.token_urlsafe(24)
-    save(STATE.parent / ".rdp-authorization", {
+    save(STATE.parent / ("." + operation + "-authorization"), {
         "hash": hashlib.sha256(token.encode()).hexdigest(),
         "expires": time.time() + 180,
     })
@@ -140,21 +142,94 @@ def repair_rdp(token):
         return {"ok":result.returncode == 0, "output":result.stdout[-3000:]}
 
 
+UNINSTALL_SCRIPT = "set -eu\nworkspace=/home/mks/x4-manager\nunit=/etc/systemd/system/x4-manager-home.service\ntest -d \"$workspace\"\ntest \"$(realpath -- \"$workspace\")\" = \"$workspace\"\ntest -f \"$workspace/app/core/manager_cards.py\"\nif systemctl cat x4-manager-home.service >/dev/null 2>&1; then\n    systemctl disable --now x4-manager-home.service\nfi\nrm -f -- \"$unit\" /etc/systemd/system/multi-user.target.wants/x4-manager-home.service\nsystemctl daemon-reload\npkill -TERM -u mks -f '^(/usr/bin/)?python3(\\.[0-9]+)?( -B)? /home/mks/x4-manager/app/core/api_server\\.py([[:space:]]|$)' || [ \"$?\" -eq 1 ]\nrm -rf --one-file-system -- \"$workspace\"\ntest ! -e \"$workspace\"\nprintf '%s\\n' 'X4 Manager installation removed.'"
+
+
+def authorize_uninstall():
+    if os.geteuid() == 0:
+        raise SystemExit("Run as mks without sudo. The command will request sudo itself.")
+    marker_id = secrets.token_hex(16)
+    marker = STATE.parent / (".uninstall-confirm-" + marker_id)
+    wait_for_confirmation = """
+set -eu
+marker=$1
+attempt=0
+while [ "$attempt" -lt 180 ]; do
+    if [ -f "$marker" ]; then
+        rm -f -- "$marker"
+        sleep 3
+        exit 0
+    fi
+    sleep 1
+    attempt=$((attempt + 1))
+done
+exit 3
+"""
+    # The privileged service receives a fixed command. The only parameter is a
+    # fresh marker path generated here, independently of any HTTP input.
+    script = "(/bin/sh -c " + shlex.quote(wait_for_confirmation) + ' wait "$1") || exit $?\n'
+    script += UNINSTALL_SCRIPT
+    subprocess.run(
+        ["sudo", "/usr/bin/systemd-run", "--unit=x4-manager-uninstall",
+         "--collect", "--property=RuntimeMaxSec=210",
+         "/bin/sh", "-c", script, "uninstall", str(marker)],
+        check=True,
+    )
+    token = secrets.token_urlsafe(24)
+    save(STATE.parent / ".uninstall-authorization", {
+        "hash": hashlib.sha256(token.encode()).hexdigest(),
+        "expires": time.time() + 175,
+        "marker": marker_id,
+    })
+    print(token)
+
+
+def schedule_uninstall(token):
+    with UNINSTALL_LOCK:
+        workspace = Path("/home/mks/x4-manager")
+        if ROOT != workspace / "app" / "core" or workspace.resolve() != workspace:
+            raise ValueError("unsupported_installation")
+        authorization = STATE.parent / ".uninstall-authorization"
+        try:
+            expected = json.loads(authorization.read_text())
+        except FileNotFoundError:
+            raise PermissionError("authorization_required")
+        digest = hashlib.sha256(token.encode()).hexdigest()
+        if expected["expires"] < time.time() or not secrets.compare_digest(expected["hash"], digest):
+            raise PermissionError("authorization_required")
+        if not re.fullmatch(r"[a-f0-9]{32}", expected["marker"]):
+            raise PermissionError("authorization_required")
+        if service("x4-manager-uninstall.service") != "active":
+            return False
+        marker = STATE.parent / (".uninstall-confirm-" + expected["marker"])
+        authorization.unlink()
+        with marker.open("x"):
+            pass
+        return True
+
+
 def handle(handler, install=False):
     try:
         body = None
         if install:
             size = int(handler.headers.get("Content-Length", "0"))
-            if (not 0 < size <= 512 or handler.headers.get("X-X4-Action") not in ("install", "repair-rdp")
+            if (not 0 < size <= 512 or handler.headers.get("X-X4-Action") not in ("install", "repair-rdp", "uninstall")
                     or handler.headers.get("Origin") != "http://" + handler.headers.get("Host", "")):
                 return handler._send_json(403, {"error":"invalid_request"})
             body = json.loads(handler.rfile.read(size))
             if not isinstance(body, dict) or not body:
                 raise ValueError("missing action")
-            if handler.headers.get("X-X4-Action") == "repair-rdp":
+            action = handler.headers.get("X-X4-Action")
+            if action in ("repair-rdp", "uninstall"):
                 token = body.get("token")
                 if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{32}", token):
                     raise PermissionError("authorization_required")
+                if action == "uninstall":
+                    if body.get("confirm") is not True:
+                        raise PermissionError("confirmation_required")
+                    if not schedule_uninstall(token):
+                        return handler._send_json(503, {"error":"uninstall_not_scheduled"})
+                    return handler._send_json(202, {"scheduled":True})
                 return handler._send_json(200, repair_rdp(token))
         data = sync(body)
         info = os.statvfs("/")
@@ -256,8 +331,10 @@ def install_runtime(app, bundle, previous_path=None):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "authorize-rdp":
-        authorize_rdp()
+    if sys.argv[1] == "authorize-uninstall":
+        authorize_uninstall()
+    elif sys.argv[1] == "authorize-rdp":
+        authorize("rdp")
     elif sys.argv[1] == "download":
         package = fetch(kit=1)
         check_catalog(package)
