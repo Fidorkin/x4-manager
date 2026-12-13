@@ -14,6 +14,7 @@ import sys
 import tempfile
 import threading
 import time
+from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 from urllib.parse import urlencode
 
@@ -27,14 +28,42 @@ UNINSTALL_LOCK = threading.Lock()
 last_sync = 0
 
 
-def fetch(**query):
-    with urlopen(API + "?" + urlencode(dict(query, format=3)), timeout=12) as response:
-        if response.url.split("?")[0] != API:
-            raise ValueError("unexpected URL")
-        raw = response.read(262145)
-        if len(raw) > 262144:
+def fetch_ipv4(url):
+    curl = shutil.which("curl")
+    if not curl:
+        raise OSError("curl is unavailable for the IPv4 catalog retry")
+    with subprocess.Popen(
+        [curl, "-q", "--ipv4", "--silent", "--show-error", "--fail",
+         "--proto", "=https", "--connect-timeout", "8", "--max-time", "12",
+         "--write-out", "\n%{http_code}", url],
+        stdout=subprocess.PIPE,
+    ) as process:
+        raw = process.stdout.read(262150)
+        if len(raw) >= 262150:
+            process.kill()
             raise ValueError("catalog size")
-        return json.loads(raw.decode("utf-8"))
+        status = process.wait()
+    body, _, code = raw.rpartition(b"\n")
+    if status or code != b"200":
+        raise OSError("IPv4 catalog request failed (curl {}, HTTP {})".format(
+            status, code.decode("ascii", "replace")))
+    return body
+
+
+def fetch(**query):
+    url = API + "?" + urlencode(dict(query, format=3))
+    try:
+        with urlopen(url, timeout=12) as response:
+            if response.url.split("?")[0] != API:
+                raise ValueError("unexpected URL")
+            raw = response.read(262145)
+    except HTTPError:
+        raise
+    except (URLError, TimeoutError):
+        raw = fetch_ipv4(url)
+    if len(raw) > 262144:
+        raise ValueError("catalog size")
+    return json.loads(raw.decode("utf-8"))
 
 
 def check_catalog(data):
