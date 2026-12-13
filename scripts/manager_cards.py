@@ -24,7 +24,7 @@ last_sync = 0
 
 
 def fetch(**query):
-    with urlopen(API + "?" + urlencode(dict(query, format=2)), timeout=12) as response:
+    with urlopen(API + "?" + urlencode(dict(query, format=3)), timeout=12) as response:
         if response.url.split("?")[0] != API:
             raise ValueError("unexpected URL")
         raw = response.read(262145)
@@ -48,9 +48,14 @@ def check_package(item, key, entry):
             or hashlib.sha256(raw).hexdigest() != entry["sha256"]):
         raise ValueError("incompatible or damaged card")
     if item["schema"] == 2 and (item["module"] not in ("home", "system", "equipment", "development")
-            or item["action"] != "repair-xrdp-log"
+            or item.get("action") not in (None, "repair-xrdp-log")
             or not all(isinstance(item["description"].get(lang), str) for lang in ("ru", "en"))):
         raise ValueError("unsupported card behavior")
+    if "view" in item:
+        view = item["view"]
+        if (item["schema"] != 2 or not isinstance(view, str)
+                or not 0 < len(view.encode("utf-8")) <= 49152):
+            raise ValueError("unsupported extension view")
 
 
 def save(path, data):
@@ -172,6 +177,27 @@ def handle(handler, install=False):
         handler._send_json(409, {"error":"card_sync_failed"})
 
 
+def serve_view(handler, key):
+    with LOCK:
+        state = json.loads(STATE.read_text())
+    view = state["items"].get(key, {}).get("view")
+    if key not in state["catalog"] or not view:
+        return handler._send_json(404, {"error":"view_unavailable"})
+    content = view.encode("utf-8")
+    handler.send_response(200)
+    handler.send_header("Content-Type", "text/html; charset=utf-8")
+    handler.send_header("Content-Length", str(len(content)))
+    handler.send_header("Cache-Control", "no-store")
+    handler.send_header("X-Content-Type-Options", "nosniff")
+    handler.send_header("Referrer-Policy", "no-referrer")
+    handler.send_header("Content-Security-Policy",
+                        "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; "
+                        "style-src 'unsafe-inline'; img-src data:; form-action 'none'; "
+                        "base-uri 'none'; frame-ancestors 'self'")
+    handler.end_headers()
+    handler.wfile.write(content)
+
+
 def os_release():
     for line in Path("/etc/os-release").read_text().splitlines():
         if line.startswith("PRETTY_NAME="):
@@ -213,6 +239,10 @@ def install_runtime(app, bundle, previous_path=None):
 """)
         source = source.replace("        parsed_url = urlsplit(self.path)", """        if self.path == '/api/manager-cards':
             return manager_cards.handle(self)
+        parsed_url = urlsplit(self.path)""", 1)
+    if "manager_cards.serve_view" not in source:
+        source = source.replace("        parsed_url = urlsplit(self.path)", """        if re.fullmatch(r"/extension-view/[a-z0-9-]{1,80}", self.path):
+            return manager_cards.serve_view(self, self.path.rsplit("/", 1)[1])
         parsed_url = urlsplit(self.path)""", 1)
     compile(source, str(server), "exec")
     shutil.copyfile(str(ROOT / "manager_cards.py"), str(core / "manager_cards.py"))
