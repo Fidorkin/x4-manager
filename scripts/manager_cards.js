@@ -81,6 +81,15 @@
         const section=make("div","");
         section.dataset.release="";
         section.append(make("p",ru()?selected.description.ru:selected.description.en));
+        if(selected.view){
+          const frame=make("iframe","");
+          frame.setAttribute("sandbox","allow-scripts");
+          frame.title=ru()?selected.ru:selected.en;
+          frame.width="100%";
+          frame.height="240";
+          frame.src="/extension-view/"+encodeURIComponent(id);
+          section.append(frame);
+        }
         if(selected.action==="repair-xrdp-log"){
           const help=make("p",label("Получите одноразовый код в PuTTY. Он действует 3 минуты.","Get a one-time code over SSH. It expires after three minutes."));
           const authorize=make("pre","python3 -B /home/mks/x4-manager/app/core/manager_cards.py authorize-rdp");
