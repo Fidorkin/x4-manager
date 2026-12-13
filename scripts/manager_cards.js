@@ -26,6 +26,86 @@
     status.hidden=!text;
     status.textContent=text;
   };
+  const versions=document.getElementById("versions-button");
+  if(versions){
+    const remove=make("button","");
+    remove.type="button";
+    remove.className="nav-item";
+    remove.style.backgroundColor="#b91c1c";
+    remove.style.color="#fff";
+    remove.append(make("span","🗑"),make("span",""));
+    remove.lastChild.className="nav-label";
+    function updateRemoveLabel(){
+      const title=label("Удалить X4 Manager","Uninstall X4 Manager");
+      remove.lastChild.textContent=title;
+      remove.title=title;
+      remove.setAttribute("aria-label",title);
+    }
+    updateRemoveLabel();
+    new MutationObserver(updateRemoveLabel).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+    versions.before(remove);
+    remove.onclick=()=>{
+      const dialog=make("dialog","");
+      dialog.append(make("h2",remove.title));
+      dialog.append(make("p",label(
+        "Будут удалены приложение, расширения, данные и копии внутри /home/mks/x4-manager, а также служба автозапуска Manager.",
+        "The application, extensions, data and backups inside /home/mks/x4-manager and the Manager startup service will be removed."
+      )));
+      dialog.append(make("p",label("Создай одноразовый код в PuTTY от имени mks и подтверди запуск через sudo, если потребуется. Код действует около трёх минут.","Generate a one-time code over SSH as mks and approve the sudo request if prompted. The code expires in about three minutes.")));
+      dialog.append(make("pre","python3 -B /home/mks/x4-manager/app/core/manager_cards.py authorize-uninstall"));
+      const token=make("input","");
+      token.type="password";
+      token.autocomplete="off";
+      token.maxLength=32;
+      token.setAttribute("aria-label",label("Одноразовый код","One-time code"));
+      const confirm=make("button",label("Удалить полностью","Uninstall completely"));
+      confirm.type="button";
+      confirm.style.backgroundColor="#b91c1c";
+      confirm.style.color="#fff";
+      const cancel=make("button",label("Отмена","Cancel"));
+      cancel.type="button";
+      cancel.onclick=()=>dialog.close();
+      const status=make("p","");
+      status.setAttribute("role","status");
+      confirm.onclick=async()=>{
+        if(!/^[A-Za-z0-9_-]{32}$/.test(token.value.trim())){
+          status.textContent=label("Введи одноразовый код из PuTTY.","Enter the one-time code from SSH.");
+          return;
+        }
+        confirm.disabled=true;
+        const code=token.value.trim();
+        token.value="";
+        let scheduled=false;
+        try{
+          const reply=await fetch("/api/manager-cards",{
+            method:"POST",headers:{"Content-Type":"application/json","X-X4-Action":"uninstall"},
+            body:JSON.stringify({token:code,confirm:true})
+          });
+          const data=await reply.json();
+          if(!reply.ok || !data.scheduled)throw Error(data.error);
+          scheduled=true;
+          status.textContent=label(
+            "Удаление запланировано. Страница перестанет открываться. Результат можно посмотреть по SSH командой journalctl -u x4-manager-uninstall.service.",
+            "Uninstallation is scheduled. This page will become unavailable. Check the result over SSH with journalctl -u x4-manager-uninstall.service."
+          );
+          cancel.textContent=label("Закрыть","Close");
+          token.disabled=true;
+        }catch(error){
+          status.textContent=error.message==="authorization_required"?label("Получи новый одноразовый код.","Generate a new one-time code."):label(
+            "Удаление не запустилось. Проверь доступ mks к sudo. Если код истёк, получи новый в PuTTY.",
+            "Uninstallation did not start. Check sudo access for mks. If the code has expired, get a new one over SSH."
+          );
+        }finally{
+          confirm.disabled=scheduled;
+        }
+      };
+      dialog.append(token,cancel,confirm,status);
+      dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+      document.body.append(dialog);
+      dialog.showModal();
+      cancel.focus();
+    };
+  }
   let state, busy=false;
   for(const card of cards.values())card.style.display="none";
   function paint() {
