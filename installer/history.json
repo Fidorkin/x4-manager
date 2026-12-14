@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.1-dev",
+    "date": "2026-12-14",
+    "notes": {
+      "ru": "Проверка стилей страницы при переключении приложения",
+      "en": "Validate the stylesheet during activation"
+    }
+  },
+  {
     "version": "0.6.0-dev",
     "date": "2026-12-14",
     "notes": {

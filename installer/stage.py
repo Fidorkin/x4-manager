@@ -34,6 +34,10 @@ def stage(destination,previous=None):
             raise ValueError('Invalid component registry')
         for f in ('api_server','manager_cards','portable','controls'):
             compile((target/'core'/(f+'.py')).read_text(),f,'exec')
+        if not (target/'core/web/app.css').is_file():
+            raise ValueError('Missing stylesheet')
+        if not (target/'core/web/index.html').is_file() or not (target/'core/web/app.js').is_file():
+            raise ValueError('Missing interface')
         target.rename(destination)
 
 

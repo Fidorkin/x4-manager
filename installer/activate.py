@@ -40,7 +40,7 @@ def identity(path):
 def health(host,port,expected):
     conn=HTTPConnection(host,port,timeout=3)
     try:
-        for route in ('/api/system','/','/app.js'):
+        for route in ('/api/system','/','/app.js','/app.css'):
             conn.request('GET',route)
             response=conn.getresponse()
             body=response.read(2097153)
@@ -48,11 +48,13 @@ def health(host,port,expected):
                 return False
             if route=='/api/system':
                 data=json.loads(body)
-                if (data.get('manager_id')!='x4-manager' or data.get('version')!=expected['core_version']
+                if (not isinstance(data,dict) or data.get('manager_id')!='x4-manager' or data.get('version')!=expected['core_version']
                         or data.get('api_version')!=expected['api_version']
                         or data.get('installer_version')!=expected['installer_version']):
                     return False
             elif route=='/' and b'id="app-shell"' not in body:
+                return False
+            elif route=='/app.css' and b'.card' not in body:
                 return False
             elif route=='/app.js' and b'X4PublishedLayout' not in body:
                 return False
@@ -97,7 +99,8 @@ def recover(root,service):
     slot=p.child(p.child(root,'backups'),log['backup'])/'app'
     app=root/'app'
     current=identity(app)
-    if current==log['new'] and identity(slot)==log['old']:
+    swapped=current==log['new'] and identity(slot)==log['old']
+    if swapped:
         service.control('stop')
         c.exchange(app,slot)
         sync_dir(root)
