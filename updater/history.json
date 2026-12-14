@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.7.0-dev",
+    "date": "2026-12-14",
+    "notes": {
+      "ru": "Восстановление по выбору, проверка отключённых копий и очистка отдельных записей корзины",
+      "en": "Restore to another module, check disabled IDs and discard individual trashed items"
+    }
+  },
+  {
     "version": "0.6.0-dev",
     "date": "2026-12-14",
     "notes": {

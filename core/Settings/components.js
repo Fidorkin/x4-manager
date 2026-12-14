@@ -19,6 +19,7 @@
     const res=await fetch("/api/components",{method:"POST",headers,body:file || JSON.stringify({path,destination,confirm:true})});
     if(res.status===409 && (await res.clone().json()).error==="name_occupied")
       throw Error(label("Имя папки или ID уже заняты. Проверьте также отключённые компоненты и корзину.","Folder name or ID already in use. Check disabled components and trash too."));
+    if(action==="restore"&&res.status===400)throw Error(label("Исходный модуль недоступен или повреждены файлы. Попробуйте выбрать другой модуль.","Original module unavailable or files damaged. Try another module."));
     if(action==="factory"&&res.status===400)throw Error(label("Проверьте тип ZIP и версию комплекта. Изменённые и сторонние архивы нельзя установить как штатные.","Check archive type and kit version. Modified and third-party packages are not factory components."));
     if(!res.ok)throw Error(res.status===403?label("Доступ с компьютера, с которого установлен менеджер.","Use the computer that installed Manager."):label("Действие отменено. Проверьте состояние печати, доступность Moonraker и файлы расширения.","Action cancelled. Check printer status, Moonraker and extension files."));
     return res;
@@ -82,12 +83,12 @@
       for(const row of rows){
         const group=el("div","");
         group.append(el("strong",row.kind==="trash"?row.id:row.path));
-        if(row.kind==="trash")group.append(el("small",label("До ","Until ")+new Date(row.expires*1000).toLocaleString()));
+        if(row.kind==="trash")group.append(el("small",label("В корзине до ","In trash until ")+new Date(row.expires*1000).toLocaleString()));
         else group.append(el("small",row.id));
         const actions=el("div","");
         group.append(actions);
         content.append(group);
-        const add=(action,ru,en)=>{
+        const add=(action,ru,en,select)=>{
           const btn=el("button",label(ru,en));
           btn.type="button";
           actions.append(btn);
@@ -95,7 +96,7 @@
             if(action!=="export" && !confirm(btn.textContent+" — "+(row.kind==="trash"?row.id:row.path)+(file?" · "+file.name:"")+"?"))return;
             btn.disabled=true;
             try{
-              const response=await send(action,row.path,file);
+              const response=await send(action,row.path,file,select?.value||undefined);
               if(action==="export"){
                 const a=el("a","");
                 a.download=row.id+".zip";
@@ -115,7 +116,16 @@
             file.click();
           };
         };
-        if(row.kind==="trash"){add("restore","Восстановить","Restore");continue}
+        if(row.kind==="trash"){
+          const choose=el("select","");
+          choose.setAttribute("aria-label",label("Куда восстановить ","Restore destination for ")+row.id);
+          choose.add(new Option(label("Исходный модуль","Original module"),""));
+          for(const target of modules)choose.add(new Option(target.path.slice(8),target.path));
+          actions.append(choose);
+          add("restore","Восстановить","Restore",choose);
+          add("discard","Удалить из корзины навсегда","Delete permanently from trash");
+          continue;
+        }
         if(row.disabled)add("enable","Включить","Enable");
         else add("disable","Отключить","Disable");
         if(row.kind==="module"){

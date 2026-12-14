@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.10.0-dev",
+    "date": "2026-12-14",
+    "notes": {
+      "ru": "В комплект включено восстановление в другой модуль",
+      "en": "Bundle support for restoring to another module"
+    }
+  },
+  {
     "version": "0.9.0-dev",
     "date": "2026-12-14",
     "notes": {

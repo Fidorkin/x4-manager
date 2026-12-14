@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.4.0",
+    "date": "2026-12-14",
+    "notes": {
+      "ru": "Выбор модуля при восстановлении и удаление из корзины",
+      "en": "Restore destination and permanent deletion from trash"
+    }
+  },
+  {
     "version": "0.3.0",
     "date": "2026-12-14",
     "notes": {

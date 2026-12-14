@@ -41,6 +41,53 @@ class Operations(unittest.TestCase):
         c.tidy(self.app,time.time()+c.WEEK+1)
         self.assertFalse((self.app/'trash'/ident).exists())
 
+    def test_restore_elsewhere(self):
+        token=self.run_op('trash',self.rel)
+        self.run_op('disable','modules/System')
+        with self.assertRaises(ValueError):
+            self.run_op('restore',token)
+        dest=self.run_op('create-module','Печать')
+        self.run_op('restore',token,dest)
+        moved=self.app/dest/'Klipper'
+        self.assertEqual(p.scan(self.app)[2]['x4.extension.klipper'],moved)
+        self.assertEqual((moved/'data/value').read_text(),'kept')
+        self.assertFalse((self.app/'trash'/token).exists())
+
+    def test_restore_collision(self):
+        token=self.run_op('trash',self.rel)
+        occupied=self.app/'modules/Equipment/klipper'
+        occupied.mkdir()
+        with self.assertRaises(FileExistsError):
+            self.run_op('restore',token,'modules/Equipment')
+        occupied.rmdir()
+        import shutil
+        shutil.copytree(self.app/'trash'/token/'extension',occupied)
+        self.run_op('disable','modules/Equipment/klipper')
+        with self.assertRaises(FileExistsError):
+            self.run_op('restore',token)
+        self.assertTrue((self.app/'trash'/token/'extension/data/value').is_file())
+
+    def test_discard_guard(self):
+        token=self.run_op('trash',self.rel)
+        self.idle.side_effect=RuntimeError('busy')
+        with self.assertRaises(RuntimeError):
+            self.run_op('discard',token)
+        self.idle.side_effect=None
+        with self.assertRaises(ValueError):
+            self.run_op('discard','../modules')
+        self.assertTrue((self.app/'trash'/token).exists())
+        self.run_op('discard',token)
+        self.assertFalse((self.app/'trash'/token).exists())
+
+    def test_unrelated_trash_contents(self):
+        token=self.run_op('trash',self.rel)
+        other=self.app/'trash'/token/'other'
+        other.write_text('keep')
+        with self.assertRaises(ValueError):
+            self.run_op('discard',token)
+        c.tidy(self.app,time.time()+c.WEEK+1)
+        self.assertEqual(other.read_text(),'keep')
+
     def test_archive(self):
         new = self.run_op('install','modules/Equipment',self.zip)
         self.assertTrue(p.metadata(self.app/new,'extension')['id'].startswith('local.'))

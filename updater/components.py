@@ -235,8 +235,11 @@ def tidy(app,now):
         if entry.is_symlink() or not re.fullmatch('[a-f0-9]{32}',entry.name):
             continue
         try:
-            if now-p.read(entry/'receipt.json')['deleted'] >= WEEK:
-                shutil.rmtree(str(entry))
+            root,receipt,source,_=trash_entry(app,entry.name)
+            if now-receipt['deleted'] >= WEEK:
+                shutil.rmtree(str(source))
+                (root/'receipt.json').unlink()
+                root.rmdir()
         except p.ERRORS:
             continue
     logs = sorted(files(p.child(app,'logs')),key=lambda f:f.stat().st_mtime)
@@ -288,6 +291,67 @@ def move(app,relative,destination):
     return str(target.relative_to(app))
 
 
+def check_id(app,uid,include_trash=False):
+    base=p.child(app,'modules')
+    # Disabled components and items awaiting restoration also reserve their IDs.
+    parents=[p.child(p.child(app,'core'),'Home')]
+    parents.extend(f for f in base.iterdir() if f.is_dir() and not f.is_symlink() and not f.name.startswith('.'))
+    manifests=[]
+    for folder in parents:
+        manifests.append(folder/'module.json')
+        manifests.extend(f/'extension.json' for f in folder.iterdir()
+                         if not f.is_symlink() and f.is_dir() and not f.name.startswith('.'))
+    for deleted in (p.child(app,'trash').iterdir() if include_trash else ()):
+        if not deleted.is_symlink() and deleted.is_dir() and not (deleted/'extension').is_symlink():
+            manifests.append(deleted/'extension/extension.json')
+    for file in manifests:
+        try:
+            if file.is_file() and p.read(file)['id']==uid:
+                raise FileExistsError(uid)
+        except FileExistsError:
+            raise
+        except p.ERRORS:
+            continue
+
+
+def trash_entry(app,token):
+    if not isinstance(token,str) or not re.fullmatch('[a-f0-9]{32}',token):
+        raise ValueError('Invalid receipt')
+    root=p.child(p.child(app,'trash'),token)
+    if {x.name for x in root.iterdir()}!={'receipt.json','extension'}:
+        raise ValueError('Unexpected trash contents')
+    receipt=p.read(root/'receipt.json')
+    source=p.child(root,'extension')
+    dest=Path(receipt['path'])
+    if (len(dest.parts)!=3 or dest.is_absolute() or any(x.startswith('.') for x in dest.parts)
+            or not (dest.parts[0]=='modules' or dest.parts[:2]==('core','Home'))
+            or dest.name in ('languages','scripts','data')):
+        raise ValueError('Invalid receipt path')
+    return root,receipt,source,dest.name
+
+
+def recover(app,token,destination):
+    root,receipt,source,name=trash_entry(app,token)
+    uid=p.metadata(source,'extension')['id']
+    check_id(app,uid)
+    modules,_,paths,_=p.scan(app)
+    if destination is None:
+        parent=paths.get(receipt['module'])
+        if parent is None or not any(m['id']==receipt['module'] for m in modules.values()):
+            raise ValueError('Original module unavailable')
+    else:
+        parent,kind,module=folder_for(app,destination)
+        if kind!='module' or paths.get(module['id'])!=parent:
+            raise ValueError('Choose an active module')
+    if any(x.name.casefold()==name.casefold() for x in parent.iterdir()):
+        raise FileExistsError(name)
+    idle()
+    place(source,parent/name)
+    # Only remove the receipt and its now empty directory.
+    (root/'receipt.json').unlink()
+    root.rmdir()
+
+
 def install_factory(app,destination,archive_path):
     """Match the exact archive from this distribution before retaining an X4 ID."""
     if archive_path.stat().st_size>LIMIT:
@@ -312,20 +376,7 @@ def install_factory(app,destination,archive_path):
         parent,dest_kind,meta=folder_for(app,destination)
         if dest_kind!='module' or meta.get('disabled'):
             raise ValueError('Choose an active module')
-    # Disabled components and items awaiting restoration also reserve their IDs.
-    parents=[p.child(p.child(app,'core'),'Home')]
-    parents.extend(f for f in base.iterdir() if f.is_dir() and not f.is_symlink() and not f.name.startswith('.'))
-    manifests=[]
-    for folder in parents:
-        manifests.append(folder/'module.json')
-        manifests.extend(f/'extension.json' for f in folder.iterdir()
-                         if not f.is_symlink() and f.is_dir() and not f.name.startswith('.'))
-    for deleted in p.child(app,'trash').iterdir():
-        if not deleted.is_symlink() and deleted.is_dir() and not (deleted/'extension').is_symlink():
-            manifests.append(deleted/'extension/extension.json')
-    for file in manifests:
-        if file.is_file() and p.read(file)['id']==uid:
-            raise FileExistsError(uid)
+    check_id(app,uid,True)
     if any(item.name.casefold()==name.casefold() for item in parent.iterdir()):
         raise FileExistsError(name)
     with tempfile.TemporaryDirectory(dir=str(p.child(app,'temp')),prefix='x4-') as tmp:
@@ -359,22 +410,13 @@ def action(app,cmd,relative='',arg=None):
     if cmd=='install':
         return install(app,arg,relative)
     if cmd=='restore':
-        if not re.fullmatch('[a-f0-9]{32}',relative):
-            raise ValueError('Invalid receipt')
-        root = p.child(p.child(app,'trash'),relative)
-        receipt = p.read(root/'receipt.json')
-        source = p.child(root,'extension')
-        dest = Path(receipt['path'])
-        if dest.name.startswith('.') or dest.is_absolute() or '..' in dest.parts:
-            raise ValueError('Invalid destination')
-        parent = p.scan(app)[2].get(receipt['module'])
-        if not parent or not (parent/'module.json').is_file() or (parent/dest.name).exists() or (parent/dest.name).is_symlink():
-            raise ValueError('Destination unavailable')
-        if p.metadata(source,'extension')['id'] in p.scan(app)[2]:
-            raise ValueError('Duplicate ID')
+        return recover(app,relative,arg)
+    if cmd=='discard':
+        root,_,source,_=trash_entry(app,relative)
         idle()
-        place(source,parent/dest.name)
-        shutil.rmtree(str(root))
+        shutil.rmtree(str(source))
+        (root/'receipt.json').unlink()
+        root.rmdir()
         return
     folder,kind,info = folder_for(app,relative)
     uid = info['id']
@@ -425,7 +467,7 @@ def action(app,cmd,relative='',arg=None):
 
 if __name__=='__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('command',choices='factory create-module move enable disable detach trash restore purge export install rollback tidy'.split())
+    parser.add_argument('command',choices='factory create-module move enable disable detach trash restore discard purge export install rollback tidy'.split())
     parser.add_argument('path',nargs='?',default='')
     parser.add_argument('arg',nargs='?')
     args = parser.parse_args()

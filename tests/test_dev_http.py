@@ -79,6 +79,16 @@ with patch.object(controls.c,'idle'):
     assert bundled('extension.klipper','modules/System')==409
     assert len(m.sync()['items'])==2
     assert call('GET','/')[1].count(b'data-order-id="system-klipper"')==1
+    path='modules/Мастерская/Klipper'
+    assert op('trash',path=path)==200
+    token=next((root/'trash').iterdir()).name
+    assert op('restore',path=token,destination='modules/System')==200
+    assert op('trash',path='modules/System/Klipper')==200
+    token=next((root/'trash').iterdir()).name
+    assert call('POST','/api/components','discard',data=json.dumps(dict(path=token)))[0]==400
+    assert op('discard',path=token)==200
+    assert not list((root/'trash').iterdir())
+    assert bundled('extension.klipper','modules/System')==200
 http.shutdown()
 http.server_close()
 '''],cwd=str(app/'core'))
