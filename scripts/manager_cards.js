@@ -3,15 +3,6 @@
   const ru = () => document.documentElement.lang !== "en";
   const label = (a,b) => ru() ? a : b;
   const cards = new Map(Array.from(document.querySelectorAll("article.card[data-order-id]"), el=>[el.dataset.orderId,el]));
-  const repairCommand="(\nset -eu\ngrep -Eq '^VERSION_ID=\"?10\"?$' /etc/os-release\ntest \"$(findmnt -n -o SOURCE -T /var/log)\" = /dev/zram1\ntest \"$(systemctl show -p User --value xrdp)\" = xrdp\ntest \"$(systemctl show -p Group --value xrdp)\" = xrdp\ntest ! -e /var/log/xrdp.log && test ! -L /var/log/xrdp.log || { echo 'XRDP log exists; check journalctl -u xrdp.' >&2; exit 1; }\nif systemctl is-active --quiet xrdp; then exit 1; fi\nsudo install -d /etc/systemd/system/xrdp.service.d\nsudo sh -c 'set -C; umask 022; cat > /etc/systemd/system/xrdp.service.d/20-xrdp-log.conf' <<'X4XRDP'\n[Unit]\nAfter=armbian-zram-config.service armbian-ramlog.service\nRequiresMountsFor=/var/log\n\n[Service]\nExecStartPre=+/bin/sh -c 'echo \"f /var/log/xrdp.log 0640 xrdp xrdp - -\" | /usr/bin/systemd-tmpfiles --create -'\nX4XRDP\nsudo systemctl daemon-reload\nsudo systemctl restart xrdp\nsleep 3\nsystemctl is-active xrdp\nss -H -ltn '( sport = :3389 )' | grep LISTEN\n)";
-  const labels = {
-    xrdp:["Служба XRDP","XRDP service"],
-    address:["IP-адрес","IP address"], os:["Операционная система","Operating system"],
-    memory:["Оперативная память","Memory"], python:["Интерпретатор","Interpreter"],
-    klipper:["Служба Klipper","Klipper service"], architecture:["Архитектура","Architecture"],
-    kernel:["Ядро Linux","Linux kernel"], storage:["Занято","Used"],
-    screen:["Makerbase Client","Makerbase Client"], moonraker:["Служба Moonraker","Moonraker service"]
-  };
   const make = (tag,text) => {
     const node=document.createElement(tag);
     node.textContent=text;
@@ -220,7 +211,7 @@
       if(element)element.textContent=state.values?.[key] || "—";
     }
     for(const [id,item] of Object.entries(state.items)){
-      if(item.schema!==2 || cards.has(id))continue;
+      if(cards.has(id))continue;
       const grid=document.querySelector('[data-view="'+item.module+'"] .card-grid');
       if(!grid)continue;
       const card=make("article","");
@@ -251,6 +242,7 @@
       if(card.hidden)continue;
       const selected=draft?next:item;
       if(!selected)continue;
+      const locale=selected.locales[ru()?"ru":"en"];
       if(version)version.textContent="v"+selected.version;
       const disabled=!preview && !state.catalog[id];
       if((selected.schema===2 || selected.fields.length) && !["home-printer","home-system"].includes(id))header.querySelector("h2").textContent=ru()?selected.ru:selected.en;
@@ -279,44 +271,7 @@
           frame.src="/extension-view/"+encodeURIComponent(id);
           section.append(frame);
         }
-        if(selected.action==="repair-xrdp-log"){
-          const field=passwordField();
-          const repair=make("button",label("Исправить RDP","Repair RDP"));
-          const result=make("pre","");
-          result.setAttribute("role","status");
-          repair.onclick=async()=>{
-            if(busy || !field.value)return;
-            const password=field.value;
-            field.value="";
-            busy=true;
-            repair.disabled=true;
-            result.textContent=label("Проверяю XRDP…","Checking XRDP…");
-            try{
-              const data=await maintenance("repair-rdp",password);
-              result.textContent=(data.ok?label("XRDP запущен, порт 3389 открыт.","XRDP is running and listening on port 3389."):label("Исправление не применилось.","Repair did not complete."))+"\n"+data.output;
-            }catch(error){
-              result.textContent=maintenanceError(error);
-            }finally{
-              busy=false;
-              repair.disabled=false;
-            }
-          };
-          section.append(field,repair,result);
-          const manual=make("details","");
-          manual.append(make("summary",label("Исправление вручную через PuTTY","Manual repair over SSH")));
-          const command=make("textarea",repairCommand);
-          command.readOnly=true;
-          command.rows=6;
-          command.style.width="100%";
-          command.setAttribute("aria-label",label("Команда исправления XRDP","XRDP repair command"));
-          const copy=make("button",label("Копировать команду исправления","Copy repair command"));
-          copy.onclick=()=>{
-            command.select();
-            if(document.execCommand("copy"))copy.textContent=label("Скопировано","Copied");
-          };
-          manual.append(command,copy);
-          section.append(manual);
-        }
+        /*extension:system-rdp*/
         body.append(section);
       }
       if(selected.fields.length){
@@ -324,9 +279,9 @@
         list.className="data-list";
         list.dataset.release="";
         for(const key of selected.fields){
-          if(!labels[key])continue;
+          if(!locale["field."+key])continue;
           const row=make("div","");
-          row.append(make("dt",label(...labels[key])),make("dd",state.values?.[key] || "—"));
+          row.append(make("dt",locale["field."+key]),make("dd",state.values?.[key] || "—"));
           list.append(row);
         }
         body.append(list);
@@ -361,11 +316,19 @@
       }:{cache:"no-store"});
       if(!response.ok)throw Error();
       const result=await response.json();
+      // Rebuild the shell before its layout editor initializes after a module change.
+      if(id || (state && cards.size!==Object.keys(result.items).length) || Object.entries(result.items).some(([key,item])=>
+        cards.get(key)?.closest("[data-view]")?.dataset.view!==item.module)){
+        if(id || state)location.reload();
+        return;
+      }
       state=result;
       serverMode=result.server_enabled!==false;
       paintMode();
       paint();
-      notify("");
+      notify(state.issues?.length
+        ? label("Проверьте папки расширений: ","Check extension folders: ")+state.issues.join(", ")
+        : "");
       controls.replaceChildren(make("h2",label("Расширения","Extensions")));
       const refresh=make("button",label("Проверить обновления","Check for updates"));
       refresh.onclick=()=>sync();
