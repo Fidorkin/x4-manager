@@ -6,10 +6,10 @@ Build a printer-side X4 Manager whose core can keep running across Linux release
 
 This document records the project architecture and current boundaries. Current work is limited to X4 Manager core and the printer installation path. The CLI has gated Manager lifecycle paths plus a printer-software check and recovery limited to the supported factory archive targets. The target compatibility remains unverified pending printer installation. Linux upgrades, firmware flashing, and printer configuration changes are outside this scope.
 
-## Keep the existing Manager separate
+## Branches and releases
 
-- The `oldx4` branch preserves the legacy application.
-- The `main` branch is the new Manager; its code lives separately from the legacy implementation.
+- Develop and test changes on `development`. Promote changes to `main` after owner approval.
+- Keep all published component versions in GitHub Releases. The legacy application remains in Git history at `462c212`.
 - New core work uses its own package area; legacy routes, services, and files are not imported as part of this foundation.
 - Reuse existing code only after checking that it fits the new interfaces and safety boundaries.
 - The presentation demo stays separate from the printer-side Manager and is not used as a source of hardware state.

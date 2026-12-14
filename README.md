@@ -1,6 +1,6 @@
 # X4 Manager
 
-This is the rebuilt X4 Manager. The previous application is preserved in the `oldx4` branch; the new core is developed on `main`.
+This is the rebuilt X4 Manager. Use `main` for the current version and `development` for changes under test. The previous application remains available in Git history at `462c212`.
 
 ## Current stage
 
