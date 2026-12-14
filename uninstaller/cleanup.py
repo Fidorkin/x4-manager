@@ -1,0 +1,199 @@
+#!/usr/bin/python3
+import ipaddress
+import hashlib
+from http.client import HTTPConnection
+import json
+import os
+from pathlib import Path
+import shutil
+import stat
+import subprocess
+import sys
+import time
+
+ROOT = Path("/home/mks/x4-manager")
+HELPER = "/usr/local/sbin/x4-manager-maintenance"
+RULE = Path("/var/lib/x4-manager-local/ufw.json")
+UNIT = "x4-manager-home.service"
+
+
+def idle():
+    conn = HTTPConnection('127.0.0.1',7125,timeout=3)
+    try:
+        conn.request('GET','/printer/objects/query?print_stats&pause_resume&idle_timeout')
+        res = conn.getresponse()
+        if res.status != 200:
+            raise RuntimeError('Cannot verify printer status')
+        status = json.loads(res.read(65536))['result']['status']
+        if (status['print_stats']['state'] not in ('standby','complete','cancelled')
+                or status['pause_resume']['is_paused'] is not False
+                or status['idle_timeout']['state'] not in ('Idle','Ready')):
+            raise RuntimeError('Printer busy')
+    finally:
+        conn.close()
+
+
+LEDGER = RULE.parent / "changes.json"
+SERVICE = Path("/etc/systemd/system", UNIT)
+SUDOERS = Path("/etc/sudoers.d/x4-manager-maintenance")
+SERVICE_HASH = "6b61bb91ceb533c70e7834be93abb8452220c915296d7b319f6032ee67b8cec5"
+
+
+def digest(path):
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("Unexpected integration: " + str(path))
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def record():
+    if digest(SERVICE) != SERVICE_HASH:
+        raise ValueError("Unexpected X4 unit")
+    RULE.parent.mkdir(mode=0o700, exist_ok=True)
+    owned = {str(f):digest(f) for f in (SERVICE, SUDOERS, Path(HELPER))}
+    owned["firewall"] = json.loads(RULE.read_text()) if RULE.is_file() else None
+    tmp = LEDGER.with_suffix(".tmp")
+    tmp.write_text(json.dumps(owned))
+    tmp.replace(LEDGER)
+
+
+def verify():
+    receipt = json.loads(LEDGER.read_text())
+    for path in (SERVICE,SUDOERS,Path(HELPER)):
+        if digest(path) != receipt[str(path)]:
+            raise ValueError("Changed file: " + str(path))
+    if RULE.is_symlink() or (json.loads(RULE.read_text()) if RULE.is_file() else None) != receipt["firewall"]:
+        raise ValueError("Changed firewall record")
+
+
+def run(*args, **kwargs):
+    return subprocess.run(args, check=True, **kwargs)
+
+
+def firewall():
+    ufw = shutil.which("ufw")
+    if not ufw:
+        return
+    status = run(ufw, "status", stdout=subprocess.PIPE, text=True,
+                 env=dict(os.environ, LC_ALL="C")).stdout
+    if "Status: active" not in status:
+        return
+    for attempt in range(20):
+        sockets = run("ss", "-H", "-4", "-ltn", "sport = :8088",
+                      stdout=subprocess.PIPE, text=True, timeout=3).stdout
+        listeners = {row.split()[3].rsplit(":", 1)[0] for row in sockets.splitlines()}
+        if listeners:
+            break
+        time.sleep(1)
+    else:
+        raise ValueError("Manager is not listening on TCP port 8088")
+
+    addresses = run("ip", "-o", "-4", "addr", "show", "scope", "global",
+                    stdout=subprocess.PIPE, text=True, timeout=3).stdout
+    private_networks = tuple(ipaddress.ip_network(cidr) for cidr in
+                             ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
+    matches = []
+    for row in addresses.splitlines():
+        _, dev, family, cidr, *_ = row.split()
+        if family != "inet" or cidr.split("/", 1)[0] not in listeners:
+            continue
+        address = ipaddress.IPv4Interface(cidr)
+        if any(address.network.subnet_of(network) for network in private_networks):
+            matches.append((dev.split("@", 1)[0], str(address.network)))
+    if len(matches) != 1:
+        raise ValueError("Could not identify the private LAN for Manager port 8088")
+    dev, network = matches[0]
+    args = ["in", "on", dev, "proto", "tcp", "from", network, "to", "any", "port", "8088"]
+    if RULE.exists() and json.loads(RULE.read_text()) == args:
+        return
+    output = run(ufw, "allow", *args, stdout=subprocess.PIPE, text=True,
+                 env=dict(os.environ, LC_ALL="C")).stdout
+    print(output, end="")
+    if RULE.exists():
+        run(ufw, "--force", "delete", "allow", *json.loads(RULE.read_text()))
+        RULE.unlink()
+    if "Rule added" in output:
+        RULE.parent.mkdir(mode=0o700, exist_ok=True)
+        RULE.write_text(json.dumps(args))
+
+
+def remove(path):
+    if path.is_symlink() or path.is_file():
+        path.unlink()
+    elif path.is_dir():
+        run("rm", "-rf", "--one-file-system", "--", str(path))
+
+
+def cleanup(mask):
+    if ROOT.resolve() != ROOT or ROOT.stat().st_uid != ROOT.parent.stat().st_uid:
+        raise ValueError("Unexpected Manager workspace")
+    if mask & 1:
+        idle()
+        verify()
+    if mask & 2:
+        for name in ("downloads", "installer"):
+            directory = ROOT / name
+            if directory.is_dir() and not directory.is_symlink():
+                for path in directory.glob("x4-manager-test-install-kit-*"):
+                    remove(path)
+                if not any(directory.iterdir()):
+                    directory.rmdir()
+        for path in ROOT.iterdir():
+            if path.name.startswith("x4-manager-test-install-kit-"):
+                remove(path)
+    if mask & 4:
+        backups = ROOT / "backups"
+        if backups.is_dir() and not backups.is_symlink():
+            for path in backups.glob("app-backup.*"):
+                remove(path)
+            if not any(backups.iterdir()):
+                backups.rmdir()
+        for path in ROOT.glob(".app-backup.*"):
+            remove(path)
+    if mask & 1:
+        run("systemctl", "disable", "--now", UNIT)
+        SERVICE.unlink()
+        run("systemctl", "daemon-reload")
+        result = subprocess.run(["pkill", "-TERM", "-u", "mks", "-f",
+                                 r"^(/usr/bin/)?python3(\.[0-9]+)?( -B)? /home/mks/x4-manager/app/core/api_server\.py([[:space:]]|$)"])
+        if result.returncode not in (0, 1):
+            raise RuntimeError("Could not stop manual Manager process")
+        if RULE.exists():
+            run("ufw", "--force", "delete", "allow", *json.loads(RULE.read_text()))
+            RULE.unlink()
+        LEDGER.unlink()
+        if not any(RULE.parent.iterdir()):
+            RULE.parent.rmdir()
+        remove(ROOT / "app")
+    if mask & 1:
+        SUDOERS.unlink()
+        Path(HELPER).unlink()
+        if not any(ROOT.iterdir()):
+            ROOT.rmdir()
+
+
+RDP_SCRIPT = 'set -eu\ngrep -Eq \'^VERSION_ID="?10"?$\' /etc/os-release\ntest "$(findmnt -n -o SOURCE -T /var/log)" = /dev/zram1\ntest "$(systemctl show -p User --value xrdp)" = xrdp\ntest "$(systemctl show -p Group --value xrdp)" = xrdp\ntest ! -e /var/log/xrdp.log && test ! -L /var/log/xrdp.log || { echo \'XRDP log exists; check journalctl -u xrdp.\' >&2; exit 1; }\nif systemctl is-active --quiet xrdp; then exit 1; fi\ninstall -d /etc/systemd/system/xrdp.service.d\nsh -c \'set -C; umask 022; cat > /etc/systemd/system/xrdp.service.d/20-xrdp-log.conf\' <<\'X4XRDP\'\n[Unit]\nAfter=armbian-zram-config.service armbian-ramlog.service\nRequiresMountsFor=/var/log\n\n[Service]\nExecStartPre=+/bin/sh -c \'echo "f /var/log/xrdp.log 0640 xrdp xrdp - -" | /usr/bin/systemd-tmpfiles --create -\'\nX4XRDP\nrollback() {\n  rm -f /etc/systemd/system/xrdp.service.d/20-xrdp-log.conf\n  systemctl daemon-reload\n}\ntrap rollback EXIT\nsystemctl daemon-reload\nsystemctl restart xrdp\nsleep 3\nsystemctl is-active xrdp\nss -H -ltn \'( sport = :3389 )\' | grep LISTEN\ntrap - EXIT\n'
+
+def main():
+    action = sys.argv[1]
+    if action == "firewall" and len(sys.argv) == 2:
+        try:
+            firewall()
+            record()
+        except (OSError, ValueError, KeyError, IndexError, StopIteration, subprocess.SubprocessError) as error:
+            raise SystemExit("Manager port 8088: could not configure UFW ({})".format(error))
+    elif action in ("uninstall", "apply") and len(sys.argv) == 3 and sys.argv[2] in "1 2 3 4 5 6 7".split():
+        if action == "uninstall":
+            if int(sys.argv[2]) & 1:
+                idle()
+                verify()
+            run("systemd-run", "--unit=x4-manager-uninstall", "--collect",
+                "--on-active=4s", HELPER, "apply", sys.argv[2])
+        else:
+            cleanup(int(sys.argv[2]))
+    elif action == "repair-rdp" and len(sys.argv) == 2:
+        run("/bin/bash", "-c", RDP_SCRIPT)
+    else:
+        raise SystemExit(2)
+
+if __name__ == "__main__":
+    main()

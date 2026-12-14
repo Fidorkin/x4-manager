@@ -77,7 +77,7 @@ def prepare_sources(app):
         registry.write(core / 'languages' / (k+'.json'),v)
 
 
-def build(dest):
+def build(dest,previous=None):
     if dest.exists() or dest.is_symlink():
         raise FileExistsError(str(dest))
     with tempfile.TemporaryDirectory(dir=str(dest.parent)) as work:
@@ -89,7 +89,9 @@ def build(dest):
             shutil.copytree(str(ROOT / name),str(app / name))
         for name in ('identities.json','portable.py'):
             shutil.copy2(str(ROOT / 'core' / name),str(core / name))
-        shutil.copytree(str(ROOT / 'updater'),str(app / 'updater'),ignore=shutil.ignore_patterns('__pycache__'))
+        for name in ('installer','uninstaller','updater'):
+            shutil.copytree(str(ROOT / name),str(app / name),ignore=shutil.ignore_patterns('__pycache__','build.py','package.py'))
+
         for name in ('data','backups','temp','logs','trash'):
             (app / name).mkdir()
         for manifest in app.rglob('extension.json'):
@@ -123,13 +125,26 @@ def installed_state(path):
 '''+source[source.index('def sync('):]
         source = source.replace('if key not in state["catalog"] or not view:', 'if (key not in state["catalog"] and not key.startswith("local-")) or not view:')
         source = source.replace('state = installed_state(STATE)\n        if not server_enabled()', 'state = installed_state(STATE)\n        if install: raise PermissionError("use_portable_updater")\n        if not server_enabled()')
+        start = source.index('MAINTENANCE_HELPER = ')
+        end = source.index('MAINTENANCE_BIN = ',start)
+        source = source[:start]+"""MAINTENANCE_HELPER = (STATE.parent / 'uninstaller/cleanup.py').read_text(encoding='utf8')
+"""+source[end:]
         compile(source,str(runtime),'exec')
         runtime.write_text(source)
         (app / '.server-mode').write_text('offline')
+        if previous is not None:
+            sys.path.insert(0,str(ROOT/'installer'))
+            from migrate import migrate
+            migrate(previous,app)
         if registry.scan(app)[3]:
             raise ValueError('invalid component tree')
         app.rename(dest)
 
 
 if __name__ == '__main__':
-    build(Path(sys.argv[1]).absolute())
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('destination',type=Path)
+    parser.add_argument('--from-tree',type=Path)
+    args = parser.parse_args()
+    build(args.destination.absolute(),args.from_tree)
