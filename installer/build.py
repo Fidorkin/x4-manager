@@ -1,4 +1,5 @@
 """Build the development tree in a NEW destination, without touching host services."""
+import ast
 import base64
 import hashlib
 import io
@@ -16,7 +17,7 @@ sys.path.insert(0,str(ROOT / 'core'))
 import portable as registry
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.7.0-dev'
+VERSION = '0.8.0-dev'
 
 
 def unpack(raw):
@@ -92,6 +93,16 @@ def build(dest,previous=None):
         for name in ('installer','uninstaller','updater'):
             shutil.copytree(str(ROOT / name),str(app / name),ignore=shutil.ignore_patterns('__pycache__','build.py','package.py'))
 
+        # Ship a standalone provisioner, independent of imports from the writable app.
+        tree=ast.parse((core/'home_install.py').read_text())
+        unit=next(ast.literal_eval(stmt.value) for stmt in tree.body if isinstance(stmt,ast.Assign)
+                  and isinstance(stmt.targets[0],ast.Name) and stmt.targets[0].id=='SERVICE_UNIT')
+        helper=(app/'uninstaller/cleanup.py').read_text()
+        provision=app/'installer/provision.py'
+        script=provision.read_text().replace('SERVICE_TEXT = None','SERVICE_TEXT = '+repr(unit))
+        script=script.replace('HELPER_TEXT = None','HELPER_TEXT = '+repr(helper))
+        compile(script,str(provision),'exec')
+        provision.write_text(script)
         for name in ('data','backups','temp','logs','trash'):
             (app / name).mkdir()
         for manifest in app.rglob('extension.json'):
@@ -144,14 +155,9 @@ def installed_state(path):
         source = source.replace('            if install:\n                raise PermissionError("server_disabled")\n','')
         start = source.index('        if install:\n            key = install')
         source = source[:start]+source[source.index('        return dict(state, online=True',start):]
-        source = source[:source.index('def install_runtime(')]+source[source.index('BUILTIN_HASHES = {'):source.index('\nRELEASE_DESIGN = ')] + '''
-if __name__ == "__main__" and sys.argv[1:] == ["configure-maintenance"]:
-    configure_maintenance()
-'''
-        start = source.index('MAINTENANCE_HELPER = ')
-        end = source.index('MAINTENANCE_BIN = ',start)
-        source = source[:start]+"""MAINTENANCE_HELPER = (STATE.parent / 'uninstaller/cleanup.py').read_text(encoding='utf8')
-"""+source[end:]
+        source = source[:source.index('def install_runtime(')]+source[source.index('BUILTIN_HASHES = {'):source.index('\nRELEASE_DESIGN = ')]
+        source = source[:source.index('MAINTENANCE_HELPER = ')]+source[source.index('MAINTENANCE_BIN = '):]
+        source = source[:source.index('def configure_maintenance(')]+source[source.index('def maintenance_challenge('):]
         compile(source,str(runtime),'exec')
         runtime.write_text(source)
         (app / '.server-mode').write_text('offline')

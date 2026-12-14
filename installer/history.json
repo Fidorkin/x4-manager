@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.8.0-dev",
+    "date": "2026-12-14",
+    "notes": {
+      "ru": "Чистая установка с откатом системных изменений",
+      "en": "Fresh installation with integration rollback"
+    }
+  },
+  {
     "version": "0.7.0-dev",
     "date": "2026-12-14",
     "notes": {
