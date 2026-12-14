@@ -32,6 +32,7 @@ def inventory(app):
                 rel=str(path.relative_to(app))
                 _,kind,info=c.folder_for(app,rel)
                 rows.append(dict(path=rel,kind=kind,id=info['id'],disabled=bool(info.get('disabled')),
+                                 previousData=kind=='extension' and bool(c.previous_data(app,info['id'])),
                                  backups=c.backup_list(app,info['id']) if kind=='extension' else []))
             except p.ERRORS:
                 continue
@@ -66,11 +67,13 @@ def handle(handler,guard,lock):
             else:
                 result=catalog.update(APP,body,lock)
             return handler._send_json(200,result)
-        if command not in ('list','factory','create-module','move','disable','enable','detach','detach-module','trash','restore','discard','purge','rollback','export','install') or not 0<length<=c.LIMIT:
+        if command not in ('list','factory','create-module','move','disable','enable','detach','detach-module','trash','restore','discard','purge','rollback','export','data-export','data-import','data-undo','install') or not 0<length<=c.LIMIT:
             raise ValueError('Invalid request')
         with lock, (p.child(APP,'temp')/'.lock').open('a') as fd:
             fcntl.flock(fd,fcntl.LOCK_EX)
-            if command in ('install','factory'):
+            if command in ('install','factory','data-import'):
+                if command=='data-import' and handler.headers.get('X-X4-Confirm')!='replace-data':
+                    raise ValueError('Confirmation required')
                 with tempfile.TemporaryDirectory(dir=str(APP/'temp')) as tmp:
                     src=Path(tmp)/'import.zip'
                     c.space(APP,length)
@@ -92,7 +95,7 @@ def handle(handler,guard,lock):
                 name=body.get('path','')
                 if command=='list':
                     return handler._send_json(200,dict(rows=inventory(APP),mode=catalog.settings(APP),factory=(APP/'core/factory.json').is_file()))
-                if command=='export':
+                if command in ('export','data-export'):
                     with tempfile.TemporaryDirectory(dir=str(APP/'temp')) as tmp:
                         target=Path(tmp)/'export.zip'
                         c.action(APP,command,name,target)
@@ -119,7 +122,7 @@ def handle(handler,guard,lock):
         handler._send_json(403,{'error':'installation_client_only'})
     except (RuntimeError,ConnectionError,TimeoutError,KeyError) as err:
         handler._send_json(409,{'error':'printer_or_component_unavailable'})
-    except p.ERRORS+(zipfile.BadZipFile,):
+    except p.ERRORS+(zipfile.BadZipFile,c.zlib.error,EOFError):
         handler._send_json(400,{'error':'invalid_component'})
 
 

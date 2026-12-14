@@ -307,3 +307,53 @@ class Operations(unittest.TestCase):
             self.run_op('move',self.rel,'modules/Equipment')
         with self.assertRaises(ValueError):
             self.run_op('move',self.rel,'core/Settings')
+
+    def test_data_transfer(self):
+        out=self.root/'private.zip'
+        (self.src/'data/Пусто').mkdir()
+        (self.src/'data/Профиль').mkdir()
+        (self.src/'data/Профиль/a.bin').write_bytes(bytes(range(256)))
+        self.run_op('data-export',self.rel,out)
+        with zipfile.ZipFile(out) as z:
+            self.assertNotIn('extension.json',z.namelist())
+            self.assertNotIn('languages/ru.json',z.namelist())
+        with zipfile.ZipFile(self.zip) as z:
+            self.assertFalse(any(f.startswith('data/') for f in z.namelist()))
+        fresh=self.root/'fresh'
+        build(fresh)
+        dest=c.action(fresh,'move',self.rel,'modules/Equipment')
+        c.action(fresh,'data-import',dest,out)
+        self.assertEqual((fresh/dest/'data/Профиль/a.bin').read_bytes(),bytes(range(256)))
+        self.assertTrue((fresh/dest/'data/Пусто').is_dir())
+        self.assertEqual((fresh/dest/'data/value').read_text(),'kept')
+
+    def test_data_mismatch(self):
+        out=self.root/'private.zip'
+        self.run_op('data-export',self.rel,out)
+        with self.assertRaises(ValueError):
+            self.run_op('data-import','modules/System/Linux',out)
+        meta=p.read(self.src/'extension.json')
+        meta['version']='9.9.9'
+        p.write(self.src/'extension.json',meta)
+        with self.assertRaises(ValueError):
+            self.run_op('data-import',self.rel,out)
+        self.assertEqual((self.src/'data/value').read_text(),'kept')
+
+    def test_data_failure(self):
+        out=self.root/'private.zip'
+        self.run_op('data-export',self.rel,out)
+        file=self.src/'data/value'
+        file.write_text('newer')
+        with patch.object(c.os,'replace',side_effect=OSError('full')),self.assertRaises(OSError):
+            self.run_op('data-import',self.rel,out)
+        self.assertEqual(file.read_text(),'newer')
+        self.idle.side_effect=[None,RuntimeError('busy')]
+        with self.assertRaises(RuntimeError):
+            self.run_op('data-import',self.rel,out)
+        self.assertEqual(file.read_text(),'newer')
+        self.idle.side_effect=None
+        with zipfile.ZipFile(out,'a') as z:
+            z.writestr('data/../../outside','unexpected')
+        with self.assertRaises(ValueError):
+            self.run_op('data-import',self.rel,out)
+        self.assertEqual(file.read_text(),'newer')

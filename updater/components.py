@@ -71,7 +71,7 @@ def archive(folder, target, private=False):
                 out.write(str(path),str(rel))
 
 
-def unpack(path, dest):
+def unpack(path, dest, keep_dirs=False):
     with zipfile.ZipFile(path) as src:
         entries = src.infolist()
         size = sum(f.file_size for f in entries)
@@ -84,6 +84,8 @@ def unpack(path, dest):
                     or stat.S_ISLNK(f.external_attr >> 16) or len(name.parts)>12):
                 raise ValueError('Invalid ZIP entry')
             if f.is_dir():
+                if keep_dirs:
+                    (dest/name).mkdir(parents=True,exist_ok=True)
                 continue
             dst = dest / name
             dst.parent.mkdir(exist_ok=True,parents=True)
@@ -517,6 +519,76 @@ def detach_module(app,relative):
     return manifest['id']
 
 
+def export_data(folder,info,target):
+    data=p.child(folder,'data')
+    entries=list(files(data))
+    if not entries:
+        raise ValueError('No data to export')
+    size=sum(x.stat().st_size for x in entries)
+    if size>LIMIT or len(entries)>1023:
+        raise ValueError('Data too large')
+    space(target.parent,size)
+    with zipfile.ZipFile(target,'x',zipfile.ZIP_DEFLATED) as out:
+        out.writestr('x4-data.json',json.dumps(dict(format='x4-data-1',id=info['id'],version=info['version'])))
+        for file in entries:
+            name=file.relative_to(folder)
+            if len(name.parts)>12 or chr(92) in str(name):
+                raise ValueError('Unsupported data path')
+            out.write(file,str(name))
+        for sub in data.rglob('*'):
+            if sub.is_dir() and not any(sub.iterdir()):
+                name=sub.relative_to(folder)
+                if len(name.parts)>12 or chr(92) in str(name):
+                    raise ValueError('Unsupported data path')
+                out.writestr(str(name)+'/',b'')
+    with zipfile.ZipFile(target) as src:
+        items=src.infolist()
+        if (len(items)>1024 or sum(f.file_size for f in items)>LIMIT or
+                target.stat().st_size>LIMIT or src.testzip() is not None):
+            raise ValueError('Data archive limit')
+
+
+def previous_data(app,uid):
+    root=p.child(app,'backups')/uid
+    path=root/'data-before-import.zip'
+    if root.is_dir() and not root.is_symlink() and not path.is_symlink() and path.is_file():
+        return path
+    return None
+
+
+def import_data(app,folder,info,source):
+    if source.stat().st_size>LIMIT:
+        raise ValueError('Data archive limit')
+    idle()
+    with tempfile.TemporaryDirectory(dir=str(p.child(app,'temp')),prefix='x4-') as tmp:
+        stage=Path(tmp)
+        unpack(source,stage,keep_dirs=True)
+        meta=p.read(stage/'x4-data.json')
+        if (meta!=dict(format='x4-data-1',id=info['id'],version=info['version']) or
+                {x.name for x in stage.iterdir()}!={'x4-data.json','data'}):
+            raise ValueError('Incompatible data')
+        incoming=p.child(stage,'data')
+        if not any(files(incoming)):
+            raise ValueError('Missing data')
+        current=p.child(folder,'data')
+        before=stage/'previous.zip'
+        if any(current.iterdir()):
+            export_data(folder,info,before)
+        root=p.child(app,'backups')/info['id']
+        root.mkdir(exist_ok=True)
+        root=p.child(app/'backups',info['id'])
+        idle()
+        exchange(current,incoming)
+        try:
+            if before.exists():
+                os.replace(str(before),str(root/'data-before-import.zip'))
+            elif previous_data(app,info['id']):
+                (root/'data-before-import.zip').unlink()
+        except Exception:
+            exchange(current,incoming)
+            raise
+
+
 def action(app,cmd,relative='',arg=None):
     if cmd=='detach-module':
         return detach_module(app,relative)
@@ -549,6 +621,15 @@ def action(app,cmd,relative='',arg=None):
         return p.write(path,raw)
     if kind!='extension':
         raise ValueError('An extension is required')
+    if cmd=='data-export':
+        return export_data(folder,info,Path(arg))
+    if cmd=='data-undo':
+        source=previous_data(app,uid)
+        if not source:
+            raise ValueError('Missing backup')
+        return import_data(app,folder,info,source)
+    if cmd=='data-import':
+        return import_data(app,folder,info,Path(arg))
     if cmd=='export':
         return archive(folder,arg)
     if cmd=='rollback':
@@ -588,7 +669,7 @@ def action(app,cmd,relative='',arg=None):
 
 if __name__=='__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('command',choices='factory create-module move enable disable detach detach-module trash restore discard purge export install rollback tidy'.split())
+    parser.add_argument('command',choices='factory create-module move enable disable detach detach-module trash restore discard purge export data-export data-import data-undo install rollback tidy'.split())
     parser.add_argument('path',nargs='?',default='')
     parser.add_argument('arg',nargs='?')
     args = parser.parse_args()

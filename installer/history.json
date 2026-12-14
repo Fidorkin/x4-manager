@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.13.0-dev",
+    "date": "2026-12-14",
+    "notes": {
+      "ru": "Перенос данных расширения отдельно от программных файлов",
+      "en": "Transfer extension data separately from extension code"
+    }
+  },
+  {
     "version": "0.12.0-dev",
     "date": "2026-12-14",
     "notes": {

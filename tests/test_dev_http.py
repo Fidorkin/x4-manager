@@ -104,6 +104,21 @@ with patch.object(controls.c,'idle'):
     assert len(backups)==1 and backups[0]['version']
     assert op('rollback',path=path,destination='../file')==400
     assert op('rollback',path=path,destination=backups[0]['file'])==200
+    file=root/path/'data/user.json'
+    file.write_text('first')
+    st,blob=call('POST','/api/components','data-export',data=json.dumps(dict(path=path)))
+    assert st==200 and blob[:2]==b'PK'
+    file.write_text('second')
+    headers={'X-X4-Module':path.encode().hex()}
+    assert call('POST','/api/components','data-import',data=blob,extra=headers)[0]==400
+    assert file.read_text()=='second'
+    headers['X-X4-Confirm']='replace-data'
+    assert call('POST','/api/components','data-import',data=blob,extra=headers)[0]==200
+    assert file.read_text()=='first'
+    rows=json.loads(call('POST','/api/components','list')[1])['rows']
+    assert next(x['previousData'] for x in rows if x['path']==path)
+    assert op('data-undo',path=path)==200
+    assert file.read_text()=='second'
 http.shutdown()
 http.server_close()
 '''],cwd=str(app/'core'))

@@ -15,10 +15,13 @@
   const hex=s=>Array.from(new TextEncoder().encode(s),x=>x.toString(16).padStart(2,"0")).join("");
   async function send(action,path="",file,destination){
     const headers={"X-X4-Action":action};
+    if(action==="data-import")headers["X-X4-Confirm"]="replace-data";
     if(file)headers["X-X4-Module"]=hex(path);
     const res=await fetch("/api/components",{method:"POST",headers,body:file || JSON.stringify({path,destination,confirm:true})});
     if(res.status===409 && (await res.clone().json()).error==="name_occupied")
       throw Error(label("Имя папки или ID уже заняты. Проверьте также отключённые компоненты и корзину.","Folder name or ID already in use. Check disabled components and trash too."));
+    if((action==="data-import"||action==="data-undo")&&res.status===400)throw Error(label("Нужен архив данных того же расширения и той же версии.","Choose a data archive from this extension and version."));
+    if(action==="data-export"&&res.status===400)throw Error(label("Нет данных для переноса или превышены ограничения архива.","No transferable data or archive limits exceeded."));
     if(action==="restore"&&res.status===400)throw Error(label("Исходный модуль недоступен или повреждены файлы. Попробуйте выбрать другой модуль.","Original module unavailable or files damaged. Try another module."));
     if(action==="factory"&&res.status===400)throw Error(label("Проверьте тип ZIP и версию комплекта. Изменённые и сторонние архивы нельзя установить как штатные.","Check archive type and kit version. Modified and third-party packages are not factory components."));
     if(!res.ok)throw Error(res.status===403?label("Доступ с компьютера, с которого установлен менеджер.","Use the computer that installed Manager."):label("Действие отменено. Проверьте состояние печати, доступность Moonraker и файлы расширения.","Action cancelled. Check printer status, Moonraker and extension files."));
@@ -98,13 +101,14 @@
           btn.type="button";
           actions.append(btn);
           async function run(file){
-            if(action!=="export" && !confirm(btn.textContent+" — "+(row.kind==="trash"?row.id:row.path)+(file?" · "+file.name:"")+(select?" · "+select.selectedOptions[0].textContent:"")+"?"))return;
+            const prompt=action==="data-import"?label("Заменить все данные расширения из выбранного архива","Replace all extension data from this archive"):action==="data-export"?label("Скачать личные данные расширения, которые могут содержать пароли","Download private extension data that may include passwords"):btn.textContent;
+            if(action!=="export" && !confirm(prompt+" — "+(row.kind==="trash"?row.id:row.path)+(file?" · "+file.name:"")+(select?" · "+select.selectedOptions[0].textContent:"")+"?"))return;
             btn.disabled=true;
             try{
               const response=await send(action,row.path,file,select?.value||undefined);
-              if(action==="export"){
+              if(action==="export"||action==="data-export"){
                 const a=el("a","");
-                a.download=row.id+".zip";
+                a.download=row.id+(action==="data-export"?".data.zip":".zip");
                 a.href=URL.createObjectURL(await response.blob());
                 a.click();
                 setTimeout(()=>URL.revokeObjectURL(a.href),1000);
@@ -113,7 +117,7 @@
             finally{btn.disabled=false}
           }
           btn.onclick=()=>{
-            if(action!=="install")return run();
+            if(action!=="install"&&action!=="data-import")return run();
             const file=el("input","");
             file.type="file";
             file.accept=".zip";
@@ -161,6 +165,11 @@
           add("rollback","Откатить расширение","Roll back extension",choose);
         }
         add("export","Экспорт ZIP","Export ZIP");
+        if(!conflicts.length){
+          add("data-export","Экспорт данных","Export data");
+          add("data-import","Импорт данных","Import data");
+          if(row.previousData)add("data-undo","Заменить данные предыдущей копией","Replace data with previous copy");
+        }
         if(conflicts.length)add("detach","Сделать независимой копией","Make independent");
         add("trash","В корзину","Move to trash");
         add("purge","Удалить навсегда","Delete permanently");

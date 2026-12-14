@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.10.0-dev",
+    "date": "2026-12-14",
+    "notes": {
+      "ru": "Проверка ID и версии архива данных, сохранение предыдущей копии",
+      "en": "Verify data archive identity and version and retain previous data"
+    }
+  },
+  {
     "version": "0.9.0-dev",
     "date": "2026-12-14",
     "notes": {
