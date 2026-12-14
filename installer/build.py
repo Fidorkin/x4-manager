@@ -89,6 +89,7 @@ def build(dest):
             shutil.copytree(str(ROOT / name),str(app / name))
         for name in ('identities.json','portable.py'):
             shutil.copy2(str(ROOT / 'core' / name),str(core / name))
+        shutil.copytree(str(ROOT / 'updater'),str(app / 'updater'),ignore=shutil.ignore_patterns('__pycache__'))
         for name in ('data','backups','temp','logs','trash'):
             (app / name).mkdir()
         for manifest in app.rglob('extension.json'):
@@ -100,8 +101,8 @@ def build(dest):
         js = re.sub('var translations = .*;', 'var translations = {ru:/*labels-ru*/,en:/*labels-en*/};',shell.read_text(),count=1)
         js = js.replace('!state.catalog[id]', '!state.catalog[id] && !id.startsWith("local-")')
         js = js.replace('version.addEventListener("click", openVersions);', "")
-        js = js.replace("Object.entries(state.catalog)", "Object.entries(state.online ? state.catalog : {})")
-        shell.write_text(js+'\n'+(ROOT / 'core/history.js').read_text())
+        js = js.replace("button.disabled=!state.online;", "button.disabled=true;button.textContent=label('Обновление через локальный пакет','Local package required');")
+        shell.write_text(js+'\n'+(ROOT / 'core/history.js').read_text()+(core / 'Settings/preferences.js').read_text())
         runtime = core / 'manager_cards.py'
         source = runtime.read_text()
         start = source.index('def installed_state(')

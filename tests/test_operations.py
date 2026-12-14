@@ -1,0 +1,101 @@
+import sys
+import time
+import unittest
+import tempfile
+import zipfile
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from installer.build import build,registry as p
+from updater import components as c
+
+
+class Operations(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.root = Path(work.name)
+        self.app = self.root/'app'
+        build(self.app)
+        self.rel = 'modules/System/Klipper'
+        self.src = self.app/self.rel
+        (self.src/'data/value').write_text('kept')
+        self.zip = self.root/'card.zip'
+        self.run_op('export',self.rel,self.zip)
+        guard = patch.object(c,'idle')
+        self.idle = guard.start()
+        self.addCleanup(guard.stop)
+
+    def run_op(self,*args):
+        return c.action(self.app,*args)
+
+    def test_trash(self):
+        ident = self.run_op('trash',self.rel)
+        self.src.parent.rename(self.app/'modules/Other')
+        self.run_op('restore',ident)
+        self.assertEqual((self.app/'modules/Other/Klipper/data/value').read_text(),'kept')
+        ident = self.run_op('trash','modules/Other/Klipper')
+        c.tidy(self.app,time.time()+c.WEEK-10)
+        self.assertTrue((self.app/'trash'/ident).exists())
+        c.tidy(self.app,time.time()+c.WEEK+1)
+        self.assertFalse((self.app/'trash'/ident).exists())
+
+    def test_archive(self):
+        new = self.run_op('install','modules/Equipment',self.zip)
+        self.assertTrue(p.metadata(self.app/new,'extension')['id'].startswith('local.'))
+        self.assertFalse((self.app/new/'data/value').exists())
+        self.run_op('disable',new)
+        self.assertEqual(len(p.scan(self.app)[1]),12)
+        self.run_op('enable',new)
+        self.assertEqual(len(p.scan(self.app)[1]),13)
+        self.run_op('purge',new)
+        self.assertFalse((self.app/new).exists())
+        with zipfile.ZipFile(str(self.zip),'w') as archive:
+            archive.writestr('../outside','bad')
+        with self.assertRaises(ValueError):
+            self.run_op('install','modules/System',self.zip)
+
+    def test_updates(self):
+        for i in range(4):
+            c.install(self.app,self.zip,self.rel,True,expected=c.checksum(self.zip))
+        copies = list((self.app/'backups/x4.extension.klipper').glob('*.zip'))
+        self.assertEqual(len(copies),3)
+        self.run_op('rollback',self.rel,copies[-1].name)
+        self.assertEqual((self.src/'data/value').read_text(),'kept')
+
+    def test_guard(self):
+        self.idle.side_effect = RuntimeError('busy')
+        with self.assertRaises(RuntimeError):
+            self.run_op('purge',self.rel)
+        self.assertTrue(self.src.exists())
+        with self.assertRaises(ValueError):
+            self.run_op('purge','modules/System/../../core')
+
+    def test_release(self):
+        from updater.releases import permitted, apply
+        self.assertFalse(permitted('blocked','developer',True))
+        self.assertTrue(permitted('blocked','developer',True,True))
+        self.assertFalse(permitted('development','developer'))
+        self.assertTrue(permitted('test','tester'))
+        self.assertFalse(permitted('test','standard'))
+        info = p.read(self.src/'extension.json')
+        info.update(status='current',sha256=c.checksum(self.zip))
+        with patch('components.idle'):
+            apply(self.app,self.rel,self.zip,info)
+            info['sha256']='0'*64
+            with self.assertRaises(ValueError):
+                apply(self.app,self.rel,self.zip,info)
+
+    def test_rollback_on_failure(self):
+        real = p.scan
+        calls = []
+        def check(app):
+            calls.append(1)
+            if len(calls)==2:
+                raise RuntimeError('post-update error')
+            return real(app)
+        (self.src/'note').write_text('previous')
+        with patch.object(p,'scan',side_effect=check),self.assertRaises(RuntimeError):
+            c.install(self.app,self.zip,self.rel,True,expected=c.checksum(self.zip))
+        self.assertEqual((self.src/'note').read_text(),'previous')
