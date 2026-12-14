@@ -1,0 +1,69 @@
+"""Generate reproducible development archives locally. Never publish from this script."""
+from pathlib import Path
+import hashlib
+import json
+import os
+import sys
+import tempfile
+import zipfile
+
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from build import build, VERSION, ROOT, registry as p
+sys.path.insert(0,str(ROOT/'updater'))
+from components import files
+
+
+def pack(folder,dest,identity,version):
+    name = identity+'-'+version+'.zip'
+    path = dest/name
+    with zipfile.ZipFile(str(path),'x') as out:
+        if identity=='x4.manager':
+            for directory in ('temp','logs','backups','data','trash'):
+                out.writestr(zipfile.ZipInfo(directory+'/'),b'')
+            for manifest in sorted(folder.rglob('extension.json')):
+                out.writestr(zipfile.ZipInfo(manifest.parent.relative_to(folder).as_posix()+'/data/'),b'')
+        for file in sorted(files(folder)):
+            rel=file.relative_to(folder)
+            if set(rel.parts) & {'__pycache__','data','trash','backups','temp','logs'}:
+                continue
+            entry = zipfile.ZipInfo(rel.as_posix())
+            entry.external_attr = 0o100644 << 16
+            out.writestr(entry,file.read_bytes(),compress_type=zipfile.ZIP_DEFLATED)
+    return dict(id=identity,version=version,filename=name,
+                sha256=hashlib.sha256(path.read_bytes()).hexdigest(),status='development')
+
+
+def package(dest):
+    if dest.exists():
+        raise FileExistsError(str(dest))
+    with tempfile.TemporaryDirectory(dir=str(dest.parent)) as work:
+        stage = Path(work)/'dist'
+        stage.mkdir()
+        app = Path(work)/'app'
+        build(app)
+        rows=[pack(app,stage,'x4.manager',VERSION)]
+        for kind in ('installer','uninstaller','updater'):
+            rows.append(pack(app/kind,stage,'x4.'+kind,VERSION))
+        mods,items,paths,issues=p.scan(app)
+        if issues:
+            raise ValueError(issues)
+        for obj in items.values():
+            identity=obj['permanent_id']
+            rows.append(pack(paths[identity],stage,identity,obj['version']))
+        for module in mods.values():
+            identity=module['id']
+            shell=Path(work)/identity
+            shell.mkdir()
+            for f in files(paths[identity]):
+                rel=f.relative_to(paths[identity])
+                if rel.parts[0] in ('module.json','languages','history.json','preferences.js','components.js','components.css'):
+                    (shell/rel).parent.mkdir(exist_ok=True,parents=True)
+                    (shell/rel).write_bytes(f.read_bytes())
+            rows.append(pack(shell,stage,identity,module['version']))
+        p.write(stage/'catalog.json',rows)
+        (stage/'SHA256SUMS').write_text(''.join(i['sha256']+'  '+i['filename']+'\n' for i in rows))
+        stage.rename(dest)
+
+
+if __name__=='__main__':
+    package(Path(sys.argv[1]).absolute())

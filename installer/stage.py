@@ -1,0 +1,45 @@
+"""Prepare and validate a separate app directory, leaving the active tree untouched."""
+import argparse
+import os
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+
+SOURCE=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(SOURCE/'core'))
+sys.path.insert(0,str(SOURCE/'updater'))
+sys.path.insert(0,str(SOURCE/'installer'))
+import portable as p
+from components import space,files
+from migrate import migrate
+
+
+def stage(destination,previous=None):
+    if destination.exists() or destination.is_symlink() or SOURCE in destination.resolve().parents:
+        raise FileExistsError(str(destination))
+    if not (SOURCE/'manager-cards.json').is_file():
+        raise ValueError('Run from an unpacked development package')
+    space(destination.parent,sum(f.stat().st_size for f in files(SOURCE)))
+    with tempfile.TemporaryDirectory(dir=str(destination.parent)) as tmp:
+        target=Path(tmp)/'app'
+        shutil.copytree(str(SOURCE),str(target),ignore=shutil.ignore_patterns('__pycache__'))
+        for name in ('data','backups','temp','logs','trash'):
+            (target/name).mkdir(exist_ok=True)
+        for manifest in target.rglob('extension.json'):
+            (manifest.parent/'data').mkdir(exist_ok=True)
+        if previous is not None:
+            migrate(previous,target)
+        if p.scan(target)[3]:
+            raise ValueError('Invalid component registry')
+        for f in ('api_server','manager_cards','portable','controls'):
+            compile((target/'core'/(f+'.py')).read_text(),f,'exec')
+        target.rename(destination)
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('destination',type=Path)
+    parser.add_argument('--from-tree',type=Path)
+    opt=parser.parse_args()
+    stage(opt.destination.absolute(),opt.from_tree)
