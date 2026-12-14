@@ -89,6 +89,12 @@ with patch.object(controls.c,'idle'):
     assert op('discard',path=token)==200
     assert not list((root/'trash').iterdir())
     assert bundled('extension.klipper','modules/System')==200
+    shutil.copytree(root/'modules/System',root/'modules/Copy')
+    rows=json.loads(call('POST','/api/components','list')[1])['rows']
+    assert len([r for r in rows if r['id']=='x4.module.system'])==2
+    assert op('detach-module',path='modules/Copy')==200
+    assert op('detach-module',path='modules/Copy')==400
+    assert len(m.sync()['items'])==3 and not m.sync()['issues']
 http.shutdown()
 http.server_close()
 '''],cwd=str(app/'core'))

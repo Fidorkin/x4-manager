@@ -398,7 +398,73 @@ def install_factory(app,destination,archive_path):
     return str((parent/name).relative_to(app))
 
 
+def detach_module(app,relative):
+    folder,kind,info=folder_for(app,relative)
+    if kind!='module':
+        raise ValueError('Choose a module')
+    parents=[p.child(p.child(app,'core'),'Home')]
+    parents.extend(f for f in p.child(app,'modules').iterdir()
+                   if f!=folder and f.is_dir() and not f.is_symlink() and not f.name.startswith('.'))
+    outside=set()
+    for parent in parents:
+        for path in [parent/'module.json']+[f/'extension.json' for f in parent.iterdir()
+                if not f.is_symlink() and f.is_dir() and not f.name.startswith('.')]:
+            try:
+                if path.is_file():
+                    outside.add(p.read(path)['id'])
+            except p.ERRORS:
+                continue
+    if info['id'] not in outside:
+        raise ValueError('No duplicate module ID')
+    idle()
+    def state():
+        result={}
+        for path in [folder]+list(folder.rglob('*')):
+            st=path.lstat()
+            if not (stat.S_ISDIR(st.st_mode) or stat.S_ISREG(st.st_mode)):
+                raise ValueError('Unsafe module entry')
+            result[str(path.relative_to(folder))]=(st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns)
+        return result
+    before=state()
+    space(app,sum(v[1] for v in before.values()))
+    with tempfile.TemporaryDirectory(dir=str(p.child(app,'temp')),prefix='x4-') as tmp:
+        stage=Path(tmp)/folder.name
+        shutil.copytree(str(folder),str(stage),symlinks=True)
+        for _ in files(stage):
+            pass
+        remap={info['id']:p.local_id('module')}
+        cards={}
+        for child in stage.iterdir():
+            if not child.is_dir() or child.name.startswith('.') or child.name in ('languages','scripts','data'):
+                continue
+            uid=p.metadata(child,'extension')['id']
+            if uid in cards:
+                raise ValueError('Resolve duplicates within the module first')
+            cards[uid]=child/'extension.json'
+            if uid in outside:
+                remap[uid]=p.local_id('extension')
+        manifest=p.read(stage/'module.json')
+        manifest['id']=remap[info['id']]
+        p.write(stage/'module.json',manifest)
+        for uid,path in cards.items():
+            raw=p.read(path)
+            if uid in remap:
+                raw.update(id=remap[uid],schema=2,action=None,fields=[])
+            if 'requires' in raw:
+                if not isinstance(raw['requires'],list) or not all(isinstance(x,str) for x in raw['requires']):
+                    raise ValueError('Invalid dependencies')
+                raw['requires']=[remap.get(x,x) for x in raw['requires']]
+            p.write(path,raw)
+        idle()
+        if before!=state():
+            raise RuntimeError('Module changed')
+        exchange(stage,folder)
+    return manifest['id']
+
+
 def action(app,cmd,relative='',arg=None):
+    if cmd=='detach-module':
+        return detach_module(app,relative)
     if cmd=='factory':
         return install_factory(app,relative,Path(arg))
     if cmd=='create-module':
@@ -467,7 +533,7 @@ def action(app,cmd,relative='',arg=None):
 
 if __name__=='__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('command',choices='factory create-module move enable disable detach trash restore discard purge export install rollback tidy'.split())
+    parser.add_argument('command',choices='factory create-module move enable disable detach detach-module trash restore discard purge export install rollback tidy'.split())
     parser.add_argument('path',nargs='?',default='')
     parser.add_argument('arg',nargs='?')
     args = parser.parse_args()

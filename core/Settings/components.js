@@ -85,6 +85,11 @@
         group.append(el("strong",row.kind==="trash"?row.id:row.path));
         if(row.kind==="trash")group.append(el("small",label("В корзине до ","In trash until ")+new Date(row.expires*1000).toLocaleString()));
         else group.append(el("small",row.id));
+        const conflicts=rows.filter(x=>x.kind===row.kind&&x.kind!=="trash"&&x.id===row.id&&x.path!==row.path);
+        if(conflicts.length){
+          group.append(el("p",label("Тот же ID у ","Same ID as ")+conflicts.map(x=>x.path).join(", ")));
+          group.append(el("small",label("Выберите копию, которой нужен новый ID. Данные и переводы сохранятся. Дубликаты расширений станут локальными без системных действий.","Choose the copy that needs a new ID. Data and translations stay intact. Duplicate extensions become local copies without system actions.")));
+        }
         const actions=el("div","");
         group.append(actions);
         content.append(group);
@@ -129,6 +134,7 @@
         if(row.disabled)add("enable","Включить","Enable");
         else add("disable","Отключить","Disable");
         if(row.kind==="module"){
+          if(conflicts.length)add("detach-module","Сделать модуль независимой копией","Make module independent");
           if(factory&&!row.disabled)factoryButton(actions,row.path,label("Установить расширение из ZIP","Install extension from ZIP"));
           if(!row.disabled)add("install","Импорт ZIP как копии","Import ZIP as copy");continue}
         const targets=modules.filter(x=>x.path!==row.path.slice(0,row.path.lastIndexOf("/")));
@@ -148,7 +154,7 @@
           actions.append(choose,move);
         }
         add("export","Экспорт ZIP","Export ZIP");
-        if(rows.filter(x=>x.id===row.id).length>1)add("detach","Сделать независимой копией","Make independent");
+        if(conflicts.length)add("detach","Сделать независимой копией","Make independent");
         add("trash","В корзину","Move to trash");
         add("purge","Удалить навсегда","Delete permanently");
       }

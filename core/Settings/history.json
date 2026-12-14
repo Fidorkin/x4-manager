@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.5.0",
+    "date": "2026-12-14",
+    "notes": {
+      "ru": "Пути совпадающих компонентов и выбор независимой копии модуля",
+      "en": "Show duplicate paths and select which module to detach"
+    }
+  },
+  {
     "version": "0.4.0",
     "date": "2026-12-14",
     "notes": {

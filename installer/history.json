@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.0-dev",
+    "date": "2026-12-14",
+    "notes": {
+      "ru": "В комплект включено разрешение конфликтов ID модулей",
+      "en": "Include module ID conflict resolution"
+    }
+  },
+  {
     "version": "0.10.0-dev",
     "date": "2026-12-14",
     "notes": {

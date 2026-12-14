@@ -164,6 +164,63 @@ class Operations(unittest.TestCase):
         self.run_op('enable',self.rel)
         self.assertEqual(len(p.scan(self.app)[1]),13)
 
+    def test_module_detach(self):
+        import shutil
+        module='modules/Копия'
+        copy=self.app/module
+        shutil.copytree(self.src.parent,copy)
+        extra=copy/'Unique'
+        p.init(extra,'extension')
+        data=p.read(extra/'extension.json')
+        data['requires']=['x4.module.system','x4.extension.klipper']
+        p.write(extra/'extension.json',data)
+        old=(self.src/'extension.json').read_bytes()
+        uid=self.run_op('detach-module',module)
+        self.assertTrue(uid.startswith('local.module.'))
+        new=p.read(copy/'Klipper/extension.json')
+        self.assertTrue(new['id'].startswith('local.extension.'))
+        self.assertEqual(new['fields'],[])
+        self.assertIsNone(new['action'])
+        self.assertEqual(p.read(extra/'extension.json')['id'],data['id'])
+        self.assertEqual(p.read(extra/'extension.json')['requires'],[uid,new['id']])
+        self.assertEqual((self.src/'extension.json').read_bytes(),old)
+        self.assertEqual(p.scan(self.app)[3],[])
+        fresh=self.root/'next'
+        build(fresh,self.app)
+        for file in ('data/value','languages/ru.json','languages/en.json','history.json'):
+            self.assertEqual((fresh/module/'Klipper'/file).read_bytes(),(self.src/file).read_bytes())
+        self.assertEqual(p.scan(fresh)[2][new['id']],fresh/module/'Klipper')
+        with self.assertRaises(ValueError):
+            self.run_op('detach-module',module)
+
+    def test_detach_failure(self):
+        import shutil
+        module='modules/Copy'
+        copy=self.app/module
+        shutil.copytree(self.src.parent,copy)
+        self.idle.side_effect=[None,RuntimeError('busy')]
+        with self.assertRaises(RuntimeError):
+            self.run_op('detach-module',module)
+        self.assertEqual(p.read(copy/'module.json')['id'],'x4.module.system')
+        self.assertEqual(p.read(copy/'Klipper/extension.json')['id'],'x4.extension.klipper')
+        self.idle.side_effect=None
+        (copy/'link').symlink_to(self.src)
+        with self.assertRaises(ValueError):
+            self.run_op('detach-module',module)
+        self.assertTrue((copy/'link').is_symlink())
+
+    def test_conflict_inside_copy(self):
+        import shutil
+        module='modules/Copy'
+        copy=self.app/module
+        shutil.copytree(self.src.parent,copy)
+        shutil.copytree(self.src,copy/'Extra')
+        with self.assertRaises(ValueError):
+            self.run_op('detach-module',module)
+        self.run_op('detach',module+'/Extra')
+        self.run_op('detach-module',module)
+        self.assertEqual(p.scan(self.app)[3],[])
+
     def test_caps(self):
         logs=self.app/'logs'
         for i in range(3):

@@ -65,7 +65,7 @@ def handle(handler,guard,lock):
             else:
                 result=catalog.update(APP,body,lock)
             return handler._send_json(200,result)
-        if command not in ('list','factory','create-module','move','disable','enable','detach','trash','restore','discard','purge','export','install') or not 0<length<=c.LIMIT:
+        if command not in ('list','factory','create-module','move','disable','enable','detach','detach-module','trash','restore','discard','purge','export','install') or not 0<length<=c.LIMIT:
             raise ValueError('Invalid request')
         with lock, (p.child(APP,'temp')/'.lock').open('a') as fd:
             fcntl.flock(fd,fcntl.LOCK_EX)

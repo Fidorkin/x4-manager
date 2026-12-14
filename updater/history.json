@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.8.0-dev",
+    "date": "2026-12-14",
+    "notes": {
+      "ru": "Независимые копии модулей с сохранением данных и внутренних зависимостей",
+      "en": "Independent module copies with preserved data and internal references"
+    }
+  },
+  {
     "version": "0.7.0-dev",
     "date": "2026-12-14",
     "notes": {
