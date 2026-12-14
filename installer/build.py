@@ -87,7 +87,7 @@ def build(dest,previous=None):
         shutil.rmtree(str(app / 'modules'))
         for name in ('modules','core/Home','core/Settings','core/languages'):
             shutil.copytree(str(ROOT / name),str(app / name))
-        for name in ('identities.json','portable.py'):
+        for name in ('identities.json','portable.py','controls.py'):
             shutil.copy2(str(ROOT / 'core' / name),str(core / name))
         for name in ('installer','uninstaller','updater'):
             shutil.copytree(str(ROOT / name),str(app / name),ignore=shutil.ignore_patterns('__pycache__','build.py','package.py'))
@@ -101,10 +101,21 @@ def build(dest,previous=None):
         registry.write(core / 'build_info.json',info)
         shell = core / 'web/app.js'
         js = re.sub('var translations = .*;', 'var translations = {ru:/*labels-ru*/,en:/*labels-en*/};',shell.read_text(),count=1)
+        js = js.replace(', включая x4-manager-downloads','').replace(', including x4-manager-downloads','')
         js = js.replace('!state.catalog[id]', '!state.catalog[id] && !id.startsWith("local-")')
         js = js.replace('version.addEventListener("click", openVersions);', "")
         js = js.replace("button.disabled=!state.online;", "button.disabled=true;button.textContent=label('Обновление через локальный пакет','Local package required');")
-        shell.write_text(js+'\n'+(ROOT / 'core/history.js').read_text()+(core / 'Settings/preferences.js').read_text())
+        shell.write_text(js+'\n'+(ROOT / 'core/history.js').read_text()+(core / 'Settings/preferences.js').read_text()+(core / 'Settings/components.js').read_text())
+        css = core / 'web/app.css'
+        css.write_text(css.read_text()+'\n'+(core/'Settings/components.css').read_text())
+        server = core / 'api_server.py'
+        api = server.read_text().replace('import manager_cards','import manager_cards\nimport controls\nimport threading')
+        api = api.replace('    def do_POST(self):','''    def do_POST(self):
+        if self.path == '/api/components':
+            return controls.handle(self,manager_cards.check_uninstall_client,manager_cards.LOCK)''')
+        api = api.replace('def main() -> int:', 'def main() -> int:\n    threading.Thread(target=controls.maintenance,daemon=True).start()')
+        compile(api,str(server),'exec')
+        server.write_text(api)
         runtime = core / 'manager_cards.py'
         source = runtime.read_text()
         start = source.index('def installed_state(')

@@ -1,0 +1,7 @@
+.x4-components{margin:1rem 0;padding:1rem;border:1px solid currentColor;border-radius:.65rem;overflow-wrap:anywhere}
+.x4-components summary{cursor:pointer;font-weight:600}
+.x4-components>div>div{padding:.75rem 0;border-top:1px solid #8885}
+.x4-components small{display:block;opacity:.8;margin:.25rem 0}
+.x4-components button,.x4-preferences button{margin:.25rem .4rem .25rem 0;padding:.5rem .75rem;border-radius:.4rem;border:1px solid #8888;color:inherit;background:transparent;cursor:pointer}
+.x4-components button:hover,.x4-preferences button:hover{background:#7892}
+.x4-components [role=status]:empty{display:none}

@@ -1,0 +1,107 @@
+"""Management endpoints, restricted to the installation client and same origin."""
+import fcntl
+import json
+from pathlib import Path
+import re
+import sys
+import time
+import tempfile
+import subprocess
+import portable as p
+
+APP = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(APP/'updater'))
+import components as c
+
+
+def inventory(app):
+    rows = []
+    parents = [app/'core/Home']
+    for path in sorted(p.child(app,'modules').iterdir()):
+        if path.name.startswith('.') or path.is_symlink() or not path.is_dir():
+            continue
+        parents.append(path)
+    for folder in parents:
+        for path in [folder]+sorted(folder.iterdir()):
+            if path==app/'core/Home' or not path.is_dir() or path.is_symlink() or path.name.startswith('.'):
+                continue
+            try:
+                rel=str(path.relative_to(app))
+                _,kind,info=c.folder_for(app,rel)
+                rows.append(dict(path=rel,kind=kind,id=info['id'],disabled=bool(info.get('disabled'))))
+            except p.ERRORS:
+                continue
+    for folder in sorted(p.child(app,'trash').iterdir()):
+        if folder.is_symlink() or not re.fullmatch('[a-f0-9]{32}',folder.name):
+            continue
+        try:
+            receipt=p.read(folder/'receipt.json')
+            rows.append(dict(kind='trash',path=folder.name,id=receipt['path'],expires=receipt['deleted']+c.WEEK))
+        except p.ERRORS:
+            continue
+    return rows
+
+
+def handle(handler,guard,lock):
+    try:
+        guard(handler)
+        command = handler.headers.get('X-X4-Action','')
+        length = int(handler.headers.get('Content-Length','0'))
+        if command not in ('list','disable','enable','detach','trash','restore','purge','export','install') or not 0<length<=c.LIMIT:
+            raise ValueError('Invalid request')
+        with lock, (p.child(APP,'temp')/'.lock').open('a') as fd:
+            fcntl.flock(fd,fcntl.LOCK_EX)
+            if command=='install':
+                with tempfile.TemporaryDirectory(dir=str(APP/'temp')) as tmp:
+                    src=Path(tmp)/'import.zip'
+                    c.space(APP,length)
+                    with src.open('wb') as stream:
+                        while length:
+                            block=handler.rfile.read(min(length,65536))
+                            if not block:
+                                raise ValueError('Short upload')
+                            stream.write(block)
+                            length-=len(block)
+                    dest=bytes.fromhex(handler.headers['X-X4-Module']).decode()
+                    c.action(APP,command,dest,src)
+            else:
+                if length>4096:
+                    raise ValueError('Invalid request')
+                body=json.loads(handler.rfile.read(length))
+                name=body.get('path','')
+                if command=='list':
+                    return handler._send_json(200,dict(rows=inventory(APP)))
+                if command=='export':
+                    with tempfile.TemporaryDirectory(dir=str(APP/'temp')) as tmp:
+                        target=Path(tmp)/'export.zip'
+                        c.action(APP,command,name,target)
+                        handler.send_response(200)
+                        handler.send_header('Content-Type','application/zip')
+                        handler.send_header('Content-Disposition','attachment; filename="extension.zip"')
+                        handler.send_header('Content-Length',str(target.stat().st_size))
+                        handler.send_header('Cache-Control','no-store')
+                        handler.end_headers()
+                        with target.open('rb') as src:
+                            c.shutil.copyfileobj(src,handler.wfile)
+                        return
+                if body.get('confirm') is not True:
+                    raise ValueError('Confirmation required')
+                c.action(APP,command,name)
+        handler._send_json(200,{'ok':True})
+    except PermissionError:
+        handler._send_json(403,{'error':'installation_client_only'})
+    except (RuntimeError,ConnectionError,TimeoutError,KeyError) as err:
+        handler._send_json(409,{'error':'printer_or_component_unavailable'})
+    except p.ERRORS+(c.zipfile.BadZipFile,):
+        handler._send_json(400,{'error':'invalid_component'})
+
+
+def maintenance():
+    while True:
+        try:
+            with (p.child(APP,'temp')/'.lock').open('a') as fd:
+                fcntl.flock(fd,fcntl.LOCK_EX)
+                c.tidy(APP,time.time())
+        except p.ERRORS:
+            pass
+        time.sleep(3600)

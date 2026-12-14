@@ -2,7 +2,7 @@
   const panel=document.querySelector('[data-view="settings"]');
   const valid=/^(x4-language|x4-theme|x4-sidebar-collapsed|x4-manager-(module-order|(columns|card-order|collapsed)-[a-z0-9-]+))$/;
   const row=document.createElement("div");
-  row.className="card-body";
+  row.className="card-body x4-preferences";
   const download=document.createElement("button"),upload=document.createElement("button"),file=document.createElement("input"),message=document.createElement("p");
   file.type="file";
   file.accept=".json";
