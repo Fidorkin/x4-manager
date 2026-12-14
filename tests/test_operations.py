@@ -99,3 +99,28 @@ class Operations(unittest.TestCase):
         with patch.object(p,'scan',side_effect=check),self.assertRaises(RuntimeError):
             c.install(self.app,self.zip,self.rel,True,expected=c.checksum(self.zip))
         self.assertEqual((self.src/'note').read_text(),'previous')
+
+    def test_detach_and_dependency(self):
+        import shutil
+        with self.assertRaises(ValueError):
+            self.run_op('detach',self.rel)
+        dest='modules/Equipment/Copy'
+        shutil.copytree(str(self.src),str(self.app/dest))
+        self.run_op('detach',dest)
+        self.assertEqual(len(p.scan(self.app)[1]),13)
+        manifest=self.app/dest/'extension.json'
+        obj=p.read(manifest)
+        obj['requires']=['x4.extension.klipper']
+        p.write(manifest,obj)
+        self.run_op('disable',self.rel)
+        self.assertEqual(len(p.scan(self.app)[1]),11)
+        self.run_op('enable',self.rel)
+        self.assertEqual(len(p.scan(self.app)[1]),13)
+
+    def test_caps(self):
+        logs=self.app/'logs'
+        for i in range(3):
+            with (logs/str(i)).open('wb') as f:
+                f.truncate(4*1024*1024)
+        c.tidy(self.app,time.time())
+        self.assertEqual(len(list(logs.iterdir())),2)

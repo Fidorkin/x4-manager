@@ -54,3 +54,18 @@ for name in ['index.html','app.js']:
         r.write(self.src/'languages/de.json',{'custom':'Hallo'})
         self.assertEqual(r.language(self.src,'de')['title'],r.language(self.src,'en')['title'])
         self.assertEqual(r.language(self.src,'de')['custom'],'Hallo')
+
+    def test_partial_language(self):
+        p = self.src
+        r.write(self.app/'core/languages/de.json',{'theme':'Design'})
+        r.write(p/'languages/de.json',{'title':'Test DE'})
+        _,items,_,issues = r.scan(self.app)
+        self.assertFalse(issues)
+        self.assertEqual(items['system-klipper']['locales']['de']['title'],'Test DE')
+        self.assertEqual(items['system-klipper']['locales']['de']['notChecked'],'Not checked')
+        html = r.render(self.app/'core/web/index.html',{}).decode()
+        self.assertIn('data-language="de"',html)
+        data = r.read(p/'languages/en.json')
+        data['title'] = {}
+        r.write(p/'languages/en.json',data)
+        self.assertEqual(len(r.scan(self.app)[1]),11)

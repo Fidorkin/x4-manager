@@ -38,7 +38,7 @@
         if(k.includes("order")){
           const ids=JSON.parse(v);
           if(!Array.isArray(ids)||ids.some(id=>typeof id!=="string"||!/^[a-z0-9-]+$/.test(id)))throw Error();
-        }else if(!({ "x4-language":["ru","en"], "x4-theme":["dark","light"] }[k] || (k.includes("columns")?["1","2"]:["true","false"])).includes(v))throw Error();
+        }else if(!({ "x4-language":Array.from(document.querySelectorAll("[data-language]"),x=>x.dataset.language), "x4-theme":["dark","light"] }[k] || (k.includes("columns")?["1","2"]:["true","false"])).includes(v))throw Error();
         old.set(k,localStorage.getItem(k));
       }
       if(!confirm(ru?"Применить настройки интерфейса из файла?":"Apply interface settings from file?"))return;

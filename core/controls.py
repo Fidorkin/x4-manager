@@ -1,12 +1,13 @@
 """Management endpoints, restricted to the installation client and same origin."""
 import fcntl
 import json
+import shutil
+import zipfile
 from pathlib import Path
 import re
 import sys
 import time
 import tempfile
-import subprocess
 import portable as p
 
 APP = Path(__file__).resolve().parents[1]
@@ -82,7 +83,7 @@ def handle(handler,guard,lock):
                         handler.send_header('Cache-Control','no-store')
                         handler.end_headers()
                         with target.open('rb') as src:
-                            c.shutil.copyfileobj(src,handler.wfile)
+                            shutil.copyfileobj(src,handler.wfile)
                         return
                 if body.get('confirm') is not True:
                     raise ValueError('Confirmation required')
@@ -92,7 +93,7 @@ def handle(handler,guard,lock):
         handler._send_json(403,{'error':'installation_client_only'})
     except (RuntimeError,ConnectionError,TimeoutError,KeyError) as err:
         handler._send_json(409,{'error':'printer_or_component_unavailable'})
-    except p.ERRORS+(c.zipfile.BadZipFile,):
+    except p.ERRORS+(zipfile.BadZipFile,):
         handler._send_json(400,{'error':'invalid_component'})
 
 

@@ -97,10 +97,16 @@ def build(dest,previous=None):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info['installer_version'] = VERSION
+        info.update(installer_version=VERSION, core_version='0.2.0-dev',api_version='0.3.0-dev',
+                    base_core=info['core_version'],base_commit=info.pop('source_commit'))
+        info.pop('core_published_on',None)
         registry.write(core / 'build_info.json',info)
         shell = core / 'web/app.js'
-        js = re.sub('var translations = .*;', 'var translations = {ru:/*labels-ru*/,en:/*labels-en*/};',shell.read_text(),count=1)
+        js = re.sub('var translations = .*;', 'var translations = /*core-labels*/;',shell.read_text(),count=1)
+        js = js.replace('document.documentElement.lang !== "en"','document.documentElement.lang === "ru"')
+        js = js.replace('const locale=selected.locales[ru()?"ru":"en"];','const locale=selected.locales[document.documentElement.lang] || selected.locales.en;')
+        js = js.replace('ru()?selected.ru:selected.en','locale.title').replace('ru()?selected.description.ru:selected.description.en','locale.description || selected.description.en')
+        js = js.replace('translations[activeLanguage].coreVersionTitle + " · " + translations[activeLanguage].versionHistory','translations[activeLanguage].versionHistory')
         js = js.replace(', включая x4-manager-downloads','').replace(', including x4-manager-downloads','')
         js = js.replace('!state.catalog[id]', '!state.catalog[id] && !id.startsWith("local-")')
         js = js.replace('version.addEventListener("click", openVersions);', "")
@@ -109,7 +115,7 @@ def build(dest,previous=None):
         css = core / 'web/app.css'
         css.write_text(css.read_text()+'\n'+(core/'Settings/components.css').read_text())
         server = core / 'api_server.py'
-        api = server.read_text().replace('import manager_cards','import manager_cards\nimport controls\nimport threading')
+        api = server.read_text().replace('256 * 1024','2 * 1024 * 1024').replace('import manager_cards','import manager_cards\nimport controls\nimport threading')
         api = api.replace('    def do_POST(self):','''    def do_POST(self):
         if self.path == '/api/components':
             return controls.handle(self,manager_cards.check_uninstall_client,manager_cards.LOCK)''')
@@ -117,17 +123,16 @@ def build(dest,previous=None):
         compile(api,str(server),'exec')
         server.write_text(api)
         runtime = core / 'manager_cards.py'
-        source = runtime.read_text()
-        start = source.index('def installed_state(')
-        end = source.index('def write_extension(',start)
-        source = source[:start]+'''import portable
+        source = runtime.read_text().replace('("items", "issues")','("items", "issues", "modules")')
+        source = source.replace('if install or time.monotonic()', 'if time.monotonic()')
+        source = source[:source.index('# Physical parent selects')]+source[source.index('def catalog_state('):source.index('def folders(')]+'''import portable
 
 def installed_state(path):
     data = read_json(path)
     modules, items, _, issues = portable.snapshot(path.parent, BUILTIN_HASHES)
     return dict(data,items=items,issues=issues,modules=modules)
 
-'''+source[end:]
+'''+source[source.index('def web_asset('):]
         source = source[:source.index('def web_asset(')]+'''def web_asset(path):
     with LOCK:
         return portable.render(path, BUILTIN_HASHES)
@@ -136,6 +141,13 @@ def installed_state(path):
 '''+source[source.index('def sync('):]
         source = source.replace('if key not in state["catalog"] or not view:', 'if (key not in state["catalog"] and not key.startswith("local-")) or not view:')
         source = source.replace('state = installed_state(STATE)\n        if not server_enabled()', 'state = installed_state(STATE)\n        if install: raise PermissionError("use_portable_updater")\n        if not server_enabled()')
+        source = source.replace('            if install:\n                raise PermissionError("server_disabled")\n','')
+        start = source.index('        if install:\n            key = install')
+        source = source[:start]+source[source.index('        return dict(state, online=True',start):]
+        source = source[:source.index('def install_runtime(')]+source[source.index('BUILTIN_HASHES = {'):source.index('\nRELEASE_DESIGN = ')] + '''
+if __name__ == "__main__" and sys.argv[1:] == ["configure-maintenance"]:
+    configure_maintenance()
+'''
         start = source.index('MAINTENANCE_HELPER = ')
         end = source.index('MAINTENANCE_BIN = ',start)
         source = source[:start]+"""MAINTENANCE_HELPER = (STATE.parent / 'uninstaller/cleanup.py').read_text(encoding='utf8')

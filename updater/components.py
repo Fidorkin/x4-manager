@@ -1,5 +1,6 @@
 """Local management for a staged X4 tree. No shell code is executed from archives."""
 import argparse
+import hashlib
 import ctypes
 import fcntl
 import json
@@ -154,7 +155,8 @@ def install(app,package,destination,update=False,rollback=False,expected=None):
         unpack(package,stage)
         obj = p.metadata(stage,'extension')
         uid = obj['id']
-        if obj.get('core') not in (None,p.read(app/'core/build_info.json')['core_version']):
+        info = p.read(app/'core/build_info.json')
+        if obj.get('core') not in (None,info['core_version'],info.get('base_core')):
             raise ValueError('Incompatible core')
         mods,items,paths,issues = p.scan(app)
         available = {m['id'] for m in mods.values()} | {x['permanent_id'] for x in items.values()}
@@ -169,6 +171,10 @@ def install(app,package,destination,update=False,rollback=False,expected=None):
             # Local ZIPs never inherit an official identity or trusted privileges.
             manifest = p.read(stage/'extension.json')
             manifest.update(id=p.local_id('extension'),schema=2,fields=[],action=None)
+            if manifest.get('disabled'):
+                manifest['disabled']=False
+            if (stage/'view.html').exists() and (stage/'view.html').stat().st_size>49152:
+                raise ValueError('View too large')
             p.write(stage/'extension.json',manifest)
             target = parent / manifest['id'].split('.')[-1]
             prefs(stage)
@@ -200,7 +206,8 @@ def install(app,package,destination,update=False,rollback=False,expected=None):
         idle()
         exchange(target,stage)
         try:
-            if p.scan(app)[3] or not any(x['permanent_id']==uid for x in p.scan(app)[1].values()):
+            _,active,_,errors = p.scan(app)
+            if errors or not any(x['permanent_id']==uid for x in active.values()):
                 raise ValueError('Post-install check failed')
         except Exception:
             exchange(target,stage)
@@ -208,7 +215,6 @@ def install(app,package,destination,update=False,rollback=False,expected=None):
 
 
 def checksum(file):
-    import hashlib
     return hashlib.sha256(Path(file).read_bytes()).hexdigest()
 
 
@@ -248,7 +254,7 @@ def action(app,cmd,relative='',arg=None):
         if dest.name.startswith('.') or dest.is_absolute() or '..' in dest.parts:
             raise ValueError('Invalid destination')
         parent = p.scan(app)[2].get(receipt['module'])
-        if not parent or (parent/dest.name).exists() or (parent/dest.name).is_symlink():
+        if not parent or not (parent/'module.json').is_file() or (parent/dest.name).exists() or (parent/dest.name).is_symlink():
             raise ValueError('Destination unavailable')
         if p.metadata(source,'extension')['id'] in p.scan(app)[2]:
             raise ValueError('Duplicate ID')
@@ -275,6 +281,19 @@ def action(app,cmd,relative='',arg=None):
         return install(app,root/arg,relative,True,True)
     idle()
     if cmd=='detach':
+        copies = [m for m in list(p.child(app,'modules').glob('*/*/extension.json'))+
+                  list(p.child(app,'core').glob('Home/*/extension.json'))
+                  if m!=path and not m.parent.is_symlink() and not m.parent.parent.is_symlink()]
+        found = False
+        for other in copies:
+            try:
+                if p.read(other)['id']==uid:
+                    found=True
+                    break
+            except p.ERRORS:
+                continue
+        if not found:
+            raise ValueError('No duplicate ID')
         raw.update(id=p.local_id('extension'),schema=2,action=None,fields=[])
         return p.write(path,raw)
     if cmd not in ('trash','purge'):

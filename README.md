@@ -2,6 +2,13 @@
 
 This is the rebuilt X4 Manager. Use `main` for the current version and `development` for changes under test. The previous application remains available in Git history at `462c212`.
 
+## Разработка 0.4.0-dev
+
+Новая сборка и проверки описаны в [инструкции для development](docs/architecture/portable-development.md).
+Используйте `python3 installer/build.py /tmp/x4-preview` для сборки в **новой** папке.
+Команды для предыдущего комплекта ниже относятся к прежнему процессу выпуска.
+
+
 ## Current stage
 
 The repository contains the rebuilt Manager core, read-only host/API diagnostics, a guarded PuTTY installer, and lifecycle actions for core recovery, full reinstall, and complete removal. A clean install is offered as a controlled development test when the exact printer/Linux target is planned but unverified. Recovery replaces only the core and preserves Manager data; full reinstall backs up the current Manager and installs a fresh core with empty Manager data; removal deletes only the validated Manager-owned paths, systemd unit/link, and dedicated Nginx proxy. These actions require root, package/source validation, fresh preflight, and typed confirmations. The kit contains no modules/extensions, Linux/eMMC images, firmware, or printer configuration. Compatibility remains unverified until the package is tested on the printer.

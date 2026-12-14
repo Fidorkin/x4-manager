@@ -1,6 +1,7 @@
 """Filesystem registry. Only trusted, hash-pinned factory assets run in the shell."""
 import hashlib
 import html
+from datetime import date
 import json
 import os
 from pathlib import Path
@@ -50,7 +51,7 @@ def init(folder, kind='module', identity=None, version='0.1.0', titles=None):
         loc = folder / 'languages'
         loc.mkdir(exist_ok=True)
         write(child(folder, 'languages') / (language + '.json'), {'title': title})
-    write(folder / 'history.json', [{'version': version, 'date': '2026-12-14'}])
+    write(folder / 'history.json', [{'version': version, 'date': date.today().isoformat()}])
     write(folder / (kind + '.json'), metadata)
 
 
@@ -70,7 +71,12 @@ def language(path, code):
     return result
 
 
-def metadata(path, kind):
+def languages(app):
+    return sorted({'ru','en'} | {p.stem for p in child(app/'core','languages').glob('*.json')
+                                 if re.fullmatch('[a-z]{2}',p.stem) and not p.is_symlink()})
+
+
+def metadata(path, kind, codes=('ru','en')):
     item = read(path / (kind + '.json'))
     match = IDENT.fullmatch(item['id'])
     if not match or match[2] != kind or not re.fullmatch(r'\d+\.\d+\.\d+(-[a-z0-9.-]+)?', item['version']):
@@ -78,9 +84,14 @@ def metadata(path, kind):
     item['history'] = read(path / 'history.json')
     if not isinstance(item['history'], list) or not all(isinstance(e, dict) and isinstance(e.get('version'), str) for e in item['history']):
         raise ValueError('history')
-    item['locales'] = {code:language(path, code) for code in ('ru','en')}
+    item['locales'] = {code:language(path, code) for code in codes}
     for code, labels in item['locales'].items():
-        item[code] = labels['title']
+        if not isinstance(labels.get('title'),str) or not isinstance(labels.get('description',''),str):
+            raise ValueError('Invalid title or description')
+        if code in ('ru','en'):
+            item[code] = labels['title']
+    if len(json.dumps(item))>65536:
+        raise ValueError('Component metadata too large')
     return item
 
 
@@ -93,6 +104,7 @@ def scan(app):
     core = child(app, 'core')
     base = child(app, 'modules')
     official = read(core / 'identities.json')
+    codes = languages(app)
     def claim(item, folder):
         identity = item['id']
         if identity in seen:
@@ -107,13 +119,13 @@ def scan(app):
                 continue
             if folder.parent == base and not any(folder.iterdir()):
                 init(folder)
-            module = metadata(folder, 'module')
+            module = metadata(folder, 'module',codes)
             key = module['id'].split('.',2)[2] if module['id'].startswith('x4.') else alias(module['id'])
             if key not in FIXED + STANDARD:
                 key = alias(module['id'])
             if (key in FIXED and folder != core / key.title()) or (folder.parent == core and key != folder.name.lower()):
                 raise ValueError('fixed page')
-            if not claim(module, folder) or module.get('disabled'):
+            if module.get('disabled') or not claim(module, folder):
                 continue
             modules[key] = module
             paths[module['id']] = folder
@@ -125,9 +137,9 @@ def scan(app):
             if p.name.startswith('.') or p.name in ('languages','data','scripts') or p.is_symlink() or not p.is_dir():
                 continue
             try:
-                item = metadata(p, 'extension')
+                item = metadata(p, 'extension',codes)
                 uid = item['id']
-                if not claim(item,p) or item.get('disabled'):
+                if item.get('disabled') or not claim(item,p):
                     continue
                 code = official.get(uid, alias(uid))
                 if not isinstance(item.get('fields',[]),list) or not all(isinstance(k,str) for k in item.get('fields',[])):
@@ -180,6 +192,14 @@ def snapshot(app, hashes):
         except ERRORS:
             errors.append(key)
             del items[key]
+    while True:
+        valid = {m['id'] for m in modules.values()} | {x['permanent_id'] for x in items.values()}
+        broken = [k for k,x in items.items() if not set(x.get('requires',[])) <= valid]
+        if not broken:
+            break
+        for key in broken:
+            errors.append(key + ': dependencies')
+            del items[key]
     return modules, items, parts, errors
 
 
@@ -191,6 +211,8 @@ def render(asset, hashes):
     source = asset.read_text(encoding='utf8')
     pages = [k for k in STANDARD if k in mods] + [k for k in mods if k not in STANDARD + FIXED]
     if asset.name == 'index.html':
+        extra = ''.join('<button type="button" data-language="'+lang+'">'+lang.upper()+'</button>' for lang in languages(app) if lang not in ('ru','en'))
+        source = source.replace('data-language="en">EN</button>','data-language="en">EN</button>'+extra)
         links = dict(re.findall(r'(<div class="nav-module" data-module="([a-z]+)".*?</div>)',source))
         templates = {k:v for v,k in links.items()}
         nav = []
@@ -217,10 +239,12 @@ def render(asset, hashes):
         source = re.sub(r'var moduleVersions = \{[^}]*\}',lambda _: 'var moduleVersions = '+json.dumps({k:m['version'] for k,m in mods.items()}),source)
         source = re.sub(r'/\*extension:([a-z0-9-]+)\*/',lambda m:parts.get(m[1],{}).get('client.js',''),source)
         source = source.replace('/*extension-locales*/',json.dumps({k:v['locales'] for k,v in items.items()}))
-        for lang in ('ru','en'):
+        messages = {}
+        for lang in languages(app):
             labels = language(app / 'core',lang)
-            labels.update({key:m[lang] for key,m in mods.items()})
-            source = source.replace('/*labels-'+lang+'*/',json.dumps(labels))
+            labels.update({key:m['locales'][lang]['title'] for key,m in mods.items()})
+            messages[lang] = labels
+        source = source.replace('/*core-labels*/',json.dumps(messages))
         history = {key:m['history'] for key,m in mods.items()}
         history.update({key:m['history'] for key,m in items.items()})
         source = source.replace('/*component-history*/',json.dumps(history))
