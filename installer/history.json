@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.12.0-dev",
+    "date": "2026-12-14",
+    "notes": {
+      "ru": "Откат расширений из настроек менеджера",
+      "en": "Roll back extensions from Manager settings"
+    }
+  },
+  {
     "version": "0.11.0-dev",
     "date": "2026-12-14",
     "notes": {

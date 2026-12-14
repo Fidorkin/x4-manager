@@ -98,7 +98,7 @@
           btn.type="button";
           actions.append(btn);
           async function run(file){
-            if(action!=="export" && !confirm(btn.textContent+" — "+(row.kind==="trash"?row.id:row.path)+(file?" · "+file.name:"")+"?"))return;
+            if(action!=="export" && !confirm(btn.textContent+" — "+(row.kind==="trash"?row.id:row.path)+(file?" · "+file.name:"")+(select?" · "+select.selectedOptions[0].textContent:"")+"?"))return;
             btn.disabled=true;
             try{
               const response=await send(action,row.path,file,select?.value||undefined);
@@ -152,6 +152,13 @@
             finally{move.disabled=false}
           };
           actions.append(choose,move);
+        }
+        if(row.backups?.length&&!row.disabled&&!conflicts.length){
+          const choose=el("select","");
+          choose.setAttribute("aria-label",label("Резервная копия ","Backup for ")+row.path);
+          for(const b of row.backups)choose.add(new Option(b.version+" · "+new Date(b.created).toLocaleString(),b.file));
+          actions.append(el("small",label("При откате сохранятся текущие данные и ваши правки переводов.","Rollback keeps your current data and translation edits.")),choose);
+          add("rollback","Откатить расширение","Roll back extension",choose);
         }
         add("export","Экспорт ZIP","Export ZIP");
         if(conflicts.length)add("detach","Сделать независимой копией","Make independent");

@@ -95,6 +95,15 @@ with patch.object(controls.c,'idle'):
     assert op('detach-module',path='modules/Copy')==200
     assert op('detach-module',path='modules/Copy')==400
     assert len(m.sync()['items'])==3 and not m.sync()['issues']
+    path='modules/System/Klipper'
+    archive=next((root.parent/'dist').glob('x4.extension.klipper-*.zip'))
+    c=controls.c
+    c.install(root,archive,path,True,expected=c.checksum(archive))
+    rows=json.loads(call('POST','/api/components','list')[1])['rows']
+    backups=next(x['backups'] for x in rows if x['path']==path)
+    assert len(backups)==1 and backups[0]['version']
+    assert op('rollback',path=path,destination='../file')==400
+    assert op('rollback',path=path,destination=backups[0]['file'])==200
 http.shutdown()
 http.server_close()
 '''],cwd=str(app/'core'))

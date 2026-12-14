@@ -15,6 +15,7 @@ import tempfile
 import time
 import uuid
 import zipfile
+import zlib
 from http.client import HTTPConnection
 
 APP = Path(__file__).resolve().parents[1]
@@ -134,20 +135,59 @@ def folder_for(app, relative):
     return folder,kind,p.metadata(folder,kind)
 
 
-def backup(app,folder,uid):
-    root = p.child(app,'backups') / uid
-    root.mkdir(exist_ok=True)
-    root = p.child(app/'backups',uid)
-    space(app,sum(f.stat().st_size for f in files(folder)))
-    with tempfile.TemporaryDirectory(dir=str(root)) as tmp:
-        z = Path(tmp)/'copy.zip'
-        archive(folder,z,True)
-        with zipfile.ZipFile(str(z)) as src:
-            if src.testzip() is not None:
-                raise ValueError('Backup error')
-        z.rename(root/(str(time.time_ns())+'.zip'))
-    for old in sorted(root.glob('*.zip'))[:-3]:
-        old.unlink()
+def backup_list(app,uid):
+    root=p.child(app,'backups')/uid
+    if root.is_symlink() or not root.is_dir():
+        return []
+    result=[]
+    for path in sorted(root.glob('*.zip'),reverse=True):
+        if not re.fullmatch(r'[0-9]{1,19}[.]zip',path.name) or path.is_symlink() or not path.is_file():
+            continue
+        try:
+            with zipfile.ZipFile(path) as src:
+                if src.getinfo('extension.json').file_size>65536:
+                    continue
+                meta=json.loads(src.read('extension.json'))
+                if meta['id']==uid and isinstance(meta['version'],str):
+                    result.append(dict(file=path.name,version=meta['version'],created=int(path.stem)//1000000))
+        except p.ERRORS+(zipfile.BadZipFile,RuntimeError,NotImplementedError,zlib.error,EOFError):
+            continue
+        if len(result)==3:
+            break
+    return result
+
+
+def translations(folder):
+    result={}
+    for file in p.child(folder,'languages').glob('*.json'):
+        if re.fullmatch('[a-z]{2}',file.stem):
+            labels=p.read(file)
+            if not isinstance(labels,dict):
+                raise ValueError('Invalid translation file')
+            result[file.stem]=labels
+    return result
+
+
+def preserve_languages(target,stage,rollback):
+    # Store only the incoming distribution as baseline, before applying user edits.
+    baseline=target/'.defaults.json'
+    previous=p.read(baseline) if baseline.exists() else {}
+    incoming=translations(stage)
+    if rollback and (stage/'.defaults.json').exists():
+        incoming=p.read(stage/'.defaults.json')
+        for file in (stage/'languages').glob('*.json'):
+            if re.fullmatch('[a-z]{2}',file.stem):
+                file.unlink()
+    p.write(stage/'.defaults.json',incoming)
+    current=translations(target)
+    for code in set(current)|set(incoming):
+        if not re.fullmatch('[a-z]{2}',code):
+            raise ValueError('Invalid language code')
+        labels=dict(incoming.get(code,{}))
+        old=previous.get(code,{})
+        labels.update({k:v for k,v in current.get(code,{}).items() if k not in old or old[k]!=v})
+        if labels or code in incoming:
+            p.write(stage/'languages'/(code+'.json'),labels)
 
 
 def install(app,package,destination,update=False,rollback=False,expected=None):
@@ -205,25 +245,40 @@ def install(app,package,destination,update=False,rollback=False,expected=None):
         if not rollback and not uid.startswith('x4.'):
             raise ValueError('Use a backup for local restore')
         list(files(target))
-        backup(app,target,uid)
-        shutil.copytree(str(prefs(target)),str(stage/'data'))
-        if (target/'.defaults.json').exists():
-            defaults = p.read(target/'.defaults.json')
-            for loc in p.child(target,'languages').glob('*.json'):
-                out = stage/'languages'/loc.name
-                translated = p.read(out) if out.exists() else {}
-                translated.update({k:v for k,v in p.read(loc).items() if defaults.get(loc.stem,{}).get(k)!=v})
-                p.write(out,translated)
-        hook(stage,'update')
         idle()
-        exchange(target,stage)
-        try:
-            _,active,_,errors = p.scan(app)
-            if errors or not any(x['permanent_id']==uid for x in active.values()):
-                raise ValueError('Post-install check failed')
-        except Exception:
+        shutil.copytree(str(prefs(target)),str(stage/'data'))
+        preserve_languages(target,stage,rollback)
+        hook(stage,'update')
+        root=p.child(app,'backups')/uid
+        root.mkdir(exist_ok=True)
+        root=p.child(app/'backups',uid)
+        space(app,sum(f.stat().st_size for f in files(target)))
+        with tempfile.TemporaryDirectory(dir=str(root)) as work:
+            pending=Path(work)/'copy.zip'
+            archive(target,pending,True)
+            with zipfile.ZipFile(pending) as src:
+                entries=src.infolist()
+                if (len(entries)>1024 or sum(f.file_size for f in entries)>LIMIT or
+                        any(len(Path(f.filename).parts)>12 or chr(92) in f.filename for f in entries)
+                        or src.testzip() is not None):
+                    raise ValueError('Backup cannot be restored')
+            idle()
             exchange(target,stage)
-            raise
+            try:
+                _,active,_,errors=p.scan(app)
+                if errors or not any(x['permanent_id']==uid for x in active.values()):
+                    raise ValueError('Post-install check failed')
+                place(pending,root/(str(time.time_ns())+'.zip'))
+            except Exception:
+                exchange(target,stage)
+                raise
+        copies=[x for x in root.glob('*.zip') if re.fullmatch(r'[0-9]{1,19}[.]zip',x.name)
+                and x.is_file() and not x.is_symlink()]
+        for old in sorted(copies,key=lambda x:int(x.stem))[:-3]:
+            try:
+                old.unlink()
+            except FileNotFoundError:
+                pass
 
 
 def checksum(file):
@@ -498,7 +553,7 @@ def action(app,cmd,relative='',arg=None):
         return archive(folder,arg)
     if cmd=='rollback':
         root = p.child(p.child(app,'backups'),uid)
-        if not re.fullmatch('[0-9]+[.]zip',arg) or (root/arg).is_symlink():
+        if not any(x['file']==arg for x in backup_list(app,uid)):
             raise ValueError('Invalid backup')
         return install(app,root/arg,relative,True,True)
     idle()

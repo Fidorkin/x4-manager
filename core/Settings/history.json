@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.0",
+    "date": "2026-12-14",
+    "notes": {
+      "ru": "Выбор резервной копии по версии и дате",
+      "en": "Select an extension backup by version and date"
+    }
+  },
+  {
     "version": "0.5.0",
     "date": "2026-12-14",
     "notes": {

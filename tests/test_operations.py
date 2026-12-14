@@ -111,6 +111,53 @@ class Operations(unittest.TestCase):
         self.run_op('rollback',self.rel,copies[-1].name)
         self.assertEqual((self.src/'data/value').read_text(),'kept')
 
+    def test_translation_roundtrip(self):
+        import shutil
+        stage=self.root/'next'
+        shutil.copytree(self.src,stage)
+        def change(base,lang,**labels):
+            file=base/'languages'/(lang+'.json')
+            data=p.read(file) if file.exists() else {}
+            data.update(labels)
+            p.write(file,data)
+        change(stage,'en',title='New title',notChecked='New status')
+        (stage/'.defaults.json').unlink()
+        next_zip=self.root/'next.zip'
+        c.archive(stage,next_zip)
+        change(self.src,'en',title='My title')
+        change(self.src,'de',title='Eigener Titel')
+        c.install(self.app,next_zip,self.rel,True,expected=c.checksum(next_zip))
+        self.assertEqual(p.language(self.src,'en')['title'],'My title')
+        self.assertEqual(p.language(self.src,'de')['notChecked'],'New status')
+        self.assertEqual(p.language(self.src,'de')['title'],'Eigener Titel')
+        change(self.src,'en',title='New title')
+        (self.src/'languages/de.json').unlink()
+        (self.src/'data/value').write_text('latest')
+        uid='x4.extension.klipper'
+        record=c.backup_list(self.app,uid)[0]
+        dest=self.run_op('move',self.rel,'modules/Equipment')
+        self.run_op('rollback',dest,record['file'])
+        target=self.app/dest
+        self.assertEqual(p.language(target,'en')['title'],'Klipper')
+        self.assertFalse((target/'languages/de.json').exists())
+        self.assertEqual((target/'data/value').read_text(),'latest')
+        self.assertEqual(len(c.backup_list(self.app,uid)),2)
+
+    def test_failed_install_keeps_all_backups(self):
+        for _ in range(3):
+            c.install(self.app,self.zip,self.rel,True,expected=c.checksum(self.zip))
+        uid='x4.extension.klipper'
+        old=c.backup_list(self.app,uid)
+        with patch.object(c,'place',side_effect=OSError('full')),self.assertRaises(OSError):
+            c.install(self.app,self.zip,self.rel,True,expected=c.checksum(self.zip))
+        self.assertEqual(c.backup_list(self.app,uid),old)
+        self.idle.side_effect=RuntimeError('busy')
+        with self.assertRaises(RuntimeError):
+            self.run_op('rollback',self.rel,old[0]['file'])
+        self.assertEqual(c.backup_list(self.app,uid),old)
+        with self.assertRaises(ValueError):
+            self.run_op('rollback',self.rel,'../outside.zip')
+
     def test_guard(self):
         self.idle.side_effect = RuntimeError('busy')
         with self.assertRaises(RuntimeError):

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.9.0-dev",
+    "date": "2026-12-14",
+    "notes": {
+      "ru": "Сохранение правок переводов и трёх резервных копий при ошибке обновления",
+      "en": "Retain translation edits and all three backups on failed updates"
+    }
+  },
+  {
     "version": "0.8.0-dev",
     "date": "2026-12-14",
     "notes": {
