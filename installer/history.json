@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.0-dev",
+    "date": "2026-12-14",
+    "notes": {
+      "ru": "Переключение службы с проверкой запуска и возвратом предыдущей сборки",
+      "en": "Switch application with health checks and rollback"
+    }
+  },
+  {
     "version": "0.5.0-dev",
     "date": "2026-12-14",
     "notes": {

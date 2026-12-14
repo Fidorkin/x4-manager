@@ -2,6 +2,8 @@
 from pathlib import Path
 import shutil
 import sys
+import ast
+import hashlib
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,6 +22,72 @@ def copy(source,target):
         shutil.copy2(str(source),str(target))
 
 
+def hashes(tree):
+    text=(tree/'core/manager_cards.py').read_text(encoding='utf8')
+    for stmt in ast.parse(text).body:
+        if isinstance(stmt,ast.Assign) and isinstance(stmt.targets[0],ast.Name) and stmt.targets[0].id=='BUILTIN_HASHES':
+            return ast.literal_eval(stmt.value)
+    raise ValueError('Missing renderer checksums')
+
+
+def portable(previous,app):
+    # Keep the new core pages and UI assets. Carry over user content by permanent ID.
+    factory=p.scan(app)[2]
+    old_assets=hashes(previous)
+    new_assets=hashes(app)
+    aliases=p.read(app/'core/identities.json')
+    with tempfile.TemporaryDirectory(dir=str(app.parent)) as tmp:
+        base=Path(tmp)
+        for name in ('modules','core/Home'):
+            (base/name).parent.mkdir(exist_ok=True,parents=True)
+            (app/name).rename(base/name)
+            copy(previous/name,app/name)
+        for name in ('data','trash','backups','logs'):
+            if (previous/name).is_dir():
+                shutil.rmtree(str(app/name))
+                copy(previous/name,app/name)
+        for name in ('core/Home','core/Settings','core'):
+            source=previous/name
+            target=app/name
+            if name=='core/Home':
+                for f in ('module.json','history.json'):
+                    shutil.copyfile(str(base/name/f),str(target/f))
+            if name=='core/Settings' and (source/'data').is_dir():
+                copy(source/'data',target/'data')
+            if (source/'languages').is_dir():
+                for file in (source/'languages').glob('*.json'):
+                    out=target/'languages'/file.name
+                    labels=p.read(out) if out.exists() else {}
+                    labels.update(p.read(file))
+                    p.write(out,labels)
+        for parent in [app/'core/Home']+list((app/'modules').iterdir()):
+            if not parent.is_dir() or parent.name.startswith('.'):
+                continue
+            for manifest in parent.glob('*/extension.json'):
+                uid=p.read(manifest)['id']
+                if uid not in aliases or uid not in factory:
+                    continue
+                key=aliases[uid]
+                original=base/factory[uid].relative_to(app)
+                for name,digest in new_assets.get(key,{}).items():
+                    if name not in ('client.js','card.html'):
+                        raise ValueError('Unknown renderer')
+                    target=manifest.parent/name
+                    if target.exists():
+                        value=hashlib.sha256(target.read_bytes()).hexdigest()
+                        if value==digest:
+                            continue
+                        if value!=old_assets.get(key,{}).get(name):
+                            raise ValueError('Review local renderer: '+str(target))
+                    source=original/name
+                    if hashlib.sha256(source.read_bytes()).hexdigest()!=digest:
+                        raise ValueError('Invalid factory renderer')
+                    shutil.copyfile(str(source),str(target))
+    issues=p.snapshot(app,new_assets)[3]
+    if issues:
+        raise ValueError('Review migration: '+str(issues))
+
+
 def migrate(previous,app):
     if previous.resolve()==app.resolve() or previous.resolve() in app.resolve().parents:
         raise ValueError('Use a separate destination')
@@ -28,11 +96,7 @@ def migrate(previous,app):
     if not (previous/'manager-cards.json').is_file():
         raise ValueError('Missing Manager installation')
     if (previous/'core/identities.json').exists():
-        # A core recovery keeps the entire existing component set and user state.
-        for name in ('modules','core/Home','core/Settings','data','trash','backups','logs'):
-            if (previous/name).is_dir():
-                shutil.rmtree(str(app/name))
-                copy(previous/name,app/name)
+        portable(previous,app)
     else:
         legacy(previous,app)
     for name in ('.maintenance-password','.server-mode','.uninstall-client'):

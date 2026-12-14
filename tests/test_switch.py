@@ -1,0 +1,89 @@
+from pathlib import Path
+import json
+import shutil
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from installer import activate as a
+from installer.build import build,registry as p
+
+
+class Service:
+    def __init__(self):
+        self.running=True
+        self.fail=False
+
+    def control(self,verb):
+        self.running=verb=='start'
+
+    def verify(self,app):
+        if not self.running or (self.fail and (app/'new').exists()):
+            raise RuntimeError('Failed health check')
+
+
+class Switch(unittest.TestCase):
+    def setUp(self):
+        tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root=Path(tmp.name)
+        self.app=self.root/'app'
+        build(self.app)
+        self.service=Service()
+        self.original=a.identity(self.app)
+        mock=patch.object(a.c,'idle')
+        self.idle=mock.start()
+        self.addCleanup(mock.stop)
+
+    def prepare(self,new,old):
+        self.assertFalse(self.service.running)
+        build(new,old)
+        (new/'new').touch()
+
+    def test_backup(self):
+        folder=self.app/'modules/System/Klipper'
+        folder.rename(self.app/'modules/Equipment/Renamed')
+        (self.app/'core/Settings/releases.js').unlink()
+        (self.app/'modules/Equipment/Renamed/data/user').write_text('kept')
+        slot=a.activate(self.root,self.service,self.prepare)
+        self.assertEqual(a.identity(slot),self.original)
+        self.assertTrue((self.app/'core/Settings/releases.js').exists())
+        self.assertEqual((self.app/'modules/Equipment/Renamed/data/user').read_text(),'kept')
+        self.assertFalse((self.root/a.PENDING).exists())
+
+    def test_unhealthy(self):
+        self.service.fail=True
+        with self.assertRaises(RuntimeError):
+            a.activate(self.root,self.service,self.prepare)
+        self.assertEqual(a.identity(self.app),self.original)
+        self.assertTrue(self.service.running)
+        self.assertFalse((self.root/a.PENDING).exists())
+
+    def test_busy_before_exchange(self):
+        self.idle.side_effect=[None,RuntimeError('busy')]
+        with self.assertRaisesRegex(RuntimeError,'busy'):
+            a.activate(self.root,self.service,self.prepare)
+        self.assertTrue(self.service.running)
+        self.assertEqual(a.identity(self.app),self.original)
+
+    def test_edited_asset(self):
+        file=self.app/'modules/System/Klipper/card.html'
+        file.write_text('custom')
+        with self.assertRaisesRegex(ValueError,'local renderer'):
+            a.activate(self.root,self.service,self.prepare)
+        self.assertTrue(self.service.running)
+        self.assertEqual(file.read_text(),'custom')
+
+    def test_power_loss(self):
+        self.service.fail=True
+        with patch.object(a,'recover',side_effect=RuntimeError('interrupted')):
+            with self.assertRaisesRegex(RuntimeError,'interrupted'):
+                a.activate(self.root,self.service,self.prepare)
+        self.assertNotEqual(a.identity(self.app),self.original)
+        with self.assertRaisesRegex(RuntimeError,'Pending'):
+            a.activate(self.root,self.service,self.prepare)
+        a.recover(self.root,self.service)
+        self.assertEqual(a.identity(self.app),self.original)
+        self.assertFalse((self.root/a.PENDING).exists())

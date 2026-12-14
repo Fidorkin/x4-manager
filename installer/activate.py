@@ -1,0 +1,171 @@
+"""Activate a verified, unpacked kit on an existing X4 systemd installation."""
+import argparse
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+import uuid
+from http.client import HTTPConnection, HTTPException
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0,str(HERE))
+import stage
+import components as c
+import portable as p
+
+WORKSPACE = Path('/home/mks/x4-manager')
+UNIT = 'x4-manager-home.service'
+PENDING = '.x4-switch.json'
+
+
+def sync_dir(folder):
+    fd=os.open(str(folder),os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def identity(path):
+    if path.is_symlink() or not path.is_dir():
+        raise ValueError('Unsafe application directory')
+    st=path.stat()
+    return [st.st_dev,st.st_ino]
+
+
+def health(host,port,expected):
+    conn=HTTPConnection(host,port,timeout=3)
+    try:
+        for route in ('/api/system','/','/app.js'):
+            conn.request('GET',route)
+            response=conn.getresponse()
+            body=response.read(2097153)
+            if response.status!=200 or not body or len(body)>2097152:
+                return False
+            if route=='/api/system':
+                data=json.loads(body)
+                if (data.get('manager_id')!='x4-manager' or data.get('version')!=expected['core_version']
+                        or data.get('api_version')!=expected['api_version']
+                        or data.get('installer_version')!=expected['installer_version']):
+                    return False
+            elif route=='/' and b'id="app-shell"' not in body:
+                return False
+            elif route=='/app.js' and b'X4PublishedLayout' not in body:
+                return False
+        return True
+    except (OSError,ValueError,HTTPException):
+        return False
+    finally:
+        conn.close()
+
+
+class Service:
+    def __init__(self):
+        sys.path.insert(0,str(HERE.parent/'core'))
+        import home_install
+        if os.geteuid()==0 or home_install._workspace()!=WORKSPACE:
+            raise ValueError('Run as mks')
+        if home_install.SERVICE_PATH.is_symlink() or home_install.SERVICE_PATH.read_text()!=home_install.SERVICE_UNIT:
+            raise ValueError('Unexpected systemd unit')
+        self.host=home_install._lan_address()
+
+    def control(self,verb):
+        subprocess.run(['sudo','-n','systemctl',verb,UNIT],check=True,timeout=45)
+
+    def verify(self,app):
+        info=p.read(app/'core/build_info.json')
+        for _ in range(12):
+            if health(self.host,8088,info):
+                return
+            time.sleep(1)
+        raise RuntimeError('X4 service check failed')
+
+
+def clear(root):
+    (root/PENDING).unlink()
+    sync_dir(root)
+
+
+def recover(root,service):
+    log=p.read(root/PENDING)
+    if not re.fullmatch('app-backup[.][0-9a-f]{32}',log['backup']):
+        raise ValueError('Invalid recovery record')
+    slot=p.child(p.child(root,'backups'),log['backup'])/'app'
+    app=root/'app'
+    current=identity(app)
+    if current==log['new'] and identity(slot)==log['old']:
+        service.control('stop')
+        c.exchange(app,slot)
+        sync_dir(root)
+        sync_dir(slot.parent)
+    elif current!=log['old']:
+        raise RuntimeError('Cannot identify previous application')
+    service.control('start')
+    service.verify(app)
+    clear(root)
+
+
+def activate(root,service,prepare=stage.stage):
+    app=root/'app'
+    old=identity(app)
+    if (root/PENDING).exists() or (root/PENDING).is_symlink():
+        raise RuntimeError('Pending operation. Use --recover')
+    c.idle()
+    service.verify(app)
+    backups=root/'backups'
+    backups.mkdir(exist_ok=True)
+    name='app-backup.'+uuid.uuid4().hex
+    target=p.child(root,'backups')/name
+    target.mkdir(mode=0o700)
+    slot=target/'app'
+    if old[0]!=target.stat().st_dev:
+        raise ValueError('Backup directory must share the application filesystem')
+    record=dict(backup=name,old=old,new=None)
+    sync_dir(backups)
+    p.write(root/PENDING,record)
+    sync_dir(root)
+    try:
+        service.control('stop')
+        prepare(slot,app)
+        if identity(app)!=old:
+            raise RuntimeError('Application changed during staging')
+        record['new']=identity(slot)
+        p.write(root/PENDING,record)
+        sync_dir(target)
+        sync_dir(root)
+        c.idle()
+        c.exchange(app,slot)
+        sync_dir(target)
+        sync_dir(root)
+        service.control('start')
+        service.verify(app)
+    except BaseException:
+        recover(root,service)
+        raise
+    clear(root)
+    return slot
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    action=parser.add_mutually_exclusive_group(required=True)
+    action.add_argument('--activate',action='store_true')
+    action.add_argument('--recover',action='store_true')
+    args=parser.parse_args()
+    if WORKSPACE/'app' in HERE.parents or WORKSPACE/'backups' in HERE.parents:
+        parser.error('Use the separate unpacked kit')
+    service=Service()
+    fd=os.open(str(WORKSPACE),os.O_DIRECTORY|os.O_RDONLY)
+    try:
+        fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        if args.recover:
+            c.idle()
+            recover(WORKSPACE,service)
+        else:
+            print(activate(WORKSPACE,service))
+    finally:
+        os.close(fd)
