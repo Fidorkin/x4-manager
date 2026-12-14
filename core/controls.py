@@ -13,6 +13,8 @@ import portable as p
 APP = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(APP/'updater'))
 import components as c
+import catalog
+import http.client
 
 
 def inventory(app):
@@ -48,6 +50,21 @@ def handle(handler,guard,lock):
         guard(handler)
         command = handler.headers.get('X-X4-Action','')
         length = int(handler.headers.get('Content-Length','0'))
+        if command in ('release-mode','release-list','release-apply'):
+            if not 0<length<=4096:
+                raise ValueError('Invalid request')
+            body=json.loads(handler.rfile.read(length))
+            if not isinstance(body,dict):
+                raise ValueError('Invalid request')
+            if command=='release-list':
+                result=catalog.listing(APP)
+            elif body.get('confirm') is not True:
+                raise ValueError('Confirmation required')
+            elif command=='release-mode':
+                result=catalog.choose(APP,body.get('mode'),lock)
+            else:
+                result=catalog.update(APP,body,lock)
+            return handler._send_json(200,result)
         if command not in ('list','disable','enable','detach','trash','restore','purge','export','install') or not 0<length<=c.LIMIT:
             raise ValueError('Invalid request')
         with lock, (p.child(APP,'temp')/'.lock').open('a') as fd:
@@ -71,7 +88,7 @@ def handle(handler,guard,lock):
                 body=json.loads(handler.rfile.read(length))
                 name=body.get('path','')
                 if command=='list':
-                    return handler._send_json(200,dict(rows=inventory(APP)))
+                    return handler._send_json(200,dict(rows=inventory(APP),mode=catalog.settings(APP)))
                 if command=='export':
                     with tempfile.TemporaryDirectory(dir=str(APP/'temp')) as tmp:
                         target=Path(tmp)/'export.zip'
@@ -89,6 +106,10 @@ def handle(handler,guard,lock):
                     raise ValueError('Confirmation required')
                 c.action(APP,command,name)
         handler._send_json(200,{'ok':True})
+    except catalog.CatalogError as err:
+        handler._send_json(409,{'error':str(err)})
+    except http.client.HTTPException:
+        handler._send_json(503,{'error':'catalog_unavailable'})
     except PermissionError:
         handler._send_json(403,{'error':'installation_client_only'})
     except (RuntimeError,ConnectionError,TimeoutError,KeyError) as err:

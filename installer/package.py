@@ -43,7 +43,8 @@ def package(dest):
         build(app)
         rows=[pack(app,stage,'x4.manager',VERSION)]
         for kind in ('installer','uninstaller','updater'):
-            rows.append(pack(app/kind,stage,'x4.'+kind,VERSION))
+            metadata=p.read(app/kind/(kind+'.json'))
+            rows.append(pack(app/kind,stage,metadata['id'],metadata['version']))
         mods,items,paths,issues=p.scan(app)
         if issues:
             raise ValueError(issues)
@@ -56,7 +57,7 @@ def package(dest):
             shell.mkdir()
             for f in files(paths[identity]):
                 rel=f.relative_to(paths[identity])
-                if rel.parts[0] in ('module.json','languages','history.json','preferences.js','components.js','components.css'):
+                if rel.parts[0] in ('module.json','languages','history.json','preferences.js','components.js','components.css','releases.js'):
                     (shell/rel).parent.mkdir(exist_ok=True,parents=True)
                     (shell/rel).write_bytes(f.read_bytes())
             rows.append(pack(shell,stage,identity,module['version']))

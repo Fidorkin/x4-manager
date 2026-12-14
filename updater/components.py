@@ -187,6 +187,17 @@ def install(app,package,destination,update=False,rollback=False,expected=None):
         target,kind,old = folder_for(app,destination)
         if kind!='extension' or old['id']!=uid or paths.get(uid)!=target or issues:
             raise ValueError('Ambiguous update')
+        if uid.startswith('x4.'):
+            # Core embeds renderer checksums. A new renderer requires a matching core.
+            import ast
+            runtime=(app/'core/manager_cards.py').read_text(encoding='utf8')
+            hashes=next(ast.literal_eval(stmt.value) for stmt in ast.parse(runtime).body
+                        if isinstance(stmt,ast.Assign) and isinstance(stmt.targets[0],ast.Name)
+                        and stmt.targets[0].id=='BUILTIN_HASHES')
+            code=p.read(app/'core/identities.json').get(uid)
+            for name,digest in hashes.get(code,{}).items():
+                if not (stage/name).is_file() or checksum(stage/name)!=digest:
+                    raise ValueError('Different renderer requires a compatible core')
         if uid.startswith('x4.') and not rollback:
             if not expected or checksum(package)!=expected:
                 raise ValueError('Verify the official package checksum first')

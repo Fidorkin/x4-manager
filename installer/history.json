@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.5.0-dev",
+    "date": "2026-12-14",
+    "notes": {
+      "ru": "Сборка с каталогом выпусков",
+      "en": "Bundle release catalog support"
+    }
+  },
+  {
     "version": "0.4.0-dev",
     "date": "2026-12-14",
     "notes": {

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.0",
+    "date": "2026-12-14",
+    "notes": {
+      "ru": "Выбор режима и версии расширения",
+      "en": "Select mode and extension releases"
+    }
+  },
+  {
     "version": "0.1.0",
     "date": "2026-12-14"
   }
