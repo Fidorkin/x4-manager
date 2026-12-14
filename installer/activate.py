@@ -1,5 +1,7 @@
 """Activate a verified, unpacked kit on an existing X4 systemd installation."""
 import argparse
+import ctypes
+import shutil
 import fcntl
 import json
 import os
@@ -112,6 +114,39 @@ def recover(root,service):
     clear(root)
 
 
+def preflight(root,service,source):
+    """Read-only checks for a switch. Never write into a live application."""
+    if (root/PENDING).exists() or (root/PENDING).is_symlink():
+        raise RuntimeError('Pending operation. Use --recover')
+    app=p.child(root,'app')
+    backup=root/'backups'
+    if backup.exists() or backup.is_symlink():
+        p.child(root,'backups')
+        if identity(app)[0]!=identity(backup)[0]:
+            raise ValueError('Backup directory must share the application filesystem')
+    if not hasattr(ctypes.CDLL(None),'renameat2'):
+        raise RuntimeError('Atomic directory exchange is unavailable')
+    if source.resolve()==root.resolve() or source.resolve() in app.resolve().parents:
+        raise ValueError('Unpack the kit outside the active installation')
+    current=p.read(app/'core/build_info.json')
+    incoming=p.read(source/'core/build_info.json')
+    if not (source/'core/identities.json').is_file():
+        raise ValueError('Missing portable component registry')
+    if not (app/'core/identities.json').exists() and current.get('installer_version')!='0.3.0-dev':
+        raise ValueError('Unsupported migration source')
+    for path in ('core/api_server.py','core/manager_cards.py','core/web/index.html',
+                 'core/web/app.css','core/web/app.js','installer/stage.py','uninstaller/cleanup.py'):
+        if not (source/path).is_file() or (source/path).stat().st_size==0:
+            raise ValueError('Missing or empty file: '+path)
+    required=sum(f.stat().st_size for tree in (source,app) for f in c.files(tree))
+    c.space(root,required)
+    service.verify(app)
+    c.idle()
+    return {'current':current['installer_version'],'candidate':incoming['installer_version'],
+            'free_mib':shutil.disk_usage(str(root)).free//1048576,
+            'required_mib':(required+1048575)//1048576+8,'port':8088,'printer_idle':True}
+
+
 def activate(root,service,prepare=stage.stage):
     app=root/'app'
     old=identity(app)
@@ -156,6 +191,7 @@ def activate(root,service,prepare=stage.stage):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     action=parser.add_mutually_exclusive_group(required=True)
+    action.add_argument('--check',action='store_true',help='Проверить без остановки службы и изменения файлов')
     action.add_argument('--activate',action='store_true')
     action.add_argument('--recover',action='store_true')
     args=parser.parse_args()
@@ -165,10 +201,13 @@ if __name__=='__main__':
     fd=os.open(str(WORKSPACE),os.O_DIRECTORY|os.O_RDONLY)
     try:
         fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        if args.recover:
+        if args.check:
+            print(json.dumps(preflight(WORKSPACE,service,HERE.parent),indent=2))
+        elif args.recover:
             c.idle()
             recover(WORKSPACE,service)
         else:
+            preflight(WORKSPACE,service,HERE.parent)
             print(activate(WORKSPACE,service))
     finally:
         os.close(fd)

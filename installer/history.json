@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.7.0-dev",
+    "date": "2026-12-14",
+    "notes": {
+      "ru": "Проверка перед обновлением без остановки службы",
+      "en": "Read-only checks before switching an installation"
+    }
+  },
+  {
     "version": "0.6.1-dev",
     "date": "2026-12-14",
     "notes": {

@@ -87,3 +87,33 @@ class Switch(unittest.TestCase):
         a.recover(self.root,self.service)
         self.assertEqual(a.identity(self.app),self.original)
         self.assertFalse((self.root/a.PENDING).exists())
+
+    def test_check_does_not_change_live_app(self):
+        source=self.root/'kit'
+        build(source)
+        def snapshot():
+            return {f.relative_to(self.app):f.stat().st_mtime_ns for f in self.app.rglob('*')}
+        before=snapshot()
+        result=a.preflight(self.root,self.service,source)
+        self.assertEqual(result['port'],8088)
+        self.assertTrue(result['printer_idle'])
+        self.assertTrue(self.service.running)
+        self.assertEqual(snapshot(),before)
+        self.assertFalse((self.root/'backups').exists())
+        self.assertFalse((self.root/a.PENDING).exists())
+
+    def test_check_rejects_missing_file(self):
+        source=self.root/'kit'
+        build(source)
+        (source/'core/web/app.js').unlink()
+        with self.assertRaisesRegex(ValueError,'app.js'):
+            a.preflight(self.root,self.service,source)
+        self.assertTrue(self.service.running)
+
+    def test_check_rejects_symlink_backup(self):
+        source=self.root/'kit'
+        build(source)
+        (self.root/'backups').symlink_to(self.app)
+        with self.assertRaises(ValueError):
+            a.preflight(self.root,self.service,source)
+        self.assertTrue(self.service.running)
