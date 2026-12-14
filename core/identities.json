@@ -1,0 +1,14 @@
+{
+  "x4.extension.printer": "home-printer",
+  "x4.extension.diagnostic-export": "development-diagnostic-export",
+  "x4.extension.rdp": "system-rdp",
+  "x4.extension.diagnostics": "system-diagnostics",
+  "x4.extension.firmware": "system-firmware",
+  "x4.extension.fluidd": "system-fluidd",
+  "x4.extension.klipper": "system-klipper",
+  "x4.extension.python": "system-python",
+  "x4.extension.linux": "system-linux",
+  "x4.extension.sensors": "equipment-sensors",
+  "x4.extension.screen": "equipment-screen",
+  "x4.extension.emmc": "equipment-emmc"
+}

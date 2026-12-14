@@ -1,0 +1,9 @@
+[
+  {
+    "version": "0.1.13-dev",
+    "notes": {
+      "ru": "Перенесено из 0.3.0-dev",
+      "en": "Migrated from 0.3.0-dev"
+    }
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "id": "x4.extension.firmware",
+  "fields": [
+    "architecture"
+  ],
+  "version": "0.1.13-dev",
+  "core": "0.1.2-dev",
+  "schema": 1
+}

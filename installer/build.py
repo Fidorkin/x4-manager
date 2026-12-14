@@ -1,0 +1,134 @@
+"""Build the development tree in a NEW destination, without touching host services."""
+import base64
+import hashlib
+import io
+import json
+from pathlib import Path
+import re
+import runpy
+import shutil
+import sys
+import tarfile
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT / 'core'))
+import portable as registry
+
+PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
+VERSION = '0.4.0-dev'
+
+
+def unpack(raw):
+    with tarfile.open(fileobj=io.BytesIO(raw)) as archive:
+        return {f.name:archive.extractfile(f).read() for f in archive if f.isfile()}
+
+
+def bootstrap(app):
+    raw = (ROOT / 'artifacts/x4-manager-install-r3-0.3.0-dev.tar.gz.b64').read_bytes()
+    if hashlib.sha256(raw).hexdigest() != PIN:
+        raise ValueError('bootstrap checksum')
+    kit = unpack(base64.b64decode(raw))
+    files = kit
+    for _ in range(2):
+        files = unpack(next(v for k,v in files.items() if k.endswith('.tar.gz')))
+    for name,value in files.items():
+        relative = Path(name.split('/',1)[1])
+        if relative.parts[0] == 'core' and '..' not in relative.parts:
+            path = app / relative
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(value)
+    with tempfile.TemporaryDirectory() as work:
+        for name in ['manager_cards.py','manager_cards.js']:
+            (Path(work) / name).write_bytes(kit[name])
+        original = runpy.run_path(str(Path(work) / 'manager_cards.py'))
+        original['install_runtime'](app,json.loads(kit['kit.json']))
+    return original
+
+
+def prepare_sources(app):
+    # One-time extraction of editable factory folders for the repository.
+    core = app / 'core'
+    js = (core / 'web/app.js').read_text()
+    translations = json.loads(re.search('var translations = (.*);',js)[1])
+    (core / 'languages').mkdir()
+    identities = {}
+    for key in registry.FIXED + registry.STANDARD:
+        dest = core / key.title() if key in registry.FIXED else app / 'modules' / key.title()
+        version = re.search(r'\b'+key+r': "([0-9.]+)"', js[js.index('var moduleVersions'):])[1]
+        registry.init(dest,'module','x4.module.'+key,version,{k:v.pop(key) for k,v in translations.items()})
+        old = app / 'modules' / key
+        if not old.exists():
+            continue
+        for folder in old.iterdir():
+            code = folder.name
+            short = code.split('-',1)[1]
+            target = dest / short.capitalize()
+            folder.rename(target)
+            (target / 'locales').rename(target / 'languages')
+            record = registry.read(target / 'extension.json')
+            record['id'] = 'x4.extension.' + short
+            identities[record['id']] = code
+            registry.write(target / 'extension.json',record)
+            registry.write(target / 'history.json',[{'version':record['version'],'notes':{'ru':'Перенесено из 0.3.0-dev','en':'Migrated from 0.3.0-dev'}}])
+        old.rmdir()
+    registry.write(core / 'identities.json',identities)
+    for k,v in translations.items():
+        registry.write(core / 'languages' / (k+'.json'),v)
+
+
+def build(dest):
+    if dest.exists() or dest.is_symlink():
+        raise FileExistsError(str(dest))
+    with tempfile.TemporaryDirectory(dir=str(dest.parent)) as work:
+        app = Path(work) / 'app'
+        bootstrap(app)
+        core = app / 'core'
+        shutil.rmtree(str(app / 'modules'))
+        for name in ('modules','core/Home','core/Settings','core/languages'):
+            shutil.copytree(str(ROOT / name),str(app / name))
+        for name in ('identities.json','portable.py'):
+            shutil.copy2(str(ROOT / 'core' / name),str(core / name))
+        for name in ('data','backups','temp','logs','trash'):
+            (app / name).mkdir()
+        for manifest in app.rglob('extension.json'):
+            (manifest.parent / 'data').mkdir(exist_ok=True)
+        info = registry.read(core / 'build_info.json')
+        info['installer_version'] = VERSION
+        registry.write(core / 'build_info.json',info)
+        shell = core / 'web/app.js'
+        js = re.sub('var translations = .*;', 'var translations = {ru:/*labels-ru*/,en:/*labels-en*/};',shell.read_text(),count=1)
+        js = js.replace('!state.catalog[id]', '!state.catalog[id] && !id.startsWith("local-")')
+        js = js.replace('version.addEventListener("click", openVersions);', "")
+        js = js.replace("Object.entries(state.catalog)", "Object.entries(state.online ? state.catalog : {})")
+        shell.write_text(js+'\n'+(ROOT / 'core/history.js').read_text())
+        runtime = core / 'manager_cards.py'
+        source = runtime.read_text()
+        start = source.index('def installed_state(')
+        end = source.index('def write_extension(',start)
+        source = source[:start]+'''import portable
+
+def installed_state(path):
+    data = read_json(path)
+    modules, items, _, issues = portable.snapshot(path.parent, BUILTIN_HASHES)
+    return dict(data,items=items,issues=issues,modules=modules)
+
+'''+source[end:]
+        source = source[:source.index('def web_asset(')]+'''def web_asset(path):
+    with LOCK:
+        return portable.render(path, BUILTIN_HASHES)
+
+
+'''+source[source.index('def sync('):]
+        source = source.replace('if key not in state["catalog"] or not view:', 'if (key not in state["catalog"] and not key.startswith("local-")) or not view:')
+        source = source.replace('state = installed_state(STATE)\n        if not server_enabled()', 'state = installed_state(STATE)\n        if install: raise PermissionError("use_portable_updater")\n        if not server_enabled()')
+        compile(source,str(runtime),'exec')
+        runtime.write_text(source)
+        (app / '.server-mode').write_text('offline')
+        if registry.scan(app)[3]:
+            raise ValueError('invalid component tree')
+        app.rename(dest)
+
+
+if __name__ == '__main__':
+    build(Path(sys.argv[1]).absolute())
