@@ -259,7 +259,7 @@
       const fold=header.querySelector(".card-collapse");
       if(fold)fold.disabled=disabled;
       if(disabled){
-        const note=make("p",label("Данное расширение отключено","This extension is disabled"));
+        const note=make("p",label("В разработке","In development"));
         note.dataset.release="";
         note.className="card-body";
         card.classList.remove("is-collapsed");
