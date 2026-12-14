@@ -7,6 +7,9 @@ import os
 from pathlib import Path
 import shutil
 import stat
+import re
+import shlex
+import uuid
 import subprocess
 import sys
 import time
@@ -69,7 +72,34 @@ def run(*args, **kwargs):
     return subprocess.run(args, check=True, **kwargs)
 
 
+def ufw_rules(ufw):
+    result = run(ufw, "show", "added", stdout=subprocess.PIPE, text=True,
+                 env=dict(os.environ, LC_ALL="C"))
+    return [shlex.split(line)[1:] for line in result.stdout.splitlines()
+            if line.startswith("ufw ")]
+
+
+def remove_firewall():
+    if not RULE.exists():
+        return
+    args = json.loads(RULE.read_text())
+    if not isinstance(args,list) or not args or not all(isinstance(x,str) for x in args):
+        raise ValueError("Invalid firewall receipt")
+    if "comment" in args:
+        if not re.fullmatch(r"x4-manager-[0-9a-f]{32}",args[-1]):
+            raise ValueError("Invalid firewall marker")
+        # A manually replaced rule no longer belongs to this installation.
+        if not any(row[-2:]==["comment",args[-1]] and any(t in ("8088","8088/tcp") for t in row)
+                   for row in ufw_rules("ufw")):
+            RULE.unlink()
+            return
+    run("ufw", "--force", "delete", "allow", *args)
+    RULE.unlink()
+
+
 def firewall():
+    if RULE.is_symlink() or RULE.exists():
+        raise ValueError("Existing firewall receipt")
     ufw = shutil.which("ufw")
     if not ufw:
         return
@@ -77,16 +107,14 @@ def firewall():
                  env=dict(os.environ, LC_ALL="C")).stdout
     if "Status: active" not in status:
         return
-    for attempt in range(20):
-        sockets = run("ss", "-H", "-4", "-ltn", "sport = :8088",
-                      stdout=subprocess.PIPE, text=True, timeout=3).stdout
-        listeners = {row.split()[3].rsplit(":", 1)[0] for row in sockets.splitlines()}
-        if listeners:
-            break
-        time.sleep(1)
-    else:
-        raise ValueError("Manager is not listening on TCP port 8088")
-
+    # Never rewrite an existing allow, deny, or user comment for this port.
+    for rule in ufw_rules(ufw):
+        if any(re.search(r"(?<![0-9])8088(?![0-9])",token) for token in rule):
+            print("Existing UFW policy for port 8088 retained.")
+            return
+    sockets = run("ss", "-H", "-4", "-ltn", "sport = :8088",
+                  stdout=subprocess.PIPE, text=True, timeout=3).stdout
+    listeners = {row.split()[3].rsplit(":", 1)[0] for row in sockets.splitlines()}
     addresses = run("ip", "-o", "-4", "addr", "show", "scope", "global",
                     stdout=subprocess.PIPE, text=True, timeout=3).stdout
     private_networks = tuple(ipaddress.ip_network(cidr) for cidr in
@@ -94,26 +122,28 @@ def firewall():
     matches = []
     for row in addresses.splitlines():
         _, dev, family, cidr, *_ = row.split()
-        if family != "inet" or cidr.split("/", 1)[0] not in listeners:
+        if family != "inet" or cidr.split("/",1)[0] not in listeners:
             continue
         address = ipaddress.IPv4Interface(cidr)
         if any(address.network.subnet_of(network) for network in private_networks):
-            matches.append((dev.split("@", 1)[0], str(address.network)))
-    if len(matches) != 1:
+            matches.append((dev.split("@",1)[0],str(address.network)))
+    if len(matches)!=1:
         raise ValueError("Could not identify the private LAN for Manager port 8088")
-    dev, network = matches[0]
-    args = ["in", "on", dev, "proto", "tcp", "from", network, "to", "any", "port", "8088"]
-    if RULE.exists() and json.loads(RULE.read_text()) == args:
-        return
-    output = run(ufw, "allow", *args, stdout=subprocess.PIPE, text=True,
-                 env=dict(os.environ, LC_ALL="C")).stdout
-    print(output, end="")
-    if RULE.exists():
-        run(ufw, "--force", "delete", "allow", *json.loads(RULE.read_text()))
-        RULE.unlink()
-    if "Rule added" in output:
-        RULE.parent.mkdir(mode=0o700, exist_ok=True)
-        RULE.write_text(json.dumps(args))
+    dev,network=matches[0]
+    args=["in","on",dev,"proto","tcp","from",network,"to","any","port","8088",
+          "comment","x4-manager-"+uuid.uuid4().hex]
+    RULE.parent.mkdir(mode=0o700,exist_ok=True)
+    with RULE.open("x") as f:
+        json.dump(args,f)
+        f.flush()
+        os.fsync(f.fileno())
+    try:
+        run(ufw,"allow",*args,stdout=subprocess.PIPE,text=True,env=dict(os.environ,LC_ALL="C"))
+        if not any(row[-2:]==args[-2:] for row in ufw_rules(ufw)):
+            raise ValueError("Cannot verify the X4 firewall marker")
+    except BaseException:
+        remove_firewall()
+        raise
 
 
 def remove(path):
@@ -126,6 +156,8 @@ def remove(path):
 def cleanup(mask):
     if ROOT.resolve() != ROOT or ROOT.stat().st_uid != ROOT.parent.stat().st_uid:
         raise ValueError("Unexpected Manager workspace")
+    if (ROOT/".x4-switch.json").exists():
+        raise ValueError("Finish the pending application switch first")
     if mask & 1:
         idle()
         verify()
@@ -150,16 +182,10 @@ def cleanup(mask):
         for path in ROOT.glob(".app-backup.*"):
             remove(path)
     if mask & 1:
+        remove_firewall()
         run("systemctl", "disable", "--now", UNIT)
         SERVICE.unlink()
         run("systemctl", "daemon-reload")
-        result = subprocess.run(["pkill", "-TERM", "-u", "mks", "-f",
-                                 r"^(/usr/bin/)?python3(\.[0-9]+)?( -B)? /home/mks/x4-manager/app/core/api_server\.py([[:space:]]|$)"])
-        if result.returncode not in (0, 1):
-            raise RuntimeError("Could not stop manual Manager process")
-        if RULE.exists():
-            run("ufw", "--force", "delete", "allow", *json.loads(RULE.read_text()))
-            RULE.unlink()
         LEDGER.unlink()
         if not any(RULE.parent.iterdir()):
             RULE.parent.rmdir()
