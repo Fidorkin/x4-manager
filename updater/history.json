@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.0-dev",
+    "date": "2026-12-14",
+    "notes": {
+      "ru": "Установка из комплекта и перенос расширений с сохранением ID",
+      "en": "Install bundled components and move extensions with stable IDs"
+    }
+  },
+  {
     "version": "0.5.0-dev",
     "date": "2026-12-14",
     "notes": {

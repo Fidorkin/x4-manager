@@ -41,7 +41,8 @@ def package(dest):
         stage.mkdir()
         app = Path(work)/'app'
         build(app)
-        rows=[pack(app,stage,'x4.manager',VERSION)]
+        rows=[]
+        factory={}
         for kind in ('installer','uninstaller','updater'):
             metadata=p.read(app/kind/(kind+'.json'))
             rows.append(pack(app/kind,stage,metadata['id'],metadata['version']))
@@ -51,6 +52,8 @@ def package(dest):
         for obj in items.values():
             identity=obj['permanent_id']
             rows.append(pack(paths[identity],stage,identity,obj['version']))
+            if paths[identity].parent.parent==app/'modules':
+                factory[rows[-1]['sha256']]=dict(id=identity,kind='extension',folder=paths[identity].name,version=obj['version'])
         for module in mods.values():
             identity=module['id']
             shell=Path(work)/identity
@@ -61,6 +64,10 @@ def package(dest):
                     (shell/rel).parent.mkdir(exist_ok=True,parents=True)
                     (shell/rel).write_bytes(f.read_bytes())
             rows.append(pack(shell,stage,identity,module['version']))
+            if paths[identity].parent==app/'modules':
+                factory[rows[-1]['sha256']]=dict(id=identity,kind='module',folder=paths[identity].name,version=module['version'])
+        p.write(app/'core/factory.json',factory)
+        rows.insert(0,pack(app,stage,'x4.manager',VERSION))
         p.write(stage/'catalog.json',rows)
         (stage/'SHA256SUMS').write_text(''.join(i['sha256']+'  '+i['filename']+'\n' for i in rows))
         stage.rename(dest)

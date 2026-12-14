@@ -13,12 +13,19 @@
   const title=()=>summary.textContent=label("Модули, расширения и корзина","Modules, extensions and trash");
   title();
   const hex=s=>Array.from(new TextEncoder().encode(s),x=>x.toString(16).padStart(2,"0")).join("");
-  async function send(action,path="",file){
+  async function send(action,path="",file,destination){
     const headers={"X-X4-Action":action};
     if(file)headers["X-X4-Module"]=hex(path);
-    const res=await fetch("/api/components",{method:"POST",headers,body:file || JSON.stringify({path,confirm:true})});
+    const res=await fetch("/api/components",{method:"POST",headers,body:file || JSON.stringify({path,destination,confirm:true})});
+    if(res.status===409 && (await res.clone().json()).error==="name_occupied")
+      throw Error(label("Имя папки или ID уже заняты. Проверьте также отключённые компоненты и корзину.","Folder name or ID already in use. Check disabled components and trash too."));
+    if(action==="factory"&&res.status===400)throw Error(label("Проверьте тип ZIP и версию комплекта. Изменённые и сторонние архивы нельзя установить как штатные.","Check archive type and kit version. Modified and third-party packages are not factory components."));
     if(!res.ok)throw Error(res.status===403?label("Доступ с компьютера, с которого установлен менеджер.","Use the computer that installed Manager."):label("Действие отменено. Проверьте состояние печати, доступность Moonraker и файлы расширения.","Action cancelled. Check printer status, Moonraker and extension files."));
     return res;
+  }
+  function reloadPanel(){
+    try{sessionStorage.setItem("x4-open-components","1")}catch{}
+    location.reload();
   }
   async function render(){
     title();
@@ -26,7 +33,52 @@
     content.replaceChildren();
     feedback.textContent="";
     try{
-      const {rows}=await (await send("list")).json();
+      const {rows,factory}=await (await send("list")).json();
+      const create=el("form","");
+      create.className="x4-module-create";
+      const field=el("input","");
+      field.required=true;field.maxLength=63;
+      field.placeholder=label("Название нового модуля","New module name");
+      field.setAttribute("aria-label",field.placeholder);
+      const submit=el("button",label("Создать модуль","Create module"));
+      submit.type="submit";
+      create.append(field,submit);
+      content.append(create);
+      create.onsubmit=async event=>{
+        event.preventDefault();
+        const title=field.value.trim();
+        if(!/^[\p{L}\p{N}_][\p{L}\p{N}_ .()-]{0,62}$/u.test(title)||title.endsWith(".")){
+          feedback.textContent=label("Введите название без слешей и точки в конце.","Enter a name without slashes or a trailing dot.");
+          return;
+        }
+        submit.disabled=true;
+        try{await send("create-module",title);reloadPanel()}
+        catch(err){feedback.textContent=err.message}
+        finally{submit.disabled=false}
+      };
+      function factoryButton(parent,destination,title){
+        const button=el("button",title);
+        button.type="button";
+        parent.append(button);
+        button.onclick=()=>{
+          const picker=el("input","");
+          picker.type="file";picker.accept=".zip";
+          picker.onchange=async()=>{
+            const file=picker.files[0];
+            if(!file||!confirm(title+" · "+file.name+" → "+destination+"?"))return;
+            button.disabled=true;
+            try{await send("factory",destination,file);reloadPanel()}
+            catch(err){feedback.textContent=err.message}
+            finally{button.disabled=false}
+          };
+          picker.click();
+        };
+      }
+      if(factory){
+        factoryButton(content,"modules",label("Установить модуль из ZIP","Install module from ZIP"));
+        content.append(el("p",label("Выбирайте архивы из комплекта этой версии. Сначала установите модуль, затем добавьте расширения в нужный раздел.","Use archives from this kit. Install a module first, then add extensions to the desired section.")));
+      }
+      const modules=rows.filter(x=>x.kind==="module"&&!x.disabled);
       for(const row of rows){
         const group=el("div","");
         group.append(el("strong",row.kind==="trash"?row.id:row.path));
@@ -50,7 +102,7 @@
                 a.href=URL.createObjectURL(await response.blob());
                 a.click();
                 setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-              }else location.reload();
+              }else reloadPanel();
             }catch(err){feedback.textContent=err.message}
             finally{btn.disabled=false}
           }
@@ -66,7 +118,25 @@
         if(row.kind==="trash"){add("restore","Восстановить","Restore");continue}
         if(row.disabled)add("enable","Включить","Enable");
         else add("disable","Отключить","Disable");
-        if(row.kind==="module"){add("install","Импорт ZIP как копии","Import ZIP as copy");continue}
+        if(row.kind==="module"){
+          if(factory&&!row.disabled)factoryButton(actions,row.path,label("Установить расширение из ZIP","Install extension from ZIP"));
+          if(!row.disabled)add("install","Импорт ZIP как копии","Import ZIP as copy");continue}
+        const targets=modules.filter(x=>x.path!==row.path.slice(0,row.path.lastIndexOf("/")));
+        if(targets.length){
+          const choose=el("select","");
+          choose.setAttribute("aria-label",label("Куда перенести ","Move destination for ")+row.path);
+          for(const target of targets)choose.add(new Option(target.path.slice(8),target.path));
+          const move=el("button",label("Перенести","Move"));
+          move.type="button";
+          move.onclick=async()=>{
+            if(!confirm(row.path+" → "+choose.value+"?"))return;
+            move.disabled=true;
+            try{await send("move",row.path,null,choose.value);reloadPanel()}
+            catch(err){feedback.textContent=err.message}
+            finally{move.disabled=false}
+          };
+          actions.append(choose,move);
+        }
         add("export","Экспорт ZIP","Export ZIP");
         if(rows.filter(x=>x.id===row.id).length>1)add("detach","Сделать независимой копией","Make independent");
         add("trash","В корзину","Move to trash");
@@ -75,5 +145,12 @@
     }catch(err){feedback.textContent=err.message}
   }
   box.ontoggle=render;
+  try{
+    if(sessionStorage.getItem("x4-open-components")==="1"){
+      sessionStorage.removeItem("x4-open-components");
+      box.open=true;
+      requestAnimationFrame(()=>box.scrollIntoView({block:"start"}));
+    }
+  }catch{}
   new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
 })();

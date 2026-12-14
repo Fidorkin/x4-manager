@@ -5,3 +5,8 @@
 .x4-components button,.x4-preferences button{margin:.25rem .4rem .25rem 0;padding:.5rem .75rem;border-radius:.4rem;border:1px solid #8888;color:inherit;background:transparent;cursor:pointer}
 .x4-components button:hover,.x4-preferences button:hover{background:#7892}
 .x4-components [role=status]:empty{display:none}
+.x4-module-create{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:.75rem 0}
+.x4-components input,.x4-components select{box-sizing:border-box;min-width:0;max-width:100%;padding:.5rem;border:1px solid #8888;border-radius:.4rem;color:inherit;background:transparent;font:inherit}
+.x4-module-create input{flex:1 1 14rem}
+.x4-components option{color:CanvasText;background:Canvas}
+.x4-components select{margin-right:.4rem}

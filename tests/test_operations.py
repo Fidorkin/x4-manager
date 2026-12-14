@@ -124,3 +124,35 @@ class Operations(unittest.TestCase):
                 f.truncate(4*1024*1024)
         c.tidy(self.app,time.time())
         self.assertEqual(len(list(logs.iterdir())),2)
+
+    def test_move_then_reinstall(self):
+        module=self.run_op('create-module','Мой модуль')
+        dest=self.run_op('move',self.rel,module)
+        before=p.scan(self.app)
+        uid=before[1]['system-klipper']['permanent_id']
+        self.assertEqual(before[2][uid],self.app/dest)
+        self.assertEqual(before[3],[])
+        fresh=self.root/'next'
+        build(fresh,self.app)
+        after=p.scan(fresh)
+        self.assertEqual(after[1]['system-klipper']['module'],before[1]['system-klipper']['module'])
+        self.assertEqual(after[2][uid],fresh/dest)
+        self.assertEqual((fresh/dest/'data/value').read_text(),'kept')
+
+    def test_forbidden_names(self):
+        for name in ['../core','.', '/var', 'a/b','a\\b','', ' space','data.','.hidden','system']:
+            with self.assertRaises((ValueError,FileExistsError)):
+                self.run_op('create-module',name)
+
+    def test_move_collision(self):
+        dest=self.app/'modules/Equipment/Klipper'
+        dest.mkdir()
+        with self.assertRaises(FileExistsError):
+            self.run_op('move',self.rel,'modules/Equipment')
+        self.assertTrue(dest.exists())
+        self.assertTrue(self.src.exists())
+        self.run_op('disable','modules/Equipment')
+        with self.assertRaises(ValueError):
+            self.run_op('move',self.rel,'modules/Equipment')
+        with self.assertRaises(ValueError):
+            self.run_op('move',self.rel,'core/Settings')

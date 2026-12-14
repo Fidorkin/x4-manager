@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.3.0",
+    "date": "2026-12-14",
+    "notes": {
+      "ru": "Создание модулей, установка из ZIP комплекта и перенос расширений",
+      "en": "Create modules, install bundled ZIPs and move extensions"
+    }
+  },
+  {
     "version": "0.2.0",
     "date": "2026-12-14",
     "notes": {

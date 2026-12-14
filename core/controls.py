@@ -65,11 +65,11 @@ def handle(handler,guard,lock):
             else:
                 result=catalog.update(APP,body,lock)
             return handler._send_json(200,result)
-        if command not in ('list','disable','enable','detach','trash','restore','purge','export','install') or not 0<length<=c.LIMIT:
+        if command not in ('list','factory','create-module','move','disable','enable','detach','trash','restore','purge','export','install') or not 0<length<=c.LIMIT:
             raise ValueError('Invalid request')
         with lock, (p.child(APP,'temp')/'.lock').open('a') as fd:
             fcntl.flock(fd,fcntl.LOCK_EX)
-            if command=='install':
+            if command in ('install','factory'):
                 with tempfile.TemporaryDirectory(dir=str(APP/'temp')) as tmp:
                     src=Path(tmp)/'import.zip'
                     c.space(APP,length)
@@ -86,9 +86,11 @@ def handle(handler,guard,lock):
                 if length>4096:
                     raise ValueError('Invalid request')
                 body=json.loads(handler.rfile.read(length))
+                if not isinstance(body,dict):
+                    raise ValueError('Invalid request')
                 name=body.get('path','')
                 if command=='list':
-                    return handler._send_json(200,dict(rows=inventory(APP),mode=catalog.settings(APP)))
+                    return handler._send_json(200,dict(rows=inventory(APP),mode=catalog.settings(APP),factory=(APP/'core/factory.json').is_file()))
                 if command=='export':
                     with tempfile.TemporaryDirectory(dir=str(APP/'temp')) as tmp:
                         target=Path(tmp)/'export.zip'
@@ -104,12 +106,14 @@ def handle(handler,guard,lock):
                         return
                 if body.get('confirm') is not True:
                     raise ValueError('Confirmation required')
-                c.action(APP,command,name)
+                c.action(APP,command,name,body.get("destination") if command=="move" else None)
         handler._send_json(200,{'ok':True})
     except catalog.CatalogError as err:
         handler._send_json(409,{'error':str(err)})
     except http.client.HTTPException:
         handler._send_json(503,{'error':'catalog_unavailable'})
+    except FileExistsError:
+        handler._send_json(409,{'error':'name_occupied'})
     except PermissionError:
         handler._send_json(403,{'error':'installation_client_only'})
     except (RuntimeError,ConnectionError,TimeoutError,KeyError) as err:

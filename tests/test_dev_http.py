@@ -6,14 +6,18 @@ import subprocess
 import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from installer.build import build
+from installer.package import package
+import zipfile
 
 
 class Web(unittest.TestCase):
     def test_api(self):
         with tempfile.TemporaryDirectory() as work:
             app = Path(work)/'app'
-            build(app)
+            dist=Path(work)/'dist'
+            package(dist)
+            with zipfile.ZipFile(next(dist.glob('x4.manager-*.zip'))) as kit:
+                kit.extractall(app)
             subprocess.check_call([sys.executable,'-c',r'''
 import api_server as server
 import manager_cards as m
@@ -52,6 +56,29 @@ with patch.object(controls.c,'idle'):
     token=next((m.STATE.parent/'trash').iterdir()).name
     assert call('POST','/api/components','restore',data=json.dumps({'path':token,'confirm':True}))[0]==200
     assert len(m.sync()['items'])==13
+    def op(command,**fields):
+        return call('POST','/api/components',command,data=json.dumps(dict(fields,confirm=True)))[0]
+    assert op('create-module',path='Tools')==200
+    assert op('create-module',path='tools')==409
+    assert op('move',path='modules/System/Klipper',destination='modules/Tools')==200
+    assert 'local-' in m.sync()['items']['system-klipper']['module']
+    st,page=call('GET','/')
+    assert b'Tools' in page and page.count(b'data-order-id="system-klipper"')==1
+    import shutil
+    root=controls.APP
+    shutil.rmtree(root/'modules')
+    (root/'modules').mkdir()
+    assert json.loads(call('POST','/api/components','list')[1])['factory']
+    def bundled(key,destination):
+        archive=next((root.parent/'dist').glob('x4.'+key+'-*.zip'))
+        return call('POST','/api/components','factory',data=archive.read_bytes(),
+                    extra={'X-X4-Module':destination.encode().hex()})[0]
+    assert bundled('module.system','modules')==200
+    assert op('create-module',path='Мастерская')==200
+    assert bundled('extension.klipper','modules/Мастерская')==200
+    assert bundled('extension.klipper','modules/System')==409
+    assert len(m.sync()['items'])==2
+    assert call('GET','/')[1].count(b'data-order-id="system-klipper"')==1
 http.shutdown()
 http.server_close()
 '''],cwd=str(app/'core'))

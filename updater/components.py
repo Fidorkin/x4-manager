@@ -1,6 +1,7 @@
 """Local management for a staged X4 tree. No shell code is executed from archives."""
 import argparse
 import hashlib
+import io
 import ctypes
 import fcntl
 import json
@@ -70,7 +71,7 @@ def archive(folder, target, private=False):
 
 
 def unpack(path, dest):
-    with zipfile.ZipFile(str(path)) as src:
+    with zipfile.ZipFile(path) as src:
         entries = src.infolist()
         size = sum(f.file_size for f in entries)
         if size > LIMIT or len(entries)>1024:
@@ -250,7 +251,109 @@ def tidy(app,now):
             shutil.rmtree(str(folder))
 
 
+def place(source,target):
+    # RENAME_NOREPLACE prevents an empty directory created concurrently being lost.
+    if target.exists() or target.is_symlink():
+        raise FileExistsError(str(target))
+    fn=ctypes.CDLL(None,use_errno=True).renameat2
+    if fn(-100,os.fsencode(source),-100,os.fsencode(target),1):
+        raise OSError(ctypes.get_errno(),'Cannot place component')
+
+
+def new_module(app,title):
+    if (not isinstance(title,str) or title!=title.strip() or
+            not re.fullmatch(r'[\w][\w .()-]{0,62}',title) or title.endswith('.')):
+        raise ValueError('Enter a single module name')
+    root=p.child(app,'modules')
+    if any(entry.name.casefold()==title.casefold() for entry in root.iterdir()):
+        raise FileExistsError(title)
+    with tempfile.TemporaryDirectory(dir=str(p.child(app,'temp')),prefix='x4-') as tmp:
+        folder=Path(tmp)/title
+        p.init(folder)
+        idle()
+        place(folder,root/title)
+    return str((root/title).relative_to(app))
+
+
+def move(app,relative,destination):
+    folder,kind,info=folder_for(app,relative)
+    parent,target_kind,module=folder_for(app,destination)
+    if kind!='extension' or target_kind!='module' or module.get('disabled') or parent==folder.parent:
+        raise ValueError('Choose another active module')
+    target=parent/folder.name
+    if any(x.name.casefold()==folder.name.casefold() for x in parent.iterdir()):
+        raise FileExistsError(str(target))
+    idle()
+    place(folder,target)
+    return str(target.relative_to(app))
+
+
+def install_factory(app,destination,archive_path):
+    """Match the exact archive from this distribution before retaining an X4 ID."""
+    if archive_path.stat().st_size>LIMIT:
+        raise ValueError('Package limit')
+    registry=p.read(p.child(app,'core')/'factory.json')
+    with archive_path.open('rb') as stream:
+        payload=stream.read(LIMIT+1)
+    if len(payload)>LIMIT:
+        raise ValueError('Package limit')
+    entry=registry.get(hashlib.sha256(payload).hexdigest())
+    if not entry:
+        raise ValueError('Not a factory archive for this kit')
+    uid,kind,name=entry['id'],entry['kind'],entry['folder']
+    if kind not in ('module','extension') or not re.fullmatch('[a-zA-Z0-9_-]+',name):
+        raise ValueError('Invalid factory entry')
+    base=p.child(app,'modules')
+    if kind=='module':
+        if destination!='modules' or uid in ('x4.module.home','x4.module.settings'):
+            raise ValueError('Choose a module ZIP')
+        parent=base
+    else:
+        parent,dest_kind,meta=folder_for(app,destination)
+        if dest_kind!='module' or meta.get('disabled'):
+            raise ValueError('Choose an active module')
+    # Disabled components and items awaiting restoration also reserve their IDs.
+    parents=[p.child(p.child(app,'core'),'Home')]
+    parents.extend(f for f in base.iterdir() if f.is_dir() and not f.is_symlink() and not f.name.startswith('.'))
+    manifests=[]
+    for folder in parents:
+        manifests.append(folder/'module.json')
+        manifests.extend(f/'extension.json' for f in folder.iterdir()
+                         if not f.is_symlink() and f.is_dir() and not f.name.startswith('.'))
+    for deleted in p.child(app,'trash').iterdir():
+        if not deleted.is_symlink() and deleted.is_dir() and not (deleted/'extension').is_symlink():
+            manifests.append(deleted/'extension/extension.json')
+    for file in manifests:
+        if file.is_file() and p.read(file)['id']==uid:
+            raise FileExistsError(uid)
+    if any(item.name.casefold()==name.casefold() for item in parent.iterdir()):
+        raise FileExistsError(name)
+    with tempfile.TemporaryDirectory(dir=str(p.child(app,'temp')),prefix='x4-') as tmp:
+        stage=Path(tmp)/name
+        stage.mkdir()
+        unpack(io.BytesIO(payload),stage)
+        meta=p.metadata(stage,kind)
+        if (meta['id'],meta['version'])!=(uid,entry['version']):
+            raise ValueError('Factory package mismatch')
+        if kind=='extension':
+            mods,items,_,_=p.scan(app)
+            available={m['id'] for m in mods.values()} | {i['permanent_id'] for i in items.values()}
+            if not set(meta.get('requires',[]))<=available:
+                raise ValueError('Missing dependency')
+            prefs(stage)
+            hook(stage,'install')
+        idle()
+        place(stage,parent/name)
+    return str((parent/name).relative_to(app))
+
+
 def action(app,cmd,relative='',arg=None):
+    if cmd=='factory':
+        return install_factory(app,relative,Path(arg))
+    if cmd=='create-module':
+        return new_module(app,relative)
+    if cmd=='move':
+        return move(app,relative,arg)
     if cmd=='tidy':
         return tidy(app,time.time())
     if cmd=='install':
@@ -270,7 +373,7 @@ def action(app,cmd,relative='',arg=None):
         if p.metadata(source,'extension')['id'] in p.scan(app)[2]:
             raise ValueError('Duplicate ID')
         idle()
-        source.rename(parent/dest.name)
+        place(source,parent/dest.name)
         shutil.rmtree(str(root))
         return
     folder,kind,info = folder_for(app,relative)
@@ -322,7 +425,7 @@ def action(app,cmd,relative='',arg=None):
 
 if __name__=='__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('command',choices='enable disable detach trash restore purge export install rollback tidy'.split())
+    parser.add_argument('command',choices='factory create-module move enable disable detach trash restore purge export install rollback tidy'.split())
     parser.add_argument('path',nargs='?',default='')
     parser.add_argument('arg',nargs='?')
     args = parser.parse_args()
