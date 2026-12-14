@@ -45,6 +45,8 @@ REASON_LABELS = {
 STATUS_LABELS = {
     "blocked": "заблокирован проверками",
     "confirmation_or_action_required": "нужны подтверждения",
+    "ready_for_cli_confirmation": "готово к подтверждению",
+    "executor_unavailable": "действие недоступно",
     "gates_satisfied_but_executor_not_implemented": "проверки пройдены, исполнитель пока не подключён",
 }
 REQUIREMENT_LABELS = {

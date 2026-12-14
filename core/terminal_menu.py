@@ -42,38 +42,23 @@ def _read_key(fd: int) -> str:
 def _menu_lines(title: str, subtitle: str,
                 choices: list[Tuple[str, Any]], selected: int,
                 width: int, color: bool) -> list[str]:
-    inner = width - 4
     cyan = "\x1b[1;36m" if color else ""
     blue = "\x1b[1;37;44m" if color else ""
     reset = "\x1b[0m" if color else ""
-    top = "┌" + "─" * (width - 2) + "┐"
-    divider = "├" + "─" * (width - 2) + "┤"
-    bottom = "└" + "─" * (width - 2) + "┘"
-    lines = [top]
-
-    def row(content: str, style: str = "") -> str:
-        content = content[:inner].ljust(inner)
-        return "│ " + style + content + reset + " │"
-
-    lines.append(row("X4 MANAGER  •  УСТАНОВЩИК", cyan))
-    lines.append(row(title, cyan))
-    if subtitle:
-        for text in textwrap.wrap(subtitle, width=inner) or [""]:
-            lines.append(row(text))
-    lines.append(divider)
+    lines = [cyan + "X4 MANAGER | УСТАНОВЩИК" + reset]
+    lines.extend(cyan + line + reset for line in textwrap.wrap(title, width))
+    lines.extend(textwrap.wrap(subtitle, width))
+    lines.append("")
     for index, (label, _value) in enumerate(choices):
-        prefix = "❯ " if index == selected else "  "
-        number = "{}. ".format(index + 1)
-        wrapped = textwrap.wrap(label, width=inner - len(prefix) - len(number)) or [""]
-        for line_index, text in enumerate(wrapped):
-            if line_index == 0:
-                content = prefix + number + text
-            else:
-                content = " " * (len(prefix) + len(number)) + text
-            lines.append(row(content, blue if index == selected else ""))
-    lines.append(divider)
-    lines.append(row("↑ / ↓ — выбрать   Enter — подтвердить   Esc / Q — отмена"))
-    lines.append(bottom)
+        marker = "> " if index == selected else "  "
+        prefix = "{}{}. ".format(marker, index + 1)
+        indent = " " * len(prefix)
+        wrapped = textwrap.wrap(label, width - len(prefix)) or [""]
+        style = blue if index == selected else ""
+        for line_index, line in enumerate(wrapped):
+            lines.append(style + (prefix if line_index == 0 else indent) + line + reset)
+    lines.append("")
+    lines.extend(textwrap.wrap("Стрелки: выбор | Enter: OK | Esc / Q: отмена", width))
     return lines
 
 
@@ -104,52 +89,65 @@ def select_menu(title: str, choices: Iterable[Tuple[str, Any]],
     options = list(choices)
     if not options:
         return None
-    if not sys.stdin.isatty() or not sys.stdout.isatty():
+    if (sys.stdin.isatty() and sys.stdout.isatty()
+            and os.environ.get("TERM") not in {None, "", "dumb"}):
         try:
-            return _numbered_choice(title, subtitle, options)
-        except (EOFError, KeyboardInterrupt):
-            return None
-
-    fd = sys.stdin.fileno()
+            fd = sys.stdin.fileno()
+            output_fd = sys.stdout.fileno()
+            size = os.get_terminal_size(output_fd)
+            previous = termios.tcgetattr(fd)
+        except (OSError, termios.error):
+            pass
+        else:
+            width = size.columns - 1
+            color = not os.environ.get("NO_COLOR")
+            if width >= 29:
+                lines = _menu_lines(title, subtitle, options, 0, width, color)
+                if len(lines) < size.lines:
+                    return _arrow_choice(fd, output_fd, size, previous,
+                                         title, subtitle, options, width, color, lines)
     try:
-        previous = termios.tcgetattr(fd)
-    except (OSError, termios.error):
         return _numbered_choice(title, subtitle, options)
+    except (EOFError, KeyboardInterrupt):
+        return None
 
+
+def _arrow_choice(fd: int, output_fd: int, size: os.terminal_size, previous: list,
+                  title: str, subtitle: str, options: list[Tuple[str, Any]],
+                  width: int, color: bool, lines: list[str]) -> Optional[Any]:
     selected = 0
-    rendered = 0
-    color = bool(os.environ.get("TERM") != "dumb" and not os.environ.get("NO_COLOR"))
-    width = 78
-    sys.stdout.write("\n\x1b[?25l")
-    sys.stdout.flush()
     try:
         tty.setraw(fd)
+        sys.stdout.write("\r\n\x1b[?25l")
         while True:
-            lines = _menu_lines(title, subtitle, options, selected, width, color)
-            if rendered:
-                sys.stdout.write("\r\x1b[{}F\x1b[J".format(rendered))
-            sys.stdout.write("\n".join(lines) + "\n")
+            # Raw mode disables ONLCR, so a plain LF would keep the previous column.
+            sys.stdout.write("\r\n".join("\x1b[2K" + line for line in lines))
             sys.stdout.flush()
-            rendered = len(lines)
 
             key = _read_key(fd)
-            if not key:
+            if not key or key in {"ESC", "q", "Q", "\x03", "\x04"}:
                 return None
+            if key in {"\r", "\n"}:
+                return options[selected][1]
+            if key.isdigit() and key != "0":
+                index = int(key) - 1
+                if index < len(options):
+                    return options[index][1]
+            if os.get_terminal_size(output_fd) != size:
+                break
             if key == "UP":
                 selected = (selected - 1) % len(options)
             elif key == "DOWN":
                 selected = (selected + 1) % len(options)
-            elif key in {"\r", "\n"}:
-                return options[selected][1]
-            elif key in {"ESC", "q", "Q", "\x03", "\x04"}:
-                return None
-            elif key.isdigit() and key != "0":
-                index = int(key) - 1
-                if 0 <= index < len(options):
-                    return options[index][1]
+            sys.stdout.write("\r\x1b[{}A".format(len(lines) - 1))
+            lines = _menu_lines(title, subtitle, options, selected, width, color)
     except (OSError, termios.error, KeyboardInterrupt):
         return None
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, previous)
         sys.stdout.write("\x1b[?25h\n")
         sys.stdout.flush()
+    try:
+        return _numbered_choice(title, subtitle, options)
+    except (EOFError, KeyboardInterrupt):
+        return None
