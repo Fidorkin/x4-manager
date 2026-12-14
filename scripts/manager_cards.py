@@ -1,6 +1,5 @@
 """Install the X4 card runtime alongside the validated home installer payload."""
 import base64
-import getpass
 import gzip
 import hmac
 import ipaddress
@@ -164,18 +163,6 @@ def configure_maintenance():
     except ValueError:
         client = "127.0.0.1"
     save(UNINSTALL_CLIENT, {"address":client})
-    if not PASSWORD_FILE.is_file():
-        password = getpass.getpass("Пароль обслуживания Manager (мин. 12 символов, Enter — пропустить): ")
-        while password and len(password) < 12:
-            password = getpass.getpass("Нужно минимум 12 символов. Пароль обслуживания: ")
-        if password:
-            while password != getpass.getpass("Повтори пароль обслуживания: "):
-                password = getpass.getpass("Пароли не совпали. Введи новый пароль (мин. 12 символов): ")
-                if len(password) < 12:
-                    raise SystemExit("Пароль обслуживания должен содержать минимум 12 символов.")
-            salt = secrets.token_hex(16)
-            key = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), 4096)
-            save(PASSWORD_FILE, {"salt":salt, "key":key.hex()})
     with tempfile.TemporaryDirectory() as temporary:
         helper = Path(temporary) / "helper"
         helper.write_text(MAINTENANCE_HELPER)
@@ -184,12 +171,12 @@ def configure_maintenance():
         if PASSWORD_FILE.is_file():
             commands.append(MAINTENANCE_BIN + " repair-rdp")
         sudoers.write_text("mks ALL=(root) NOPASSWD: " + ", ".join(commands) + "\n")
-        subprocess.run(["sudo", "install", "-o", "root", "-g", "root", "-m", "0755",
+        subprocess.run(["sudo", "-n", "install", "-o", "root", "-g", "root", "-m", "0755",
                         str(helper), MAINTENANCE_BIN], check=True)
-        subprocess.run(["sudo", "/usr/sbin/visudo", "-cf", str(sudoers)], check=True)
-        subprocess.run(["sudo", "install", "-o", "root", "-g", "root", "-m", "0440",
+        subprocess.run(["sudo", "-n", "/usr/sbin/visudo", "-cf", str(sudoers)], check=True)
+        subprocess.run(["sudo", "-n", "install", "-o", "root", "-g", "root", "-m", "0440",
                         str(sudoers), "/etc/sudoers.d/x4-manager-maintenance"], check=True)
-        subprocess.run(["sudo", MAINTENANCE_BIN, "firewall"], check=True)
+        subprocess.run(["sudo", "-n", MAINTENANCE_BIN, "firewall"], check=True)
 
 
 def maintenance_challenge(address):
