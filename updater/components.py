@@ -304,7 +304,7 @@ def install(app,package,destination,update=False,rollback=False,expected=None):
         if (stage/'data').exists():
             shutil.rmtree(str(stage/'data'))
         if not update:
-            parent,kind,_ = folder_for(app,destination)
+            parent,kind,module = folder_for(app,destination)
             if kind!='module':
                 raise ValueError('Choose a module')
             # Local ZIPs never inherit an official identity or trusted privileges.
@@ -318,10 +318,10 @@ def install(app,package,destination,update=False,rollback=False,expected=None):
             target = parent / manifest['id'].split('.')[-1]
             prefs(stage)
             hook(stage,'install')
-            if target.exists() or target.is_symlink():
-                raise FileExistsError(str(target))
             idle()
-            stage.rename(target)
+            check_id(app,manifest['id'],True)
+            check_destination(app,parent,module['id'],target.name)
+            place(stage,target)
             return str(target.relative_to(app))
         target,kind,old = folder_for(app,destination)
         if kind!='extension' or old['id']!=uid or paths.get(uid)!=target or issues:
@@ -447,6 +447,10 @@ def check_destination(app,parent,uid,name):
     if paths.get(uid)!=parent:
         raise SelectionChanged('Destination module is no longer active')
     check_selection(parent,'module',uid)
+    check_name(parent,name)
+
+
+def check_name(parent,name):
     if any(x.name.casefold()==name.casefold() for x in parent.iterdir()):
         raise FileExistsError(str(parent/name))
 
@@ -568,12 +572,11 @@ def install_factory(app,destination,archive_path):
             raise ValueError('Choose a module ZIP')
         parent=base
     else:
-        parent,dest_kind,meta=folder_for(app,destination)
-        if dest_kind!='module' or meta.get('disabled'):
+        parent,dest_kind,module=folder_for(app,destination)
+        if dest_kind!='module' or module.get('disabled'):
             raise ValueError('Choose an active module')
     check_id(app,uid,True)
-    if any(item.name.casefold()==name.casefold() for item in parent.iterdir()):
-        raise FileExistsError(name)
+    check_name(parent,name)
     with tempfile.TemporaryDirectory(dir=str(p.child(app,'temp')),prefix='x4-') as tmp:
         stage=Path(tmp)/name
         stage.mkdir()
@@ -589,6 +592,11 @@ def install_factory(app,destination,archive_path):
             prefs(stage)
             hook(stage,'install')
         idle()
+        check_id(app,uid,True)
+        if kind=='extension':
+            check_destination(app,parent,module['id'],name)
+        else:
+            check_name(p.child(app,'modules'),name)
         place(stage,parent/name)
     return str((parent/name).relative_to(app))
 

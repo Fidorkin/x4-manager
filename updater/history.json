@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.10.11-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Импорт ZIP сверяет активный модуль, свободное имя и ID перед размещением",
+      "en": "ZIP import rechecks the active module, available name and ID before placement"
+    }
+  },
+  {
     "version": "0.10.10-dev",
     "date": "2026-12-15",
     "notes": {

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.28-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Локальный API повторно проверяет назначение и конфликты при установке из ZIP",
+      "en": "The local API rechecks the destination and conflicts during ZIP installation"
+    }
+  },
+  {
     "version": "0.18.27-dev",
     "date": "2026-12-15",
     "notes": {
