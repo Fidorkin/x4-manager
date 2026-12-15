@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.10.3-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Можно восстановить пустую папку данных после импорта",
+      "en": "Restore empty data folders after import"
+    }
+  },
+  {
     "version": "0.10.2-dev",
     "date": "2026-12-15",
     "notes": {

@@ -536,17 +536,20 @@ def detach_module(app,relative):
     return manifest['id']
 
 
-def export_data(folder,info,target):
+def export_data(folder,info,target,internal=False):
     data=p.child(folder,'data')
     entries=list(files(data))
-    if not entries:
+    if not entries and not internal:
         raise ValueError('No data to export')
     size=sum(x.stat().st_size for x in entries)
     if size>LIMIT or len(entries)>1023:
         raise ValueError('Data too large')
     space(target.parent,size)
     with zipfile.ZipFile(target,'x',zipfile.ZIP_DEFLATED) as out:
-        out.writestr('x4-data.json',json.dumps(dict(format='x4-data-1',id=info['id'],version=info['version'])))
+        kind='x4-data-1' if entries else 'x4-empty-backup-1'
+        out.writestr('x4-data.json',json.dumps(dict(format=kind,id=info['id'],version=info['version'])))
+        if not entries and not any(data.iterdir()):
+            out.writestr('data/',b'')
         for file in entries:
             name=file.relative_to(folder)
             if len(name.parts)>12 or chr(92) in str(name):
@@ -573,7 +576,7 @@ def previous_data(app,uid):
     return None
 
 
-def import_data(app,folder,info,source):
+def import_data(app,folder,info,source,undo=False):
     if source.stat().st_size>LIMIT:
         raise ValueError('Data archive limit')
     idle()
@@ -581,26 +584,25 @@ def import_data(app,folder,info,source):
         stage=Path(tmp)
         unpack(source,stage,keep_dirs=True)
         meta=p.read(stage/'x4-data.json')
-        if (meta!=dict(format='x4-data-1',id=info['id'],version=info['version']) or
+        # A regular upload must never clear the folder with an empty archive.
+        empty=undo and meta.get('format')=='x4-empty-backup-1'
+        kind='x4-empty-backup-1' if empty else 'x4-data-1'
+        if (meta!=dict(format=kind,id=info['id'],version=info['version']) or
                 {x.name for x in stage.iterdir()}!={'x4-data.json','data'}):
             raise ValueError('Incompatible data')
         incoming=p.child(stage,'data')
-        if not any(files(incoming)):
-            raise ValueError('Missing data')
+        if any(files(incoming))==empty:
+            raise ValueError('Invalid data content')
         current=p.child(folder,'data')
         before=stage/'previous.zip'
-        if any(current.iterdir()):
-            export_data(folder,info,before)
+        export_data(folder,info,before,internal=True)
         root=p.child(app,'backups')/info['id']
         root.mkdir(exist_ok=True)
         root=p.child(app/'backups',info['id'])
         idle()
         exchange(current,incoming)
         try:
-            if before.exists():
-                os.replace(str(before),str(root/'data-before-import.zip'))
-            elif previous_data(app,info['id']):
-                (root/'data-before-import.zip').unlink()
+            os.replace(str(before),str(root/'data-before-import.zip'))
         except Exception:
             exchange(current,incoming)
             raise
@@ -644,7 +646,7 @@ def action(app,cmd,relative='',arg=None):
         source=previous_data(app,uid)
         if not source:
             raise ValueError('Missing backup')
-        return import_data(app,folder,info,source)
+        return import_data(app,folder,info,source,undo=True)
     if cmd=='data-import':
         return import_data(app,folder,info,Path(arg))
     if cmd=='export':

@@ -131,7 +131,7 @@
           btn.type="button";
           actions.append(btn);
           async function run(file){
-            const prompt=action==="data-import"?label("Заменить все данные расширения из выбранного архива","Replace all extension data from this archive"):action==="data-export"?label("Скачать личные данные расширения, которые могут содержать пароли","Download private extension data that may include passwords"):btn.textContent;
+            const prompt=action==="data-undo"?label("Восстановить предыдущее содержимое папки данных, даже если она была пустой","Restore the previous data folder, even if it was empty"):action==="data-import"?label("Заменить все данные расширения из выбранного архива","Replace all extension data from this archive"):action==="data-export"?label("Скачать личные данные расширения, которые могут содержать пароли","Download private extension data that may include passwords"):btn.textContent;
             btn.disabled=true;
             try{
               const check=["disable","trash","purge"].includes(action)?await (await send("impact",row.path)).json():null;

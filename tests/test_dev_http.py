@@ -119,6 +119,13 @@ with patch.object(controls.c,'idle'):
     assert next(x['previousData'] for x in rows if x['path']==path)
     assert op('data-undo',path=path)==200
     assert file.read_text()=='second'
+    file.unlink()
+    assert call('POST','/api/components','data-import',data=blob,extra=headers)[0]==200
+    assert file.read_text()=='first'
+    assert op('data-undo',path=path)==200
+    assert not file.exists()
+    assert op('data-undo',path=path)==200
+    assert file.read_text()=='first'
     # Make the local copy depend on Klipper and add one indirect dependency.
     dep=root/'modules/Copy/Klipper/extension.json'
     data=json.loads(dep.read_text())

@@ -379,3 +379,40 @@ class Operations(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.run_op('data-import',self.rel,out)
         self.assertEqual(file.read_text(),'newer')
+
+    def test_first_import_undo(self):
+        archive=self.root/'profile.zip'
+        self.run_op('data-export',self.rel,archive)
+        data=self.src/'data'
+        (data/'value').unlink()
+        for sub in (None,'Профили/Пусто'):
+            if sub:
+                (data/sub).mkdir(parents=True)
+            with self.assertRaises(ValueError):
+                self.run_op('data-export',self.rel,self.root/'empty.zip')
+            self.run_op('data-import',self.rel,archive)
+            backup=c.previous_data(self.app,'x4.extension.klipper')
+            self.assertIsNotNone(backup)
+            with self.assertRaises(ValueError):
+                self.run_op('data-import',self.rel,backup)
+            self.assertEqual((data/'value').read_text(),'kept')
+            self.run_op('data-undo',self.rel)
+            self.assertFalse((data/'value').exists())
+            if sub:
+                self.assertTrue((data/sub).is_dir())
+            else:
+                self.assertFalse(list(data.iterdir()))
+            self.run_op('data-undo',self.rel)
+            self.assertEqual((data/'value').read_text(),'kept')
+            (data/'value').unlink()
+
+    def test_portable_copy_is_private(self):
+        p.write(self.src/'languages/lv.json',{'title':'Mans Klipper'})
+        archive=self.root/'portable.zip'
+        self.run_op('export',self.rel,archive)
+        fresh=self.root/'second'
+        build(fresh)
+        dest=fresh/c.action(fresh,'install','modules/Equipment',archive)
+        self.assertEqual(p.language(dest,'lv')['title'],'Mans Klipper')
+        self.assertNotEqual(p.read(dest/'extension.json')['id'],'x4.extension.klipper')
+        self.assertFalse((dest/'data/value').exists())
