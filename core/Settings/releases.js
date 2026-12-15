@@ -10,6 +10,7 @@
  let busy=false;
  let mode=null;
  let catalog=null;
+ let needsRefresh=false;
  let modeSaved=false;
  let error=null;
  async function call(action,data={}){
@@ -25,7 +26,10 @@
    modeSaved=false;
    render();
    try{await work()}
-   catch(e){error=e.message}
+   catch(e){
+     error=e.message;
+     if(error==="catalog_changed")needsRefresh=true;
+   }
    finally{busy=false;render()}
  }
  function render(){
@@ -45,8 +49,13 @@
        printer_or_component_unavailable:tr("Проверьте состояние печати и доступность Moonraker.","Check the print state and Moonraker connection.")
      };
      status.textContent=errors[error]||tr("Операция не выполнена. ","Operation failed. ")+error;
+     if(catalog&&needsRefresh){
+       status.textContent+=" "+tr("Показан предыдущий список.","Showing the previous list.");
+     }
    }else if(modeSaved){
      status.textContent=tr("Режим сохранён.","Mode saved.");
+   }else if(catalog&&needsRefresh){
+     status.textContent=tr("Показан предыдущий список. Проверьте версии перед установкой.","Showing the previous list. Check versions before installing.");
    }else{
      status.textContent=catalog&&!catalog.items.length
        ? tr("Для установленных расширений пока нет выпусков.","No releases for installed extensions yet.") : "";
@@ -67,10 +76,11 @@
    };
    const load=node("button",tr("Проверить версии","Check versions"));
    load.onclick=()=>run(async()=>{
-     catalog=null;
+     needsRefresh=true;
      const result=await call("release-list");
      mode=result.mode;
      catalog=result;
+     needsRefresh=false;
    });
    controls.replaceChildren(select,load);
    rows.replaceChildren();
@@ -82,7 +92,9 @@
      row.append(node("strong",title),node("small",(names[item.status]||item.status)+" · "+tr("Установлена ","Installed ")+item.installed));
      if(item.version!==item.installed){
        const apply=node("button",item.status==="archived"?tr("Вернуться к версии","Roll back"):tr("Установить","Install"));
+       apply.disabled=needsRefresh;
        apply.onclick=()=>{
+         if(busy||needsRefresh)return;
          if(!confirm(item.id+" · "+item.installed+" → "+item.version+"?"))return;
          run(async()=>{
            await call("release-apply",{id:item.id,version:item.version,installed:item.installed,mode:data.mode,revision:data.revision,sha256:item.sha256,confirm:true});

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.19-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Предыдущий список выпусков остаётся видимым при ошибке проверки",
+      "en": "Keep the previous release list visible after a failed refresh"
+    }
+  },
+  {
     "version": "0.18.18-dev",
     "date": "2026-12-15",
     "notes": {
