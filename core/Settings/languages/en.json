@@ -24,5 +24,6 @@
   "restoreOccupied": "A folder with this name already exists in the original module.",
   "restoreChoose": "Choose another module",
   "restoreNoTarget": "Enable or create a module with room for this folder name.",
-  "restoreAction": "Restore"
+  "restoreAction": "Restore",
+  "selectionChanged": "The module or extension changed. Refresh the page and select the folder again."
 }

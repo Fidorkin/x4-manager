@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.12-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "API 0.11.4-dev сверяет ID выбранного модуля при переносе и восстановлении",
+      "en": "API 0.11.4-dev checks destination IDs on move and restore"
+    }
+  },
+  {
     "version": "0.18.11-dev",
     "date": "2026-12-15",
     "notes": {

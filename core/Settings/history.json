@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.5",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Проверка выбранных компонентов при изменении папок",
+      "en": "Detect stale selections when folders change"
+    }
+  },
+  {
     "version": "0.11.4",
     "date": "2026-12-15",
     "notes": {

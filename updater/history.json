@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.10.7-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Повторная проверка ID после проверки состояния печати",
+      "en": "Recheck component IDs after the printer status check"
+    }
+  },
+  {
     "version": "0.10.6-dev",
     "date": "2026-12-15",
     "notes": {

@@ -164,12 +164,19 @@ def handle(handler,guard,lock):
                         return
                 if body.get('confirm') is not True:
                     raise ValueError('Confirmation required')
+                selection=None
+                if command in ('move','restore') and body.get('destination') is not None:
+                    if not isinstance(body['destination'],str):
+                        raise ValueError('Invalid destination')
+                    selection=(body.get('sourceId'),body.get('destinationId'))
                 if command in ('disable','trash','purge'):
                     preview=impact(APP,name)
                     if (preview['affected'] or 'impact' in body) and body.get('impact')!=preview['token']:
                         return handler._send_json(409,dict(error='impact_changed',**preview))
-                c.action(APP,command,name,body.get("destination") if command in ("move","restore","rollback") else None)
+                c.action(APP,command,name,body.get("destination") if command in ("move","restore","rollback") else None,selection=selection)
         handler._send_json(200,{'ok':True})
+    except c.SelectionChanged:
+        handler._send_json(409,{'error':'selection_changed'})
     except catalog.CatalogError as err:
         handler._send_json(409,{'error':str(err)})
     except http.client.HTTPException:

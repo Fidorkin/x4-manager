@@ -24,11 +24,12 @@
     }
     return lines.join("\n");
   }
-  async function send(action,path="",file,destination,impact){
+  async function send(action,path="",file,destination,impact,destinationId,sourceId){
     const headers={"X-X4-Action":action};
     if(action==="data-import")headers["X-X4-Confirm"]="replace-data";
     if(file)headers["X-X4-Module"]=hex(path);
-    const res=await fetch("/api/components",{method:"POST",headers,body:file || JSON.stringify({path,destination,confirm:true,impact})});
+    const res=await fetch("/api/components",{method:"POST",headers,body:file || JSON.stringify({path,destination,confirm:true,impact,destinationId,sourceId})});
+    if(res.status===409 && (await res.clone().json()).error==="selection_changed")throw Error(messages().selectionChanged);
     if(res.status===409 && (await res.clone().json()).error==="impact_changed")throw Error(messages().impactChanged);
     if(res.status===409 && (await res.clone().json()).error==="name_occupied")
       throw Error(label("Имя папки или ID уже заняты. Проверьте также отключённые компоненты и корзину.","Folder name or ID already in use. Check disabled components and trash too."));
@@ -138,7 +139,9 @@
               const warning=check?warnings(check.affected):"";
               const question=prompt+" — "+(row.kind==="trash"?row.id:row.path)+(file?" · "+file.name:"")+(select?" · "+select.selectedOptions[0].textContent:"")+"?";
               if(action!=="export"&&!confirm([question,warning].filter(Boolean).join("\n\n")))return;
-              const response=await send(action,row.path,file,select?.value||undefined,check?.token);
+              const destination=select?.value||undefined;
+              const targetId=action==="restore"?modules.find(m=>m.path===destination)?.id:undefined;
+              const response=await send(action,row.path,file,destination,check?.token,targetId);
               if(action==="export"||action==="data-export"){
                 const a=el("a","");
                 a.download=row.id+(action==="data-export"?".data.zip":".zip");
@@ -193,7 +196,7 @@
           move.onclick=async()=>{
             if(!confirm(row.path+" → "+choose.value+"?"))return;
             move.disabled=true;
-            try{await send("move",row.path,null,choose.value);reloadPanel()}
+            try{await send("move",row.path,null,choose.value,undefined,targets.find(m=>m.path===choose.value)?.id,row.id);reloadPanel()}
             catch(err){feedback.textContent=err.message}
             finally{move.disabled=false}
           };

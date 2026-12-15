@@ -60,7 +60,13 @@ with patch.object(controls.c,'idle'):
         return call('POST','/api/components',command,data=json.dumps(dict(fields,confirm=True)))[0]
     assert op('create-module',path='Tools')==200
     assert op('create-module',path='tools')==409
-    assert op('move',path='modules/System/Klipper',destination='modules/Tools')==200
+    def module_id(path):
+        rows=json.loads(call('POST','/api/components','list')[1])['rows']
+        return next(x['id'] for x in rows if x['path']==path)
+    dest_id=module_id('modules/Tools')
+    moving=dict(path='modules/System/Klipper',destination='modules/Tools',destinationId=dest_id)
+    assert op('move',**moving,sourceId='x4.extension.linux')==409
+    assert op('move',**moving,sourceId='x4.extension.klipper')==200
     assert 'local-' in m.sync()['items']['system-klipper']['module']
     st,page=call('GET','/')
     assert b'Tools' in page and page.count(b'data-order-id="system-klipper"')==1
@@ -84,6 +90,7 @@ with patch.object(controls.c,'idle'):
     token=next((root/'trash').iterdir()).name
     def trash_row():
         return next(x for x in json.loads(call('POST','/api/components','list')[1])['rows'] if x['path']==token)
+    former_id=module_id('modules/Мастерская')
     renamed=root/'modules/Новый модуль'
     (root/'modules/Мастерская').rename(renamed)
     assert trash_row()['originalModule']=='modules/Новый модуль'
@@ -106,7 +113,10 @@ with patch.object(controls.c,'idle'):
     (root/'modules/System/KLIPPER').mkdir()
     assert 'modules/System' not in trash_row()['restoreTargets']
     (root/'modules/System/KLIPPER').rmdir()
-    assert op('restore',path=token,destination='modules/System')==200
+    assert op('restore',path=token,destination='modules/Мастерская',destinationId=former_id)==409
+    assert (root/'trash'/token/'extension').is_dir()
+    assert not (root/'modules/Мастерская/Klipper').exists()
+    assert op('restore',path=token,destination='modules/System',destinationId=module_id('modules/System'))==200
     assert op('trash',path='modules/System/Klipper')==200
     token=next((root/'trash').iterdir()).name
     assert call('POST','/api/components','discard',data=json.dumps(dict(path=token)))[0]==400

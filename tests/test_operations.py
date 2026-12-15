@@ -512,3 +512,19 @@ class Operations(unittest.TestCase):
         c.install(self.app,self.zip,self.rel,True,expected=c.checksum(self.zip))
         self.assertEqual(len(list(root.glob('*.zip'))),3)
         self.assertFalse((root/'10.zip').exists())
+
+    def test_module_replaced_while_waiting_for_idle(self):
+        manifest=self.app/'modules/Equipment/module.json'
+        old=p.read(manifest)
+        def replace_id():
+            p.write(manifest,dict(old,id=p.local_id('module')))
+        self.idle.side_effect=replace_id
+        with self.assertRaises(c.SelectionChanged):
+            self.run_op('move',self.rel,'modules/Equipment')
+        self.assertTrue(self.src.is_dir())
+        self.idle.side_effect=None
+        token=self.run_op('trash',self.rel)
+        self.idle.side_effect=replace_id
+        with self.assertRaises(c.SelectionChanged):
+            self.run_op('restore',token,'modules/Equipment')
+        self.assertTrue((self.app/'trash'/token/'extension/data/value').is_file())
