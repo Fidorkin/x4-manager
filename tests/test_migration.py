@@ -16,6 +16,44 @@ class Migration(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
 
+    def test_extension_translations_after_move(self):
+        old,kit,new,again=[self.root/x for x in ('old','kit','new','again')]
+        build(old)
+        build(kit)
+        folder=Path('modules/Equipment/Мой Klipper')
+        local=old/folder
+        (old/'modules/System/Klipper').rename(local)
+        stock=kit/'modules/System/Klipper'
+        p.write(local/'languages/en.json',{'title':'Custom','nested':{'keep':'Mine'}})
+        p.write(stock/'languages/en.json',{'title':'Default','nested':{'keep':'Default','add':'New'}})
+        p.write(stock/'languages/de.json',{'title':'Dienst'})
+        (local/'languages/ru.json').write_text('{')
+        p.write(local/'languages/lv.json',{'title':'Mans'})
+        p.write(local/'extension.json',dict(p.read(local/'extension.json'),disabled=True))
+        (local/'data').mkdir(exist_ok=True)
+        (local/'data/extension.json').write_text('private')
+        private=old/'modules/Equipment/data'
+        private.mkdir(exist_ok=True)
+        (private/'extension.json').write_text('private')
+        other=old/'modules/System/Linux'
+        p.write(other/'extension.json',dict(p.read(other/'extension.json'),version='0.9.9'))
+        p.write(kit/'modules/System/Linux/languages/de.json',{'title':'Linux'})
+        for source,target in ((old,new),(new,again)):
+            subprocess.check_call([sys.executable,'-B','installer/stage.py',str(target),'--from-tree',str(source)],cwd=str(kit))
+            dest=target/folder
+            self.assertEqual((target/'modules/Equipment/data/extension.json').read_text(),'private')
+            self.assertEqual(p.read(dest/'languages/en.json'),{'title':'Custom','nested':{'keep':'Mine','add':'New'}})
+            self.assertEqual(p.read(dest/'languages/de.json')['title'],'Dienst')
+            self.assertEqual((dest/'languages/ru.json').read_text(),'{')
+            self.assertEqual(p.language(dest,'ru')['title'],'Custom')
+            self.assertEqual(p.read(dest/'languages/lv.json')['title'],'Mans')
+            self.assertEqual((dest/'data/extension.json').read_text(),'private')
+            self.assertEqual(p.read(dest/'extension.json'),p.read(local/'extension.json'))
+            self.assertFalse((target/'modules/System/Klipper').exists())
+            self.assertFalse((target/'modules/System/Linux/languages/de.json').exists())
+        self.assertFalse((local/'languages/de.json').exists())
+
+
     def test_resource_boundaries(self):
         old,kit,new=[self.root/x for x in ('old','kit','new')]
         build(old)

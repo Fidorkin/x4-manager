@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.4-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Переустановка дополняет переводы перенесённых и отключённых расширений той же версии",
+      "en": "Fill missing translations for moved and disabled extensions of the same version on reinstall"
+    }
+  },
+  {
     "version": "0.18.3-dev",
     "date": "2026-12-15",
     "notes": {

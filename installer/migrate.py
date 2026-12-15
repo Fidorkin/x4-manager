@@ -31,11 +31,14 @@ def hashes(tree):
 
 
 def fill_labels(local,defaults):
+    changed=False
     for key,value in defaults.items():
         if key not in local:
             local[key]=value
+            changed=True
         elif isinstance(local[key],dict) and isinstance(value,dict):
-            fill_labels(local[key],value)
+            changed=fill_labels(local[key],value) or changed
+    return changed
 
 
 def merge_languages(local,defaults,target):
@@ -46,9 +49,18 @@ def merge_languages(local,defaults,target):
             if not out.exists():
                 copy(file,out)
             continue
-        labels=p.read(existing)
-        fill_labels(labels,p.read(file))
-        p.write(out,labels)
+        try:
+            labels=p.read(existing)
+            if not isinstance(labels,dict):
+                raise ValueError(str(existing))
+        except ValueError:
+            # Optional broken translations already fall back to English.
+            if local==target and file.name!='en.json':
+                continue
+            raise
+        defaults_for_file=p.read(file)
+        if fill_labels(labels,defaults_for_file) or local!=target:
+            p.write(out,labels)
     if local!=target:
         for file in (local/'languages').glob('*.json'):
             out=target/'languages'/file.name
@@ -116,11 +128,19 @@ def portable(previous,app):
                     if module.get('version')==p.read(original/'module.json')['version']:
                         supplement_module(original,parent)
             for manifest in parent.glob('*/extension.json'):
-                uid=p.read(manifest)['id']
-                if uid not in aliases or uid not in factory:
+                folder=manifest.parent
+                if folder.name.startswith('.') or p.module_files(folder):
+                    continue
+                extension=p.read(manifest)
+                uid=extension['id']
+                if uid not in factory or not uid.startswith(('x4.extension.','local.extension.')):
+                    continue
+                original=base/factory[uid].relative_to(app)
+                if extension.get('version')==p.read(original/'extension.json')['version']:
+                    merge_languages(folder,original,folder)
+                if uid not in aliases:
                     continue
                 key=aliases[uid]
-                original=base/factory[uid].relative_to(app)
                 history_file=manifest.parent/'history.json'
                 incoming=p.read(original/'history.json')
                 previous_history=p.read(history_file)
