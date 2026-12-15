@@ -69,3 +69,36 @@ class Distribution(unittest.TestCase):
             next(root.glob('x4.extension.*.zip')).write_bytes(b'changed')
             with self.assertRaisesRegex(ValueError,'Checksum'):
                 verify(root)
+
+    def test_inconsistent_manager_payload(self):
+        from installer.verify import verify,digest
+        with tempfile.TemporaryDirectory() as work:
+            root=Path(work)/'dist'
+            package(root)
+            rows=p.read(root/'catalog.json')
+            manager=next(x for x in rows if x['id']=='x4.manager')
+            archive=root/manager['filename']
+            with zipfile.ZipFile(archive,'a') as z:
+                z.writestr('modules/System/Klipper/extra.txt',b'changed')
+            old=manager['sha256']
+            manager['sha256']=digest(archive)
+            p.write(root/'catalog.json',rows)
+            sums=root/'SHA256SUMS'
+            sums.write_text(sums.read_text().replace(old,manager['sha256']))
+            with self.assertRaisesRegex(ValueError,'x4.extension.klipper / extra.txt'):
+                verify(root)
+
+    def test_custom_module_file(self):
+        from unittest.mock import patch
+        from installer.build import build
+        from installer.verify import verify
+        def with_icon(target):
+            build(target)
+            (target/'modules/System/icon.svg').write_text('<svg/>')
+        with tempfile.TemporaryDirectory() as work,patch('installer.package.build',with_icon):
+            root=Path(work)/'dist'
+            package(root)
+            self.assertEqual(verify(root),21)
+            with zipfile.ZipFile(next(root.glob('x4.module.system-*.zip'))) as z:
+                self.assertEqual(z.read('icon.svg'),b'<svg/>')
+                self.assertFalse(any(f.startswith('Klipper/') for f in z.namelist()))

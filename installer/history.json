@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.1-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Сохранение собственных файлов модуля и пофайловая сверка ZIP с основным архивом",
+      "en": "Preserve module assets and verify individual ZIP contents against the main archive"
+    }
+  },
+  {
     "version": "0.18.0-dev",
     "date": "2026-12-15",
     "notes": {

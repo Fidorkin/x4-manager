@@ -61,7 +61,8 @@ def package(dest):
             shell.mkdir()
             for f in files(paths[identity]):
                 rel=f.relative_to(paths[identity])
-                if rel.parts[0] in ('module.json','languages','history.json','preferences.js','ordering.js','components.js','components.css','releases.js'):
+                # Keep module-owned files, excluding independent extension subtrees.
+                if len(rel.parts)==1 or not (paths[identity]/rel.parts[0]/'extension.json').is_file():
                     (shell/rel).parent.mkdir(exist_ok=True,parents=True)
                     (shell/rel).write_bytes(f.read_bytes())
             rows.append(pack(shell,stage,identity,module['version']))
