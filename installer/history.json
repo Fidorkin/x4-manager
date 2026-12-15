@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.15.0-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Управление порядком модулей и карточек вынесено в папку настроек",
+      "en": "Move module and card ordering into Settings"
+    }
+  },
+  {
     "version": "0.14.0-dev",
     "date": "2026-12-15",
     "notes": {

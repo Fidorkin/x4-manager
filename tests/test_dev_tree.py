@@ -53,6 +53,12 @@ for name in ['index.html','app.js']:
         js.write_bytes(r.render(self.app/'core/web/app.js',{}))
         subprocess.check_call(['node',str(Path(__file__).with_name('favorites.mjs')),str(js),key])
 
+    def test_order_handles(self):
+        js=self.app/'rendered.js'
+        js.write_bytes(r.render(self.app/'core/web/app.js',{}))
+        subprocess.check_call(['node',str(Path(__file__).with_name('ordering.mjs')),str(js)])
+        self.assertNotIn('На телефоне используйте стрелки',(self.app/'core/web/index.html').read_text())
+
     def test_faults(self):
         shutil.copytree(str(self.src),str(self.mods/'Equipment/Copy'))
         (self.mods/'System/Broken').mkdir()

@@ -153,7 +153,7 @@
   "cardOrderHistory": "Added a drop indicator and saved extension ordering.",
   "developmentLayoutHistory": "Moved settings to the top, fixed module reordering, and added phone and desktop views.",
   "orderSettings": "Module order",
-  "orderHelp": "Drag a row by the nine-dot handle. On phones, use the arrows.",
+  "orderHelp": "Drag the nine dots with a mouse or finger. Hold near an edge to scroll. Use ↑ and ↓ on a keyboard.",
   "moduleOrder": "Module order",
   "cardOrder": "Cards in section",
   "reorderUp": "Move up",

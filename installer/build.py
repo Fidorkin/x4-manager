@@ -17,7 +17,7 @@ sys.path.insert(0,str(ROOT / 'core'))
 import portable as registry
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.14.0-dev'
+VERSION = '0.15.0-dev'
 
 
 def unpack(raw):
@@ -112,6 +112,10 @@ def build(dest,previous=None):
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(core / 'build_info.json',info)
+        page = core / 'web/index.html'
+        help_text = registry.read(core/'Settings/languages/ru.json')['orderHelp']
+        page.write_text(re.sub(r'(<p [^>]*data-i18n="orderHelp"[^>]*>).*?</p>',
+                               lambda m:m[1]+help_text+'</p>',page.read_text()))
         shell = core / 'web/app.js'
         js = re.sub('var translations = .*;', 'var translations = /*core-labels*/;',shell.read_text(),count=1)
         js = js.replace('document.documentElement.lang !== "en"','document.documentElement.lang === "ru"')
@@ -122,6 +126,9 @@ def build(dest,previous=None):
         js = js.replace('!state.catalog[id]', '!state.catalog[id] && !id.startsWith("local-")')
         js = js.replace('version.addEventListener("click", openVersions);', "")
         js = js.replace("button.disabled=!state.online;", "button.disabled=true;button.textContent=label('Обновление через локальный пакет','Local package required');")
+        a=js.index('  var orderViews =')
+        b=js.index('  /*extension:development-diagnostic-export*/',a)
+        js=js[:a]+(core/'Settings/ordering.js').read_text()+js[b:]
         shell.write_text(js+'\n'+(ROOT / 'core/history.js').read_text()+(core / 'Settings/preferences.js').read_text()+(core / 'Settings/components.js').read_text()+(core / 'Settings/releases.js').read_text())
         css = core / 'web/app.css'
         css.write_text(css.read_text()+'\n'+(core/'Settings/components.css').read_text())

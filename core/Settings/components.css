@@ -16,3 +16,10 @@
 .order-controls .x4-star{background:transparent;color:inherit;font-size:1.55rem;line-height:1;min-width:36px;min-height:36px;border:0;cursor:pointer}
 .order-controls .x4-star[aria-pressed=true]{color:#ce8c00}
 article.card[tabindex="-1"]:focus{outline:2px solid #488de5;outline-offset:2px}
+.order-handle:hover,.order-handle:focus-visible,.is-dragging .order-handle{background:var(--accent-soft);outline:1px solid var(--accent)}
+.order-handle:hover i,.order-handle:focus-visible i,.is-dragging .order-handle i{background:var(--accent)}
+.is-dragging .order-handle{cursor:grabbing}
+.phone-layout .order-item{grid-template-columns:42px minmax(0,1fr) auto}
+.phone-layout .order-handle{min-height:44px;gap:3px}
+.phone-layout .nav-module>.order-handle{flex-basis:40px}
+.menu-editing .nav-label{overflow:hidden;text-overflow:ellipsis}

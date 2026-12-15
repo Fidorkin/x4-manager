@@ -2,5 +2,6 @@
   "title": "Manager settings",
   "favorites": "Favorites",
   "favorite": "Add to favorites",
-  "unfavorite": "Remove from favorites"
+  "unfavorite": "Remove from favorites",
+  "orderHelp": "Drag the nine dots with a mouse or finger. Hold near an edge to scroll. Use ↑ and ↓ on a keyboard."
 }

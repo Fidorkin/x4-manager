@@ -245,6 +245,8 @@ def render(asset, hashes):
         for lang in languages(app):
             labels = language(app / 'core',lang)
             labels.update({key:m['locales'][lang]['title'] for key,m in mods.items()})
+            if 'orderHelp' in favorites.get(lang,{}):
+                labels['orderHelp']=favorites[lang]['orderHelp']
             messages[lang] = labels
         source = source.replace('/*core-labels*/',json.dumps(messages))
         history = {key:m['history'] for key,m in mods.items()}

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.9.0",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Подсветка девяти точек, автопрокрутка и управление с клавиатуры",
+      "en": "Highlight drag handles, scroll at edges and support keyboard reordering"
+    }
+  },
+  {
     "version": "0.8.0",
     "date": "2026-12-15",
     "notes": {
