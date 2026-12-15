@@ -30,6 +30,52 @@ def hashes(tree):
     raise ValueError('Missing renderer checksums')
 
 
+def fill_labels(local,defaults):
+    for key,value in defaults.items():
+        if key not in local:
+            local[key]=value
+        elif isinstance(local[key],dict) and isinstance(value,dict):
+            fill_labels(local[key],value)
+
+
+def merge_languages(local,defaults,target):
+    for file in (defaults/'languages').glob('*.json'):
+        existing=local/'languages'/file.name
+        out=target/'languages'/file.name
+        if not existing.exists():
+            if not out.exists():
+                copy(file,out)
+            continue
+        labels=p.read(existing)
+        fill_labels(labels,p.read(file))
+        p.write(out,labels)
+    if local!=target:
+        for file in (local/'languages').glob('*.json'):
+            out=target/'languages'/file.name
+            if not out.exists():
+                copy(file,out)
+
+
+def add_resources(source,target):
+    if not target.exists():
+        copy(source,target)
+    elif source.is_dir() and target.is_dir():
+        for item in source.iterdir():
+            add_resources(item,target/item.name)
+
+
+def supplement_module(source,target):
+    merge_languages(target,source,target)
+    for item in source.iterdir():
+        if item.name.startswith('.') or item.name in ('module.json','history.json','extension.json','data','scripts','languages'):
+            continue
+        dest=target/item.name
+        if item.is_file() and item.suffix.lower() not in ('.sh','.py','.js'):
+            add_resources(item,dest)
+        elif item.name=='assets' and item.is_dir() and p.module_files(item) and p.module_files(dest):
+            add_resources(item,dest)
+
+
 def portable(previous,app):
     # Keep the new core pages and UI assets. Carry over user content by permanent ID.
     factory=p.scan(app)[2]
@@ -54,15 +100,21 @@ def portable(previous,app):
                     shutil.copyfile(str(base/name/f),str(target/f))
             if name=='core/Settings' and (source/'data').is_dir():
                 copy(source/'data',target/'data')
-            if (source/'languages').is_dir():
-                for file in (source/'languages').glob('*.json'):
-                    out=target/'languages'/file.name
-                    labels=p.read(out) if out.exists() else {}
-                    labels.update(p.read(file))
-                    p.write(out,labels)
+            if name=='core/Home':
+                supplement_module(base/name,target)
+            else:
+                merge_languages(source,target,target)
         for parent in [app/'core/Home']+list((app/'modules').iterdir()):
             if not parent.is_dir() or parent.name.startswith('.'):
                 continue
+            module_file=parent/'module.json'
+            if parent.parent==app/'modules' and module_file.is_file():
+                module=p.read(module_file)
+                stock=factory.get(module.get('id'))
+                if stock and stock.parent==app/'modules':
+                    original=base/stock.relative_to(app)
+                    if module.get('version')==p.read(original/'module.json')['version']:
+                        supplement_module(original,parent)
             for manifest in parent.glob('*/extension.json'):
                 uid=p.read(manifest)['id']
                 if uid not in aliases or uid not in factory:

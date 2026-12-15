@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.3-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "При переустановке добавляются недостающие ресурсы и переводы модулей с сохранением локальных правок",
+      "en": "Fill missing module resources and translations on reinstall while preserving local edits"
+    }
+  },
+  {
     "version": "0.18.2-dev",
     "date": "2026-12-15",
     "notes": {

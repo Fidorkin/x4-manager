@@ -1,3 +1,4 @@
+import subprocess
 import tempfile
 from pathlib import Path
 import sys
@@ -14,6 +15,61 @@ class Migration(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
+
+    def test_resource_boundaries(self):
+        old,kit,new=[self.root/x for x in ('old','kit','new')]
+        build(old)
+        build(kit)
+        (old/'modules/System/Klipper').rename(old/'modules/System/assets')
+        meta=old/'modules/Equipment/module.json'
+        p.write(meta,dict(p.read(meta),version='0.9.9'))
+        for module in ('System','Equipment'):
+            folder=kit/'modules'/module/'assets'
+            folder.mkdir()
+            (folder/'stock').touch()
+        subprocess.check_call([sys.executable,'-B','installer/stage.py',str(new),'--from-tree',str(old)],cwd=str(kit))
+        self.assertTrue((new/'modules/System/assets/extension.json').is_file())
+        self.assertFalse((new/'modules/System/assets/stock').exists())
+        self.assertFalse((new/'modules/Equipment/assets').exists())
+
+    def test_module_resources(self):
+        old,kit,new=[self.root/x for x in ('old','kit','new')]
+        build(old)
+        build(kit)
+        previous=old/'modules/Моя система'
+        (old/'modules/System').rename(previous)
+        (previous/'Klipper').rename(old/'modules/Equipment/Klipper')
+        p.write(previous/'module.json',dict(p.read(previous/'module.json'),disabled=True))
+        stock=kit/'modules/System'
+        for folder in (previous,stock):
+            (folder/'assets/icons').mkdir(parents=True)
+            (folder/'assets/icons/logo').write_text(folder.name)
+        (previous/'assets/block').write_text('keep')
+        (stock/'assets/block').mkdir()
+        (stock/'assets/icons/new').write_text('new')
+        (stock/'info.txt').write_text('info')
+        (stock/'data').mkdir(exist_ok=True)
+        (stock/'data/reset').touch()
+        p.write(previous/'languages/en.json',{'title':'Custom','labels':{'a':'mine'}})
+        p.write(stock/'languages/en.json',{'title':'Stock','labels':{'a':'stock','b':'new'}})
+        p.write(stock/'languages/de.json',{'title':'System'})
+        p.write(kit/'core/Home/languages/de.json',{'title':'Start'})
+        subprocess.check_call([sys.executable,'-B','installer/stage.py',str(new),'--from-tree',str(old)],cwd=str(kit))
+        dest=new/'modules'/previous.name
+        self.assertTrue(p.read(dest/'module.json')['disabled'])
+        self.assertEqual(p.read(dest/'languages/en.json'),{'title':'Custom','labels':{'a':'mine','b':'new'}})
+        self.assertEqual(p.read(dest/'languages/de.json')['title'],'System')
+        self.assertEqual(p.read(new/'core/Home/languages/de.json')['title'],'Start')
+        self.assertEqual((dest/'assets/icons/logo').read_text(),previous.name)
+        self.assertEqual((dest/'assets/block').read_text(),'keep')
+        self.assertEqual((dest/'assets/icons/new').read_text(),'new')
+        self.assertTrue((dest/'info.txt').is_file())
+        self.assertFalse((previous/'info.txt').exists())
+        self.assertFalse((dest/'data/reset').exists())
+        self.assertFalse((dest/'Klipper').exists())
+        self.assertTrue((new/'modules/Equipment/Klipper').is_dir())
+        self.assertFalse((new/'modules/System').exists())
+
 
     def test_existing(self):
         old = self.root/'old'
