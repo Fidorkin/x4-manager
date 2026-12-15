@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.15.1-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Ядро 0.2.1-dev. Исправлен показ версий и дат переноса расширений",
+      "en": "Core 0.2.1-dev. Fix component version labels and migration dates"
+    }
+  },
+  {
     "version": "0.15.0-dev",
     "date": "2026-12-15",
     "notes": {

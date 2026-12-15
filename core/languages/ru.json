@@ -251,5 +251,7 @@
     "installation_markers_found": "Найдены признаки установки",
     "possible_partial_installation": "Возможно, установлена частично",
     "no_standard_installation_markers_found": "В стандартных местах не найдена"
-  }
+  },
+  "migrationDate": "Дата переноса",
+  "noVersionDate": "Дата не указана"
 }

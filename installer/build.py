@@ -17,7 +17,7 @@ sys.path.insert(0,str(ROOT / 'core'))
 import portable as registry
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.15.0-dev'
+VERSION = '0.15.1-dev'
 
 
 def unpack(raw):
@@ -108,7 +108,7 @@ def build(dest,previous=None):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.2.0-dev',api_version='0.9.0-dev',
+        info.update(installer_version=VERSION, core_version='0.2.1-dev',api_version='0.9.0-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(core / 'build_info.json',info)
@@ -129,6 +129,21 @@ def build(dest,previous=None):
         a=js.index('  var orderViews =')
         b=js.index('  /*extension:development-diagnostic-export*/',a)
         js=js[:a]+(core/'Settings/ordering.js').read_text()+js[b:]
+        # Card labels belong to individual components. System polling must not replace them.
+        a=js.index('        document.querySelectorAll(".card-version").forEach',js.index('displayValue("history-source-commit"'))
+        b=js.index('        updateCardLabels();',a)
+        js=js[:a]+js[b:]
+        a=js.index('  // Core refreshes system information and version labels')
+        b=js.index('  new MutationObserver(paint)',a)
+        js=js[:a]+js[b:]
+        js=js.replace('      state=result;', '      state=result;\n      document.dispatchEvent(new CustomEvent("x4-components-synced",{detail:result}));')
+        js=js.replace('  function routePage() {',"""  document.addEventListener("x4-components-synced",event=>{
+    for(const [id,module] of Object.entries(event.detail.modules||{})){
+      if(Object.hasOwn(moduleVersions,id))moduleVersions[id]=module.version;
+    }
+    updatePageTitle();
+  });
+  function routePage() {""")
         shell.write_text(js+'\n'+(ROOT / 'core/history.js').read_text()+(core / 'Settings/preferences.js').read_text()+(core / 'Settings/components.js').read_text()+(core / 'Settings/releases.js').read_text())
         css = core / 'web/app.css'
         css.write_text(css.read_text()+'\n'+(core/'Settings/components.css').read_text())

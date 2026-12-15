@@ -4,6 +4,8 @@
     "notes": {
       "ru": "Перенесено из 0.3.0-dev",
       "en": "Migrated from 0.3.0-dev"
-    }
+    },
+    "date": "2026-12-14",
+    "dateKind": "migration"
   }
 ]

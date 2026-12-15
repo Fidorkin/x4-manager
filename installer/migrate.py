@@ -69,6 +69,13 @@ def portable(previous,app):
                     continue
                 key=aliases[uid]
                 original=base/factory[uid].relative_to(app)
+                history_file=manifest.parent/'history.json'
+                incoming=p.read(original/'history.json')
+                previous_history=p.read(history_file)
+                if len(incoming)==1 and incoming[0].get('dateKind')=='migration':
+                    legacy_entry={k:v for k,v in incoming[0].items() if k not in ('date','dateKind')}
+                    if previous_history==[legacy_entry]:
+                        p.write(history_file,incoming)
                 for name,digest in new_assets.get(key,{}).items():
                     if name not in ('client.js','card.html'):
                         raise ValueError('Unknown renderer')

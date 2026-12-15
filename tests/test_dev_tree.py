@@ -59,6 +59,27 @@ for name in ['index.html','app.js']:
         subprocess.check_call(['node',str(Path(__file__).with_name('ordering.mjs')),str(js)])
         self.assertNotIn('На телефоне используйте стрелки',(self.app/'core/web/index.html').read_text())
 
+    def test_history(self):
+        for item in r.scan(self.app)[1].values():
+            self.assertEqual(item['history'][0]['version'],item['version'])
+            self.assertEqual(item['history'][0]['dateKind'],'migration')
+            self.assertEqual(item['history'][0]['date'],'2026-12-14')
+        self.src.rename(self.mods/'Equipment/Renamed')
+        js=self.app/'rendered.js'
+        js.write_bytes(r.render(self.app/'core/web/app.js',{}))
+        subprocess.check_call(['node',str(Path(__file__).with_name('history.mjs')),str(js)])
+
+    def test_history_migration(self):
+        original=r.read(self.src/'history.json')
+        old=[{k:v for k,v in original[0].items() if k not in ('date','dateKind')}]
+        r.write(self.src/'history.json',old)
+        custom=[dict(version='0.1.13-dev',notes={'ru':'Моя запись'})]
+        r.write(self.mods/'System/Linux/history.json',custom)
+        dst=self.app.parent/'next'
+        build(dst,self.app)
+        self.assertEqual(r.read(dst/'modules/System/Klipper/history.json'),original)
+        self.assertEqual(r.read(dst/'modules/System/Linux/history.json'),custom)
+
     def test_faults(self):
         shutil.copytree(str(self.src),str(self.mods/'Equipment/Copy'))
         (self.mods/'System/Broken').mkdir()

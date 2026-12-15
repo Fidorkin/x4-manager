@@ -249,7 +249,11 @@ def render(asset, hashes):
                 labels['orderHelp']=favorites[lang]['orderHelp']
             messages[lang] = labels
         source = source.replace('/*core-labels*/',json.dumps(messages))
-        history = {key:m['history'] for key,m in mods.items()}
-        history.update({key:m['history'] for key,m in items.items()})
+        history = {k:dict(version=v['version'],history=v['history'])
+                   for group in (mods,items) for k,v in group.items()}
+        keys=('versionHistory','currentVersion','closeVersionDialog','migrationDate','noVersionDate')
+        labels={lang:{key:values.get(key) or messages['en'].get(key,key) for key in keys}
+                for lang,values in messages.items()}
+        source = source.replace('/*history-labels*/',json.dumps(labels))
         source = source.replace('/*component-history*/',json.dumps(history))
     return source.encode()

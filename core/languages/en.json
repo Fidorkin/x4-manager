@@ -251,5 +251,7 @@
     "installation_markers_found": "Installation markers found",
     "possible_partial_installation": "Possible partial installation",
     "no_standard_installation_markers_found": "Not found in standard paths"
-  }
+  },
+  "migrationDate": "Migration date",
+  "noVersionDate": "Date unavailable"
 }
