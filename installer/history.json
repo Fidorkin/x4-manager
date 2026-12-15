@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.18-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Список выпусков остаётся доступен при смене языка",
+      "en": "Keep release results visible when switching languages"
+    }
+  },
+  {
     "version": "0.18.17-dev",
     "date": "2026-12-15",
     "notes": {

@@ -8,6 +8,10 @@
  panel.append(box);
  const tr=(ru,en)=>document.documentElement.lang==="ru"?ru:en;
  let busy=false;
+ let mode=null;
+ let catalog=null;
+ let modeSaved=false;
+ let error=null;
  async function call(action,data={}){
    const response=await fetch("/api/components",{method:"POST",headers:{"X-X4-Action":action,"Content-Type":"application/json"},body:JSON.stringify(data)});
    const result=await response.json();
@@ -17,10 +21,20 @@
  async function run(work){
    if(busy)return;
    busy=true;
-   controls.inert=rows.inert=true;
-   status.textContent=tr("Проверка…","Checking…");
+   error=null;
+   modeSaved=false;
+   render();
    try{await work()}
-   catch(e){
+   catch(e){error=e.message}
+   finally{busy=false;render()}
+ }
+ function render(){
+   summary.textContent=tr("Режим работы и версии расширений","Mode and extension versions");
+   if(!box.open)return;
+   controls.inert=rows.inert=busy;
+   if(busy){
+     status.textContent=tr("Проверка…","Checking…");
+   }else if(error){
      const errors={
        server_disabled:tr("Включите подключение к серверу в настройках.","Enable server access in settings."),
        updates_disabled:tr("Выдача обновлений отключена.","Updates disabled by server."),
@@ -30,56 +44,65 @@
        checksum_mismatch:tr("Контрольная сумма ZIP не совпала. Установка отменена.","ZIP checksum mismatch. Installation cancelled."),
        printer_or_component_unavailable:tr("Проверьте состояние печати и доступность Moonraker.","Check the print state and Moonraker connection.")
      };
-     status.textContent=errors[e.message]||tr("Операция не выполнена. ","Operation failed. ")+e.message;
-   }finally{busy=false;controls.inert=rows.inert=false}
- }
- function render(){
-   summary.textContent=tr("Режим работы и версии расширений","Mode and extension versions");
-   if(!box.open)return;
-   run(async()=>{
-     const state=await call("list");
-     const select=node("select");
-     select.setAttribute("aria-label",tr("Режим работы","Mode"));
-     for(const [id,title] of [["standard",tr("Обычный","Standard")],["tester",tr("Тестировщик","Tester")],["developer",tr("Разработчик","Developer")]]){
-       select.add(new Option(title,id,false,id===state.mode));
-     }
-     select.onchange=()=>run(async()=>{
-       rows.replaceChildren();
-       try{
-         const result=await call("release-mode",{mode:select.value,confirm:true});
-         state.mode=result.mode;
-         status.textContent=tr("Режим сохранён.","Mode saved.");
-       }finally{select.value=state.mode}
+     status.textContent=errors[error]||tr("Операция не выполнена. ","Operation failed. ")+error;
+   }else if(modeSaved){
+     status.textContent=tr("Режим сохранён.","Mode saved.");
+   }else{
+     status.textContent=catalog&&!catalog.items.length
+       ? tr("Для установленных расширений пока нет выпусков.","No releases for installed extensions yet.") : "";
+   }
+   if(mode===null)return;
+   const select=node("select");
+   select.setAttribute("aria-label",tr("Режим работы","Mode"));
+   const modes=[["standard",tr("Обычный","Standard")],["tester",tr("Тестировщик","Tester")],["developer",tr("Разработчик","Developer")]];
+   for(const [id,title] of modes)select.add(new Option(title,id,false,id===mode));
+   select.onchange=()=>{
+     const selected=select.value;
+     run(async()=>{
+       const result=await call("release-mode",{mode:selected,confirm:true});
+       if(result.mode!==mode)catalog=null;
+       mode=result.mode;
+       modeSaved=true;
      });
-     const load=node("button",tr("Проверить версии","Check versions"));
-     controls.replaceChildren(select,load);
-     rows.replaceChildren();
-     status.textContent="";
-     load.onclick=()=>run(async()=>{
-       rows.replaceChildren();
-       const data=await call("release-list");
-       const names={current:tr("Актуальная","Current"),archived:tr("Архивная","Archived"),test:tr("Тестовая","Test"),development:tr("В разработке","In development")};
-       status.textContent=data.items.length?"":tr("Для установленных расширений пока нет выпусков.","No releases for installed extensions yet.");
-       for(const item of data.items){
-         const row=node("div"),title=item.id+" · "+item.version;
-         row.append(node("strong",title),node("small",names[item.status]+" · "+tr("Установлена ","Installed ")+item.installed));
-         if(item.version!==item.installed){
-           const apply=node("button",item.status==="archived"?tr("Вернуться к версии","Roll back"):tr("Установить","Install"));
-           apply.onclick=()=>{
-             if(!confirm(item.id+" · "+item.installed+" → "+item.version+"?"))return;
-             run(async()=>{
-               await call("release-apply",{id:item.id,version:item.version,installed:item.installed,mode:data.mode,revision:data.revision,sha256:item.sha256,confirm:true});
-               location.reload();
-             });
-           };
-           row.append(apply);
-         }
-         rows.append(row);
-       }
-     });
+   };
+   const load=node("button",tr("Проверить версии","Check versions"));
+   load.onclick=()=>run(async()=>{
+     catalog=null;
+     const result=await call("release-list");
+     mode=result.mode;
+     catalog=result;
    });
+   controls.replaceChildren(select,load);
+   rows.replaceChildren();
+   if(!catalog)return;
+   const data=catalog;
+   const names={current:tr("Актуальная","Current"),archived:tr("Архивная","Archived"),test:tr("Тестовая","Test"),development:tr("В разработке","In development")};
+   for(const item of data.items){
+     const row=node("div"),title=item.id+" · "+item.version;
+     row.append(node("strong",title),node("small",(names[item.status]||item.status)+" · "+tr("Установлена ","Installed ")+item.installed));
+     if(item.version!==item.installed){
+       const apply=node("button",item.status==="archived"?tr("Вернуться к версии","Roll back"):tr("Установить","Install"));
+       apply.onclick=()=>{
+         if(!confirm(item.id+" · "+item.installed+" → "+item.version+"?"))return;
+         run(async()=>{
+           await call("release-apply",{id:item.id,version:item.version,installed:item.installed,mode:data.mode,revision:data.revision,sha256:item.sha256,confirm:true});
+           location.reload();
+         });
+       };
+       row.append(apply);
+     }
+     rows.append(row);
+   }
  }
  render();
- box.ontoggle=render;
+ box.ontoggle=()=>{
+   if(!box.open)return;
+   render();
+   run(async()=>{
+     const state=await call("list");
+     if(mode!==state.mode)catalog=null;
+     mode=state.mode;
+   });
+ };
  new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
 })();

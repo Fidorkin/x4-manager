@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.11",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Перевод подписей и статусов выпусков без повторного запроса каталога",
+      "en": "Translate release labels and status messages without reloading the catalog"
+    }
+  },
+  {
     "version": "0.11.10",
     "date": "2026-12-15",
     "notes": {
