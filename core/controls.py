@@ -80,6 +80,12 @@ def inventory(app,problems=None):
             targets[module['id']]=(str(parent.relative_to(app)),{f.name.casefold() for f in parent.iterdir()})
         except OSError:
             continue
+    for row in rows:
+        if row['kind']=='extension':
+            current=Path(row['path'])
+            row['moveTargets']=[path for path,names in targets.values()
+                                if path.startswith('modules/') and path!=str(current.parent)
+                                and current.name.casefold() not in names]
     for folder in sorted(p.child(app,'trash').iterdir()):
         if folder.is_symlink() or not re.fullmatch('[a-f0-9]{32}',folder.name):
             continue

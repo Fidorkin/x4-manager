@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.6",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Перенос исключает недоступные модули и совпадающие имена папок",
+      "en": "Omit unavailable modules and occupied names from move options"
+    }
+  },
+  {
     "version": "0.11.5",
     "date": "2026-12-15",
     "notes": {

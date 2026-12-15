@@ -186,7 +186,7 @@
           if(conflicts.length)add("detach-module","Сделать модуль независимой копией","Make module independent");
           if(factory&&!row.disabled)factoryButton(actions,row.path,label("Установить расширение из ZIP","Install extension from ZIP"));
           if(!row.disabled)add("install","Импорт ZIP как копии","Import ZIP as copy");continue}
-        const targets=modules.filter(x=>x.path!==row.path.slice(0,row.path.lastIndexOf("/")));
+        const targets=modules.filter(x=>row.moveTargets?.includes(x.path));
         if(targets.length){
           const choose=el("select","");
           choose.setAttribute("aria-label",label("Куда перенести ","Move destination for ")+row.path);

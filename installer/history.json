@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.13-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "API 0.11.5-dev перечисляет доступные модули для переноса расширения",
+      "en": "API 0.11.5-dev lists available extension move destinations"
+    }
+  },
+  {
     "version": "0.18.12-dev",
     "date": "2026-12-15",
     "notes": {

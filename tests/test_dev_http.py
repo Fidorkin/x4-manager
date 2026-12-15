@@ -63,6 +63,18 @@ with patch.object(controls.c,'idle'):
     def module_id(path):
         rows=json.loads(call('POST','/api/components','list')[1])['rows']
         return next(x['id'] for x in rows if x['path']==path)
+    def move_targets():
+        rows=json.loads(call('POST','/api/components','list')[1])['rows']
+        return next(x['moveTargets'] for x in rows if x.get('id')=='x4.extension.klipper')
+    assert 'modules/Tools' in move_targets() and 'modules/System' not in move_targets()
+    occupied=controls.APP/'modules/Tools/KLIPPER'
+    occupied.mkdir()
+    assert 'modules/Tools' not in move_targets()
+    occupied.rmdir()
+    assert op('disable',path='modules/Tools')==200
+    assert 'modules/Tools' not in move_targets()
+    assert op('enable',path='modules/Tools')==200
+    assert 'modules/Tools' in move_targets()
     dest_id=module_id('modules/Tools')
     moving=dict(path='modules/System/Klipper',destination='modules/Tools',destinationId=dest_id)
     assert op('move',**moving,sourceId='x4.extension.linux')==409
