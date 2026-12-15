@@ -151,3 +151,29 @@ for name in ['index.html','app.js']:
         data['title'] = {}
         r.write(p/'languages/en.json',data)
         self.assertEqual(len(r.scan(self.app)[1]),11)
+
+    def test_partial_nested_translation(self):
+        core=self.app/'core'
+        r.write(core/'languages/de.json',{'statusLabels':{'verified':'Geprüft','blocked':' '}})
+        dest=self.mods/'Equipment/Diagnose'
+        (self.mods/'System/Diagnostics').rename(dest)
+        file=dest/'languages/de.json'
+        custom={'title':'Diagnose','serviceStates':{'active':'Aktiv','failed':'','inactive':False},
+                'requirements':{'root_privileges':'Adminrechte','confirm_linux_release':[]},
+                'unknown':None}
+        r.write(file,custom)
+        _,items,_,issues=r.scan(self.app)
+        self.assertFalse(issues)
+        labels=items['system-diagnostics']['locales']['de']
+        english=r.read(dest/'languages/en.json')
+        self.assertEqual(labels['serviceStates'],dict(english['serviceStates'],active='Aktiv'))
+        self.assertEqual(labels['requirements'],dict(english['requirements'],root_privileges='Adminrechte'))
+        self.assertEqual(labels['title'],'Diagnose')
+        self.assertEqual(r.read(file),custom)
+        self.assertEqual(r.language(core,'de')['statusLabels'],
+                         dict(r.language(core,'en')['statusLabels'],verified='Geprüft'))
+        r.write(file,{'title':{},'serviceStates':'wrong','description':'Beschreibung'})
+        labels=r.metadata(dest,'extension',['en','de'])['locales']['de']
+        self.assertEqual(labels['title'],english['title'])
+        self.assertEqual(labels['description'],'Beschreibung')
+        self.assertEqual(labels['serviceStates'],english['serviceStates'])

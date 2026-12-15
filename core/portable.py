@@ -55,6 +55,22 @@ def init(folder, kind='module', identity=None, version='0.1.0', titles=None):
     write(folder / (kind + '.json'), metadata)
 
 
+def localized(english,translated):
+    """Keep English defaults for individual missing or unusable entries."""
+    result=dict(english)
+    for key,value in translated.items():
+        default=english.get(key)
+        if key in english and type(value) is not type(default):
+            continue
+        if isinstance(value,dict):
+            result[key]=localized(default or {},value)
+        elif isinstance(value,str) and value.strip():
+            result[key]=value
+        elif isinstance(value,list) and value:
+            result[key]=value
+    return result
+
+
 def language(path, code):
     loc = child(path, 'languages')
     def labels(lang):
@@ -65,7 +81,11 @@ def language(path, code):
     result = labels('en')
     if code != 'en' and re.fullmatch('[a-z]{2}', code):
         try:
-            result.update({k:v for k,v in labels(code).items() if v})
+            translated=read(loc/(code+'.json'))
+            if isinstance(translated,dict):
+                if not isinstance(translated.get('description'),str):
+                    translated.pop('description',None)
+                result=localized(result,translated)
         except ERRORS:
             pass
     return result
