@@ -3,16 +3,30 @@
   var cardOrderPrefix = "x4-manager-card-order-";
   var selectedOrderView = null;
 
-  function readOrder(key, defaults) {
-    var saved = getPreference(key);
-    if (!saved) return defaults.slice();
+  function savedOrder(key) {
     try {
-      var parsed = JSON.parse(saved);
-      if (!Array.isArray(parsed)) return defaults.slice();
-      var valid = parsed.filter(function (item, index) { return defaults.indexOf(item) !== -1 && parsed.indexOf(item) === index; });
-      defaults.forEach(function (item) { if (valid.indexOf(item) === -1) valid.push(item); });
-      return valid;
-    } catch (_error) { return defaults.slice(); }
+      const parsed = JSON.parse(getPreference(key));
+      if (Array.isArray(parsed)) {
+        return Array.from(new Set(parsed.filter(id => typeof id === "string")));
+      }
+    } catch (_error) {}
+    return [];
+  }
+
+  function readOrder(key, defaults) {
+    const visible = new Set(defaults);
+    const order = new Set(savedOrder(key).filter(id => visible.has(id)));
+    defaults.forEach(id => order.add(id));
+    return Array.from(order);
+  }
+
+  function saveVisibleOrder(key, visibleOrder) {
+    // Keep saved slots for components that are temporarily absent from this view.
+    const visible = new Set(visibleOrder);
+    let next = 0;
+    const merged = savedOrder(key).map(id => visible.has(id) ? visibleOrder[next++] : id);
+    merged.push(...visibleOrder.slice(next));
+    setPreference(key, JSON.stringify(merged));
   }
 
   function moduleIds() {
@@ -137,7 +151,7 @@
     moduleList.replaceChildren();
     modules.forEach(function (id, index) {
       moduleList.appendChild(createOrderRow(id, orderLabel(id), modules, function (next) {
-        setPreference(moduleOrderKey, JSON.stringify(next));
+        saveVisibleOrder(moduleOrderKey, next);
         renderOrderSettings();
       }, index));
     });
@@ -159,7 +173,7 @@
     var cardList = document.getElementById("card-order-list");
     var cards = readOrder(cardOrderPrefix + view, cardIds(view));
     function saveOrder(next) {
-      setPreference(cardOrderPrefix + view, JSON.stringify(next));
+      saveVisibleOrder(cardOrderPrefix + view, next);
       applyCardOrder(view, next);
       renderOrderSettings();
     }
@@ -293,7 +307,7 @@
           commit: function () {
             var values = readOrder(moduleOrderKey, moduleIds());
             var next = reorderValues(values, values.indexOf(row.dataset.module), values.indexOf(target.dataset.module));
-            setPreference(moduleOrderKey, JSON.stringify(next));
+            saveVisibleOrder(moduleOrderKey, next);
             renderOrderSettings();
           }
         };
@@ -301,7 +315,7 @@
         const values=readOrder(moduleOrderKey,moduleIds());
         const from=values.indexOf(row.dataset.module);
         if(from+delta<0||from+delta>=values.length)return;
-        setPreference(moduleOrderKey,JSON.stringify(reorderValues(values,from,from+delta)));
+        saveVisibleOrder(moduleOrderKey, reorderValues(values, from, from + delta));
         renderOrderSettings();
         grip.focus();
       });

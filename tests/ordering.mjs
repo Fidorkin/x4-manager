@@ -21,7 +21,7 @@ for(const pointerType of ["touch","mouse"]){
   destination.closest=()=>list;
   destination.getBoundingClientRect=()=>({top:170,height:40});
   const context={window:{innerHeight:500},document:{scrollingElement:scroll,createElement:node,elementFromPoint:()=>({closest:()=>destination})},
-    activeLanguage:"en",translations:{en:{orderHelp:"Drag"}},getPreference:k=>storage.get(k),
+    activeLanguage:"en",translations:{en:{orderHelp:"Drag"}},getPreference:k=>storage.get(k),setPreference:(k,v)=>storage.set(k,v),
     requestAnimationFrame:fn=>{context.next=fn;return 1},cancelAnimationFrame:()=>{context.next=null}};
   runInNewContext(code,context);
   const items=["a","b","c"];
@@ -56,4 +56,15 @@ for(const pointerType of ["touch","mouse"]){
   assert.equal(committed,false);
   handle.send("pointerdown");handle.send("pointermove",{clientY:250});handle.send("pointerup");
   assert.equal(committed,true);
+}
+
+const preferences=new Map();
+const ctx={getPreference:key=>preferences.get(key),setPreference:(key,value)=>preferences.set(key,value)};
+runInNewContext(code,ctx);
+for (const key of ["x4-manager-card-order-system","x4-manager-module-order"]) {
+  preferences.set(key,'["a","hidden","b","a",null]');
+  assert.equal(ctx.readOrder(key,["a","b","new"]).join(),"a,b,new");
+  ctx.saveVisibleOrder(key,["new","b","a"]);
+  assert.equal(preferences.get(key),'["new","hidden","b","a"]');
+  assert.equal(ctx.readOrder(key,["a","b","hidden","new"]).join(),"new,hidden,b,a");
 }

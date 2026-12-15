@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.7",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Редактор порядка сохраняет места скрытых элементов",
+      "en": "Keep saved positions for temporarily absent items when reordering"
+    }
+  },
+  {
     "version": "0.11.6",
     "date": "2026-12-15",
     "notes": {

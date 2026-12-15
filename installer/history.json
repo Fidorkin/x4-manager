@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.14-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Сохранение порядка временно недоступных модулей и карточек",
+      "en": "Preserve the order of temporarily unavailable modules and cards"
+    }
+  },
+  {
     "version": "0.18.13-dev",
     "date": "2026-12-15",
     "notes": {

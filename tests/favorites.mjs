@@ -9,7 +9,9 @@ const script=source.slice(start,source.indexOf("\n})();",start)+6);
 const valid=runInNewContext(source.match(/const valid=(\/\^\(x4-language.*?\$\/);/)[1]);
 assert.ok(valid.test("x4-manager-favorite-"+id));
 assert.ok(!valid.test("x4-manager-favorite-../invalid"));
-const order=runInNewContext("("+source.slice(source.indexOf("function readOrder("),source.indexOf("function moduleIds(")).trim()+")",{getPreference:()=>JSON.stringify(["second","gone","second"])});
+const orderContext={getPreference:()=>JSON.stringify(["second","gone","second"])};
+runInNewContext(source.slice(source.indexOf("function savedOrder("),source.indexOf("function moduleIds(")),orderContext);
+const order=orderContext.readOrder;
 assert.equal(order("key",["first","second",id]).join(","),"second,first,"+id);
 function test(view,lang){
   const element=()=>({children:[],setAttribute(k,v){this[k]=v},prepend(child){this.children.unshift(child)},replaceChildren(...kids){this.children=kids}});
