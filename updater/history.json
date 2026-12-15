@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.10.8-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Управление компонентами отличает служебные папки от расширений по правилам ядра",
+      "en": "Use the core rules to distinguish module-owned folders from extensions"
+    }
+  },
+  {
     "version": "0.10.7-dev",
     "date": "2026-12-15",
     "notes": {

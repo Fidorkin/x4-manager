@@ -135,6 +135,8 @@ def folder_for(app, relative):
     folder = app
     for part in name.parts:
         folder = p.child(folder,part)
+    if kind=='extension' and p.module_files(folder):
+        raise ValueError('Module-owned directory')
     return folder,kind,p.metadata(folder,kind)
 
 
@@ -457,16 +459,28 @@ def move(app,relative,destination,selection=None):
     return str(target.relative_to(app))
 
 
+def component_modules(app):
+    yield p.child(p.child(app,'core'),'Home')
+    for folder in p.child(app,'modules').iterdir():
+        if not folder.name.startswith('.') and not folder.is_symlink() and folder.is_dir():
+            yield folder
+
+
+def extension_manifests(parent):
+    for folder in parent.iterdir():
+        if (not folder.name.startswith('.') and not folder.is_symlink()
+                and folder.is_dir() and not p.module_files(folder)):
+            manifest=folder/'extension.json'
+            if manifest.is_file():
+                yield manifest
+
+
 def check_id(app,uid,include_trash=False):
-    base=p.child(app,'modules')
     # Disabled components and items awaiting restoration also reserve their IDs.
-    parents=[p.child(p.child(app,'core'),'Home')]
-    parents.extend(f for f in base.iterdir() if f.is_dir() and not f.is_symlink() and not f.name.startswith('.'))
     manifests=[]
-    for folder in parents:
+    for folder in component_modules(app):
         manifests.append(folder/'module.json')
-        manifests.extend(f/'extension.json' for f in folder.iterdir()
-                         if not f.is_symlink() and f.is_dir() and not f.name.startswith('.'))
+        manifests.extend(extension_manifests(folder))
     for deleted in (p.child(app,'trash').iterdir() if include_trash else ()):
         if not deleted.is_symlink() and deleted.is_dir() and not (deleted/'extension').is_symlink():
             manifests.append(deleted/'extension/extension.json')
@@ -575,13 +589,11 @@ def detach_module(app,relative):
     folder,kind,info=folder_for(app,relative)
     if kind!='module':
         raise ValueError('Choose a module')
-    parents=[p.child(p.child(app,'core'),'Home')]
-    parents.extend(f for f in p.child(app,'modules').iterdir()
-                   if f!=folder and f.is_dir() and not f.is_symlink() and not f.name.startswith('.'))
     outside=set()
-    for parent in parents:
-        for path in [parent/'module.json']+[f/'extension.json' for f in parent.iterdir()
-                if not f.is_symlink() and f.is_dir() and not f.name.startswith('.')]:
+    for parent in component_modules(app):
+        if parent==folder:
+            continue
+        for path in [parent/'module.json',*extension_manifests(parent)]:
             try:
                 if path.is_file():
                     outside.add(p.read(path)['id'])
@@ -805,9 +817,8 @@ def action(app,cmd,relative='',arg=None,selection=None):
         return install(app,root/arg,relative,True,True)
     idle()
     if cmd=='detach':
-        copies = [m for m in list(p.child(app,'modules').glob('*/*/extension.json'))+
-                  list(p.child(app,'core').glob('Home/*/extension.json'))
-                  if m!=path and not m.parent.is_symlink() and not m.parent.parent.is_symlink()]
+        copies=(manifest for parent in component_modules(app)
+                for manifest in extension_manifests(parent) if manifest!=path)
         found = False
         for other in copies:
             try:

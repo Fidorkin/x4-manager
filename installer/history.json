@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.25-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Служебные папки модуля исключены из проверки ID расширений",
+      "en": "Exclude module-owned folders from extension ID checks"
+    }
+  },
+  {
     "version": "0.18.24-dev",
     "date": "2026-12-15",
     "notes": {
