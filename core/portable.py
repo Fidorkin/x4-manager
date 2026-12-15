@@ -76,37 +76,68 @@ def languages(app):
                                  if re.fullmatch('[a-z]{2}',p.stem) and not p.is_symlink()})
 
 
+class ComponentFileError(ValueError):
+    def __init__(self,path,reason):
+        self.path=path
+        self.reason=reason
+        super().__init__(reason+' '+str(path))
+
+
+def report(problems,app,path,reason):
+    if problems is not None:
+        problems.append(dict(path=str(path.relative_to(app)),reason=reason))
+
+
 def metadata(path, kind, codes=('ru','en')):
-    item = read(path / (kind + '.json'))
-    match = IDENT.fullmatch(item['id'])
-    if not match or match[2] != kind or not re.fullmatch(r'\d+\.\d+\.\d+(-[a-z0-9.-]+)?', item['version']):
-        raise ValueError('manifest')
-    item['history'] = read(path / 'history.json')
-    if not isinstance(item['history'], list) or not all(isinstance(e, dict) and isinstance(e.get('version'), str) for e in item['history']):
-        raise ValueError('history')
-    item['locales'] = {code:language(path, code) for code in codes}
-    for code, labels in item['locales'].items():
-        if not isinstance(labels.get('title'),str) or not isinstance(labels.get('description',''),str):
-            raise ValueError('Invalid title or description')
-        if code in ('ru','en'):
-            item[code] = labels['title']
-    if len(json.dumps(item))>65536:
-        raise ValueError('Component metadata too large')
-    return item
+    file=path/(kind+'.json')
+    reason='badManifest'
+    try:
+        item=read(file)
+        match=IDENT.fullmatch(item['id'])
+        if not match or match[2]!=kind or not re.fullmatch(r'\d+\.\d+\.\d+(-[a-z0-9.-]+)?',item['version']):
+            raise ValueError('manifest')
+        if kind=='extension':
+            for field in ('fields','requires'):
+                values=item.get(field,[])
+                if not isinstance(values,list) or not all(isinstance(v,str) for v in values):
+                    raise ValueError(field)
+        file=path/'history.json'
+        reason='badHistory'
+        item['history']=read(file)
+        if not isinstance(item['history'],list) or not all(isinstance(e,dict) and isinstance(e.get('version'),str) for e in item['history']):
+            raise ValueError('history')
+        reason='badTranslation'
+        item['locales']={}
+        for code in sorted(set(codes)|{'en'},key=lambda k:k!='en'):
+            file=path/'languages'/(code+'.json')
+            labels=language(path,code)
+            if not isinstance(labels.get('title'),str) or not isinstance(labels.get('description',''),str):
+                if code=='en':
+                    raise ValueError('Invalid title or description')
+                labels=item['locales']['en'].copy()
+            item['locales'][code]=labels
+            if code in ('ru','en'):
+                item[code]=labels['title']
+        file=path
+        reason='tooLarge'
+        if len(json.dumps(item))>65536:
+            raise ValueError('Component metadata too large')
+        return item
+    except ERRORS as error:
+        raise ComponentFileError(file,reason) from error
 
 
 def alias(identity):
     return 'local-' + hashlib.sha256(identity.encode()).hexdigest()[:24]
 
 
-def scan(app,exclude=None,initialize=True):
+def scan(app,exclude=None,initialize=True,problems=None):
     modules, items, paths, errors, seen = {}, {}, {}, [], {}
     core = child(app, 'core')
     base = child(app, 'modules')
     official = read(core / 'identities.json')
     codes = languages(app)
-    def claim(item, folder):
-        identity = item['id']
+    def claim(identity, folder):
         if identity in seen:
             errors.append('{}: {}, {}'.format(identity, seen[identity].relative_to(app), folder.relative_to(app)))
             return False
@@ -115,9 +146,14 @@ def scan(app,exclude=None,initialize=True):
     candidates = [child(core, 'Home'), child(core, 'Settings')] + sorted(base.iterdir())
     for folder in candidates:
         try:
-            if folder==exclude or folder.name.startswith('.') or folder.is_symlink() or not folder.is_dir():
+            if folder.is_symlink() and not folder.name.startswith('.'):
+                report(problems,app,folder,'linkSkipped')
                 continue
-            if initialize and folder.parent == base and not any(folder.iterdir()):
+            if folder==exclude or folder.name.startswith('.') or not folder.is_dir():
+                continue
+            if folder.parent == base and not any(folder.iterdir()):
+                if not initialize:
+                    continue
                 init(folder)
             module = metadata(folder, 'module',codes)
             key = module['id'].split('.',2)[2] if module['id'].startswith('x4.') else alias(module['id'])
@@ -125,25 +161,27 @@ def scan(app,exclude=None,initialize=True):
                 key = alias(module['id'])
             if (key in FIXED and folder != core / key.title()) or (folder.parent == core and key != folder.name.lower()):
                 raise ValueError('fixed page')
-            if module.get('disabled') or not claim(module, folder):
+            children = sorted(folder.iterdir())
+            if module.get('disabled') or not claim(module["id"], folder):
                 continue
             modules[key] = module
             paths[module['id']] = folder
-            children = sorted(folder.iterdir())
-        except ERRORS:
+        except ERRORS as error:
+            report(problems,app,getattr(error,'path',None) or folder,getattr(error,'reason','badFolder'))
             errors.append(str(folder.relative_to(app)))
             continue
         for p in children:
+            if p.is_symlink() and not p.name.startswith('.'):
+                report(problems,app,p,'linkSkipped')
+                continue
             if p==exclude or p.name.startswith('.') or p.name in ('languages','data','scripts') or p.is_symlink() or not p.is_dir():
                 continue
             try:
                 item = metadata(p, 'extension',codes)
                 uid = item['id']
-                if item.get('disabled') or not claim(item,p):
+                if item.get('disabled'):
                     continue
                 code = official.get(uid, alias(uid))
-                if not isinstance(item.get('fields',[]),list) or not all(isinstance(k,str) for k in item.get('fields',[])):
-                    raise ValueError('fields')
                 item.setdefault('fields',[])
                 item.update(id=code, permanent_id=uid, module=key)
                 item.pop('view',None)
@@ -152,15 +190,16 @@ def scan(app,exclude=None,initialize=True):
                 if item.get('schema') == 2:
                     item['description'] = {lang:v.get('description','') for lang,v in item['locales'].items()}
                     view = p / 'view.html'
-                    if view.exists():
+                    if view.is_symlink() or view.exists():
                         if view.is_symlink() or not view.is_file() or view.stat().st_size > 49152:
                             raise ValueError('view')
                         item['view'] = view.read_text(encoding='utf8')
-                if not isinstance(item.get('requires',[]),list) or not all(isinstance(x,str) for x in item.get('requires',[])):
-                    raise ValueError('requires')
+                if not claim(uid,p):
+                    continue
                 items[code] = item
                 paths[uid] = p
-            except ERRORS:
+            except ERRORS as error:
+                report(problems,app,getattr(error,'path',None) or p/'view.html',getattr(error,'reason','badView'))
                 errors.append(str(p.relative_to(app)))
     ready = set(m['id'] for m in modules.values())
     while True:
@@ -175,8 +214,10 @@ def scan(app,exclude=None,initialize=True):
     return modules, items, paths, errors
 
 
-def snapshot(app, hashes):
-    modules, items, paths, errors = scan(app)
+def snapshot(app, hashes, *, problems=None, initialize=True, exclude=None, locations=None):
+    modules, items, paths, errors = scan(app,exclude=exclude,initialize=initialize,problems=problems)
+    if locations is not None:
+        locations.update(paths)
     parts = {}
     for key,item in list(items.items()):
         try:
@@ -190,6 +231,7 @@ def snapshot(app, hashes):
                     raise ValueError(name)
                 parts[key][name] = raw.decode()
         except ERRORS:
+            report(problems,app,file,'badRenderer')
             errors.append(key)
             del items[key]
     while True:
@@ -200,7 +242,7 @@ def snapshot(app, hashes):
         for key in broken:
             errors.append(key + ': dependencies')
             del items[key]
-    return modules, items, parts, errors
+    return modules, items, {k:parts[k] for k in items}, errors
 
 
 def render(asset, hashes):

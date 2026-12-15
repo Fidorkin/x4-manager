@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.17.0-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Диагностика файлов модулей и расширений в настройках",
+      "en": "Diagnose module and extension files in settings"
+    }
+  },
+  {
     "version": "0.16.0-dev",
     "date": "2026-12-15",
     "notes": {

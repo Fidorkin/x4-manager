@@ -8,5 +8,15 @@
   "dependencyImpact": "Dependent cards will also stop working",
   "missingDependencies": "Unavailable dependencies",
   "parentUnavailable": "Parent module unavailable",
-  "impactChanged": "Dependencies changed. Reopen settings and review the list."
+  "impactChanged": "Dependencies changed. Reopen settings and review the list.",
+  "componentProblems": "Component file problems",
+  "badManifest": "Check the manifest, ID, version and dependencies.",
+  "badHistory": "Check the list of versions in the history file.",
+  "badTranslation": "Check the English translation and the title field.",
+  "badView": "Check the card template, UTF-8 encoding and 48 KiB limit.",
+  "badFolder": "Check folder permissions and module ID.",
+  "linkSkipped": "Symbolic link skipped. Use a regular folder.",
+  "badRenderer": "File missing or mismatched. Restore it from the same kit.",
+  "tooLarge": "Combined metadata, history and translations exceed 64 KiB.",
+  "recheckFiles": "Check again"
 }

@@ -85,6 +85,46 @@ for name in ['index.html','app.js']:
         js.write_bytes(r.render(self.app/'core/web/app.js',{}))
         subprocess.check_call(['node',str(Path(__file__).with_name('dependencies.mjs')),str(js)])
 
+    def test_diagnostics(self):
+        for file,reason in [('extension.json','badManifest'),('history.json','badHistory'),('languages/en.json','badTranslation')]:
+            with self.subTest(file=file):
+                target=self.src/file
+                old=target.read_bytes()
+                target.write_text('broken test content')
+                problems=[]
+                _,active,_,_=r.snapshot(self.app,{},problems=problems,initialize=False)
+                self.assertEqual(len(active),11)
+                self.assertEqual(problems,[dict(path='modules/System/Klipper/'+file,reason=reason)])
+                self.assertEqual(target.read_text(),'broken test content')
+                target.write_bytes(old)
+        problems=[]
+        r.snapshot(self.app,{},problems=problems)
+        self.assertEqual(problems,[])
+
+    def test_bad_copy_does_not_hide_original(self):
+        copy=self.mods/'Equipment/BadCopy'
+        shutil.copytree(self.src,copy)
+        meta=r.read(copy/'extension.json')
+        meta['requires']='invalid'
+        r.write(copy/'extension.json',meta)
+        problems=[]
+        _,items,paths,_=r.scan(self.app,problems=problems)
+        self.assertEqual(len(items),12)
+        self.assertEqual(paths['x4.extension.klipper'],self.src)
+        self.assertEqual(problems[0]['path'],'modules/Equipment/BadCopy/extension.json')
+
+    def test_renderer_and_dependencies(self):
+        file=self.mods/'System/Linux/extension.json'
+        data=r.read(file)
+        data['requires']=['x4.extension.klipper']
+        r.write(file,data)
+        problems=[]
+        _,active,parts,_=r.snapshot(self.app,{'system-klipper':{'card.html':'incorrect'}},problems=problems)
+        self.assertEqual(problems,[dict(path='modules/System/Klipper/card.html',reason='badRenderer')])
+        self.assertNotIn('system-klipper',active)
+        self.assertNotIn('system-linux',active)
+        self.assertEqual(set(parts),set(active))
+
     def test_faults(self):
         shutil.copytree(str(self.src),str(self.mods/'Equipment/Copy'))
         (self.mods/'System/Broken').mkdir()

@@ -161,6 +161,17 @@ with patch.object(controls.c,'idle'):
     token=next((root/'trash').iterdir()).name
     assert op('restore',path=token)==200
     assert len(m.sync()['items'])==4
+    file=root/path/'card.html'
+    original=file.read_bytes()
+    file.write_text('modified private content')
+    st,response=call('POST','/api/components','list')
+    assert st==200 and b'modified private content' not in response
+    report=json.loads(response)
+    assert report['problems']==[dict(path=path+'/card.html',reason='badRenderer')],report['problems']
+    assert next(x['missing'] for x in report['rows'] if x['path']=='modules/Copy/Klipper')==['x4.extension.klipper']
+    assert preview(path)['affected']==[]
+    file.write_bytes(original)
+    assert json.loads(call('POST','/api/components','list')[1])['problems']==[]
 http.shutdown()
 http.server_close()
 '''],cwd=str(app/'core'))

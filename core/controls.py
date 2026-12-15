@@ -18,10 +18,16 @@ import catalog
 import http.client
 
 
+def active(app,**options):
+    from manager_cards import BUILTIN_HASHES
+    return p.snapshot(app,BUILTIN_HASHES,initialize=False,**options)
+
+
 def impact(app,relative):
     folder,kind,info=c.folder_for(app,relative)
-    _,before,paths,_=p.scan(app,initialize=False)
-    _,after,_,_=p.scan(app,exclude=folder,initialize=False)
+    paths={}
+    _,before,_,_=active(app,locations=paths)
+    _,after,_,_=active(app,exclude=folder)
     affected=[]
     for key in sorted(before.keys()-after.keys()):
         item=before[key]
@@ -34,8 +40,9 @@ def impact(app,relative):
     return dict(affected=affected,token=token)
 
 
-def inventory(app):
-    modules,items,paths,_=p.scan(app,initialize=False)
+def inventory(app,problems=None):
+    paths={}
+    modules,items,_,_=active(app,locations=paths,problems=problems)
     available={m['id'] for m in modules.values()}|{item['permanent_id'] for item in items.values()}
     rows = []
     parents = [app/'core/Home']
@@ -44,7 +51,11 @@ def inventory(app):
             continue
         parents.append(path)
     for folder in parents:
-        for path in [folder]+sorted(folder.iterdir()):
+        try:
+            children=sorted(folder.iterdir())
+        except OSError:
+            continue
+        for path in [folder]+children:
             if path==app/'core/Home' or not path.is_dir() or path.is_symlink() or path.name.startswith('.'):
                 continue
             try:
@@ -118,7 +129,8 @@ def handle(handler,guard,lock):
                 if command=='impact':
                     return handler._send_json(200,impact(APP,name))
                 if command=='list':
-                    return handler._send_json(200,dict(rows=inventory(APP),mode=catalog.settings(APP),factory=(APP/'core/factory.json').is_file()))
+                    problems=[]
+                    return handler._send_json(200,dict(rows=inventory(APP,problems),problems=problems,mode=catalog.settings(APP),factory=(APP/'core/factory.json').is_file()))
                 if command in ('export','data-export'):
                     with tempfile.TemporaryDirectory(dir=str(APP/'temp')) as tmp:
                         target=Path(tmp)/'export.zip'

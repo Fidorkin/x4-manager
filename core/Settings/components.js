@@ -49,7 +49,23 @@
     content.replaceChildren();
     feedback.textContent="";
     try{
-      const {rows,factory}=await (await send("list")).json();
+      const {rows,factory,problems=[]}=await (await send("list")).json();
+      if(problems.length){
+        const t=messages();
+        const section=el("section","");
+        section.className="x4-problems";
+        section.append(el("h3",t.componentProblems+" ("+problems.length+")"));
+        for(const issue of problems){
+          const item=el("p","");
+          item.append(el("code",issue.path),el("small",t[issue.reason]||t.badFolder));
+          section.append(item);
+        }
+        const check=el("button",t.recheckFiles);
+        check.type="button";
+        check.onclick=reloadPanel;
+        section.append(check);
+        content.append(section);
+      }
       const create=el("form","");
       create.className="x4-module-create";
       const field=el("input","");

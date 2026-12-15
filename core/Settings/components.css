@@ -23,3 +23,6 @@ article.card[tabindex="-1"]:focus{outline:2px solid #488de5;outline-offset:2px}
 .phone-layout .order-handle{min-height:44px;gap:3px}
 .phone-layout .nav-module>.order-handle{flex-basis:40px}
 .menu-editing .nav-label{overflow:hidden;text-overflow:ellipsis}
+.x4-problems{border-inline-start:3px solid #d88a24;background:var(--panel-muted);padding:.8rem;margin-block:1rem}
+.x4-problems h3{margin:0;font-size:1rem}
+.x4-problems code{white-space:pre-wrap;overflow-wrap:anywhere}
