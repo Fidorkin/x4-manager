@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.10.5-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Проверка содержимого резервных копий расширений и сортировка по времени",
+      "en": "Validate extension backup contents and sort by timestamp"
+    }
+  },
+  {
     "version": "0.10.4-dev",
     "date": "2026-12-15",
     "notes": {

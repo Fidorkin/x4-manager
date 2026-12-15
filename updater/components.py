@@ -138,26 +138,67 @@ def folder_for(app, relative):
     return folder,kind,p.metadata(folder,kind)
 
 
-def backup_list(app,uid):
+def backup_stamp(path):
+    st=path.stat()
+    return (st.st_dev,st.st_ino,st.st_mtime_ns,st.st_ctime_ns,st.st_size)
+
+
+@lru_cache(maxsize=64)
+def inspect_extension_backup(path,uid,stamp):
+    # Recheck on changes, including replacements with the same file name.
+    with zipfile.ZipFile(path) as src:
+        entries=src.infolist()
+        if len(entries)>1024 or sum(f.file_size for f in entries)>LIMIT:
+            return None
+        seen=set()
+        for item in entries:
+            name=Path(item.filename)
+            if (not name.parts or name.is_absolute() or '..' in name.parts or
+                    len(name.parts)>12 or chr(92) in item.filename or
+                    stat.S_ISLNK(item.external_attr>>16) or name in seen):
+                return None
+            seen.add(name)
+        def read_json(name):
+            if src.getinfo(name).file_size>1048576:
+                raise ValueError('Backup metadata too large')
+            return json.loads(src.read(name).decode('utf8'))
+        meta=read_json('extension.json')
+        if meta['id']!=uid or not re.fullmatch(r'\d+\.\d+\.\d+(-[a-z0-9.-]+)?',meta['version']):
+            return None
+        history=read_json('history.json')
+        if not isinstance(history,list) or not all(isinstance(e,dict) and isinstance(e.get('version'),str) for e in history):
+            return None
+        labels=read_json('languages/en.json')
+        if not isinstance(labels.get('title'),str) or src.testzip() is not None:
+            return None
+        return meta['version']
+
+
+def backup_inventory(app,uid):
     root=p.child(app,'backups')/uid
     if root.is_symlink() or not root.is_dir():
-        return []
+        return [],0
     result=[]
-    for path in sorted(root.glob('*.zip'),reverse=True):
-        if not re.fullmatch(r'[0-9]{1,19}[.]zip',path.name) or path.is_symlink() or not path.is_file():
+    skipped=0
+    paths=[f for f in root.glob('*.zip') if re.fullmatch(r'[0-9]{1,19}[.]zip',f.name)]
+    for path in sorted(paths,key=lambda f:int(f.stem),reverse=True):
+        if path.is_symlink() or not path.is_file():
             continue
         try:
-            with zipfile.ZipFile(path) as src:
-                if src.getinfo('extension.json').file_size>65536:
-                    continue
-                meta=json.loads(src.read('extension.json'))
-                if meta['id']==uid and isinstance(meta['version'],str):
-                    result.append(dict(file=path.name,version=meta['version'],created=int(path.stem)//1000000))
-        except p.ERRORS+(zipfile.BadZipFile,RuntimeError,NotImplementedError,zlib.error,EOFError):
+            version=inspect_extension_backup(path,uid,backup_stamp(path))
+        except p.ERRORS+(zipfile.BadZipFile,RuntimeError,zlib.error,EOFError):
+            version=None
+        if not version:
+            skipped+=1
             continue
+        result.append(dict(file=path.name,version=version,created=int(path.stem)//1000000))
         if len(result)==3:
             break
-    return result
+    return result,skipped
+
+
+def backup_list(app,uid):
+    return backup_inventory(app,uid)[0]
 
 
 def translations(folder):
@@ -273,12 +314,8 @@ def install(app,package,destination,update=False,rollback=False,expected=None):
         with tempfile.TemporaryDirectory(dir=str(root)) as work:
             pending=Path(work)/'copy.zip'
             archive(target,pending,True)
-            with zipfile.ZipFile(pending) as src:
-                entries=src.infolist()
-                if (len(entries)>1024 or sum(f.file_size for f in entries)>LIMIT or
-                        any(len(Path(f.filename).parts)>12 or chr(92) in f.filename for f in entries)
-                        or src.testzip() is not None):
-                    raise ValueError('Backup cannot be restored')
+            if not inspect_extension_backup(pending,uid,backup_stamp(pending)):
+                raise ValueError('Backup cannot be restored')
             idle()
             exchange(target,stage)
             try:
@@ -620,9 +657,7 @@ def data_backup_state(app,info):
         path=previous_data(app,info['id'])
         if path is None:
             return 'none'
-        st=path.stat()
-        stamp=(st.st_dev,st.st_ino,st.st_mtime_ns,st.st_ctime_ns,st.st_size)
-        return inspect_data_backup(path,info['id'],info['version'],stamp)
+        return inspect_data_backup(path,info['id'],info['version'],backup_stamp(path))
     except p.ERRORS+(zipfile.BadZipFile,RuntimeError,zlib.error,EOFError):
         return 'invalid'
 

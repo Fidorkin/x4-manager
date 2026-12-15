@@ -436,3 +436,31 @@ class Operations(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.run_op('data-undo',self.rel)
         self.assertEqual((self.src/'data/value').read_text(),'kept')
+
+    def test_rollback_skips_corrupt_payload(self):
+        uid='x4.extension.klipper'
+        root=self.app/'backups'/uid
+        root.mkdir()
+        for name in ('9.zip','10.zip','11.zip'):
+            with zipfile.ZipFile(root/name,'w',zipfile.ZIP_STORED) as out:
+                for file in c.files(self.src):
+                    out.write(file,str(file.relative_to(self.src)))
+                out.writestr('assets/content','original-payload')
+        self.assertEqual([x['file'] for x in c.backup_list(self.app,uid)],['11.zip','10.zip','9.zip'])
+        bad=root/'11.zip'
+        bad.write_bytes(bad.read_bytes().replace(b'original-payload',b'modified-payload'))
+        self.assertEqual([x['file'] for x in c.backup_list(self.app,uid)],['10.zip','9.zip'])
+        with self.assertRaises(ValueError):
+            self.run_op('rollback',self.rel,bad.name)
+        self.assertTrue(bad.exists())
+        self.assertEqual((self.src/'data/value').read_text(),'kept')
+        self.run_op('rollback',self.rel,'10.zip')
+        self.assertEqual((self.src/'assets/content').read_text(),'original-payload')
+
+    def test_incomplete_rollback_archive(self):
+        uid='x4.extension.klipper'
+        root=self.app/'backups'/uid
+        root.mkdir()
+        with zipfile.ZipFile(root/'1.zip','w') as out:
+            out.write(self.src/'extension.json','extension.json')
+        self.assertEqual(c.backup_list(self.app,uid),[])

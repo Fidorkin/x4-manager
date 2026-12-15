@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.9-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "API 0.11.2-dev сообщает о пропущенных копиях расширений",
+      "en": "API 0.11.2-dev reports skipped extension backups"
+    }
+  },
+  {
     "version": "0.18.8-dev",
     "date": "2026-12-15",
     "notes": {

@@ -102,6 +102,14 @@ with patch.object(controls.c,'idle'):
     rows=json.loads(call('POST','/api/components','list')[1])['rows']
     backups=next(x['backups'] for x in rows if x['path']==path)
     assert len(backups)==1 and backups[0]['version']
+    bad=root/'backups/x4.extension.klipper/123.zip'
+    bad.write_bytes(b'broken')
+    rows=json.loads(call('POST','/api/components','list')[1])['rows']
+    row=next(x for x in rows if x['path']==path)
+    assert row['skippedBackups']==1 and row['backups']==backups
+    assert op('rollback',path=path,destination=bad.name)==400
+    assert bad.read_bytes()==b'broken'
+    bad.unlink()
     assert op('rollback',path=path,destination='../file')==400
     assert op('rollback',path=path,destination=backups[0]['file'])==200
     file=root/path/'data/user.json'

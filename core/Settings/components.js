@@ -190,6 +190,7 @@
           };
           actions.append(choose,move);
         }
+        if(row.skippedBackups)actions.append(el("small",label("Пропущено копий расширения, не прошедших проверку — ","Extension backups skipped after failed checks — ")+row.skippedBackups));
         if(row.backups?.length&&!row.disabled&&!conflicts.length){
           const choose=el("select","");
           choose.setAttribute("aria-label",label("Резервная копия ","Backup for ")+row.path);

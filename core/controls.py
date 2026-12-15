@@ -64,10 +64,11 @@ def inventory(app,problems=None):
                 requires=info.get('requires',[])
                 missing=[x for x in requires if isinstance(x,str) and x not in available] if isinstance(requires,list) else []
                 state=c.data_backup_state(app,info) if kind=='extension' else 'none'
+                backups,skipped=c.backup_inventory(app,info['id']) if kind=='extension' else ([],0)
                 rows.append(dict(path=rel,kind=kind,id=info['id'],disabled=bool(info.get('disabled')),
                                  missing=missing,parentUnavailable=kind=='extension' and folder not in paths.values(),
                                  previousData=state in ('ready','empty'),previousDataState=state,
-                                 backups=c.backup_list(app,info['id']) if kind=='extension' else []))
+                                 backups=backups,skippedBackups=skipped))
             except p.ERRORS:
                 continue
     for folder in sorted(p.child(app,'trash').iterdir()):

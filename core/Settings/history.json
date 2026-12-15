@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.3",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Количество пропущенных копий расширения в настройках",
+      "en": "Show skipped extension backup count"
+    }
+  },
+  {
     "version": "0.11.2",
     "date": "2026-12-15",
     "notes": {
