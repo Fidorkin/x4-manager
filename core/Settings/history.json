@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.4",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Корзина показывает текущий путь исходного модуля и исключает занятые папки",
+      "en": "Show the original module’s current path and omit occupied destinations"
+    }
+  },
+  {
     "version": "0.11.3",
     "date": "2026-12-15",
     "notes": {

@@ -157,14 +157,23 @@
             file.onchange=()=>{if(file.files[0])run(file.files[0])};
             file.click();
           };
+          return btn;
         };
         if(row.kind==="trash"){
           const choose=el("select","");
           choose.setAttribute("aria-label",label("Куда восстановить ","Restore destination for ")+row.id);
-          choose.add(new Option(label("Исходный модуль","Original module"),""));
-          for(const target of modules)choose.add(new Option(target.path.slice(8),target.path));
-          actions.append(choose);
-          add("restore","Восстановить","Restore",choose);
+          const t=messages();
+          const original=row.originalModule&&!row.originalOccupied;
+          if(!original)group.append(el("small",row.originalOccupied?t.restoreOccupied:t.restoreUnavailable));
+          if(original||row.restoreTargets?.length){
+            choose.add(new Option(original?t.restoreOriginal+" · "+row.originalModule:t.restoreChoose,""));
+            for(const path of row.restoreTargets||[])choose.add(new Option(path.slice(8),path));
+            actions.append(choose);
+            const restore=add("restore",t.restoreAction,t.restoreAction,choose);
+            const sync=()=>restore.disabled=!original&&!choose.value;
+            choose.onchange=sync;
+            sync();
+          }else group.append(el("small",t.restoreNoTarget));
           add("discard","Удалить из корзины навсегда","Delete permanently from trash");
           continue;
         }

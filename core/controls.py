@@ -71,12 +71,28 @@ def inventory(app,problems=None):
                                  backups=backups,skippedBackups=skipped))
             except p.ERRORS:
                 continue
+    targets={}
+    for module in modules.values():
+        parent=paths[module['id']]
+        if parent.parent!=app/'modules' and parent!=app/'core/Home':
+            continue
+        try:
+            targets[module['id']]=(str(parent.relative_to(app)),{f.name.casefold() for f in parent.iterdir()})
+        except OSError:
+            continue
     for folder in sorted(p.child(app,'trash').iterdir()):
         if folder.is_symlink() or not re.fullmatch('[a-f0-9]{32}',folder.name):
             continue
         try:
             receipt=p.read(folder/'receipt.json')
-            rows.append(dict(kind='trash',path=folder.name,id=receipt['path'],expires=receipt['deleted']+c.WEEK))
+            name=Path(receipt['path']).name.casefold()
+            original=receipt['module']
+            original_path,occupied=targets.get(original,(None,set()))
+            alternatives=[path for uid,(path,names) in targets.items()
+                          if uid!=original and path.startswith('modules/') and name not in names]
+            rows.append(dict(kind='trash',path=folder.name,id=receipt['path'],expires=receipt['deleted']+c.WEEK,
+                             originalModule=original_path,originalOccupied=name in occupied,
+                             restoreTargets=alternatives))
         except p.ERRORS:
             continue
     return rows

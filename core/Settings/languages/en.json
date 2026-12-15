@@ -18,5 +18,11 @@
   "linkSkipped": "Symbolic link skipped. Use a regular folder.",
   "badRenderer": "File missing or mismatched. Restore it from the same kit.",
   "tooLarge": "Combined metadata, history and translations exceed 64 KiB.",
-  "recheckFiles": "Check again"
+  "recheckFiles": "Check again",
+  "restoreOriginal": "Original module",
+  "restoreUnavailable": "The original module is disabled or unavailable.",
+  "restoreOccupied": "A folder with this name already exists in the original module.",
+  "restoreChoose": "Choose another module",
+  "restoreNoTarget": "Enable or create a module with room for this folder name.",
+  "restoreAction": "Restore"
 }

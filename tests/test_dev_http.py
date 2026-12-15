@@ -82,6 +82,30 @@ with patch.object(controls.c,'idle'):
     path='modules/Мастерская/Klipper'
     assert op('trash',path=path)==200
     token=next((root/'trash').iterdir()).name
+    def trash_row():
+        return next(x for x in json.loads(call('POST','/api/components','list')[1])['rows'] if x['path']==token)
+    renamed=root/'modules/Новый модуль'
+    (root/'modules/Мастерская').rename(renamed)
+    assert trash_row()['originalModule']=='modules/Новый модуль'
+    assert trash_row()['restoreTargets']==['modules/System']
+    assert op('restore',path=token)==200
+    assert (renamed/'Klipper/extension.json').is_file()
+    assert op('trash',path='modules/Новый модуль/Klipper')==200
+    token=next((root/'trash').iterdir()).name
+    (renamed/'klipper').mkdir()
+    assert trash_row()['originalOccupied']
+    assert op('restore',path=token)==409
+    (renamed/'klipper').rmdir()
+    assert op('disable',path='modules/Новый модуль')==200
+    assert trash_row()['originalModule'] is None
+    assert op('restore',path=token)==400
+    shutil.rmtree(renamed)
+    assert op('create-module',path='Мастерская')==200
+    assert trash_row()['originalModule'] is None
+    assert 'modules/Мастерская' in trash_row()['restoreTargets']
+    (root/'modules/System/KLIPPER').mkdir()
+    assert 'modules/System' not in trash_row()['restoreTargets']
+    (root/'modules/System/KLIPPER').rmdir()
     assert op('restore',path=token,destination='modules/System')==200
     assert op('trash',path='modules/System/Klipper')==200
     token=next((root/'trash').iterdir()).name
