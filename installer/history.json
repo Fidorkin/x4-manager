@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.14.0-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Избранные расширения на главной странице",
+      "en": "Favorite extension links on Home"
+    }
+  },
+  {
     "version": "0.13.0-dev",
     "date": "2026-12-14",
     "notes": {

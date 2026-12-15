@@ -43,6 +43,16 @@ for name in ['index.html','app.js']:
         self.assertIn('system-klipper',page.split('data-view="'+r.alias(uid)+'"')[1].split('</section>')[0])
         subprocess.check_call(['node','--check',str(self.app/'app.js')])
 
+    def test_favorites(self):
+        target=self.mods/'Печать'
+        target.mkdir()
+        self.src.rename(target/'Klipper')
+        r.init(target)
+        key=r.alias(r.read(target/'module.json')['id'])
+        js=self.app/'rendered.js'
+        js.write_bytes(r.render(self.app/'core/web/app.js',{}))
+        subprocess.check_call(['node',str(Path(__file__).with_name('favorites.mjs')),str(js),key])
+
     def test_faults(self):
         shutil.copytree(str(self.src),str(self.mods/'Equipment/Copy'))
         (self.mods/'System/Broken').mkdir()

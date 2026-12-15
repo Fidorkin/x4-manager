@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.8.0",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Звёздочки в редакторе и перенос избранного вместе с настройками интерфейса",
+      "en": "Favorite stars in the editor and favorites in interface settings export"
+    }
+  },
+  {
     "version": "0.7.0",
     "date": "2026-12-14",
     "notes": {

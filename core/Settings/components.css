@@ -10,3 +10,9 @@
 .x4-module-create input{flex:1 1 14rem}
 .x4-components option{color:CanvasText;background:Canvas}
 .x4-components select{margin-right:.4rem}
+.x4-favorites:not([hidden]){display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-bottom:1rem}
+.x4-favorites a{color:inherit;text-decoration:none;padding:.45rem .8rem;border:1px solid var(--border);border-radius:.6rem;overflow-wrap:anywhere;max-width:100%}
+.x4-favorites a:hover,.x4-favorites a:focus-visible{background:#7893}
+.order-controls .x4-star{background:transparent;color:inherit;font-size:1.55rem;line-height:1;min-width:36px;min-height:36px;border:0;cursor:pointer}
+.order-controls .x4-star[aria-pressed=true]{color:#ce8c00}
+article.card[tabindex="-1"]:focus{outline:2px solid #488de5;outline-offset:2px}

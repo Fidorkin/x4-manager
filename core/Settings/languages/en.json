@@ -1,3 +1,6 @@
 {
-  "title": "Manager settings"
+  "title": "Manager settings",
+  "favorites": "Favorites",
+  "favorite": "Add to favorites",
+  "unfavorite": "Remove from favorites"
 }

@@ -1,6 +1,6 @@
 ;(() => {
   const panel=document.querySelector('[data-view="settings"]');
-  const valid=/^(x4-language|x4-theme|x4-sidebar-collapsed|x4-manager-(module-order|(columns|card-order|collapsed)-[a-z0-9-]+))$/;
+  const valid=/^(x4-language|x4-theme|x4-sidebar-collapsed|x4-manager-(module-order|(columns|card-order|collapsed|favorite)-[a-z0-9-]+))$/;
   const row=document.createElement("div");
   row.className="card-body x4-preferences";
   const download=document.createElement("button"),upload=document.createElement("button"),file=document.createElement("input"),message=document.createElement("p");
@@ -49,4 +49,84 @@
       message.textContent=ru?"Не удалось применить настройки":"Unable to apply settings";
     }finally{file.value=""}
   };
+})();
+
+;(() => {
+  const labels=/*favorite-labels*/null;
+  const editor=document.getElementById("card-order-list");
+  const home=document.querySelector('.page[data-view="home"]');
+  const panel=document.createElement("nav");
+  panel.className="x4-favorites";
+  home.prepend(panel);
+  const cards=new Map(Array.from(document.querySelectorAll("article.card[data-order-id]"),card=>[card.dataset.orderId,card]));
+  const prefix="x4-manager-favorite-";
+  const session=new Map();
+  function saved(id){
+    if(session.has(id))return session.get(id);
+    try{return localStorage.getItem(prefix+id)==="true"}catch{return false}
+  }
+  function render(){
+    const t=labels[document.documentElement.lang]||labels.en;
+    const links=[];
+    for(const [id,card] of cards){
+      if(!saved(id)||card.hidden)continue;
+      const title=card.querySelector("h2").textContent.trim();
+      if(!title)continue;
+      const view=card.closest(".page").dataset.view;
+      const link=document.createElement("a");
+      link.textContent=title;
+      link.href="#"+view;
+      link.onclick=event=>{
+        if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+        event.preventDefault();
+        const focus=()=>{
+          card.tabIndex=-1;
+          card.focus({preventScroll:true});
+          card.scrollIntoView({block:"center"});
+        };
+        if(location.hash==="#"+view)focus();
+        else{
+          window.addEventListener("hashchange",focus,{once:true});
+          location.hash="#"+view;
+        }
+      };
+      links.push(link);
+    }
+    const heading=document.createElement("strong");
+    heading.textContent=t.favorites;
+    panel.setAttribute("aria-label",t.favorites);
+    panel.hidden=!links.length;
+    panel.replaceChildren(heading,...links);
+    for(const row of editor.querySelectorAll(".order-item[data-order-id]")){
+      const id=row.dataset.orderId;
+      if(!cards.has(id))continue;
+      let star=row.querySelector(".x4-star");
+      if(!star){
+        star=document.createElement("button");
+        star.type="button";
+        star.className="x4-star";
+        star.onclick=()=>{
+          const next=!saved(id);
+          try{localStorage.setItem(prefix+id,String(next));session.delete(id)}
+          catch{session.set(id,next)}
+          render();
+        };
+        row.querySelector(".order-controls").prepend(star);
+      }
+      const on=saved(id);
+      star.textContent=on?"★":"☆";
+      star.title=(on?t.unfavorite:t.favorite)+" · "+cards.get(id).querySelector("h2").textContent;
+      star.setAttribute("aria-label",star.title);
+      star.setAttribute("aria-pressed",String(on));
+    }
+  }
+  const changes=new MutationObserver(render);
+  changes.observe(editor,{childList:true});
+  changes.observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+  for(const card of cards.values()){
+    changes.observe(card.querySelector("h2"),{childList:true,subtree:true,characterData:true});
+    changes.observe(card,{attributes:true,attributeFilter:["hidden"]});
+  }
+  window.addEventListener("storage",render);
+  render();
 })();

@@ -239,6 +239,8 @@ def render(asset, hashes):
         source = re.sub(r'var moduleVersions = \{[^}]*\}',lambda _: 'var moduleVersions = '+json.dumps({k:m['version'] for k,m in mods.items()}),source)
         source = re.sub(r'/\*extension:([a-z0-9-]+)\*/',lambda m:parts.get(m[1],{}).get('client.js',''),source)
         source = source.replace('/*extension-locales*/',json.dumps({k:v['locales'] for k,v in items.items()}))
+        favorites={lang:mods['settings']['locales'][lang] for lang in languages(app)} if 'settings' in mods else {}
+        source=source.replace('/*favorite-labels*/null',json.dumps(favorites))
         messages = {}
         for lang in languages(app):
             labels = language(app / 'core',lang)
