@@ -14,6 +14,8 @@
  let needsRefresh=false;
  let modeSaved=false;
  let error=null;
+ const refreshErrors=new Set(["catalog_changed","catalog_unavailable","invalid_catalog","invalid_destination",
+   "invalid_size","server_disabled","updates_disabled","developer_access_required"]);
  async function call(action,data={}){
    let response;
    try{
@@ -36,7 +38,7 @@
    try{await work()}
    catch(e){
      error=e.message;
-     if(error==="catalog_changed")needsRefresh=true;
+     if(refreshErrors.has(error))needsRefresh=true;
    }
    finally{busy=false;render()}
  }
@@ -51,6 +53,9 @@
        manager_unreachable:tr("Не удалось связаться с менеджером.","Could not reach Manager."),
        catalog_unavailable:tr("Сервер каталога сейчас недоступен. Повторите проверку позже.","The catalog server is unavailable. Try checking again later."),
        invalid_response:tr("Менеджер вернул неожиданный ответ.","Manager returned an unexpected response."),
+       invalid_catalog:tr("Сервер вернул некорректный каталог выпусков.","The server returned an invalid release catalog."),
+       invalid_destination:tr("Адрес архива в каталоге не поддерживается.","The archive URL in the catalog is unsupported."),
+       invalid_size:tr("Размер архива не соответствует каталогу или превышает ограничение.","The archive size does not match the catalog or exceeds the limit."),
        server_disabled:tr("Включите подключение к серверу в настройках.","Enable server access in settings."),
        updates_disabled:tr("Выдача обновлений отключена.","Updates disabled by server."),
        developer_access_required:tr("На принтере нет действующего ключа разработчика.","A valid developer key is required on the printer."),
@@ -137,14 +142,15 @@
    for(const item of data.items){
      const row=node("div"),title=item.id+" · "+item.version;
      row.append(node("strong",title),node("small",(names[item.status]||item.status)+" · "+tr("Установлена ","Installed ")+item.installed));
+     if(item.path)row.append(node("small",item.path));
      if(item.version!==item.installed){
        const apply=node("button",item.status==="archived"?tr("Вернуться к версии","Roll back"):tr("Установить","Install"));
        apply.disabled=needsRefresh;
        apply.onclick=()=>{
          if(busy||needsRefresh)return;
-         if(!confirm(item.id+" · "+item.installed+" → "+item.version+"?"))return;
+         if(!confirm(item.id+" · "+item.installed+" → "+item.version+(item.path?"\n"+item.path:"")+"?"))return;
          run(async()=>{
-           await call("release-apply",{id:item.id,version:item.version,installed:item.installed,mode:data.mode,revision:data.revision,sha256:item.sha256,confirm:true});
+           await call("release-apply",{id:item.id,version:item.version,installed:item.installed,path:item.path,mode:data.mode,revision:data.revision,sha256:item.sha256,confirm:true});
            location.reload();
          });
        };

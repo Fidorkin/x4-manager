@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.10.13-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Сетевое обновление сверяет папку расширения и показывает ошибки каталога без установки из устаревшего списка",
+      "en": "Online updates verify the extension folder and show catalog errors while blocking installs from a stale list"
+    }
+  },
+  {
     "version": "0.10.12-dev",
     "date": "2026-12-15",
     "notes": {

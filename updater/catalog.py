@@ -81,17 +81,30 @@ def load(app,mode):
     if mode=='developer' and (not token or len(token)<32):
         raise CatalogError('developer_access_required')
     raw=request(HOST,'/v1/portable-releases?mode='+mode,1048576,token=token)
-    data=json.loads(raw)
-    if data.get('enabled') is not True:
+    try:
+        data=json.loads(raw)
+    except (ValueError,RecursionError) as err:
+        raise CatalogError('invalid_catalog') from err
+    if not isinstance(data,dict) or type(data.get('enabled')) is not bool:
+        raise CatalogError('invalid_catalog')
+    if not data['enabled']:
         raise CatalogError('updates_disabled')
     if data.get('mode')!=mode or type(data.get('revision')) is not int or not isinstance(data.get('items'),list):
         raise CatalogError('invalid_catalog')
     rows={}
     for row in data['items']:
+        if not isinstance(row,dict) or not isinstance(row.get('id'),str):
+            raise CatalogError('invalid_catalog')
         if not row['id'].startswith('x4.extension.'):
             continue
-        validate(row)
-        if not releases.permitted(row['status'],mode,authorized=bool(token)):
+        try:
+            validate(row)
+            status=row['status']
+        except (KeyError,TypeError) as err:
+            raise CatalogError('invalid_catalog') from err
+        if status not in ('current','archived','test','development','blocked'):
+            raise CatalogError('invalid_catalog')
+        if not releases.permitted(status,mode,authorized=bool(token)):
             continue
         key=(row['id'],row['version'])
         if key in rows:
@@ -111,6 +124,7 @@ def listing(app,mode=None):
         if uid not in installed:
             continue
         items.append(dict(id=uid,version=version,installed=installed[uid]['version'],
+                          path=str(paths[uid].relative_to(app)),
                           status=row['status'],sha256=row['sha256'],size=row['size']))
     return dict(mode=mode,revision=revision,items=items)
 
@@ -128,6 +142,22 @@ def choose(app,mode,lock):
 def update(app,body,lock):
     uid,version=body['id'],body['version']
     mode=settings(app)
+
+    def target_state():
+        _,active,paths,issues=c.p.scan(app,initialize=False)
+        current=next((x for x in active.values() if x['permanent_id']==uid),None)
+        if issues or not current or current['version']!=body['installed'] or current['version']==version:
+            raise CatalogError('catalog_changed')
+        path=paths[uid]
+        relative=str(path.relative_to(app))
+        if body.get('path',relative)!=relative:
+            raise CatalogError('catalog_changed')
+        try:
+            info=path.lstat()
+        except OSError as err:
+            raise CatalogError('catalog_changed') from err
+        return relative,info.st_dev,info.st_ino
+
     def fresh():
         if settings(app)!=mode or body['mode']!=mode:
             raise CatalogError('catalog_changed')
@@ -137,6 +167,7 @@ def update(app,body,lock):
             raise CatalogError('catalog_changed')
         return row
     row=fresh()
+    original=target_state()
     c.idle()
     c.space(app,row['size']*3)
     with tempfile.TemporaryDirectory(dir=str(c.p.child(app,'temp')),prefix='x4-') as tmp:
@@ -154,10 +185,7 @@ def update(app,body,lock):
             online(app)
             if settings(app)!=mode:
                 raise CatalogError('catalog_changed')
-            _,active,paths,issues=c.p.scan(app)
-            current=next((x for x in active.values() if x['permanent_id']==uid),None)
-            if issues or not current or current['version']!=body['installed'] or current['version']==version:
+            if target_state()!=original:
                 raise CatalogError('catalog_changed')
-            target=str(paths[uid].relative_to(app))
-            releases.apply(app,target,package,row,mode,authorized=mode=='developer')
+            releases.apply(app,original[0],package,row,mode,authorized=mode=='developer')
     return {'ok':True}

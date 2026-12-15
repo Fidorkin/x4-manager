@@ -2,7 +2,7 @@
 
 This is the rebuilt X4 Manager. Use `main` for the current version and `development` for changes under test. The previous application remains available in Git history at `462c212`.
 
-## Разработка 0.18.29-dev
+## Разработка 0.18.30-dev
 
 Новая сборка и проверки описаны в [инструкции для development](docs/architecture/portable-development.md).
 Используйте `python3 installer/build.py /tmp/x4-preview` для сборки в **новой** папке.
