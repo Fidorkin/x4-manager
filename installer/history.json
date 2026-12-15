@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.27-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Локальный API повторно проверяет назначение при восстановлении из корзины",
+      "en": "The local API rechecks the destination when restoring from trash"
+    }
+  },
+  {
     "version": "0.18.26-dev",
     "date": "2026-12-15",
     "notes": {

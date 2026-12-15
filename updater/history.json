@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.10.10-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Восстановление из корзины сверяет активную папку, имя и ID после проверки состояния печати",
+      "en": "Restore from trash rechecks the active folder, name and ID after checking printer status"
+    }
+  },
+  {
     "version": "0.10.9-dev",
     "date": "2026-12-15",
     "notes": {

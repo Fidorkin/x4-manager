@@ -442,6 +442,15 @@ def check_selection(folder,kind,uid):
     raise SelectionChanged('Component selection changed')
 
 
+def check_destination(app,parent,uid,name):
+    _,_,paths,_=p.scan(app,initialize=False)
+    if paths.get(uid)!=parent:
+        raise SelectionChanged('Destination module is no longer active')
+    check_selection(parent,'module',uid)
+    if any(x.name.casefold()==name.casefold() for x in parent.iterdir()):
+        raise FileExistsError(str(parent/name))
+
+
 def move(app,relative,destination,selection=None):
     folder,kind,info=folder_for(app,relative)
     parent,target_kind,module=folder_for(app,destination)
@@ -451,13 +460,8 @@ def move(app,relative,destination,selection=None):
         raise ValueError('Choose another active module')
     target=parent/folder.name
     idle()
-    _,_,paths,_=p.scan(app,initialize=False)
-    if paths.get(module['id'])!=parent:
-        raise SelectionChanged('Destination module is no longer active')
     check_selection(folder,'extension',info['id'])
-    check_selection(parent,'module',module['id'])
-    if any(x.name.casefold()==folder.name.casefold() for x in parent.iterdir()):
-        raise FileExistsError(str(target))
+    check_destination(app,parent,module['id'],folder.name)
     place(folder,target)
     return str(target.relative_to(app))
 
@@ -517,22 +521,23 @@ def recover(app,token,destination,selection=None):
     root,receipt,source,name=trash_entry(app,token)
     uid=p.metadata(source,'extension')['id']
     check_id(app,uid)
-    modules,_,paths,_=p.scan(app)
     if destination is None:
-        parent=paths.get(receipt['module'])
-        if parent is None or not any(m['id']==receipt['module'] for m in modules.values()):
+        module_id=receipt['module']
+        modules,_,paths,_=p.scan(app,initialize=False)
+        parent=paths.get(module_id)
+        if parent is None or not any(m['id']==module_id for m in modules.values()):
             raise ValueError('Original module unavailable')
     else:
         parent,kind,module=folder_for(app,destination)
-        if selection is not None and selection[1]!=module['id']:
-            raise SelectionChanged()
-        if kind!='module' or paths.get(module['id'])!=parent:
+        if kind!='module':
             raise ValueError('Choose an active module')
-    if any(x.name.casefold()==name.casefold() for x in parent.iterdir()):
-        raise FileExistsError(name)
+        module_id=module['id']
+        if selection is not None and selection[1]!=module_id:
+            raise SelectionChanged()
     idle()
-    check_selection(parent,'module',receipt['module'] if destination is None else module['id'])
+    check_id(app,uid)
     check_selection(source,'extension',uid)
+    check_destination(app,parent,module_id,name)
     place(source,parent/name)
     # Only remove the receipt and its now empty directory.
     (root/'receipt.json').unlink()
