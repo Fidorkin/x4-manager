@@ -10,12 +10,13 @@ assert.ok(first>=0&&end>start);
 const nodes=[];
 const store=new Map([["x4-language","en"],["x4-theme","light"]]);
 const prompts=[];
+const downloads=[];
 let accept=true,reloads=0,failKey;
 const context={
   document:{
     documentElement:{lang:"en"},
     createElement(tag){
-      const node={tag,append(){},setAttribute(){}};
+      const node={tag,append(){},setAttribute(){},click(){}};
       nodes.push(node);
       return node;
     },
@@ -23,6 +24,9 @@ const context={
     querySelectorAll(){return ["en","ru"].map(language=>({dataset:{language}}))}
   },
   MutationObserver:class {observe(){}},
+  Blob,
+  URL:{createObjectURL(blob){downloads.push(blob);return "blob:test"},revokeObjectURL(){}},
+  setTimeout(fn){fn()},
   localStorage:{
     getItem:key=>store.get(key)??null,
     setItem(key,value){
@@ -34,6 +38,13 @@ const context={
   confirm(question){prompts.push(question);return accept},
   location:{reload(){reloads++}}
 };
+// Match the enumerable keys exposed by browser Storage.
+for(const key of Object.keys(context.localStorage)){
+  Object.defineProperty(context.localStorage,key,{enumerable:false});
+}
+for(const key of ["x4-language","x4-theme","x4-manager-card-order-system","x4-manager-favorite-system-klipper","unrelated"]){
+  Object.defineProperty(context.localStorage,key,{enumerable:true});
+}
 runInNewContext(source.slice(first,end+6),context);
 const input=nodes.find(node=>node.tag==="input");
 async function upload(values){
@@ -62,3 +73,18 @@ assert.equal(store.get("x4-manager-favorite-system-klipper"),"true");
 await upload({"x4-language":"ru"});
 assert.equal(store.get("x4-language"),"ru");
 assert.equal(reloads,2);
+
+const download=nodes.find(node=>node.tag==="button");
+store.set("x4-manager-card-order-system","broken order");
+store.set("unrelated","keep out");
+download.onclick();
+assert.equal(downloads.length,1);
+const exported=JSON.parse(await downloads[0].text());
+assert.deepEqual(exported.values,{"x4-language":"ru","x4-theme":"dark","x4-manager-favorite-system-klipper":"true"});
+assert.match(nodes.find(node=>node.tag==="p").textContent,/skipped.*1/);
+await upload(exported.values);
+assert.equal(reloads,3);
+store.set("x4-manager-card-order-system",JSON.stringify(["a".repeat(262144)]));
+download.onclick();
+assert.equal(downloads.length,1);
+assert.match(nodes.find(node=>node.tag==="p").textContent,/256 KiB/);

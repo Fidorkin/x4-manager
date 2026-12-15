@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.9",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Экспорт сообщает о повреждённых настройках и лимите файла",
+      "en": "Report invalid settings and the file size limit during export"
+    }
+  },
+  {
     "version": "0.11.8",
     "date": "2026-12-15",
     "notes": {

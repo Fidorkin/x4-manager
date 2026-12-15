@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.16-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Единая проверка экспорта и импорта настроек интерфейса",
+      "en": "Use the same validation for preference export and import"
+    }
+  },
+  {
     "version": "0.18.15-dev",
     "date": "2026-12-15",
     "notes": {
