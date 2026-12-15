@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.17",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Перед назначением отдельного ID показываются путь, текущий ID и последствия для выбранной копии",
+      "en": "Show the path, current ID and effects before making the selected copy independent"
+    }
+  },
+  {
     "version": "0.11.16",
     "date": "2026-12-15",
     "notes": {

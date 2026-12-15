@@ -146,7 +146,14 @@
               const check=["disable","trash","purge"].includes(action)?await (await send("impact",row.path)).json():null;
               const warning=check?warnings(check.affected):"";
               const question=prompt+" — "+(row.kind==="trash"?row.id:row.path)+(file?" · "+file.name:"")+(select?" · "+select.selectedOptions[0].textContent:"")+"?";
-              if(action!=="export"&&!confirm([question,warning].filter(Boolean).join("\n\n")))return;
+              const details=[question,warning];
+              if(action==="detach"||action==="detach-module"){
+                const t=messages();
+                details.push(t.copyCurrentId+" · "+row.id);
+                if(row.active)details.push(t.copyActiveWarning);
+                details.push(action==="detach-module"?t.copyModuleEffect:t.copyExtensionEffect);
+              }
+              if(action!=="export"&&!confirm(details.filter(Boolean).join("\n\n")))return;
               const destination=select?.value||undefined;
               const targetId=action==="restore"?modules.find(m=>m.path===destination)?.id:undefined;
               const response=await send(action,row.path,file,destination,check?.token,targetId);

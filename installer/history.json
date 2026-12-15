@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.24-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Подтверждение назначения отдельного ID выбранной папке",
+      "en": "Confirm the folder chosen for a separate ID"
+    }
+  },
+  {
     "version": "0.18.23-dev",
     "date": "2026-12-15",
     "notes": {

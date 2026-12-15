@@ -27,5 +27,9 @@
   "restoreAction": "Restore",
   "selectionChanged": "The module or extension changed. Refresh the page and select the folder again.",
   "duplicateActive": "Folder currently in use",
-  "duplicateNoActive": "Manager is not currently using a folder with this ID."
+  "duplicateNoActive": "Manager is not currently using a folder with this ID.",
+  "copyCurrentId": "Current ID",
+  "copyActiveWarning": "Manager currently uses the selected folder. If you meant to change a different copy, cancel and check its path.",
+  "copyModuleEffect": "The module and its extensions that have duplicates in other folders will receive new IDs. Internal dependencies will be updated.",
+  "copyExtensionEffect": "The extension will receive a new local ID. Its data and translations will be kept. Built-in system actions will be unavailable in this copy."
 }
