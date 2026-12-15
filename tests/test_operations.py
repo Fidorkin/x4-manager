@@ -205,16 +205,30 @@ class Operations(unittest.TestCase):
 
     def test_rollback_on_failure(self):
         real = p.scan
-        calls = []
-        def check(app):
-            calls.append(1)
-            if len(calls)==2:
+        note=self.src/'note'
+        note.write_text('previous')
+        def check(app, **options):
+            if not note.exists():
                 raise RuntimeError('post-update error')
-            return real(app)
-        (self.src/'note').write_text('previous')
-        with patch.object(p,'scan',side_effect=check),self.assertRaises(RuntimeError):
+            return real(app, **options)
+        with patch.object(p,'scan',side_effect=check),self.assertRaisesRegex(RuntimeError,'post-update error'):
             c.install(self.app,self.zip,self.rel,True,expected=c.checksum(self.zip))
-        self.assertEqual((self.src/'note').read_text(),'previous')
+        self.assertEqual(note.read_text(),'previous')
+
+    def test_update_keeps_concurrent_data_edit(self):
+        uid='x4.extension.klipper'
+        c.install(self.app,self.zip,self.rel,True,expected=c.checksum(self.zip))
+        backups=c.backup_list(self.app,uid)
+        value=self.src/'data/value'
+        def edit():
+            if self.idle.call_count==2:
+                value.write_text('changed during preparation')
+        self.idle.reset_mock()
+        self.idle.side_effect=edit
+        with self.assertRaises(c.SelectionChanged):
+            c.install(self.app,self.zip,self.rel,True,expected=c.checksum(self.zip))
+        self.assertEqual(value.read_text(),'changed during preparation')
+        self.assertEqual(c.backup_list(self.app,uid),backups)
 
     def test_detach_and_dependency(self):
         import shutil
@@ -360,6 +374,24 @@ class Operations(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.run_op('data-import',self.rel,out)
         self.assertEqual((self.src/'data/value').read_text(),'kept')
+
+    def test_data_import_keeps_concurrent_edit_and_previous_backup(self):
+        archive=self.root/'profile.zip'
+        value=self.src/'data/value'
+        self.run_op('data-export',self.rel,archive)
+        value.write_text('previous')
+        self.run_op('data-import',self.rel,archive)
+        backup=c.previous_data(self.app,'x4.extension.klipper')
+        previous=backup.read_bytes()
+        def edit():
+            if self.idle.call_count==2:
+                value.write_text('changed during import')
+        self.idle.reset_mock()
+        self.idle.side_effect=edit
+        with self.assertRaises(c.SelectionChanged):
+            self.run_op('data-import',self.rel,archive)
+        self.assertEqual(value.read_text(),'changed during import')
+        self.assertEqual(backup.read_bytes(),previous)
 
     def test_data_failure(self):
         out=self.root/'private.zip'

@@ -2,11 +2,18 @@
 
 This is the rebuilt X4 Manager. Use `main` for the current version and `development` for changes under test. The previous application remains available in Git history at `462c212`.
 
-## Разработка 0.18.31-dev
+## Комплект для испытаний 0.18.31-dev
 
-Новая сборка и проверки описаны в [инструкции для development](docs/architecture/portable-development.md).
-Используйте `python3 installer/build.py /tmp/x4-preview` для сборки в **новой** папке.
-Команды для предыдущего комплекта ниже относятся к прежнему процессу выпуска.
+В [архиве для испытаний](artifacts/x4-manager-test-kit-0.18.31-dev.zip) находятся 21 ZIP, каталог и контрольные суммы. Сверьте [SHA-256 внешнего архива](artifacts/x4-manager-test-kit-0.18.31-dev.zip.sha256), затем распакуйте `x4.manager-0.18.31-dev.zip` в отдельную папку вне `/home/mks/x4-manager`.
+
+На рабочем X4 Plus начните с одной команды предварительной проверки от `mks`, без `sudo`.
+
+- Чистая установка в отсутствующую или пустую рабочую папку: `python3 -B installer/clean.py --check`.
+- Переход с работающей службы `x4-manager-home.service`: `python3 -B installer/activate.py --check`.
+
+После успешной проверки используйте соответствующий сценарий в [инструкции по установке, переключению и удалению](docs/architecture/portable-development.md). В X4 Admin готовые команды находятся на главной странице в карточках «Установка через PuTTY» и «Удаление через PuTTY».
+
+Пройдены 93 локальных теста и проверены 21 ZIP. Совместимость с физическими принтерами предстоит подтвердить. Команды для предыдущего комплекта ниже относятся к прежнему процессу выпуска.
 
 
 ## Current stage
