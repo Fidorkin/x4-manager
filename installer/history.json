@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.22-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Фильтр списка выпусков по расширению",
+      "en": "Filter releases by extension"
+    }
+  },
+  {
     "version": "0.18.21-dev",
     "date": "2026-12-15",
     "notes": {

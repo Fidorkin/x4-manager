@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.15",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Выбор расширения сохраняется при смене языка и обновлении списка",
+      "en": "Keep the release filter when switching language or refreshing the list"
+    }
+  },
+  {
     "version": "0.11.14",
     "date": "2026-12-15",
     "notes": {

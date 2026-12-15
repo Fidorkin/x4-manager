@@ -10,6 +10,7 @@
  let busy=false;
  let mode=null;
  let catalog=null;
+ let selectedExtension="";
  let needsRefresh=false;
  let modeSaved=false;
  let error=null;
@@ -114,6 +115,24 @@
    const checked=node("p",tr("Последняя успешная проверка — ","Last successful check — "));
    checked.append(time);
    rows.append(checked);
+   const extensionIds=[...new Set(data.items.map(item=>item.id))].sort();
+   if(!extensionIds.includes(selectedExtension))selectedExtension="";
+   const versionRows=[];
+   if(extensionIds.length>1){
+     const label=node("label",tr("Расширение ","Extension "));
+     const filter=node("select");
+     filter.add(new Option(tr("Все расширения","All extensions"),""));
+     for(const id of extensionIds)filter.add(new Option(id,id));
+     filter.value=selectedExtension;
+     filter.onchange=()=>{
+       selectedExtension=filter.value;
+       for(const entry of versionRows){
+         entry.row.hidden=Boolean(selectedExtension&&entry.id!==selectedExtension);
+       }
+     };
+     label.append(filter);
+     rows.append(label);
+   }
    const names={current:tr("Актуальная","Current"),archived:tr("Архивная","Archived"),test:tr("Тестовая","Test"),development:tr("В разработке","In development")};
    for(const item of data.items){
      const row=node("div"),title=item.id+" · "+item.version;
@@ -131,6 +150,8 @@
        };
        row.append(apply);
      }
+     row.hidden=Boolean(selectedExtension&&item.id!==selectedExtension);
+     versionRows.push({id:item.id,row});
      rows.append(row);
    }
  }
