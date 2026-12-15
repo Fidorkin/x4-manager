@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.15-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Перенос настроек интерфейса между установками с разными языками",
+      "en": "Transfer interface preferences between installations with different languages"
+    }
+  },
+  {
     "version": "0.18.14-dev",
     "date": "2026-12-15",
     "notes": {

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.8",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Сохраняется текущий язык, если язык из файла недоступен",
+      "en": "Keep the current interface language if the imported language is unavailable"
+    }
+  },
+  {
     "version": "0.11.7",
     "date": "2026-12-15",
     "notes": {

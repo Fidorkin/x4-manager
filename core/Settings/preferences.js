@@ -28,25 +28,54 @@
   upload.onclick=()=>file.click();
   file.onchange=async()=>{
     const ru=document.documentElement.lang==="ru";
-    const old=new Map();
+    const previous=new Map();
+    const written=[];
     try{
-      if(file.files[0].size>262144)throw Error();
-      const data=JSON.parse(await file.files[0].text());
-      if(data.format!=="x4-ui-1" || !data.values || Array.isArray(data.values) || typeof data.values!=="object")throw Error();
-      for(const [k,v] of Object.entries(data.values)){
-        if(!valid.test(k)||typeof v!=="string")throw Error();
-        if(k.includes("order")){
-          const ids=JSON.parse(v);
+      const selected=file.files[0];
+      if(!selected)return;
+      if(selected.size>262144)throw Error();
+      const data=JSON.parse(await selected.text());
+      if(data?.format!=="x4-ui-1" || !data.values || Array.isArray(data.values) || typeof data.values!=="object")throw Error();
+      const supportedLanguages=new Set(Array.from(document.querySelectorAll("[data-language]"),x=>x.dataset.language));
+      let keepLanguage=false;
+      for(const [key,value] of Object.entries(data.values)){
+        if(!valid.test(key)||typeof value!=="string")throw Error();
+        if(key==="x4-language"){
+          if(!/^[a-z]{2}$/.test(value))throw Error();
+          if(!supportedLanguages.has(value)){
+            keepLanguage=true;
+            continue;
+          }
+        }else if(key==="x4-manager-module-order"||key.startsWith("x4-manager-card-order-")){
+          const ids=JSON.parse(value);
           if(!Array.isArray(ids)||ids.some(id=>typeof id!=="string"||!/^[a-z0-9-]+$/.test(id)))throw Error();
-        }else if(!({ "x4-language":Array.from(document.querySelectorAll("[data-language]"),x=>x.dataset.language), "x4-theme":["dark","light"] }[k] || (k.includes("columns")?["1","2"]:["true","false"])).includes(v))throw Error();
-        old.set(k,localStorage.getItem(k));
+        }else{
+          const options=key==="x4-theme"?["dark","light"]:key.startsWith("x4-manager-columns-")?["1","2"]:["true","false"];
+          if(!options.includes(value))throw Error();
+        }
+        previous.set(key,localStorage.getItem(key));
       }
-      if(!confirm(ru?"Применить настройки интерфейса из файла?":"Apply interface settings from file?"))return;
-      for(const [k,v] of Object.entries(data.values))localStorage.setItem(k,v);
+      const question=keepLanguage
+        ? (ru?"Язык из файла здесь недоступен. Применить остальные настройки и оставить текущий язык?":"The saved language is unavailable here. Apply the other settings and keep the current language?")
+        : (ru?"Применить настройки интерфейса из файла?":"Apply interface settings from file?");
+      if(!confirm(question))return;
+      for(const key of previous.keys()){
+        localStorage.setItem(key,data.values[key]);
+        written.push(key);
+      }
       location.reload();
     }catch{
-      for(const [k,v] of old)v===null?localStorage.removeItem(k):localStorage.setItem(k,v);
-      message.textContent=ru?"Не удалось применить настройки":"Unable to apply settings";
+      let rollbackFailed=false;
+      for(const key of written.reverse()){
+        try{
+          const value=previous.get(key);
+          if(value===null)localStorage.removeItem(key);
+          else localStorage.setItem(key,value);
+        }catch{rollbackFailed=true}
+      }
+      message.textContent=rollbackFailed
+        ? (ru?"Импорт прерван. Браузер не смог вернуть часть настроек.":"Import interrupted. The browser could not restore some settings.")
+        : (ru?"Не удалось применить настройки":"Unable to apply settings");
     }finally{file.value=""}
   };
 })();
