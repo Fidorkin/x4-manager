@@ -548,7 +548,7 @@ def recover(app,token,destination,selection=None):
     root.rmdir()
 
 
-def install_factory(app,destination,archive_path):
+def install_factory(app,destination,archive_path,expected_module=None):
     """Match the exact archive from this distribution before retaining an X4 ID."""
     if archive_path.stat().st_size>LIMIT:
         raise ValueError('Package limit')
@@ -568,11 +568,20 @@ def install_factory(app,destination,archive_path):
         raise ValueError('Invalid factory entry')
     base=p.child(app,'modules')
     if kind=='module':
-        if destination!='modules' or uid in ('x4.module.home','x4.module.settings'):
+        if (destination!='modules' or expected_module is not None
+                or uid in ('x4.module.home','x4.module.settings')):
             raise ValueError('Choose a module ZIP')
         parent=base
     else:
-        parent,dest_kind,module=folder_for(app,destination)
+        try:
+            parent,dest_kind,module=folder_for(app,destination)
+        except p.ERRORS:
+            if expected_module is not None:
+                raise SelectionChanged('Destination module is unavailable') from None
+            raise
+        if expected_module is not None and (dest_kind!='module' or module['id']!=expected_module
+                                            or module.get('disabled')):
+            raise SelectionChanged('Destination module changed')
         if dest_kind!='module' or module.get('disabled'):
             raise ValueError('Choose an active module')
     check_id(app,uid,True)
@@ -787,7 +796,7 @@ def action(app,cmd,relative='',arg=None,selection=None):
     if cmd=='detach-module':
         return detach_module(app,relative)
     if cmd=='factory':
-        return install_factory(app,relative,Path(arg))
+        return install_factory(app,relative,Path(arg),expected_module=selection)
     if cmd=='create-module':
         return new_module(app,relative)
     if cmd=='move':

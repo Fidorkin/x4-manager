@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.18",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Установка штатного расширения из ZIP сверяет ID модуля, выбранного в интерфейсе",
+      "en": "Factory extension ZIP installation checks the module ID selected in the interface"
+    }
+  },
+  {
     "version": "0.11.17",
     "date": "2026-12-15",
     "notes": {

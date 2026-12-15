@@ -143,7 +143,10 @@ def handle(handler,guard,lock):
                             stream.write(block)
                             length-=len(block)
                     dest=bytes.fromhex(handler.headers['X-X4-Module']).decode()
-                    c.action(APP,command,dest,src)
+                    if command=='factory':
+                        c.action(APP,command,dest,src,selection=handler.headers.get('X-X4-Destination-Id'))
+                    else:
+                        c.action(APP,command,dest,src)
             else:
                 if length>4096:
                     raise ValueError('Invalid request')

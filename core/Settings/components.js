@@ -27,9 +27,13 @@
   async function send(action,path="",file,destination,impact,destinationId,sourceId){
     const headers={"X-X4-Action":action};
     if(action==="data-import")headers["X-X4-Confirm"]="replace-data";
-    if(file)headers["X-X4-Module"]=hex(path);
+    if(file){
+      headers["X-X4-Module"]=hex(path);
+      if(destinationId)headers["X-X4-Destination-Id"]=destinationId;
+    }
     const res=await fetch("/api/components",{method:"POST",headers,body:file || JSON.stringify({path,destination,confirm:true,impact,destinationId,sourceId})});
-    if(res.status===409 && (await res.clone().json()).error==="selection_changed")throw Error(messages().selectionChanged);
+    if(res.status===409 && (await res.clone().json()).error==="selection_changed")
+      throw Object.assign(Error(messages().selectionChanged),{code:"selection_changed"});
     if(res.status===409 && (await res.clone().json()).error==="impact_changed")throw Error(messages().impactChanged);
     if(res.status===409 && (await res.clone().json()).error==="name_occupied")
       throw Error(label("Имя папки или ID уже заняты. Проверьте также отключённые компоненты и корзину.","Folder name or ID already in use. Check disabled components and trash too."));
@@ -92,7 +96,7 @@
         catch(err){feedback.textContent=err.message}
         finally{submit.disabled=false}
       };
-      function factoryButton(parent,destination,title){
+      function factoryButton(parent,destination,title,destinationId){
         const button=el("button",title);
         button.type="button";
         parent.append(button);
@@ -103,8 +107,11 @@
             const file=picker.files[0];
             if(!file||!confirm(title+" · "+file.name+" → "+destination+"?"))return;
             button.disabled=true;
-            try{await send("factory",destination,file);reloadPanel()}
-            catch(err){feedback.textContent=err.message}
+            try{await send("factory",destination,file,undefined,undefined,destinationId);reloadPanel()}
+            catch(err){
+              if(err.code==="selection_changed")await render();
+              feedback.textContent=err.message;
+            }
             finally{button.disabled=false}
           };
           picker.click();
@@ -199,7 +206,7 @@
         else add("disable","Отключить","Disable");
         if(row.kind==="module"){
           if(conflicts.length)add("detach-module","Сделать модуль независимой копией","Make module independent");
-          if(factory&&!row.disabled)factoryButton(actions,row.path,label("Установить расширение из ZIP","Install extension from ZIP"));
+          if(factory&&row.active)factoryButton(actions,row.path,label("Установить расширение из ZIP","Install extension from ZIP"),row.id);
           if(!row.disabled)add("install","Импорт ZIP как копии","Import ZIP as copy");continue}
         const targets=modules.filter(x=>row.moveTargets?.includes(x.path));
         if(targets.length){
