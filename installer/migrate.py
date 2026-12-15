@@ -31,23 +31,35 @@ def hashes(tree):
 
 
 def fill_labels(local,defaults):
-    changed=False
+    added={}
     for key,value in defaults.items():
         if key not in local:
             local[key]=value
-            changed=True
+            added[key]=value
         elif isinstance(local[key],dict) and isinstance(value,dict):
-            changed=fill_labels(local[key],value) or changed
-    return changed
+            nested=fill_labels(local[key],value)
+            if nested:
+                added[key]=nested
+    return added
 
 
-def merge_languages(local,defaults,target):
+def overlay(old,added):
+    result=dict(old) if isinstance(old,dict) else {}
+    for key,value in added.items():
+        result[key]=overlay(result.get(key),value) if isinstance(value,dict) else value
+    return result
+
+
+def merge_languages(local,defaults,target,extension=False):
+    additions={}
     for file in (defaults/'languages').glob('*.json'):
         existing=local/'languages'/file.name
         out=target/'languages'/file.name
         if not existing.exists():
             if not out.exists():
                 copy(file,out)
+                if extension:
+                    additions[file.stem]=p.read(file)
             continue
         try:
             labels=p.read(existing)
@@ -59,8 +71,19 @@ def merge_languages(local,defaults,target):
                 continue
             raise
         defaults_for_file=p.read(file)
-        if fill_labels(labels,defaults_for_file) or local!=target:
+        added=fill_labels(labels,defaults_for_file)
+        if added or local!=target:
             p.write(out,labels)
+        if extension and added:
+            additions[file.stem]=added
+    if additions:
+        # Only record strings introduced by this reinstall as factory defaults.
+        path=target/'.defaults.json'
+        baseline=p.read(path) if path.exists() else {}
+        for code,values in additions.items():
+            if len(code)==2 and code.isascii() and code.islower() and code.isalpha():
+                baseline[code]=overlay(baseline.get(code,{}),values)
+        p.write(path,baseline)
     if local!=target:
         for file in (local/'languages').glob('*.json'):
             out=target/'languages'/file.name
@@ -137,7 +160,7 @@ def portable(previous,app):
                     continue
                 original=base/factory[uid].relative_to(app)
                 if extension.get('version')==p.read(original/'extension.json')['version']:
-                    merge_languages(folder,original,folder)
+                    merge_languages(folder,original,folder,extension=True)
                 if uid not in aliases:
                     continue
                 key=aliases[uid]

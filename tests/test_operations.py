@@ -143,6 +143,28 @@ class Operations(unittest.TestCase):
         self.assertEqual((target/'data/value').read_text(),'latest')
         self.assertEqual(len(c.backup_list(self.app,uid)),2)
 
+    def test_nested_translation_update_and_rollback(self):
+        import shutil
+        stage=self.root/'next'
+        shutil.copytree(self.src,stage)
+        original={'keep':'old','status':'old','retired':'old','choices':['a']}
+        baseline=p.read(self.src/'.defaults.json')
+        baseline['en']['group']=original
+        p.write(self.src/'.defaults.json',baseline)
+        current=dict(baseline['en'],group=dict(original,keep='mine',choices=['custom']))
+        p.write(self.src/'languages/en.json',current)
+        incoming={'keep':'next','status':'next','added':'next','choices':['b']}
+        p.write(stage/'languages/en.json',dict(baseline['en'],group=incoming))
+        package=self.root/'nested.zip'
+        c.archive(stage,package)
+        c.install(self.app,package,self.rel,True,expected=c.checksum(package))
+        self.assertEqual(p.language(self.src,'en')['group'],dict(incoming,keep='mine',choices=['custom']))
+        self.assertEqual(p.read(self.src/'.defaults.json')['en']['group'],incoming)
+        record=c.backup_list(self.app,'x4.extension.klipper')[0]
+        self.run_op('rollback',self.rel,record['file'])
+        self.assertEqual(p.language(self.src,'en')['group'],current['group'])
+
+
     def test_failed_install_keeps_all_backups(self):
         for _ in range(3):
             c.install(self.app,self.zip,self.rel,True,expected=c.checksum(self.zip))

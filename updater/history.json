@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.10.2-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Обновление и откат сохраняют отдельные правки во вложенных словарях",
+      "en": "Preserve individual nested translation edits during updates and rollbacks"
+    }
+  },
+  {
     "version": "0.10.1-dev",
     "date": "2026-12-15",
     "notes": {

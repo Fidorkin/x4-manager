@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.5-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Добавленные при переустановке строки учитываются как штатные при следующем обновлении",
+      "en": "Track translations added during reinstall as defaults for subsequent updates"
+    }
+  },
+  {
     "version": "0.18.4-dev",
     "date": "2026-12-15",
     "notes": {

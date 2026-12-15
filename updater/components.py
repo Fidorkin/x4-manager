@@ -170,6 +170,22 @@ def translations(folder):
     return result
 
 
+def translated_labels(previous,current,incoming):
+    """Apply local edits per key, keeping lists and changed types atomic."""
+    result=dict(incoming)
+    for key,value in current.items():
+        if key in previous and previous[key]==value:
+            continue
+        if (isinstance(value,dict) and isinstance(previous.get(key,{}),dict)
+                and isinstance(incoming.get(key,{}),dict)):
+            group=translated_labels(previous.get(key,{}),value,incoming.get(key,{}))
+            if group or key in incoming or key not in previous:
+                result[key]=group
+        else:
+            result[key]=value
+    return result
+
+
 def preserve_languages(target,stage,rollback):
     # Store only the incoming distribution as baseline, before applying user edits.
     baseline=target/'.defaults.json'
@@ -185,9 +201,7 @@ def preserve_languages(target,stage,rollback):
     for code in set(current)|set(incoming):
         if not re.fullmatch('[a-z]{2}',code):
             raise ValueError('Invalid language code')
-        labels=dict(incoming.get(code,{}))
-        old=previous.get(code,{})
-        labels.update({k:v for k,v in current.get(code,{}).items() if k not in old or old[k]!=v})
+        labels=translated_labels(previous.get(code,{}),current.get(code,{}),incoming.get(code,{}))
         if labels or code in incoming:
             p.write(stage/'languages'/(code+'.json'),labels)
 

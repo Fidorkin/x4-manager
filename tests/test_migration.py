@@ -43,6 +43,10 @@ class Migration(unittest.TestCase):
             dest=target/folder
             self.assertEqual((target/'modules/Equipment/data/extension.json').read_text(),'private')
             self.assertEqual(p.read(dest/'languages/en.json'),{'title':'Custom','nested':{'keep':'Mine','add':'New'}})
+            defaults=p.read(dest/'.defaults.json')
+            self.assertEqual(defaults['en']['nested'],{'add':'New'})
+            self.assertEqual(defaults['de'],{'title':'Dienst'})
+            self.assertNotIn('lv',defaults)
             self.assertEqual(p.read(dest/'languages/de.json')['title'],'Dienst')
             self.assertEqual((dest/'languages/ru.json').read_text(),'{')
             self.assertEqual(p.language(dest,'ru')['title'],'Custom')
