@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.10",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Список компонентов показывает результат последнего запроса",
+      "en": "Render only the latest component inventory response"
+    }
+  },
+  {
     "version": "0.11.9",
     "date": "2026-12-15",
     "notes": {

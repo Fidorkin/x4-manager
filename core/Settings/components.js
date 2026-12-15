@@ -44,13 +44,16 @@
     try{sessionStorage.setItem("x4-open-components","1")}catch{}
     location.reload();
   }
+  let renderGeneration=0;
   async function render(){
+    const generation=++renderGeneration;
     title();
     if(!box.open)return;
     content.replaceChildren();
     feedback.textContent="";
     try{
       const {rows,factory,problems=[]}=await (await send("list")).json();
+      if(generation!==renderGeneration||!box.open)return;
       if(problems.length){
         const t=messages();
         const section=el("section","");
@@ -223,7 +226,9 @@
         add("trash","В корзину","Move to trash");
         add("purge","Удалить навсегда","Delete permanently");
       }
-    }catch(err){feedback.textContent=err.message}
+    }catch(err){
+      if(generation===renderGeneration&&box.open)feedback.textContent=err.message;
+    }
   }
   box.ontoggle=render;
   try{

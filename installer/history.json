@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.17-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Исправлено дублирование элементов при смене языка в настройках",
+      "en": "Fix duplicate controls when changing the settings language"
+    }
+  },
+  {
     "version": "0.18.16-dev",
     "date": "2026-12-15",
     "notes": {

@@ -85,6 +85,7 @@ for name in ['index.html','app.js']:
         js=self.app/'rendered.js'
         js.write_bytes(r.render(self.app/'core/web/app.js',{}))
         subprocess.check_call(['node',str(Path(__file__).with_name('dependencies.mjs')),str(js)])
+        subprocess.check_call(['node',str(Path(__file__).with_name('components_render.mjs')),str(js)])
 
     def test_diagnostics(self):
         for file,reason in [('extension.json','badManifest'),('history.json','badHistory'),('languages/en.json','badTranslation')]:
