@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.2-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Исправлена установка модуля с папкой assets и именами на кириллице",
+      "en": "Fix installation of modules with assets and Cyrillic folder names"
+    }
+  },
+  {
     "version": "0.18.1-dev",
     "date": "2026-12-15",
     "notes": {

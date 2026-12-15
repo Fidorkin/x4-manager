@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.10.1-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Поддержка пробелов и кириллицы при установке ZIP и копировании модуля",
+      "en": "Support spaces and Cyrillic names in bundled installs and module copies"
+    }
+  },
+  {
     "version": "0.10.0-dev",
     "date": "2026-12-14",
     "notes": {

@@ -422,7 +422,10 @@ def install_factory(app,destination,archive_path):
     if not entry:
         raise ValueError('Not a factory archive for this kit')
     uid,kind,name=entry['id'],entry['kind'],entry['folder']
-    if kind not in ('module','extension') or not re.fullmatch('[a-zA-Z0-9_-]+',name):
+    if (kind not in ('module','extension') or not isinstance(name,str)
+            or not re.fullmatch(r'[\w-][\w .()-]*',name) or name.endswith(('.', ' '))
+            or len(name.encode('utf8'))>255
+            or (kind=='extension' and name in ('languages','scripts','data'))):
         raise ValueError('Invalid factory entry')
     base=p.child(app,'modules')
     if kind=='module':
@@ -492,7 +495,7 @@ def detach_module(app,relative):
         remap={info['id']:p.local_id('module')}
         cards={}
         for child in stage.iterdir():
-            if not child.is_dir() or child.name.startswith('.') or child.name in ('languages','scripts','data'):
+            if not child.is_dir() or child.name.startswith('.') or p.module_files(child):
                 continue
             uid=p.metadata(child,'extension')['id']
             if uid in cards:

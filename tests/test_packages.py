@@ -102,3 +102,53 @@ class Distribution(unittest.TestCase):
             with zipfile.ZipFile(next(root.glob('x4.module.system-*.zip'))) as z:
                 self.assertEqual(z.read('icon.svg'),b'<svg/>')
                 self.assertFalse(any(f.startswith('Klipper/') for f in z.namelist()))
+
+    def test_module_assets_after_reinstall(self):
+        import shutil
+        import subprocess
+        from unittest.mock import patch
+        from installer.build import build
+        from updater import components as c
+        def customized(target):
+            build(target)
+            folder=target/'modules/System'
+            icons=folder/'assets/icons'
+            icons.mkdir(parents=True)
+            (icons/'значок.svg').write_text('<svg/>')
+            (folder/'Klipper').rename(folder/'Мой Klipper')
+            folder.rename(target/'modules/Моя система')
+        with tempfile.TemporaryDirectory() as work, patch('installer.package.build',customized),patch.object(c,'idle'):
+            root=Path(work)
+            dist=root/'dist'
+            package(dist)
+            kit=root/'kit'
+            with zipfile.ZipFile(next(dist.glob('x4.manager-*.zip'))) as z:
+                z.extractall(kit)
+            app=root/'app'
+            shutil.copytree(kit,app)
+            shutil.rmtree(app/'modules')
+            (app/'modules').mkdir()
+            def install(uid,to):
+                return c.action(app,'factory',to,next(dist.glob(uid+'-*.zip')))
+            dest=install('x4.module.system','modules')
+            self.assertEqual(dest,'modules/Моя система')
+            ext=install('x4.extension.klipper',dest)
+            self.assertEqual(ext,dest+'/Мой Klipper')
+            self.assertEqual(p.scan(app)[3],[])
+            shutil.copytree(app/dest,app/'modules/Копия')
+            c.action(app,'detach-module','modules/Копия')
+            after=root/'reinstalled'
+            subprocess.check_call([sys.executable,'-B','installer/stage.py',str(after),'--from-tree',str(app)],cwd=str(kit))
+            for folder in (dest,'modules/Копия'):
+                self.assertEqual((after/folder/'assets/icons/значок.svg').read_text(),'<svg/>')
+            self.assertEqual(p.scan(after)[2]['x4.extension.klipper'],after/ext)
+            self.assertEqual(p.scan(after)[3],[])
+
+    def test_assets_named_extension(self):
+        from installer.build import build
+        with tempfile.TemporaryDirectory() as work:
+            app=Path(work)/'app'
+            build(app)
+            folder=app/'modules/System'
+            (folder/'Klipper').rename(folder/'assets')
+            self.assertEqual(p.scan(app)[2]['x4.extension.klipper'],folder/'assets')

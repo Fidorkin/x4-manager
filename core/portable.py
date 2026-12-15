@@ -131,6 +131,12 @@ def alias(identity):
     return 'local-' + hashlib.sha256(identity.encode()).hexdigest()[:24]
 
 
+def module_files(folder):
+    # An existing extension named assets still owns its manifest.
+    return (folder.name in ('languages','data','scripts') or
+            (folder.name=='assets' and not (folder/'extension.json').is_file()))
+
+
 def scan(app,exclude=None,initialize=True,problems=None):
     modules, items, paths, errors, seen = {}, {}, {}, [], {}
     core = child(app, 'core')
@@ -174,7 +180,7 @@ def scan(app,exclude=None,initialize=True,problems=None):
             if p.is_symlink() and not p.name.startswith('.'):
                 report(problems,app,p,'linkSkipped')
                 continue
-            if p==exclude or p.name.startswith('.') or p.name in ('languages','data','scripts') or p.is_symlink() or not p.is_dir():
+            if p==exclude or p.name.startswith('.') or module_files(p) or p.is_symlink() or not p.is_dir():
                 continue
             try:
                 item = metadata(p, 'extension',codes)
