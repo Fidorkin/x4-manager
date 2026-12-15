@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.31-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Обновление, откат и импорт данных прерываются, если файлы расширения изменились при подготовке замены",
+      "en": "Updates, rollbacks and data imports stop if extension files change while the replacement is being prepared"
+    }
+  },
+  {
     "version": "0.18.30-dev",
     "date": "2026-12-15",
     "notes": {

@@ -48,7 +48,7 @@ def space(path, needed):
         raise OSError('Not enough free space')
 
 
-def files(folder):
+def files(folder, include_dirs=False):
     if folder.is_symlink() or not folder.is_dir():
         raise ValueError('Unsafe directory')
     for root,dirs,names in os.walk(str(folder),onerror=fail):
@@ -56,12 +56,33 @@ def files(folder):
             path = Path(root) / entry
             if path.is_symlink() or not (path.is_dir() or path.is_file()):
                 raise ValueError('Unsafe file: '+entry)
-            if path.is_file():
+            if include_dirs or path.is_file():
                 yield path
 
 
 def fail(err):
     raise err
+
+
+def directory_state(folder):
+    def stamp(path):
+        st=path.lstat()
+        if not (stat.S_ISDIR(st.st_mode) or stat.S_ISREG(st.st_mode)):
+            raise ValueError('Unsafe directory entry')
+        return (st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns)
+
+    state={Path('.'):stamp(folder)}
+    state.update((path.relative_to(folder),stamp(path)) for path in files(folder,include_dirs=True))
+    return state
+
+
+def require_unchanged(folder,before):
+    try:
+        if directory_state(folder)==before:
+            return
+    except (OSError,ValueError):
+        pass
+    raise SelectionChanged('Extension files changed during preparation')
 
 
 def archive(folder, target, private=False):
@@ -342,9 +363,13 @@ def install(app,package,destination,update=False,rollback=False,expected=None):
                 raise ValueError('Verify the official package checksum first')
         if not rollback and not uid.startswith('x4.'):
             raise ValueError('Use a backup for local restore')
-        list(files(target))
+        before=directory_state(target)
         idle()
-        shutil.copytree(str(prefs(target)),str(stage/'data'))
+        data=target/'data'
+        if data.exists():
+            shutil.copytree(str(p.child(target,'data')),str(stage/'data'))
+        else:
+            prefs(stage)
         preserve_languages(target,stage,rollback)
         hook(stage,'update')
         root=p.child(app,'backups')/uid
@@ -358,6 +383,10 @@ def install(app,package,destination,update=False,rollback=False,expected=None):
                 raise ValueError('Backup cannot be restored')
             expired=rotation_plan(root,uid)
             idle()
+            _,active,paths,issues=p.scan(app,initialize=False)
+            if issues or paths.get(uid)!=target or not any(x['permanent_id']==uid for x in active.values()):
+                raise SelectionChanged('Updated extension is no longer active')
+            require_unchanged(target,before)
             exchange(target,stage)
             try:
                 _,active,_,errors=p.scan(app)
@@ -763,6 +792,7 @@ def data_backup_state(app,info):
 def import_data(app,folder,info,source,undo=False):
     if source.stat().st_size>LIMIT:
         raise ValueError('Data archive limit')
+    original=directory_state(folder)
     idle()
     with tempfile.TemporaryDirectory(dir=str(p.child(app,'temp')),prefix='x4-') as tmp:
         stage=Path(tmp)
@@ -784,6 +814,7 @@ def import_data(app,folder,info,source,undo=False):
         root.mkdir(exist_ok=True)
         root=p.child(app/'backups',info['id'])
         idle()
+        require_unchanged(folder,original)
         exchange(current,incoming)
         try:
             os.replace(str(before),str(root/'data-before-import.zip'))

@@ -14,7 +14,7 @@
  let needsRefresh=false;
  let modeSaved=false;
  let error=null;
- const refreshErrors=new Set(["catalog_changed","catalog_unavailable","invalid_catalog","invalid_destination",
+ const refreshErrors=new Set(["selection_changed","catalog_changed","catalog_unavailable","invalid_catalog","invalid_destination",
    "invalid_size","server_disabled","updates_disabled","developer_access_required"]);
  async function call(action,data={}){
    let response;
@@ -61,6 +61,7 @@
        developer_access_required:tr("На принтере нет действующего ключа разработчика.","A valid developer key is required on the printer."),
        installation_client_only:tr("Откройте настройки с компьютера установки.","Use the computer that installed Manager."),
        catalog_changed:tr("Версия или каталог изменились. Обновите список.","Version or catalog changed. Refresh the list."),
+       selection_changed:tr("Файлы расширения изменились. Проверьте версии перед повторной попыткой.","Extension files changed. Check versions before retrying."),
        checksum_mismatch:tr("Контрольная сумма ZIP не совпала. Установка отменена.","ZIP checksum mismatch. Installation cancelled."),
        printer_or_component_unavailable:tr("Проверьте состояние печати и доступность Moonraker.","Check the print state and Moonraker connection.")
      };
