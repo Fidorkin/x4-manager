@@ -201,7 +201,10 @@
         if(!conflicts.length){
           add("data-export","Экспорт данных","Export data");
           add("data-import","Импорт данных","Import data");
-          if(row.previousData)add("data-undo","Заменить данные предыдущей копией","Replace data with previous copy");
+          if(row.previousDataState==="invalid")actions.append(el("small",label("Копия данных повреждена или недоступна. Текущие данные сохранены.","Data backup is damaged or unavailable. Current data is unchanged.")));
+          if(row.previousDataState==="incompatible")actions.append(el("small",label("Копия данных относится к другой версии расширения.","Data backup belongs to a different extension version.")));
+          if(row.previousDataState==="empty")add("data-undo","Вернуть пустую папку данных","Restore empty data folder");
+          else if(row.previousData)add("data-undo","Заменить данные предыдущей копией","Replace data with previous copy");
         }
         if(conflicts.length)add("detach","Сделать независимой копией","Make independent");
         add("trash","В корзину","Move to trash");

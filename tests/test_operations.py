@@ -416,3 +416,23 @@ class Operations(unittest.TestCase):
         self.assertEqual(p.language(dest,'lv')['title'],'Mans Klipper')
         self.assertNotEqual(p.read(dest/'extension.json')['id'],'x4.extension.klipper')
         self.assertFalse((dest/'data/value').exists())
+
+    def test_backup_crc_and_cache(self):
+        info=p.read(self.src/'extension.json')
+        root=self.app/'backups'/info['id']
+        root.mkdir()
+        path=root/'data-before-import.zip'
+        with zipfile.ZipFile(path,'w',zipfile.ZIP_STORED) as out:
+            out.writestr('x4-data.json',c.json.dumps(dict(format='x4-data-1',id=info['id'],version=info['version'])))
+            out.writestr('data/value','profile-A')
+        self.assertEqual(c.data_backup_state(self.app,info),'ready')
+        hits=c.inspect_data_backup.cache_info().hits
+        self.assertEqual(c.data_backup_state(self.app,info),'ready')
+        self.assertGreater(c.inspect_data_backup.cache_info().hits,hits)
+        corrupt=root/'replacement'
+        corrupt.write_bytes(path.read_bytes().replace(b'profile-A',b'profile-B'))
+        corrupt.replace(path)
+        self.assertEqual(c.data_backup_state(self.app,info),'invalid')
+        with self.assertRaises(ValueError):
+            self.run_op('data-undo',self.rel)
+        self.assertEqual((self.src/'data/value').read_text(),'kept')

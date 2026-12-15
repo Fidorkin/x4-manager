@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.10.4-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Проверка целостности и совместимости копии данных перед восстановлением",
+      "en": "Verify data backup integrity and compatibility before restore"
+    }
+  },
+  {
     "version": "0.10.3-dev",
     "date": "2026-12-15",
     "notes": {

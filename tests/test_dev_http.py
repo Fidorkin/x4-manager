@@ -116,14 +116,33 @@ with patch.object(controls.c,'idle'):
     assert call('POST','/api/components','data-import',data=blob,extra=headers)[0]==200
     assert file.read_text()=='first'
     rows=json.loads(call('POST','/api/components','list')[1])['rows']
-    assert next(x['previousData'] for x in rows if x['path']==path)
+    def data_row():
+        return next(x for x in json.loads(call('POST','/api/components','list')[1])['rows'] if x['path']==path)
+    assert data_row()['previousDataState']=='ready'
+    backup=c.previous_data(root,data_row()['id'])
+    saved=backup.read_bytes()
+    manifest=root/path/'extension.json'
+    original=manifest.read_bytes()
+    manifest.write_text(json.dumps(dict(json.loads(original),version='0.99.0')))
+    assert data_row()['previousDataState']=='incompatible' and not data_row()['previousData']
+    assert op('data-undo',path=path)==400
+    assert backup.read_bytes()==saved and file.read_text()=='first'
+    manifest.write_bytes(original)
+    assert data_row()['previousData']
+    backup.write_bytes(b'broken')
+    assert data_row()['previousDataState']=='invalid' and not data_row()['previousData']
+    assert op('data-undo',path=path)==400 and file.read_text()=='first'
+    backup.write_bytes(saved)
+    assert data_row()['previousData']
     assert op('data-undo',path=path)==200
     assert file.read_text()=='second'
     file.unlink()
     assert call('POST','/api/components','data-import',data=blob,extra=headers)[0]==200
+    assert data_row()['previousDataState']=='empty'
     assert file.read_text()=='first'
     assert op('data-undo',path=path)==200
     assert not file.exists()
+    assert data_row()['previousDataState']=='ready'
     assert op('data-undo',path=path)==200
     assert file.read_text()=='first'
     # Make the local copy depend on Klipper and add one indirect dependency.

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.2",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Настройки показывают причину недоступности восстановления и отдельно обозначают пустую копию",
+      "en": "Explain unavailable restores and label empty backups"
+    }
+  },
+  {
     "version": "0.11.1",
     "date": "2026-12-15",
     "notes": {

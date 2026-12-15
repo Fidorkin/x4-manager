@@ -1,6 +1,7 @@
 """Local management for a staged X4 tree. No shell code is executed from archives."""
 import argparse
 import hashlib
+from functools import lru_cache
 import io
 import ctypes
 import fcntl
@@ -576,6 +577,56 @@ def previous_data(app,uid):
     return None
 
 
+@lru_cache(maxsize=32)
+def inspect_data_backup(path,uid,version,stamp):
+    # The stamp invalidates cached CRC checks on writes and atomic replacements.
+    if stamp[-1]>LIMIT:
+        return 'invalid'
+    with zipfile.ZipFile(path) as src:
+        entries=src.infolist()
+        if len(entries)>1024 or sum(f.file_size for f in entries)>LIMIT:
+            return 'invalid'
+        seen=set()
+        has_files=False
+        for item in entries:
+            name=Path(item.filename)
+            if (not name.parts or name in seen or '..' in name.parts or
+                    len(name.parts)>12 or chr(92) in item.filename or
+                    stat.S_ISLNK(item.external_attr>>16)):
+                return 'invalid'
+            seen.add(name)
+            if item.filename=='x4-data.json':
+                if item.file_size>65536:
+                    return 'invalid'
+            elif name.parts[0]!='data' or (len(name.parts)==1 and not item.is_dir()):
+                return 'invalid'
+            elif not item.is_dir():
+                has_files=True
+        if len(seen)<2 or src.testzip() is not None:
+            return 'invalid'
+        meta=json.loads(src.read('x4-data.json').decode('utf8'))
+        kind='x4-data-1' if has_files else 'x4-empty-backup-1'
+        if not isinstance(meta,dict) or not isinstance(meta.get('version'),str):
+            return 'invalid'
+        if meta!=dict(format=kind,id=uid,version=meta['version']):
+            return 'invalid'
+        if meta['version']!=version:
+            return 'incompatible'
+        return 'ready' if has_files else 'empty'
+
+
+def data_backup_state(app,info):
+    try:
+        path=previous_data(app,info['id'])
+        if path is None:
+            return 'none'
+        st=path.stat()
+        stamp=(st.st_dev,st.st_ino,st.st_mtime_ns,st.st_ctime_ns,st.st_size)
+        return inspect_data_backup(path,info['id'],info['version'],stamp)
+    except p.ERRORS+(zipfile.BadZipFile,RuntimeError,zlib.error,EOFError):
+        return 'invalid'
+
+
 def import_data(app,folder,info,source,undo=False):
     if source.stat().st_size>LIMIT:
         raise ValueError('Data archive limit')
@@ -644,8 +695,8 @@ def action(app,cmd,relative='',arg=None):
         return export_data(folder,info,Path(arg))
     if cmd=='data-undo':
         source=previous_data(app,uid)
-        if not source:
-            raise ValueError('Missing backup')
+        if not source or data_backup_state(app,info) not in ('ready','empty'):
+            raise ValueError('Missing or incompatible backup')
         return import_data(app,folder,info,source,undo=True)
     if cmd=='data-import':
         return import_data(app,folder,info,Path(arg))
