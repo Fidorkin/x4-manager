@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.0-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Проверка комплекта ZIP и сравнение с предыдущими каталогами",
+      "en": "Check ZIP distributions and compare earlier catalogs"
+    }
+  },
+  {
     "version": "0.17.0-dev",
     "date": "2026-12-15",
     "notes": {

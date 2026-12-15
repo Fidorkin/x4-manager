@@ -11,6 +11,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from build import build, VERSION, ROOT, registry as p
 sys.path.insert(0,str(ROOT/'updater'))
 from components import files
+from verify import verify
 
 
 def pack(folder,dest,identity,version):
@@ -70,6 +71,7 @@ def package(dest):
         rows.insert(0,pack(app,stage,'x4.manager',VERSION))
         p.write(stage/'catalog.json',rows)
         (stage/'SHA256SUMS').write_text(''.join(i['sha256']+'  '+i['filename']+'\n' for i in rows))
+        verify(stage)
         stage.rename(dest)
 
 
