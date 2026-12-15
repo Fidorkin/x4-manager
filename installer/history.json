@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.21-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Повторная загрузка раздела версий после ошибки",
+      "en": "Retry loading the release panel after an error"
+    }
+  },
+  {
     "version": "0.18.20-dev",
     "date": "2026-12-15",
     "notes": {

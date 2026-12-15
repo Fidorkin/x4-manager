@@ -14,9 +14,16 @@
  let modeSaved=false;
  let error=null;
  async function call(action,data={}){
-   const response=await fetch("/api/components",{method:"POST",headers:{"X-X4-Action":action,"Content-Type":"application/json"},body:JSON.stringify(data)});
-   const result=await response.json();
-   if(!response.ok)throw Error(result.error);
+   let response;
+   try{
+     response=await fetch("/api/components",{method:"POST",headers:{"X-X4-Action":action,"Content-Type":"application/json"},body:JSON.stringify(data)});
+   }catch{
+     throw Error("manager_unreachable");
+   }
+   let result;
+   try{result=await response.json()}
+   catch{throw Error("invalid_response")}
+   if(!response.ok)throw Error(result?.error||"invalid_response");
    return result;
  }
  async function run(work){
@@ -40,6 +47,9 @@
      status.textContent=tr("Проверка…","Checking…");
    }else if(error){
      const errors={
+       manager_unreachable:tr("Не удалось связаться с менеджером.","Could not reach Manager."),
+       catalog_unavailable:tr("Сервер каталога сейчас недоступен. Повторите проверку позже.","The catalog server is unavailable. Try checking again later."),
+       invalid_response:tr("Менеджер вернул неожиданный ответ.","Manager returned an unexpected response."),
        server_disabled:tr("Включите подключение к серверу в настройках.","Enable server access in settings."),
        updates_disabled:tr("Выдача обновлений отключена.","Updates disabled by server."),
        developer_access_required:tr("На принтере нет действующего ключа разработчика.","A valid developer key is required on the printer."),
@@ -60,7 +70,17 @@
      status.textContent=catalog&&!catalog.data.items.length
        ? tr("Для установленных расширений пока нет выпусков.","No releases for installed extensions yet.") : "";
    }
-   if(mode===null)return;
+   if(mode===null){
+     if(error){
+       const retry=node("button",tr("Повторить загрузку","Retry loading"));
+       retry.type="button";
+       retry.onclick=loadMode;
+       controls.replaceChildren(retry);
+     }else{
+       controls.replaceChildren();
+     }
+     return;
+   }
    const select=node("select");
    select.setAttribute("aria-label",tr("Режим работы","Mode"));
    const modes=[["standard",tr("Обычный","Standard")],["tester",tr("Тестировщик","Tester")],["developer",tr("Разработчик","Developer")]];
@@ -114,15 +134,16 @@
      rows.append(row);
    }
  }
- render();
- box.ontoggle=()=>{
-   if(!box.open)return;
-   render();
-   run(async()=>{
+ function loadMode(){
+   return run(async()=>{
      const state=await call("list");
      if(mode!==state.mode)catalog=null;
      mode=state.mode;
    });
+ }
+ render();
+ box.ontoggle=()=>{
+   if(box.open)loadMode();
  };
  new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
 })();

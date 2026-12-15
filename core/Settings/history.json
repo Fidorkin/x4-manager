@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.14",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Подсказки при недоступности менеджера или сервера каталога",
+      "en": "Explain when Manager or the catalog server is unavailable"
+    }
+  },
+  {
     "version": "0.11.13",
     "date": "2026-12-15",
     "notes": {
