@@ -464,3 +464,51 @@ class Operations(unittest.TestCase):
         with zipfile.ZipFile(root/'1.zip','w') as out:
             out.write(self.src/'extension.json','extension.json')
         self.assertEqual(c.backup_list(self.app,uid),[])
+
+    def test_retention_prioritizes_valid_backups(self):
+        uid='x4.extension.klipper'
+        root=self.app/'backups'/uid
+        root.mkdir()
+        for name in ('10.zip','20.zip'):
+            c.archive(self.src,root/name,True)
+        (root/'30.zip').write_bytes(b'broken')
+        private=root/'data-before-import.zip'
+        private.write_bytes(b'private')
+        with patch.object(c.time,'time_ns',return_value=40):
+            c.install(self.app,self.zip,self.rel,True,expected=c.checksum(self.zip))
+        self.assertEqual([x['file'] for x in c.backup_list(self.app,uid)],['40.zip','20.zip','10.zip'])
+        self.assertFalse((root/'30.zip').exists())
+        self.assertEqual(private.read_bytes(),b'private')
+
+    def test_retention_after_clock_reset(self):
+        uid='x4.extension.klipper'
+        root=self.app/'backups'/uid
+        root.mkdir()
+        for name in ('10.zip','20.zip','30.zip'):
+            c.archive(self.src,root/name,True)
+        (self.src/'data/value').write_text('just before update')
+        with patch.object(c.time,'time_ns',return_value=5):
+            c.install(self.app,self.zip,self.rel,True,expected=c.checksum(self.zip))
+            with zipfile.ZipFile(root/'5.zip') as archive:
+                self.assertEqual(archive.read('data/value'),b'just before update')
+            c.install(self.app,self.zip,self.rel,True,expected=c.checksum(self.zip))
+        self.assertTrue((root/'6.zip').is_file())
+        self.assertEqual(len(c.backup_list(self.app,uid)),3)
+
+    def test_backup_cleanup_retry(self):
+        uid='x4.extension.klipper'
+        root=self.app/'backups'/uid
+        root.mkdir()
+        for name in ('10.zip','20.zip','30.zip'):
+            c.archive(self.src,root/name,True)
+        unlink=Path.unlink
+        def fail_one(path,*args,**kwargs):
+            if path==root/'10.zip':
+                raise PermissionError('busy')
+            return unlink(path,*args,**kwargs)
+        with patch.object(Path,'unlink',fail_one):
+            c.install(self.app,self.zip,self.rel,True,expected=c.checksum(self.zip))
+        self.assertEqual(len(list(root.glob('*.zip'))),4)
+        c.install(self.app,self.zip,self.rel,True,expected=c.checksum(self.zip))
+        self.assertEqual(len(list(root.glob('*.zip'))),3)
+        self.assertFalse((root/'10.zip').exists())

@@ -174,16 +174,54 @@ def inspect_extension_backup(path,uid,stamp):
         return meta['version']
 
 
+def numbered_backups(root):
+    paths=[f for f in root.glob('*.zip') if re.fullmatch(r'[0-9]{1,19}[.]zip',f.name)
+           and not f.is_symlink() and f.is_file()]
+    return sorted(paths,key=lambda f:int(f.stem),reverse=True)
+
+
+def rotation_plan(root,uid):
+    # Reserve one slot for the pending archive, regardless of the printer clock.
+    paths=numbered_backups(root)
+    if len(paths)<3:
+        return []
+    ranked=[]
+    for path in paths:
+        try:
+            stamp=backup_stamp(path)
+            valid=bool(inspect_extension_backup(path,uid,stamp))
+        except OSError:
+            # Do not discard an unreadable backup on a transient storage error.
+            return []
+        except (ValueError,TypeError,KeyError,AttributeError,RecursionError,
+                zipfile.BadZipFile,RuntimeError,zlib.error,EOFError):
+            valid=False
+        ranked.append((valid,path,stamp))
+    ranked.sort(key=lambda row:row[0],reverse=True)
+    return [(path,stamp) for _,path,stamp in ranked[2:]]
+
+
+def save_backup(pending,root):
+    timestamp=time.time_ns()
+    if not 0<=timestamp<10**19:
+        raise ValueError('Invalid backup timestamp')
+    for offset in range(1024):
+        if timestamp+offset>=10**19:
+            break
+        target=root/(str(timestamp+offset)+'.zip')
+        if not target.exists() and not target.is_symlink():
+            place(pending,target)
+            return
+    raise FileExistsError('No free backup name')
+
+
 def backup_inventory(app,uid):
     root=p.child(app,'backups')/uid
     if root.is_symlink() or not root.is_dir():
         return [],0
     result=[]
     skipped=0
-    paths=[f for f in root.glob('*.zip') if re.fullmatch(r'[0-9]{1,19}[.]zip',f.name)]
-    for path in sorted(paths,key=lambda f:int(f.stem),reverse=True):
-        if path.is_symlink() or not path.is_file():
-            continue
+    for path in numbered_backups(root):
         try:
             version=inspect_extension_backup(path,uid,backup_stamp(path))
         except p.ERRORS+(zipfile.BadZipFile,RuntimeError,zlib.error,EOFError):
@@ -316,23 +354,24 @@ def install(app,package,destination,update=False,rollback=False,expected=None):
             archive(target,pending,True)
             if not inspect_extension_backup(pending,uid,backup_stamp(pending)):
                 raise ValueError('Backup cannot be restored')
+            expired=rotation_plan(root,uid)
             idle()
             exchange(target,stage)
             try:
                 _,active,_,errors=p.scan(app)
                 if errors or not any(x['permanent_id']==uid for x in active.values()):
                     raise ValueError('Post-install check failed')
-                place(pending,root/(str(time.time_ns())+'.zip'))
+                save_backup(pending,root)
             except Exception:
                 exchange(target,stage)
                 raise
-        copies=[x for x in root.glob('*.zip') if re.fullmatch(r'[0-9]{1,19}[.]zip',x.name)
-                and x.is_file() and not x.is_symlink()]
-        for old in sorted(copies,key=lambda x:int(x.stem))[:-3]:
+        for old,stamp in expired:
             try:
-                old.unlink()
-            except FileNotFoundError:
-                pass
+                if not old.is_symlink() and backup_stamp(old)==stamp:
+                    old.unlink()
+            except OSError:
+                # The update has committed. Retry cleanup on the next rotation.
+                continue
 
 
 def checksum(file):

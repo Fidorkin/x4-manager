@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.10-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Сохранение исправных копий расширений при обновлении и откате",
+      "en": "Preserve valid extension backups during update and rollback"
+    }
+  },
+  {
     "version": "0.18.9-dev",
     "date": "2026-12-15",
     "notes": {

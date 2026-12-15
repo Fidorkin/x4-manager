@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.10.6-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "При очистке приоритет получают исправные архивы и только что созданная копия",
+      "en": "Prioritize valid archives and retain the newly created backup after clock resets"
+    }
+  },
+  {
     "version": "0.10.5-dev",
     "date": "2026-12-15",
     "notes": {
