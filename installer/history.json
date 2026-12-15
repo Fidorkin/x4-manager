@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.20-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "В списке выпусков отображается время последней успешной проверки",
+      "en": "Show the time of the last successful release check"
+    }
+  },
+  {
     "version": "0.18.19-dev",
     "date": "2026-12-15",
     "notes": {

@@ -57,7 +57,7 @@
    }else if(catalog&&needsRefresh){
      status.textContent=tr("Показан предыдущий список. Проверьте версии перед установкой.","Showing the previous list. Check versions before installing.");
    }else{
-     status.textContent=catalog&&!catalog.items.length
+     status.textContent=catalog&&!catalog.data.items.length
        ? tr("Для установленных расширений пока нет выпусков.","No releases for installed extensions yet.") : "";
    }
    if(mode===null)return;
@@ -79,13 +79,21 @@
      needsRefresh=true;
      const result=await call("release-list");
      mode=result.mode;
-     catalog=result;
+     catalog={data:result,checkedAt:new Date()};
      needsRefresh=false;
    });
    controls.replaceChildren(select,load);
    rows.replaceChildren();
    if(!catalog)return;
-   const data=catalog;
+   const {data,checkedAt}=catalog;
+   const displayedTime=new Intl.DateTimeFormat(document.documentElement.lang||undefined,{
+     dateStyle:"medium",timeStyle:"short"
+   }).format(checkedAt);
+   const time=node("time",displayedTime);
+   time.dateTime=checkedAt.toISOString();
+   const checked=node("p",tr("Последняя успешная проверка — ","Last successful check — "));
+   checked.append(time);
+   rows.append(checked);
    const names={current:tr("Актуальная","Current"),archived:tr("Архивная","Archived"),test:tr("Тестовая","Test"),development:tr("В разработке","In development")};
    for(const item of data.items){
      const row=node("div"),title=item.id+" · "+item.version;

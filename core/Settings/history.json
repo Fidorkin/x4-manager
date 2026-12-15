@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.13",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Время относится к отображаемому списку и сохраняется при ошибке повторной проверки",
+      "en": "Keep the check time with the displayed list when a refresh fails"
+    }
+  },
+  {
     "version": "0.11.12",
     "date": "2026-12-15",
     "notes": {
