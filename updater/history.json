@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.10.9-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Перенос проверяет активную папку назначения и совпадения имени после проверки состояния печати",
+      "en": "Recheck the active destination folder and name collisions after checking printer status"
+    }
+  },
+  {
     "version": "0.10.8-dev",
     "date": "2026-12-15",
     "notes": {

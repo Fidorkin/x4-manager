@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.26-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Локальный API повторно проверяет доступность модуля перед переносом расширения",
+      "en": "The local API rechecks destination availability before moving an extension"
+    }
+  },
+  {
     "version": "0.18.25-dev",
     "date": "2026-12-15",
     "notes": {

@@ -447,14 +447,17 @@ def move(app,relative,destination,selection=None):
     parent,target_kind,module=folder_for(app,destination)
     if selection is not None and selection!=(info['id'],module['id']):
         raise SelectionChanged()
-    if kind!='extension' or target_kind!='module' or module.get('disabled') or parent==folder.parent:
+    if kind!='extension' or target_kind!='module' or parent==folder.parent:
         raise ValueError('Choose another active module')
     target=parent/folder.name
-    if any(x.name.casefold()==folder.name.casefold() for x in parent.iterdir()):
-        raise FileExistsError(str(target))
     idle()
+    _,_,paths,_=p.scan(app,initialize=False)
+    if paths.get(module['id'])!=parent:
+        raise SelectionChanged('Destination module is no longer active')
     check_selection(folder,'extension',info['id'])
     check_selection(parent,'module',module['id'])
+    if any(x.name.casefold()==folder.name.casefold() for x in parent.iterdir()):
+        raise FileExistsError(str(target))
     place(folder,target)
     return str(target.relative_to(app))
 
