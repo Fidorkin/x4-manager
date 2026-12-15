@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.16",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "При совпадении ID настройки показывают используемую папку",
+      "en": "Show the folder currently in use when IDs match"
+    }
+  },
+  {
     "version": "0.11.15",
     "date": "2026-12-15",
     "notes": {

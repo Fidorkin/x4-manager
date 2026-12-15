@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.23-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "API 0.11.6-dev указывает активную папку при совпадении ID",
+      "en": "API 0.11.6-dev identifies the active folder when IDs match"
+    }
+  },
+  {
     "version": "0.18.22-dev",
     "date": "2026-12-15",
     "notes": {

@@ -17,7 +17,7 @@ sys.path.insert(0,str(ROOT / 'core'))
 import portable as registry
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.18.22-dev'
+VERSION = '0.18.23-dev'
 
 
 def unpack(raw):
@@ -108,7 +108,7 @@ def build(dest,previous=None):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.2.4-dev',api_version='0.11.5-dev',
+        info.update(installer_version=VERSION, core_version='0.2.4-dev',api_version='0.11.6-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(core / 'build_info.json',info)

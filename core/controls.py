@@ -66,6 +66,7 @@ def inventory(app,problems=None):
                 state=c.data_backup_state(app,info) if kind=='extension' else 'none'
                 backups,skipped=c.backup_inventory(app,info['id']) if kind=='extension' else ([],0)
                 rows.append(dict(path=rel,kind=kind,id=info['id'],disabled=bool(info.get('disabled')),
+                                 active=info['id'] in available and paths.get(info['id'])==path,
                                  missing=missing,parentUnavailable=kind=='extension' and folder not in paths.values(),
                                  previousData=state in ('ready','empty'),previousDataState=state,
                                  backups=backups,skippedBackups=skipped))

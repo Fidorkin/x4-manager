@@ -125,6 +125,11 @@
         const conflicts=rows.filter(x=>x.kind===row.kind&&x.kind!=="trash"&&x.id===row.id&&x.path!==row.path);
         if(conflicts.length){
           group.append(el("p",label("Тот же ID у ","Same ID as ")+conflicts.map(x=>x.path).join(", ")));
+          const translations=messages();
+          const activeCopy=[row,...conflicts].find(candidate=>candidate.active);
+          group.append(el("small",activeCopy
+            ? translations.duplicateActive+" · "+activeCopy.path
+            : translations.duplicateNoActive));
           group.append(el("small",label("Выберите копию, которой нужен новый ID. Данные и переводы сохранятся. Дубликаты расширений станут локальными без системных действий.","Choose the copy that needs a new ID. Data and translations stay intact. Duplicate extensions become local copies without system actions.")));
         }
         const actions=el("div","");

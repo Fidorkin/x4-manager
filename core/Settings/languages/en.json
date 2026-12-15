@@ -25,5 +25,7 @@
   "restoreChoose": "Choose another module",
   "restoreNoTarget": "Enable or create a module with room for this folder name.",
   "restoreAction": "Restore",
-  "selectionChanged": "The module or extension changed. Refresh the page and select the folder again."
+  "selectionChanged": "The module or extension changed. Refresh the page and select the folder again.",
+  "duplicateActive": "Folder currently in use",
+  "duplicateNoActive": "Manager is not currently using a folder with this ID."
 }
