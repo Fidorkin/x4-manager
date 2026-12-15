@@ -1,5 +1,6 @@
 """Management endpoints, restricted to the installation client and same origin."""
 import fcntl
+import hashlib
 import json
 import shutil
 import zipfile
@@ -17,7 +18,25 @@ import catalog
 import http.client
 
 
+def impact(app,relative):
+    folder,kind,info=c.folder_for(app,relative)
+    _,before,paths,_=p.scan(app,initialize=False)
+    _,after,_,_=p.scan(app,exclude=folder,initialize=False)
+    affected=[]
+    for key in sorted(before.keys()-after.keys()):
+        item=before[key]
+        path=paths[item['permanent_id']]
+        if path!=folder:
+            affected.append(dict(path=str(path.relative_to(app)),id=item['permanent_id'],
+                                 inside=kind=='module' and path.parent==folder))
+    state=[relative,info['id'],info['version'],affected]
+    token=hashlib.sha256(json.dumps(state,sort_keys=True).encode()).hexdigest()
+    return dict(affected=affected,token=token)
+
+
 def inventory(app):
+    modules,items,paths,_=p.scan(app,initialize=False)
+    available={m['id'] for m in modules.values()}|{item['permanent_id'] for item in items.values()}
     rows = []
     parents = [app/'core/Home']
     for path in sorted(p.child(app,'modules').iterdir()):
@@ -31,7 +50,10 @@ def inventory(app):
             try:
                 rel=str(path.relative_to(app))
                 _,kind,info=c.folder_for(app,rel)
+                requires=info.get('requires',[])
+                missing=[x for x in requires if isinstance(x,str) and x not in available] if isinstance(requires,list) else []
                 rows.append(dict(path=rel,kind=kind,id=info['id'],disabled=bool(info.get('disabled')),
+                                 missing=missing,parentUnavailable=kind=='extension' and folder not in paths.values(),
                                  previousData=kind=='extension' and bool(c.previous_data(app,info['id'])),
                                  backups=c.backup_list(app,info['id']) if kind=='extension' else []))
             except p.ERRORS:
@@ -67,7 +89,7 @@ def handle(handler,guard,lock):
             else:
                 result=catalog.update(APP,body,lock)
             return handler._send_json(200,result)
-        if command not in ('list','factory','create-module','move','disable','enable','detach','detach-module','trash','restore','discard','purge','rollback','export','data-export','data-import','data-undo','install') or not 0<length<=c.LIMIT:
+        if command not in ('list','impact','factory','create-module','move','disable','enable','detach','detach-module','trash','restore','discard','purge','rollback','export','data-export','data-import','data-undo','install') or not 0<length<=c.LIMIT:
             raise ValueError('Invalid request')
         with lock, (p.child(APP,'temp')/'.lock').open('a') as fd:
             fcntl.flock(fd,fcntl.LOCK_EX)
@@ -93,6 +115,8 @@ def handle(handler,guard,lock):
                 if not isinstance(body,dict):
                     raise ValueError('Invalid request')
                 name=body.get('path','')
+                if command=='impact':
+                    return handler._send_json(200,impact(APP,name))
                 if command=='list':
                     return handler._send_json(200,dict(rows=inventory(APP),mode=catalog.settings(APP),factory=(APP/'core/factory.json').is_file()))
                 if command in ('export','data-export'):
@@ -110,6 +134,10 @@ def handle(handler,guard,lock):
                         return
                 if body.get('confirm') is not True:
                     raise ValueError('Confirmation required')
+                if command in ('disable','trash','purge'):
+                    preview=impact(APP,name)
+                    if (preview['affected'] or 'impact' in body) and body.get('impact')!=preview['token']:
+                        return handler._send_json(409,dict(error='impact_changed',**preview))
                 c.action(APP,command,name,body.get("destination") if command in ("move","restore","rollback") else None)
         handler._send_json(200,{'ok':True})
     except catalog.CatalogError as err:

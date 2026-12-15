@@ -99,7 +99,7 @@ def alias(identity):
     return 'local-' + hashlib.sha256(identity.encode()).hexdigest()[:24]
 
 
-def scan(app):
+def scan(app,exclude=None,initialize=True):
     modules, items, paths, errors, seen = {}, {}, {}, [], {}
     core = child(app, 'core')
     base = child(app, 'modules')
@@ -115,9 +115,9 @@ def scan(app):
     candidates = [child(core, 'Home'), child(core, 'Settings')] + sorted(base.iterdir())
     for folder in candidates:
         try:
-            if folder.name.startswith('.') or folder.is_symlink() or not folder.is_dir():
+            if folder==exclude or folder.name.startswith('.') or folder.is_symlink() or not folder.is_dir():
                 continue
-            if folder.parent == base and not any(folder.iterdir()):
+            if initialize and folder.parent == base and not any(folder.iterdir()):
                 init(folder)
             module = metadata(folder, 'module',codes)
             key = module['id'].split('.',2)[2] if module['id'].startswith('x4.') else alias(module['id'])
@@ -134,7 +134,7 @@ def scan(app):
             errors.append(str(folder.relative_to(app)))
             continue
         for p in children:
-            if p.name.startswith('.') or p.name in ('languages','data','scripts') or p.is_symlink() or not p.is_dir():
+            if p==exclude or p.name.startswith('.') or p.name in ('languages','data','scripts') or p.is_symlink() or not p.is_dir():
                 continue
             try:
                 item = metadata(p, 'extension',codes)
@@ -240,7 +240,7 @@ def render(asset, hashes):
         source = re.sub(r'/\*extension:([a-z0-9-]+)\*/',lambda m:parts.get(m[1],{}).get('client.js',''),source)
         source = source.replace('/*extension-locales*/',json.dumps({k:v['locales'] for k,v in items.items()}))
         favorites={lang:mods['settings']['locales'][lang] for lang in languages(app)} if 'settings' in mods else {}
-        source=source.replace('/*favorite-labels*/null',json.dumps(favorites))
+        source=source.replace('/*favorite-labels*/null',json.dumps(favorites)).replace('/*dependency-labels*/null',json.dumps(favorites))
         messages = {}
         for lang in languages(app):
             labels = language(app / 'core',lang)

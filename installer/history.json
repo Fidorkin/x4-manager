@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.16.0-dev",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Проверка влияния отключения и удаления на зависимые расширения",
+      "en": "Preview effects on dependent extensions before disabling or deleting"
+    }
+  },
+  {
     "version": "0.15.1-dev",
     "date": "2026-12-15",
     "notes": {

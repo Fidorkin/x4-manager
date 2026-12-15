@@ -80,6 +80,11 @@ for name in ['index.html','app.js']:
         self.assertEqual(r.read(dst/'modules/System/Klipper/history.json'),original)
         self.assertEqual(r.read(dst/'modules/System/Linux/history.json'),custom)
 
+    def test_dependency_warnings(self):
+        js=self.app/'rendered.js'
+        js.write_bytes(r.render(self.app/'core/web/app.js',{}))
+        subprocess.check_call(['node',str(Path(__file__).with_name('dependencies.mjs')),str(js)])
+
     def test_faults(self):
         shutil.copytree(str(self.src),str(self.mods/'Equipment/Copy'))
         (self.mods/'System/Broken').mkdir()

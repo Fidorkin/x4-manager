@@ -1,0 +1,11 @@
+import {readFileSync} from "node:fs";
+import {runInNewContext} from "node:vm";
+import assert from "node:assert/strict";
+const source=readFileSync(process.argv[2],"utf8");
+const ctx={document:{documentElement:{lang:"ru"}}};
+runInNewContext(source.slice(source.indexOf("  const dependencyLabels="),source.indexOf("  async function send(action")),ctx);
+const affected=[{inside:false,path:"modules/Печать/Датчик"},{inside:true,path:"modules/System/Klipper"}];
+assert.equal(ctx.warnings([]),"");
+assert.equal(ctx.warnings(affected),"Карточки этого модуля станут недоступны\n• modules/System/Klipper\nТакже перестанут работать зависимые карточки\n• modules/Печать/Датчик");
+ctx.document.documentElement.lang="de";
+assert.equal(ctx.warnings(affected.slice(0,1)),"Dependent cards will also stop working\n• modules/Печать/Датчик");

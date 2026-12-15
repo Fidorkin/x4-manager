@@ -3,5 +3,10 @@
   "favorites": "Favorites",
   "favorite": "Add to favorites",
   "unfavorite": "Remove from favorites",
-  "orderHelp": "Drag the nine dots with a mouse or finger. Hold near an edge to scroll. Use ↑ and ↓ on a keyboard."
+  "orderHelp": "Drag the nine dots with a mouse or finger. Hold near an edge to scroll. Use ↑ and ↓ on a keyboard.",
+  "moduleImpact": "Cards in this module will become unavailable",
+  "dependencyImpact": "Dependent cards will also stop working",
+  "missingDependencies": "Unavailable dependencies",
+  "parentUnavailable": "Parent module unavailable",
+  "impactChanged": "Dependencies changed. Reopen settings and review the list."
 }

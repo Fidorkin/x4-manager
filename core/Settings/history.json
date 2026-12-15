@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.10.0",
+    "date": "2026-12-15",
+    "notes": {
+      "ru": "Предупреждения о зависимых карточках и причинах их недоступности",
+      "en": "Warn about dependent cards and show why they are unavailable"
+    }
+  },
+  {
     "version": "0.9.0",
     "date": "2026-12-15",
     "notes": {

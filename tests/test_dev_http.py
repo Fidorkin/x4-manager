@@ -119,6 +119,48 @@ with patch.object(controls.c,'idle'):
     assert next(x['previousData'] for x in rows if x['path']==path)
     assert op('data-undo',path=path)==200
     assert file.read_text()=='second'
+    # Make the local copy depend on Klipper and add one indirect dependency.
+    dep=root/'modules/Copy/Klipper/extension.json'
+    data=json.loads(dep.read_text())
+    data['requires']=['x4.extension.klipper']
+    dep.write_text(json.dumps(data))
+    def preview(path):
+        status,body=call('POST','/api/components','impact',data=json.dumps(dict(path=path)))
+        assert status==200
+        return json.loads(body)
+    old=preview(path)
+    assert [r['path'] for r in old['affected']]==['modules/Copy/Klipper']
+    assert op('disable',path=path)==409
+    assert op('trash',path=path)==409
+    assert op('purge',path=path)==409
+    assert (root/path).exists()
+    extra=root/'modules/Мастерская/Датчик'
+    controls.p.init(extra,'extension')
+    info=controls.p.read(extra/'extension.json')
+    info['requires']=[data['id']]
+    controls.p.write(extra/'extension.json',info)
+    untouched=root/'modules/Untouched'
+    untouched.mkdir()
+    new=preview(path)
+    assert not list(untouched.iterdir())
+    assert len(new['affected'])==2
+    assert op('disable',path=path,impact=old['token'])==409
+    assert not json.loads((root/path/'extension.json').read_text()).get('disabled')
+    mod=preview('modules/System')
+    assert [r['path'] for r in mod['affected'] if r['inside']]==[path]
+    assert len(mod['affected'])==3
+    assert op('disable',path='modules/System',impact=mod['token'])==200
+    rows=json.loads(call('POST','/api/components','list')[1])['rows']
+    assert next(x['parentUnavailable'] for x in rows if x['path']==path)
+    assert next(x['missing'] for x in rows if x['path']=='modules/Copy/Klipper')==['x4.extension.klipper']
+    assert next(x['missing'] for x in rows if x['path']=='modules/Мастерская/Датчик')==[data['id']]
+    assert op('enable',path='modules/System')==200
+    assert len(m.sync()['items'])==4
+    assert op('trash',path=path,impact=preview(path)['token'])==200
+    assert len(m.sync()['items'])==1
+    token=next((root/'trash').iterdir()).name
+    assert op('restore',path=token)==200
+    assert len(m.sync()['items'])==4
 http.shutdown()
 http.server_close()
 '''],cwd=str(app/'core'))

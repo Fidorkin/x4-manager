@@ -13,11 +13,23 @@
   const title=()=>summary.textContent=label("Модули, расширения и корзина","Modules, extensions and trash");
   title();
   const hex=s=>Array.from(new TextEncoder().encode(s),x=>x.toString(16).padStart(2,"0")).join("");
-  async function send(action,path="",file,destination){
+  const dependencyLabels=/*dependency-labels*/null;
+  const messages=()=>dependencyLabels[document.documentElement.lang]||dependencyLabels.en;
+  function warnings(affected){
+    const t=messages();
+    const lines=[];
+    for(const inside of [true,false]){
+      const group=affected.filter(item=>item.inside===inside);
+      if(group.length)lines.push(inside?t.moduleImpact:t.dependencyImpact,...group.map(x=>"• "+x.path));
+    }
+    return lines.join("\n");
+  }
+  async function send(action,path="",file,destination,impact){
     const headers={"X-X4-Action":action};
     if(action==="data-import")headers["X-X4-Confirm"]="replace-data";
     if(file)headers["X-X4-Module"]=hex(path);
-    const res=await fetch("/api/components",{method:"POST",headers,body:file || JSON.stringify({path,destination,confirm:true})});
+    const res=await fetch("/api/components",{method:"POST",headers,body:file || JSON.stringify({path,destination,confirm:true,impact})});
+    if(res.status===409 && (await res.clone().json()).error==="impact_changed")throw Error(messages().impactChanged);
     if(res.status===409 && (await res.clone().json()).error==="name_occupied")
       throw Error(label("Имя папки или ID уже заняты. Проверьте также отключённые компоненты и корзину.","Folder name or ID already in use. Check disabled components and trash too."));
     if((action==="data-import"||action==="data-undo")&&res.status===400)throw Error(label("Нужен архив данных того же расширения и той же версии.","Choose a data archive from this extension and version."));
@@ -88,6 +100,8 @@
         group.append(el("strong",row.kind==="trash"?row.id:row.path));
         if(row.kind==="trash")group.append(el("small",label("В корзине до ","In trash until ")+new Date(row.expires*1000).toLocaleString()));
         else group.append(el("small",row.id));
+        if(row.parentUnavailable)group.append(el("small",messages().parentUnavailable));
+        if(row.missing?.length)group.append(el("small",messages().missingDependencies+" · "+row.missing.map(id=>rows.find(x=>x.kind!=="trash"&&x.id===id)?.path||id).join(", ")));
         const conflicts=rows.filter(x=>x.kind===row.kind&&x.kind!=="trash"&&x.id===row.id&&x.path!==row.path);
         if(conflicts.length){
           group.append(el("p",label("Тот же ID у ","Same ID as ")+conflicts.map(x=>x.path).join(", ")));
@@ -102,10 +116,13 @@
           actions.append(btn);
           async function run(file){
             const prompt=action==="data-import"?label("Заменить все данные расширения из выбранного архива","Replace all extension data from this archive"):action==="data-export"?label("Скачать личные данные расширения, которые могут содержать пароли","Download private extension data that may include passwords"):btn.textContent;
-            if(action!=="export" && !confirm(prompt+" — "+(row.kind==="trash"?row.id:row.path)+(file?" · "+file.name:"")+(select?" · "+select.selectedOptions[0].textContent:"")+"?"))return;
             btn.disabled=true;
             try{
-              const response=await send(action,row.path,file,select?.value||undefined);
+              const check=["disable","trash","purge"].includes(action)?await (await send("impact",row.path)).json():null;
+              const warning=check?warnings(check.affected):"";
+              const question=prompt+" — "+(row.kind==="trash"?row.id:row.path)+(file?" · "+file.name:"")+(select?" · "+select.selectedOptions[0].textContent:"")+"?";
+              if(action!=="export"&&!confirm([question,warning].filter(Boolean).join("\n\n")))return;
+              const response=await send(action,row.path,file,select?.value||undefined,check?.token);
               if(action==="export"||action==="data-export"){
                 const a=el("a","");
                 a.download=row.id+(action==="data-export"?".data.zip":".zip");
