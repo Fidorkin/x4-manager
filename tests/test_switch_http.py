@@ -39,7 +39,7 @@ class LocalService:
                                         cwd=str(self.app/'core'),stderr=subprocess.DEVNULL)
 
     def verify(self,app):
-        info=a.p.read(app/'core/build_info.json')
+        info=a.p.read(a.p.release_file(app,'build_info.json'))
         for _ in range(60):
             if self.proc.poll() is not None:
                 break

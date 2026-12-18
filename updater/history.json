@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.14.1-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Определение пути метаданных сборки и проверенных архивов по схеме установки.",
+      "en": "Resolve installed build and factory metadata paths by layout."
+    }
+  },
+  {
     "version": "0.14.0-dev",
     "date": "2026-12-18",
     "notes": {

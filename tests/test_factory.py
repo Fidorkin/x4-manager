@@ -38,7 +38,7 @@ class Factory(unittest.TestCase):
         self.assertEqual(len(p.scan(self.app)[1]),1)
         for key in ('system','equipment','development'):
             self.install('module.'+key)
-        for key in p.read(self.app/'core/factory.json').values():
+        for key in p.read(p.release_file(self.app,'factory.json')).values():
             if key['kind']=='extension':
                 self.install(key['id'][3:],'core/modules/equipment')
         modules,items,_,issues=p.scan(self.app)
@@ -51,6 +51,14 @@ assert m.sync()['issues']==[]
 assert len(m.sync()['items'])==12
 assert m.web_asset(m.ROOT/'web/index.html').count(b'data-order-id="system-klipper"')==1
 """],cwd=str(self.app/'core'))
+
+    def test_split_factory_metadata(self):
+        from place_runtime import split
+        split(self.app)
+        self.assertEqual(p.release_file(self.app,'factory.json'),self.root/'installer/factory.json')
+        module=self.install('module.system')
+        card=self.install('extension.klipper',module)
+        self.assertEqual(p.scan(self.app)[2]['x4.extension.klipper'],self.app/card)
 
     def test_local_module_reinstall(self):
         target=c.action(self.app,'create-module','Рабочий стол')

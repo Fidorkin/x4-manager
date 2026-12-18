@@ -164,7 +164,7 @@ def handle(handler,guard,lock):
                     return handler._send_json(200,impact(APP,name))
                 if command=='list':
                     problems=[]
-                    return handler._send_json(200,dict(rows=inventory(APP,problems),problems=problems,mode=catalog.settings(APP),factory=(APP/'core/factory.json').is_file()))
+                    return handler._send_json(200,dict(rows=inventory(APP,problems),problems=problems,mode=catalog.settings(APP),factory=p.release_file(APP,'factory.json').is_file()))
                 if command in ('export','data-export'):
                     with tempfile.TemporaryDirectory(dir=str(p.storage(APP,'temp'))) as tmp:
                         target=Path(tmp)/'export.zip'

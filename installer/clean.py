@@ -39,7 +39,7 @@ def check(root,source):
         if not (source/file).is_file() or not (source/file).stat().st_size:
             raise ValueError('Missing file: '+file)
     c.idle()
-    return p.read(source/'core/build_info.json')['installer_version']
+    return p.read(p.release_file(source,'build_info.json'))['installer_version']
 
 
 def privileged(*args):

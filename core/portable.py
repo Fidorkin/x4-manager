@@ -42,6 +42,42 @@ STORAGE_NAMES = ('data','logs','temp','trash','backups')
 STATE_FILES = {'.server-mode':'updater','.uninstall-client':'uninstaller'}
 
 
+def installer_root(app):
+    marker=app/'.split_runtime'
+    if marker.is_symlink():
+        raise ValueError('Unsafe runtime marker')
+    layout=marker.read_text() if marker.is_file() else None
+    if layout not in (None,'','printer_data\n','printer_data\nservices\n',
+                      STATE_LAYOUT,STORAGE_LAYOUT,DOWNLOAD_LAYOUT):
+        raise ValueError('Unknown runtime layout')
+    return (app.parent if layout in ('printer_data\nservices\n',STATE_LAYOUT,STORAGE_LAYOUT,DOWNLOAD_LAYOUT) else app)/'installer'
+
+
+def release_file(app,name):
+    """Use one metadata location, selected by build metadata, never a mixed registry."""
+    if name not in ('build_info.json','factory.json'):
+        raise ValueError('Unknown release metadata')
+    core=child(app,'core')
+    installer=installer_root(app)
+    legacy=core/'build_info.json'
+    new=installer/'build_info.json'
+    if new.exists() or new.is_symlink():
+        child(installer.parent,'installer')
+        if legacy.exists() or legacy.is_symlink():
+            raise ValueError('Two build metadata locations')
+        primary,other=installer,core
+    elif legacy.exists() or legacy.is_symlink():
+        primary,other=core,installer
+    else:
+        raise FileNotFoundError('Missing build metadata')
+    result=primary/name
+    if name!='build_info.json' and ((other/name).exists() or (other/name).is_symlink()):
+        raise ValueError('Factory registry is in the wrong metadata location')
+    if result.is_symlink():
+        raise ValueError('Unsafe release metadata')
+    return result
+
+
 def state_layout(app):
     marker = app/'.split_runtime'
     if marker.is_symlink():

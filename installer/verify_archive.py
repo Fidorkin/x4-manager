@@ -142,7 +142,14 @@ def verify(root,previous=()):
                     if expected_services!=actual_services:
                         raise ValueError('Service file list differs from ZIP')
                 included=embedded(z,hashes)
-                registry=json.loads(z.read('core/factory.json'))
+                location='installer' if 'installer/build_info.json' in hashes else 'core'
+                other='core' if location=='installer' else 'installer'
+                if other+'/build_info.json' in hashes or other+'/factory.json' in hashes:
+                    raise ValueError('Ambiguous release metadata')
+                build=json.loads(z.read(location+'/build_info.json'))
+                if build.get('installer_version')!=v:
+                    raise ValueError('Build metadata version differs from kit')
+                registry=json.loads(z.read(location+'/factory.json'))
                 manifests=[name for name in hashes if
                            (name.startswith('modules/') and
                             (len(Path(name).parts),Path(name).name) in ((3,'module.json'),(4,'extension.json')))

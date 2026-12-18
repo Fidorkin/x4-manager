@@ -44,9 +44,6 @@ def package(dest):
         build(app)
         rows=[]
         factory={}
-        for kind in ('installer','uninstaller','updater'):
-            metadata=p.read(app/kind/(kind+'.json'))
-            rows.append(pack(app/kind,stage,metadata['id'],metadata['version']))
         mods,items,paths,issues=p.scan(app)
         if issues:
             raise ValueError(issues)
@@ -68,7 +65,14 @@ def package(dest):
             rows.append(pack(shell,stage,identity,module['version']))
             if paths[identity] in p.movable_entries(app):
                 factory[rows[-1]['sha256']]=dict(id=identity,kind='module',folder=paths[identity].name,version=module['version'])
-        p.write(app/'core/factory.json',factory)
+        p.write(p.release_file(app,'factory.json'),factory)
+        from layout_runtime import write_service_manifest
+        write_service_manifest(app)
+        service_rows=[]
+        for kind in ('installer','uninstaller','updater'):
+            metadata=p.read(app/kind/(kind+'.json'))
+            service_rows.append(pack(app/kind,stage,metadata['id'],metadata['version']))
+        rows=service_rows+rows
         rows.insert(0,pack(app,stage,'x4.manager',VERSION))
         p.write(stage/'catalog.json',rows)
         (stage/'SHA256SUMS').write_text(''.join(i['sha256']+'  '+i['filename']+'\n' for i in rows))

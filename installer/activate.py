@@ -82,7 +82,7 @@ class Service:
         subprocess.run(['sudo','-n','systemctl',verb,UNIT],check=True,timeout=45)
 
     def verify(self,app):
-        info=p.read(app/'core/build_info.json')
+        info=p.read(p.release_file(app,'build_info.json'))
         for _ in range(12):
             if health(self.host,8088,info):
                 return
@@ -151,7 +151,7 @@ def preflight(root,service,source):
             raise ValueError('Backup directory must share the application filesystem')
     if p.download_layout(app):
         p.download_dir(app)
-        version=backup_version(p.read(app/'core/build_info.json')['installer_version'])
+        version=backup_version(p.read(p.release_file(app,'build_info.json'))['installer_version'])
         for path in (backup/'app',backup/'app'/version):
             if path.exists() or path.is_symlink():
                 if path.resolve()!=path or not path.is_dir() or identity(path)[0]!=identity(app)[0]:
@@ -161,8 +161,8 @@ def preflight(root,service,source):
     if source.resolve()==root.resolve() or source.resolve() in app.resolve().parents:
         raise ValueError('Unpack the kit outside the active installation')
     switch_runtime.validate(app)
-    current=p.read(app/'core/build_info.json')
-    incoming=p.read(source/'core/build_info.json')
+    current=p.read(p.release_file(app,'build_info.json'))
+    incoming=p.read(p.release_file(source,'build_info.json'))
     if not (source/'core/identities.json').is_file():
         raise ValueError('Missing portable component registry')
     if not (app/'core/identities.json').exists() and current.get('installer_version')!='0.3.0-dev':
@@ -194,7 +194,7 @@ def activate(root,service,prepare=stage.stage):
         raise RuntimeError('Pending operation. Use --recover')
     c.idle()
     service.verify(app)
-    version=backup_version(p.read(app/'core/build_info.json')['installer_version']) if p.download_layout(app) else None
+    version=backup_version(p.read(p.release_file(app,'build_info.json'))['installer_version']) if p.download_layout(app) else None
     if version is not None:
         p.download_dir(app)
     backups=backup_parent(root,version,create=True)

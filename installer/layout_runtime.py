@@ -48,7 +48,7 @@ def build_runtime(app):
     (core/'api_server.py').rename(api/'routes.py')
     server = api/'routes.py'
     server.write_text(server.read_text().replace('Path(__file__).with_name("build_info.json")',
-                                                'manager_cards.ROOT / "build_info.json"')
+                                                'manager_cards.portable.release_file(manager_cards.ROOT.parent, "build_info.json")')
                       .replace('Path(__file__).with_name("web")','manager_cards.ROOT / "web"'))
     cards = api/'manager_cards.py'
     cards.write_text(cards.read_text().replace('ROOT = Path(__file__).resolve().parent',
@@ -114,7 +114,8 @@ def build_runtime(app):
             source=source.replace(marker,marker+'\nfrom legacy_context import runtime_paths',1)
         # Shared metadata remains in core until its dedicated path migration.
         if name=='installer_decision.py':
-            source=source.replace('Path(__file__).with_name("build_info.json")','runtime_paths.CORE / "build_info.json"')
+            source=source.replace('from legacy_context import runtime_paths','from legacy_context import runtime_paths\nfrom portable import release_file')
+            source=source.replace('Path(__file__).with_name("build_info.json")','release_file(runtime_paths.APP, "build_info.json")')
         elif name=='install_preflight.py':
             source=source.replace('core_root = Path(__file__).resolve().parent','core_root = runtime_paths.CORE')
         elif name=='installer_lifecycle.py':
@@ -124,6 +125,21 @@ def build_runtime(app):
         compile(source,str(dest),'exec')
         dest.write_text(source)
     (core/'compatibility_matrix.json').rename(app/'installer/compatibility_matrix.json')
+    # The original host report and legacy unit preflight remain core utilities.
+    for name in ('host_report.py','service_unit.py'):
+        filename=core/name
+        source=filename.read_text().replace('from __future__ import annotations',
+                                            'from __future__ import annotations\nfrom portable import release_file')
+        source=source.replace('Path(__file__).with_name("build_info.json")',
+                              'release_file(Path(__file__).resolve().parents[1], "build_info.json")')
+        compile(source,str(filename),'exec')
+        filename.write_text(source)
+    write_service_manifest(app)
+
+
+def write_service_manifest(app):
+    """Refresh after adding immutable installer metadata to a complete kit."""
+    core=app/'core'
     # Generated only after the standalone helper and provisioner are embedded.
     service_files = {path.relative_to(app).as_posix():hashlib.sha256(path.read_bytes()).hexdigest()
                      for name in ('installer','updater','uninstaller')

@@ -18,7 +18,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.26.0-dev'
+VERSION = '0.27.0-dev'
 
 
 def unpack(raw):
@@ -122,10 +122,11 @@ def build(dest,previous=None):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.9.0-dev',api_version='0.13.1-dev',
+        info.update(installer_version=VERSION, core_version='0.10.0-dev',api_version='0.13.2-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
-        registry.write(core / 'build_info.json',info)
+        registry.write(app / 'installer/build_info.json',info)
+        (core / 'build_info.json').unlink()
         page = core / 'web/index.html'
         help_text = registry.read(core/'modules/Settings/languages/ru.json')['orderHelp']
         page.write_text(re.sub(r'(<p [^>]*data-i18n="orderHelp"[^>]*>).*?</p>',

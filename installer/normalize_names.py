@@ -33,7 +33,7 @@ def rename_factory_folder(folder, kind):
 
 
 def normalize_legacy_names(previous, app):
-    version = p.read(previous/'core/build_info.json')['installer_version']
+    version = p.read(p.release_file(previous,'build_info.json'))['installer_version']
     match = re.match(r'^(\d+)\.(\d+)\.(\d+)',version)
     if not match or tuple(map(int,match.groups())) >= (0,19,4):
         return

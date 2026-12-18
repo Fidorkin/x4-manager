@@ -71,7 +71,7 @@ class Migration(unittest.TestCase):
         src.rename(src.with_name('Klipper'))
         parent=src.parent
         parent.rename(parent.with_name('System'))
-        info=old/'core/build_info.json'
+        info=p.release_file(old,'build_info.json')
         p.write(info,dict(p.read(info),installer_version='0.19.3-dev'))
         subprocess.check_call([sys.executable,'-B','installer/stage.py',str(new),'--from-tree',str(old)],cwd=str(kit))
         self.assertEqual((new/'core/modules/system/klipper/data/user').read_text(),'kept')

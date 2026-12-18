@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.27.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Перенос build_info.json и factory.json в installer, сохранение чтения прежней схемы.",
+      "en": "Move build_info.json and factory.json into installer with legacy-path compatibility."
+    }
+  },
+  {
     "version": "0.26.0-dev",
     "date": "2026-12-18",
     "notes": {

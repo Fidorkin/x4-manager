@@ -62,6 +62,27 @@ assert installer_lifecycle.UNIT_TEMPLATE.is_file() and installer_lifecycle.PROXY
 assert home_install.SERVICE_UNIT and callable(test_install_executor._rename_directory_noreplace)
 """],cwd=str(self.app/'core'),check=True)
 
+    def test_metadata_old_and_new_paths(self):
+        from place_runtime import split
+        from layout_runtime import write_service_manifest
+        first=self.app/'installer/build_info.json'
+        legacy=self.app/'core/build_info.json'
+        self.assertEqual(p.release_file(self.app,'build_info.json'),first)
+        shutil.copyfile(str(first),str(legacy))
+        with self.assertRaisesRegex(ValueError,'Two build'):
+            p.release_file(self.app,'build_info.json')
+        first.unlink()
+        self.assertEqual(p.release_file(self.app,'build_info.json'),legacy)
+        write_service_manifest(self.app)
+        split(self.app)
+        a.switch_runtime.validate(self.app)
+        slot=a.activate(self.root,self.service,self.prepare)
+        self.assertEqual(p.release_file(slot,'build_info.json'),slot/'core/build_info.json')
+        self.assertEqual(p.release_file(self.app,'build_info.json'),self.root/'installer/build_info.json')
+        (self.app/'core/factory.json').write_text('{}')
+        with self.assertRaisesRegex(ValueError,'wrong metadata location'):
+            p.release_file(self.app,'factory.json')
+
     def test_split_runtime_rollback(self):
         from place_runtime import split
         split(self.app)
@@ -163,7 +184,7 @@ assert home_install.SERVICE_UNIT and callable(test_install_executor._rename_dire
     def test_versioned_snapshot_and_download_survive_switch(self):
         from place_runtime import split
         split(self.app)
-        version=p.read(self.app/'core/build_info.json')['installer_version']
+        version=p.read(p.release_file(self.app,'build_info.json'))['installer_version']
         download=p.download_dir(self.app)
         (download/'saved.zip').write_bytes(b'local archive')
         before=a.identity(download)

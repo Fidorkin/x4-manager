@@ -277,7 +277,7 @@ def install(app,package,destination,update=False,rollback=False,expected=None):
         unpack(package,stage)
         obj = p.metadata(stage,'extension')
         uid = obj['id']
-        info = p.read(app/'core/build_info.json')
+        info = p.read(p.release_file(app,'build_info.json'))
         if obj.get('core') not in (None,info['core_version'],info.get('base_core')):
             raise ValueError('Incompatible core')
         mods,items,paths,issues = p.scan(app)
@@ -547,7 +547,7 @@ def install_factory(app,destination,archive_path,expected_module=None):
     """Match the exact archive from this distribution before retaining an X4 ID."""
     if archive_path.stat().st_size>LIMIT:
         raise ValueError('Package limit')
-    registry=p.read(p.child(app,'core')/'factory.json')
+    registry=p.read(p.release_file(app,'factory.json'))
     with archive_path.open('rb') as stream:
         payload=stream.read(LIMIT+1)
     if len(payload)>LIMIT:
