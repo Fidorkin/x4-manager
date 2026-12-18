@@ -1,6 +1,5 @@
 import os
 from pathlib import Path
-import hashlib
 import runpy
 import subprocess
 import sys
@@ -28,8 +27,7 @@ class Clean(unittest.TestCase):
         sysroot=self.base/'fake-system'
         sysroot.mkdir()
         state=sysroot/'ledger'
-        launcher_hash=hashlib.sha256((self.kit/'api/start_HTTP_server.py').read_bytes()).hexdigest()
-        self.fs=dict(ROOT=self.root,API_SHA256=launcher_hash,SERVICE=sysroot/'manager.service',SUDOERS=sysroot/'sudoers',
+        self.fs=dict(ROOT=self.root,SERVICE=sysroot/'manager.service',SUDOERS=sysroot/'sudoers',
                      HELPER=str(sysroot/'helper'),RULE=state/'ufw.json',LEDGER=state/'changes.json')
         for mock in (patch.multiple(u,**self.fs),patch.object(u,'idle'),patch.object(clean.c,'idle'),
                      patch.object(u,'run',side_effect=self.command),patch.object(u.shutil,'which',return_value=None),
@@ -98,7 +96,7 @@ class Clean(unittest.TestCase):
         self.assertEqual(set(mods),{'home','settings'})
         self.assertEqual(set(items),{'home-printer'})
         self.assertFalse(issues)
-        subprocess.check_call([sys.executable,'-B','-c',"""import manager_cards as m,subprocess
+        subprocess.check_call([sys.executable,'-B','-c',"""import runtime_paths,manager_cards as m,subprocess
 assert len(m.sync()['items'])==1
 subprocess.run(['node','--check'],input=m.web_asset(m.ROOT/'web/app.js'),check=True)
 """],cwd=str(self.root/'app/core'))

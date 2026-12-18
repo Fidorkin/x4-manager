@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.20.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Чистая установка размещает API и адаптеры рядом с app. Переключение учитывает три каталога.",
+      "en": "Place API and adapters beside app and journal all three directories."
+    }
+  },
+  {
     "version": "0.19.4-dev",
     "date": "2026-12-18",
     "notes": {

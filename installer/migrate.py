@@ -24,7 +24,7 @@ def copy(source,target):
 
 
 def hashes(tree):
-    text=(tree/'core/manager_cards.py').read_text(encoding='utf8')
+    text=p.cards_source(tree).read_text(encoding='utf8')
     for stmt in ast.parse(text).body:
         if isinstance(stmt,ast.Assign) and isinstance(stmt.targets[0],ast.Name) and stmt.targets[0].id=='BUILTIN_HASHES':
             return ast.literal_eval(stmt.value)

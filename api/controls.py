@@ -11,7 +11,7 @@ import time
 import tempfile
 import portable as p
 
-APP = Path(__file__).resolve().parents[1]
+from runtime_paths import APP
 sys.path.insert(0,str(APP/'updater'))
 import components as c
 import catalog

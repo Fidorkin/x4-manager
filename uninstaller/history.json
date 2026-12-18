@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.7.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Удаление учитывает контрольные суммы файлов API и адаптеров.",
+      "en": "Remove API and adapter files by recorded checksums."
+    }
+  },
+  {
     "version": "0.6.1-dev",
     "date": "2026-12-18",
     "notes": {

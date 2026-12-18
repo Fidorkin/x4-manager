@@ -16,6 +16,7 @@ from http.client import HTTPConnection, HTTPException
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 import stage
+import switch_runtime
 import components as c
 import portable as p
 
@@ -100,15 +101,13 @@ def recover(root,service):
         raise ValueError('Invalid recovery record')
     slot=p.child(p.child(root,'backups'),log['backup'])/'app'
     app=root/'app'
-    current=identity(app)
-    swapped=current==log['new'] and identity(slot)==log['old']
-    if swapped:
+    changes=switch_runtime.pending(root,slot.parent,log,identity,rollback=True)
+    if changes:
         service.control('stop')
-        c.exchange(app,slot)
-        sync_dir(root)
-        sync_dir(slot.parent)
-    elif current!=log['old']:
-        raise RuntimeError('Cannot identify previous application')
+        for live,saved in changes:
+            c.exchange(live,saved)
+            sync_dir(root)
+            sync_dir(slot.parent)
     service.control('start')
     service.verify(app)
     clear(root)
@@ -128,14 +127,16 @@ def preflight(root,service,source):
         raise RuntimeError('Atomic directory exchange is unavailable')
     if source.resolve()==root.resolve() or source.resolve() in app.resolve().parents:
         raise ValueError('Unpack the kit outside the active installation')
+    switch_runtime.validate(app)
     current=p.read(app/'core/build_info.json')
     incoming=p.read(source/'core/build_info.json')
     if not (source/'core/identities.json').is_file():
         raise ValueError('Missing portable component registry')
     if not (app/'core/identities.json').exists() and current.get('installer_version')!='0.3.0-dev':
         raise ValueError('Unsupported migration source')
-    for path in ('api/start_HTTP_server.py','core/api_server.py','core/render_interface.py',
-                 'core/manager_cards.py','core/web/index.html',
+    for path in ('api/start_HTTP_server.py','api/routes.py','adapter/adapter_runtime.py',
+                 'adapter/adapter_registry.py','core/runtime_paths.py','core/api_server.py','core/render_interface.py',
+                 'api/manager_cards.py','core/web/index.html',
                  'core/web/app.css','core/web/app.js','installer/stage.py','uninstaller/cleanup.py'):
         if not (source/path).is_file() or (source/path).stat().st_size==0:
             raise ValueError('Missing or empty file: '+path)
@@ -172,14 +173,16 @@ def activate(root,service,prepare=stage.stage):
         prepare(slot,app)
         if identity(app)!=old:
             raise RuntimeError('Application changed during staging')
+        record['runtime']=switch_runtime.prepare(app,slot,identity)
         record['new']=identity(slot)
         p.write(root/PENDING,record)
         sync_dir(target)
         sync_dir(root)
         c.idle()
-        c.exchange(app,slot)
-        sync_dir(target)
-        sync_dir(root)
+        for live,saved in switch_runtime.pending(root,target,record,identity,rollback=False):
+            c.exchange(live,saved)
+            sync_dir(target)
+            sync_dir(root)
         service.control('start')
         service.verify(app)
     except BaseException:

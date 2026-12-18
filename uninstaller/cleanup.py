@@ -16,18 +16,16 @@ import time
 import types
 
 LINKS_SOURCE = None
-API_SOURCE = None
-API_SHA256 = None
+RUNTIME_SOURCE = None
 if LINKS_SOURCE is not None:
     system_links = types.ModuleType('x4_system_links')
     exec(compile(LINKS_SOURCE, 'system_links.py', 'exec'), system_links.__dict__)
-    remove_API_launcher = types.ModuleType('x4_remove_API_launcher')
-    exec(compile(API_SOURCE, 'remove_API_launcher.py', 'exec'), remove_API_launcher.__dict__)
-elif __package__:
-    from . import remove_API_launcher, system_links
 else:
-    import remove_API_launcher
-    import system_links
+    RUNTIME_SOURCE = Path(__file__).with_name('remove_runtime.py').read_text()
+    if __package__:
+        from . import system_links
+    else:
+        import system_links
 
 ROOT = Path("/home/mks/x4-manager")
 HELPER = "/usr/local/sbin/x4-manager-maintenance"
@@ -205,6 +203,8 @@ def cleanup(mask):
     if mask & 1:
         remove_firewall()
         run("systemctl", "disable", "--now", UNIT)
+        subprocess.run(['/usr/bin/python3','-I','-B','-',str(ROOT)],
+                       input=RUNTIME_SOURCE.encode(),check=True,cwd='/')
         SERVICE.unlink()
         run("systemctl", "daemon-reload")
         LEDGER.unlink()
@@ -212,7 +212,6 @@ def cleanup(mask):
             RULE.parent.rmdir()
         remove(ROOT / "app")
         system_links.remove(ROOT, link_targets())
-        remove_API_launcher.remove(ROOT, API_SHA256)
     if mask & 1:
         SUDOERS.unlink()
         Path(HELPER).unlink()

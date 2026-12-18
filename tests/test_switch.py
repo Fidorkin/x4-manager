@@ -42,6 +42,17 @@ class Switch(unittest.TestCase):
         build(new,old)
         (new/'new').touch()
 
+    def test_split_runtime_rollback(self):
+        from place_runtime import split
+        split(self.app)
+        before={name:a.identity(self.root/name) for name in ('app','adapter','api')}
+        self.service.fail=True
+        with self.assertRaises(RuntimeError):
+            a.activate(self.root,self.service,self.prepare)
+        for name,value in before.items():
+            self.assertEqual(a.identity(self.root/name),value)
+        self.assertFalse((self.root/a.PENDING).exists())
+
     def test_backup(self):
         folder=self.app/'core/modules/system/klipper'
         folder.rename(self.app/'core/modules/equipment/Renamed')

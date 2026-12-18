@@ -120,6 +120,15 @@ def verify(root,previous=()):
             if data['version']!=v or data['id']!=('x4.installer' if uid=='x4.manager' else uid):
                 raise ValueError('Wrong component identity: '+path.name)
             if uid=='x4.manager':
+                if 'core/runtime_files.json' in hashes:
+                    expected_runtime=json.loads(z.read('core/runtime_files.json'))
+                    actual_runtime={name:value.hex() for name,value in hashes.items()
+                                    if name.startswith(('api/','adapter/'))}
+                    if expected_runtime!=actual_runtime:
+                        raise ValueError('Runtime file list differs from ZIP')
+                    for item in json.loads(z.read('adapter/manifest.json'))['adapters']:
+                        if actual_runtime.get('adapter/'+item['descriptor'])!=item['sha256']:
+                            raise ValueError('Invalid adapter descriptor checksum')
                 included=embedded(z,hashes)
                 registry=json.loads(z.read('core/factory.json'))
                 manifests=[name for name in hashes if

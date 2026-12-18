@@ -310,7 +310,7 @@ def install(app,package,destination,update=False,rollback=False,expected=None):
         if uid.startswith('x4.'):
             # Core embeds renderer checksums. A new renderer requires a matching core.
             import ast
-            runtime=(app/'core/manager_cards.py').read_text(encoding='utf8')
+            runtime=p.cards_source(app).read_text(encoding='utf8')
             hashes=next(ast.literal_eval(stmt.value) for stmt in ast.parse(runtime).body
                         if isinstance(stmt,ast.Assign) and isinstance(stmt.targets[0],ast.Name)
                         and stmt.targets[0].id=='BUILTIN_HASHES')

@@ -35,6 +35,14 @@ def child(base, name):
     return p
 
 
+def cards_source(app):
+    if (app/'.split_runtime').is_file():
+        return child(app.parent,'api')/'manager_cards.py'
+    if (app/'api/manager_cards.py').is_file():
+        return child(app,'api')/'manager_cards.py'
+    return child(app,'core')/'manager_cards.py'
+
+
 def module_root(app):
     core = child(app, 'core')
     target = core / 'modules'

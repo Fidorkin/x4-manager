@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.10.19-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Сверка расширений учитывает расположение API.",
+      "en": "Resolve the API location for extension checks."
+    }
+  },
+  {
     "version": "0.10.18-dev",
     "date": "2026-12-18",
     "notes": {

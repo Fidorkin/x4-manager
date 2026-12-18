@@ -13,7 +13,7 @@ import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 import activate as a
-import place_API_launcher
+import place_runtime
 import stage
 import components as c
 import portable as p
@@ -28,7 +28,8 @@ def check(root,source):
     if not (source/'manager-cards.json').is_file():
         raise ValueError('An unpacked development package is required')
     c.space(root.parent,sum(f.stat().st_size for f in c.files(source)))
-    for file in ('api/start_HTTP_server.py','core/api_server.py','core/render_interface.py',
+    for file in ('api/start_HTTP_server.py','api/routes.py','adapter/adapter_runtime.py',
+                 'adapter/adapter_registry.py','core/runtime_paths.py','core/api_server.py','core/render_interface.py',
                  'core/web/app.js','core/web/index.html','core/web/app.css',
                  'core/identities.json','installer/provision.py','uninstaller/cleanup.py'):
         if not (source/file).is_file() or not (source/file).stat().st_size:
@@ -54,11 +55,13 @@ def install(root,source,host,client,core_only=False):
         root.mkdir(mode=0o700)
     app=root/'app'
     installed=None
-    launcher=None
+    split=False
     try:
         stage.stage(app)
         installed=a.identity(app)
-        launcher=place_API_launcher.install(root,app)
+        place_runtime.split(app)
+        split=True
+        a.switch_runtime.validate(app)
         if core_only:
             for folder in p.movable_entries(app):
                 shutil.rmtree(str(folder))
@@ -69,10 +72,9 @@ def install(root,source,host,client,core_only=False):
         # Keep the application if privileged cleanup could not safely finish.
         unit=Path('/etc/systemd/system')/a.UNIT
         if installed and not unit.exists() and not unit.is_symlink() and a.identity(app)==installed:
+            if split:
+                place_runtime.join(app)
             shutil.rmtree(str(app))
-            if launcher is not None:
-                launcher.unlink()
-                launcher.parent.rmdir()
         if created and not any(root.iterdir()):
             root.rmdir()
         raise

@@ -32,7 +32,7 @@ class DevTree(unittest.TestCase):
         self.assertFalse(issues)
         self.assertEqual(items['system-klipper']['module'],r.alias(uid))
         self.assertEqual((paths['x4.extension.klipper'] / 'data/preferences').read_text(),'kept')
-        code = """import manager_cards as m
+        code = """import runtime_paths,manager_cards as m
 assert len(m.sync()['items'])==12
 for name in ['index.html','app.js']:
  data=m.web_asset(m.ROOT/'web'/name)
