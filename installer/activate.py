@@ -134,7 +134,8 @@ def preflight(root,service,source):
         raise ValueError('Missing portable component registry')
     if not (app/'core/identities.json').exists() and current.get('installer_version')!='0.3.0-dev':
         raise ValueError('Unsupported migration source')
-    for path in ('api/start_HTTP_server.py','api/routes.py','adapter/adapter_runtime.py',
+    for path in ('printer_data/printer_data.py','printer_data/printer_stack.py','updater/printer_recovery.py',
+                 'api/start_HTTP_server.py','api/routes.py','adapter/adapter_runtime.py',
                  'adapter/adapter_registry.py','core/runtime_paths.py','core/api_server.py','core/render_interface.py',
                  'api/manager_cards.py','core/web/index.html',
                  'core/web/app.css','core/web/app.js','installer/stage.py','uninstaller/cleanup.py'):

@@ -56,6 +56,24 @@ def build_runtime(app):
     # Older launchers and diagnostics import api_server from the core directory.
     (core/'api_server.py').write_text('import runtime_paths\nfrom routes import *\n'
                                      'if __name__ == "__main__":\n    raise SystemExit(main())\n')
+    # Diagnostic collection has its own runtime directory; recovery remains opt-in.
+    diagnostic = app/'printer_data'
+    diagnostic.mkdir()
+    (core/'printer_data.py').rename(diagnostic/'printer_data.py')
+    (core/'printer_stack_recovery.py').rename(app/'updater/printer_recovery.py')
+    cli = core/'manager_installer_cli.py'
+    cli.write_text(cli.read_text().replace('from __future__ import annotations',
+                                            'from __future__ import annotations\nimport runtime_paths')
+                   .replace('from printer_stack_recovery import','from printer_recovery import'))
+    # Preserve the old recovery import for base tooling without duplicating implementation.
+    (core/'printer_stack_recovery.py').write_text('import runtime_paths\nfrom printer_recovery import *\n')
+    # The collector is independent of root privileges; stack inspection is exposed separately.
+    (diagnostic/'printer_stack.py').write_text(
+        '"""Factory software inspection; changes require the separate recovery command."""\n'
+        'from printer_recovery import check_printer_stack, inspect_factory_archive\n')
+    diagnostic_hashes = {path.relative_to(app).as_posix():hashlib.sha256(path.read_bytes()).hexdigest()
+                         for path in diagnostic.iterdir() if path.is_file()}
+    (core/'printer_data_files.json').write_text(json.dumps(diagnostic_hashes,sort_keys=True,indent=2))
     hashes = {}
     for directory in (api,adapter):
         for path in directory.rglob('*'):

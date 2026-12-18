@@ -129,6 +129,12 @@ def verify(root,previous=()):
                     for item in json.loads(z.read('adapter/manifest.json'))['adapters']:
                         if actual_runtime.get('adapter/'+item['descriptor'])!=item['sha256']:
                             raise ValueError('Invalid adapter descriptor checksum')
+                if 'core/printer_data_files.json' in hashes:
+                    expected_data=json.loads(z.read('core/printer_data_files.json'))
+                    actual_data={name:value.hex() for name,value in hashes.items()
+                                 if name.startswith('printer_data/')}
+                    if expected_data!=actual_data or not {'printer_data/printer_data.py','printer_data/printer_stack.py'}<=set(actual_data):
+                        raise ValueError('Diagnostic file list differs from ZIP')
                 included=embedded(z,hashes)
                 registry=json.loads(z.read('core/factory.json'))
                 manifests=[name for name in hashes if

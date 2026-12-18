@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.21.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Диагностика в printer_data; чистая установка выносит её рядом с app, обновление сохраняет прежнюю схему.",
+      "en": "Place diagnostics in printer_data; split on clean installs and preserve prior layouts on upgrades."
+    }
+  },
+  {
     "version": "0.20.0-dev",
     "date": "2026-12-18",
     "notes": {

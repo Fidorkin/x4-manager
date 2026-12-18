@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Код восстановления ПО принтера вынесен из ядра в updater/printer_recovery.py.",
+      "en": "Move printer software recovery out of core into updater/printer_recovery.py."
+    }
+  },
+  {
     "version": "0.10.19-dev",
     "date": "2026-12-18",
     "notes": {

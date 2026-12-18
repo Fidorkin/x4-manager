@@ -58,6 +58,8 @@ class Clean(unittest.TestCase):
         self.assertIn(('systemctl','enable','--now',u.UNIT),self.commands)
         self.assertTrue((self.root/'api/start_HTTP_server.py').is_file())
         self.assertFalse((self.root/'app/api/start_HTTP_server.py').exists())
+        self.assertTrue((self.root/'printer_data/printer_data.py').is_file())
+        self.assertFalse((self.root/'app/printer_data').exists())
         for target in u.link_targets(include_firewall=False):
             self.assertEqual(os.readlink(self.root/'Link'/target.relative_to('/')),str(target))
         self.assertFalse((self.root/'Link'/u.RULE.relative_to('/')).is_symlink())

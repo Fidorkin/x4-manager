@@ -45,13 +45,34 @@ class Switch(unittest.TestCase):
     def test_split_runtime_rollback(self):
         from place_runtime import split
         split(self.app)
-        before={name:a.identity(self.root/name) for name in ('app','adapter','api')}
+        before={name:a.identity(self.root/name) for name in ('app','adapter','api','printer_data')}
         self.service.fail=True
         with self.assertRaises(RuntimeError):
             a.activate(self.root,self.service,self.prepare)
         for name,value in before.items():
             self.assertEqual(a.identity(self.root/name),value)
         self.assertFalse((self.root/a.PENDING).exists())
+
+    def test_legacy_split_keeps_diagnostics_inside_app(self):
+        from place_runtime import LEGACY, split, placed
+        split(self.app,LEGACY)
+        old=self.app/'core/printer_data_files.json'
+        old.unlink()
+        shutil.rmtree(str(self.app/'printer_data'))
+        a.activate(self.root,self.service,self.prepare)
+        self.assertEqual(placed(self.app),LEGACY)
+        self.assertTrue((self.app/'printer_data/printer_data.py').is_file())
+        self.assertFalse((self.root/'printer_data').exists())
+
+    def test_diagnostic_changes_prevent_switch(self):
+        from place_runtime import split
+        split(self.app)
+        updated=self.root/'printer_data/printer_data.py'
+        original=updated.read_bytes()
+        updated.write_bytes(original+b'\n# local change\n')
+        with self.assertRaisesRegex(ValueError,'diagnostic files'):
+            a.switch_runtime.validate(self.app)
+        self.assertEqual(updated.read_bytes(),original+b'\n# local change\n')
 
     def test_backup(self):
         folder=self.app/'core/modules/system/klipper'

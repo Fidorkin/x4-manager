@@ -1,4 +1,4 @@
-"""Remove only recorded, unmodified API and adapter files as the workspace owner."""
+"""Remove only recorded, unmodified API, adapter and diagnostic files as the workspace owner."""
 import hashlib
 import json
 import os
@@ -22,10 +22,26 @@ def remove(root):
     if manifest.resolve()!=manifest or manifest.stat().st_size>1048576:
         raise ValueError('Invalid runtime file list')
     files = json.loads(manifest.read_text())
+    marker = app/'.split_runtime'
+    if marker.is_symlink():
+        raise ValueError('Unsafe runtime marker')
+    layout = marker.read_text()
+    if layout not in ('','printer_data\n'):
+        raise ValueError('Unknown runtime layout')
+    allowed = ('api','adapter')
+    if layout == 'printer_data\n':
+        diagnostic = app/'core/printer_data_files.json'
+        if diagnostic.resolve()!=diagnostic or diagnostic.stat().st_size>1048576:
+            raise ValueError('Invalid diagnostic file list')
+        extra = json.loads(diagnostic.read_text())
+        if any(Path(name).parts[:1]!=('printer_data',) for name in extra):
+            raise ValueError('Unexpected diagnostic path')
+        files.update(extra)
+        allowed += ('printer_data',)
     directories = set()
     for relative,digest in files.items():
         name = Path(relative)
-        if name.is_absolute() or '..' in name.parts or len(name.parts)<2 or name.parts[0] not in ('api','adapter'):
+        if name.is_absolute() or '..' in name.parts or len(name.parts)<2 or name.parts[0] not in allowed:
             raise ValueError('Unexpected runtime path')
         path = root/name
         if path.resolve()!=path:

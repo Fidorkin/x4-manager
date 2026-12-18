@@ -28,7 +28,8 @@ def check(root,source):
     if not (source/'manager-cards.json').is_file():
         raise ValueError('An unpacked development package is required')
     c.space(root.parent,sum(f.stat().st_size for f in c.files(source)))
-    for file in ('api/start_HTTP_server.py','api/routes.py','adapter/adapter_runtime.py',
+    for file in ('printer_data/printer_data.py','printer_data/printer_stack.py','updater/printer_recovery.py',
+                 'api/start_HTTP_server.py','api/routes.py','adapter/adapter_runtime.py',
                  'adapter/adapter_registry.py','core/runtime_paths.py','core/api_server.py','core/render_interface.py',
                  'core/web/app.js','core/web/index.html','core/web/app.css',
                  'core/identities.json','installer/provision.py','uninstaller/cleanup.py'):

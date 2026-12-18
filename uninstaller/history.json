@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.7.1-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Удаление учитывает отдельно размещённые файлы диагностики, проверяя контрольные суммы.",
+      "en": "Remove split diagnostic files only when their checksums match."
+    }
+  },
+  {
     "version": "0.7.0-dev",
     "date": "2026-12-18",
     "notes": {
