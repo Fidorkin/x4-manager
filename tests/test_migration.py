@@ -20,10 +20,10 @@ class Migration(unittest.TestCase):
         old,kit,new,again=[self.root/x for x in ('old','kit','new','again')]
         build(old)
         build(kit)
-        folder=Path('modules/Equipment/Мой Klipper')
+        folder=Path('core/modules/Equipment/Мой Klipper')
         local=old/folder
-        (old/'modules/System/Klipper').rename(local)
-        stock=kit/'modules/System/Klipper'
+        (old/'core/modules/System/Klipper').rename(local)
+        stock=kit/'core/modules/System/Klipper'
         p.write(local/'languages/en.json',{'title':'Custom','nested':{'keep':'Mine'}})
         p.write(stock/'languages/en.json',{'title':'Default','nested':{'keep':'Default','add':'New'}})
         p.write(stock/'languages/de.json',{'title':'Dienst'})
@@ -32,16 +32,18 @@ class Migration(unittest.TestCase):
         p.write(local/'extension.json',dict(p.read(local/'extension.json'),disabled=True))
         (local/'data').mkdir(exist_ok=True)
         (local/'data/extension.json').write_text('private')
-        private=old/'modules/Equipment/data'
+        private=old/'core/modules/Equipment/data'
         private.mkdir(exist_ok=True)
         (private/'extension.json').write_text('private')
-        other=old/'modules/System/Linux'
+        other=old/'core/modules/System/Linux'
         p.write(other/'extension.json',dict(p.read(other/'extension.json'),version='0.9.9'))
-        p.write(kit/'modules/System/Linux/languages/de.json',{'title':'Linux'})
+        p.write(kit/'core/modules/System/Linux/languages/de.json',{'title':'Linux'})
+        (old/'core/modules').rename(old/'modules')
+        local=old/'modules/Equipment/Мой Klipper'
         for source,target in ((old,new),(new,again)):
             subprocess.check_call([sys.executable,'-B','installer/stage.py',str(target),'--from-tree',str(source)],cwd=str(kit))
             dest=target/folder
-            self.assertEqual((target/'modules/Equipment/data/extension.json').read_text(),'private')
+            self.assertEqual((target/'core/modules/Equipment/data/extension.json').read_text(),'private')
             self.assertEqual(p.read(dest/'languages/en.json'),{'title':'Custom','nested':{'keep':'Mine','add':'New'}})
             defaults=p.read(dest/'.defaults.json')
             self.assertEqual(defaults['en']['nested'],{'add':'New'})
@@ -53,8 +55,8 @@ class Migration(unittest.TestCase):
             self.assertEqual(p.read(dest/'languages/lv.json')['title'],'Mans')
             self.assertEqual((dest/'data/extension.json').read_text(),'private')
             self.assertEqual(p.read(dest/'extension.json'),p.read(local/'extension.json'))
-            self.assertFalse((target/'modules/System/Klipper').exists())
-            self.assertFalse((target/'modules/System/Linux/languages/de.json').exists())
+            self.assertFalse((target/'core/modules/System/Klipper').exists())
+            self.assertFalse((target/'core/modules/System/Linux/languages/de.json').exists())
         self.assertFalse((local/'languages/de.json').exists())
 
 
@@ -62,27 +64,27 @@ class Migration(unittest.TestCase):
         old,kit,new=[self.root/x for x in ('old','kit','new')]
         build(old)
         build(kit)
-        (old/'modules/System/Klipper').rename(old/'modules/System/assets')
-        meta=old/'modules/Equipment/module.json'
+        (old/'core/modules/System/Klipper').rename(old/'core/modules/System/assets')
+        meta=old/'core/modules/Equipment/module.json'
         p.write(meta,dict(p.read(meta),version='0.9.9'))
         for module in ('System','Equipment'):
-            folder=kit/'modules'/module/'assets'
+            folder=kit/'core/modules'/module/'assets'
             folder.mkdir()
             (folder/'stock').touch()
         subprocess.check_call([sys.executable,'-B','installer/stage.py',str(new),'--from-tree',str(old)],cwd=str(kit))
-        self.assertTrue((new/'modules/System/assets/extension.json').is_file())
-        self.assertFalse((new/'modules/System/assets/stock').exists())
-        self.assertFalse((new/'modules/Equipment/assets').exists())
+        self.assertTrue((new/'core/modules/System/assets/extension.json').is_file())
+        self.assertFalse((new/'core/modules/System/assets/stock').exists())
+        self.assertFalse((new/'core/modules/Equipment/assets').exists())
 
     def test_module_resources(self):
         old,kit,new=[self.root/x for x in ('old','kit','new')]
         build(old)
         build(kit)
-        previous=old/'modules/Моя система'
-        (old/'modules/System').rename(previous)
-        (previous/'Klipper').rename(old/'modules/Equipment/Klipper')
+        previous=old/'core/modules/Моя система'
+        (old/'core/modules/System').rename(previous)
+        (previous/'Klipper').rename(old/'core/modules/Equipment/Klipper')
         p.write(previous/'module.json',dict(p.read(previous/'module.json'),disabled=True))
-        stock=kit/'modules/System'
+        stock=kit/'core/modules/System'
         for folder in (previous,stock):
             (folder/'assets/icons').mkdir(parents=True)
             (folder/'assets/icons/logo').write_text(folder.name)
@@ -97,7 +99,7 @@ class Migration(unittest.TestCase):
         p.write(stock/'languages/de.json',{'title':'System'})
         p.write(kit/'core/Home/languages/de.json',{'title':'Start'})
         subprocess.check_call([sys.executable,'-B','installer/stage.py',str(new),'--from-tree',str(old)],cwd=str(kit))
-        dest=new/'modules'/previous.name
+        dest=new/'core/modules'/previous.name
         self.assertTrue(p.read(dest/'module.json')['disabled'])
         self.assertEqual(p.read(dest/'languages/en.json'),{'title':'Custom','labels':{'a':'mine','b':'new'}})
         self.assertEqual(p.read(dest/'languages/de.json')['title'],'System')
@@ -109,8 +111,8 @@ class Migration(unittest.TestCase):
         self.assertFalse((previous/'info.txt').exists())
         self.assertFalse((dest/'data/reset').exists())
         self.assertFalse((dest/'Klipper').exists())
-        self.assertTrue((new/'modules/Equipment/Klipper').is_dir())
-        self.assertFalse((new/'modules/System').exists())
+        self.assertTrue((new/'core/modules/Equipment/Klipper').is_dir())
+        self.assertFalse((new/'core/modules/System').exists())
 
 
     def test_existing(self):
@@ -126,12 +128,12 @@ class Migration(unittest.TestCase):
         build(new,old)
         self.assertTrue(dest.exists())
         self.assertEqual(p.scan(new)[1]['system-klipper']['ru'],'Мой Klipper')
-        self.assertEqual((new/'modules/Equipment/Klipper/data/sample').read_text(),'123')
+        self.assertEqual((new/'core/modules/Equipment/Klipper/data/sample').read_text(),'123')
         (new/'core/api_server.py').unlink()
         rebuilt = self.root/'recovery'
         build(rebuilt,new)
         self.assertTrue((rebuilt/'core/api_server.py').is_file())
-        self.assertEqual((rebuilt/'modules/Equipment/Klipper/data/sample').read_text(),'123')
+        self.assertEqual((rebuilt/'core/modules/Equipment/Klipper/data/sample').read_text(),'123')
 
     def test_cleanup(self):
         for owned in (True,False):

@@ -16,7 +16,7 @@ class DevTree(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.app = Path(temp.name) / 'app'
         build(self.app)
-        self.mods = self.app / 'modules'
+        self.mods = self.app / 'core/modules'
         self.src = self.mods / 'System/Klipper'
 
     def test_move(self):
@@ -78,8 +78,8 @@ for name in ['index.html','app.js']:
         r.write(self.mods/'System/Linux/history.json',custom)
         dst=self.app.parent/'next'
         build(dst,self.app)
-        self.assertEqual(r.read(dst/'modules/System/Klipper/history.json'),original)
-        self.assertEqual(r.read(dst/'modules/System/Linux/history.json'),custom)
+        self.assertEqual(r.read(dst/'core/modules/System/Klipper/history.json'),original)
+        self.assertEqual(r.read(dst/'core/modules/System/Linux/history.json'),custom)
 
     def test_dependency_warnings(self):
         js=self.app/'rendered.js'
@@ -96,7 +96,7 @@ for name in ['index.html','app.js']:
                 problems=[]
                 _,active,_,_=r.snapshot(self.app,{},problems=problems,initialize=False)
                 self.assertEqual(len(active),11)
-                self.assertEqual(problems,[dict(path='modules/System/Klipper/'+file,reason=reason)])
+                self.assertEqual(problems,[dict(path='core/modules/System/Klipper/'+file,reason=reason)])
                 self.assertEqual(target.read_text(),'broken test content')
                 target.write_bytes(old)
         problems=[]
@@ -113,7 +113,7 @@ for name in ['index.html','app.js']:
         _,items,paths,_=r.scan(self.app,problems=problems)
         self.assertEqual(len(items),12)
         self.assertEqual(paths['x4.extension.klipper'],self.src)
-        self.assertEqual(problems[0]['path'],'modules/Equipment/BadCopy/extension.json')
+        self.assertEqual(problems[0]['path'],'core/modules/Equipment/BadCopy/extension.json')
 
     def test_renderer_and_dependencies(self):
         file=self.mods/'System/Linux/extension.json'
@@ -122,7 +122,7 @@ for name in ['index.html','app.js']:
         r.write(file,data)
         problems=[]
         _,active,parts,_=r.snapshot(self.app,{'system-klipper':{'card.html':'incorrect'}},problems=problems)
-        self.assertEqual(problems,[dict(path='modules/System/Klipper/card.html',reason='badRenderer')])
+        self.assertEqual(problems,[dict(path='core/modules/System/Klipper/card.html',reason='badRenderer')])
         self.assertNotIn('system-klipper',active)
         self.assertNotIn('system-linux',active)
         self.assertEqual(set(parts),set(active))

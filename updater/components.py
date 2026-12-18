@@ -101,8 +101,10 @@ def folder_for(app, relative):
     name = Path(relative)
     if not name.parts or name.is_absolute() or any(x.startswith('.') for x in name.parts):
         raise ValueError('Path outside components')
-    if name.parts[0]=='modules' and len(name.parts) in (2,3):
-        kind = 'module' if len(name.parts)==2 else 'extension'
+    prefix = p.module_root(app).relative_to(app).parts
+    tail = name.parts[len(prefix):]
+    if name.parts[:len(prefix)] == prefix and len(tail) in (1, 2):
+        kind = 'module' if len(tail) == 1 else 'extension'
     elif name.parts[:2]==('core','Home') and len(name.parts)==3:
         kind = 'extension'
     else:
@@ -396,7 +398,7 @@ def new_module(app,title):
     if (not isinstance(title,str) or title!=title.strip() or
             not re.fullmatch(r'[\w][\w .()-]{0,62}',title) or title.endswith('.')):
         raise ValueError('Enter a single module name')
-    root=p.child(app,'modules')
+    root=p.module_root(app)
     if any(entry.name.casefold()==title.casefold() for entry in root.iterdir()):
         raise FileExistsError(title)
     with tempfile.TemporaryDirectory(dir=str(p.child(app,'temp')),prefix='x4-') as tmp:
@@ -451,7 +453,7 @@ def move(app,relative,destination,selection=None):
 
 def component_modules(app):
     yield p.child(p.child(app,'core'),'Home')
-    for folder in p.child(app,'modules').iterdir():
+    for folder in p.module_root(app).iterdir():
         if not folder.name.startswith('.') and not folder.is_symlink() and folder.is_dir():
             yield folder
 
@@ -493,8 +495,11 @@ def trash_entry(app,token):
     receipt=p.read(root/'receipt.json')
     source=p.child(root,'extension')
     dest=Path(receipt['path'])
-    if (len(dest.parts)!=3 or dest.is_absolute() or any(x.startswith('.') for x in dest.parts)
-            or not (dest.parts[0]=='modules' or dest.parts[:2]==('core','Home'))
+    valid_parent = (
+        len(dest.parts) == 3 and (dest.parts[0] == 'modules' or dest.parts[:2] == ('core', 'Home'))
+        or len(dest.parts) == 4 and dest.parts[:2] == ('core', 'modules')
+    )
+    if (not valid_parent or dest.is_absolute() or any(x.startswith('.') for x in dest.parts)
             or dest.name in ('languages','scripts','data')):
         raise ValueError('Invalid receipt path')
     return root,receipt,source,dest.name
@@ -545,7 +550,7 @@ def install_factory(app,destination,archive_path,expected_module=None):
             or len(name.encode('utf8'))>255
             or (kind=='extension' and name in ('languages','scripts','data'))):
         raise ValueError('Invalid factory entry')
-    base=p.child(app,'modules')
+    base=p.module_root(app)
     if kind=='module':
         if (destination!='modules' or expected_module is not None
                 or uid in ('x4.module.home','x4.module.settings')):
@@ -584,7 +589,7 @@ def install_factory(app,destination,archive_path,expected_module=None):
         if kind=='extension':
             check_destination(app,parent,module['id'],name)
         else:
-            check_name(p.child(app,'modules'),name)
+            check_name(p.module_root(app),name)
         place(stage,parent/name)
     return str((parent/name).relative_to(app))
 

@@ -77,7 +77,7 @@ class HttpSwitch(unittest.TestCase):
         self.service.control('start')
         slot=a.activate(self.root,self.service,self.prepare)
         self.assertTrue((slot/'modules/equipment/system-klipper').is_dir())
-        self.assertTrue((self.app/'modules/Equipment/Klipper').is_dir())
+        self.assertTrue((self.app/'core/modules/Equipment/Klipper').is_dir())
         self.service.verify(self.app)
 
     def test_startup_error_restores_process(self):

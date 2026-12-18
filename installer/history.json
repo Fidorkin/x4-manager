@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.19.2-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Модули в app/core/modules. Перенос прежнего дерева при переустановке.",
+      "en": "Modules in app/core/modules. Move existing component tree during reinstall."
+    }
+  },
+  {
     "version": "0.19.1-dev",
     "date": "2026-12-18",
     "notes": {

@@ -119,10 +119,13 @@ def portable(previous,app):
     aliases=p.read(app/'core/identities.json')
     with tempfile.TemporaryDirectory(dir=str(app.parent)) as tmp:
         base=Path(tmp)
-        for name in ('modules','core/Home'):
-            (base/name).parent.mkdir(exist_ok=True,parents=True)
-            (app/name).rename(base/name)
-            copy(previous/name,app/name)
+        modules=p.module_root(app)
+        old_modules=p.module_root(previous)
+        for source,target in ((old_modules,modules),(previous/'core/Home',app/'core/Home')):
+            saved=base/target.relative_to(app)
+            saved.parent.mkdir(exist_ok=True,parents=True)
+            target.rename(saved)
+            copy(source,target)
         for name in ('data','trash','backups','logs'):
             if (previous/name).is_dir():
                 shutil.rmtree(str(app/name))
@@ -139,14 +142,14 @@ def portable(previous,app):
                 supplement_module(base/name,target)
             else:
                 merge_languages(source,target,target)
-        for parent in [app/'core/Home']+list((app/'modules').iterdir()):
+        for parent in [app/'core/Home']+list(modules.iterdir()):
             if not parent.is_dir() or parent.name.startswith('.'):
                 continue
             module_file=parent/'module.json'
-            if parent.parent==app/'modules' and module_file.is_file():
+            if parent.parent==modules and module_file.is_file():
                 module=p.read(module_file)
                 stock=factory.get(module.get('id'))
-                if stock and stock.parent==app/'modules':
+                if stock and stock.parent==modules:
                     original=base/stock.relative_to(app)
                     if module.get('version')==p.read(original/'module.json')['version']:
                         supplement_module(original,parent)
@@ -215,12 +218,12 @@ def legacy(previous,app):
     ids = {v:k for k,v in p.read(app/'core/identities.json').items()}
     _,_,paths,_ = p.scan(app)
     used = set()
-    for module in p.child(previous,'modules').iterdir():
+    for module in p.module_root(previous).iterdir():
         if not module.is_dir() or module.name.startswith('.'):
             continue
         target = paths.get('x4.module.'+module.name)
         if not target:
-            target = app/'modules'/module.name
+            target = p.module_root(app)/module.name
             if target.exists():
                 raise ValueError('Duplicate module: '+module.name)
             p.init(target)

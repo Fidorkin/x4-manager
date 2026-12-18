@@ -43,14 +43,14 @@ class Switch(unittest.TestCase):
         (new/'new').touch()
 
     def test_backup(self):
-        folder=self.app/'modules/System/Klipper'
-        folder.rename(self.app/'modules/Equipment/Renamed')
+        folder=self.app/'core/modules/System/Klipper'
+        folder.rename(self.app/'core/modules/Equipment/Renamed')
         (self.app/'core/Settings/releases.js').unlink()
-        (self.app/'modules/Equipment/Renamed/data/user').write_text('kept')
+        (self.app/'core/modules/Equipment/Renamed/data/user').write_text('kept')
         slot=a.activate(self.root,self.service,self.prepare)
         self.assertEqual(a.identity(slot),self.original)
         self.assertTrue((self.app/'core/Settings/releases.js').exists())
-        self.assertEqual((self.app/'modules/Equipment/Renamed/data/user').read_text(),'kept')
+        self.assertEqual((self.app/'core/modules/Equipment/Renamed/data/user').read_text(),'kept')
         self.assertFalse((self.root/a.PENDING).exists())
 
     def test_unhealthy(self):
@@ -69,7 +69,7 @@ class Switch(unittest.TestCase):
         self.assertEqual(a.identity(self.app),self.original)
 
     def test_edited_asset(self):
-        file=self.app/'modules/System/Klipper/card.html'
+        file=self.app/'core/modules/System/Klipper/card.html'
         file.write_text('custom')
         with self.assertRaisesRegex(ValueError,'local renderer'):
             a.activate(self.root,self.service,self.prepare)

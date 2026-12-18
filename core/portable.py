@@ -35,6 +35,17 @@ def child(base, name):
     return p
 
 
+def module_root(app):
+    core = child(app, 'core')
+    target = core / 'modules'
+    if target.exists() or target.is_symlink():
+        legacy = app / 'modules'
+        if legacy.exists() or legacy.is_symlink():
+            raise ValueError('Two module directories: '+str(app))
+        return child(core, 'modules')
+    return child(app, 'modules')
+
+
 def local_id(kind):
     return 'local.' + kind + '.' + uuid.uuid4().hex
 
@@ -159,7 +170,7 @@ def module_files(folder):
 def scan(app,exclude=None,initialize=True,problems=None):
     modules, items, paths, errors, seen = {}, {}, {}, [], {}
     core = child(app, 'core')
-    base = child(app, 'modules')
+    base = module_root(app)
     official = read(core / 'identities.json')
     codes = languages(app)
     def claim(identity, folder):

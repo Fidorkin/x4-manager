@@ -1,4 +1,4 @@
-"""Offline flow from an empty modules/ folder through reinstallation."""
+"""Offline flow from an empty core/modules/ folder through reinstallation."""
 from pathlib import Path
 import tempfile
 import shutil
@@ -25,8 +25,8 @@ class Factory(unittest.TestCase):
             archive.extractall(str(self.kit))
         self.app=self.root/'app'
         shutil.copytree(str(self.kit),str(self.app))
-        shutil.rmtree(str(self.app/'modules'))
-        (self.app/'modules').mkdir()
+        shutil.rmtree(str(self.app/'core/modules'))
+        (self.app/'core/modules').mkdir()
         guard=patch.object(c,'idle')
         self.guard=guard.start()
         self.addCleanup(guard.stop)
@@ -40,7 +40,7 @@ class Factory(unittest.TestCase):
             self.install('module.'+key)
         for key in p.read(self.app/'core/factory.json').values():
             if key['kind']=='extension':
-                self.install(key['id'][3:],'modules/Equipment')
+                self.install(key['id'][3:],'core/modules/Equipment')
         modules,items,_,issues=p.scan(self.app)
         self.assertEqual(len(modules),5)
         self.assertEqual(len(items),12)
@@ -84,10 +84,10 @@ assert m.web_asset(m.ROOT/'web/index.html').count(b'data-order-id="system-klippe
             z.writestr('extra','unexpected')
         with self.assertRaises(ValueError):
             self.install('module.system')
-        self.assertEqual(list((self.app/'modules').iterdir()),[])
+        self.assertEqual(list((self.app/'core/modules').iterdir()),[])
 
     def test_busy(self):
         self.guard.side_effect=RuntimeError('busy')
         with self.assertRaises(RuntimeError):
             self.install('module.system')
-        self.assertEqual(list((self.app/'modules').iterdir()),[])
+        self.assertEqual(list((self.app/'core/modules').iterdir()),[])

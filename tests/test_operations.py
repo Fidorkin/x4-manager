@@ -18,7 +18,7 @@ class Operations(unittest.TestCase):
         self.root = Path(work.name)
         self.app = self.root/'app'
         build(self.app)
-        self.rel = 'modules/System/Klipper'
+        self.rel = 'core/modules/System/Klipper'
         self.src = self.app/self.rel
         (self.src/'data/value').write_text('kept')
         self.zip = self.root/'card.zip'
@@ -32,10 +32,10 @@ class Operations(unittest.TestCase):
 
     def test_trash(self):
         ident = self.run_op('trash',self.rel)
-        self.src.parent.rename(self.app/'modules/Other')
+        self.src.parent.rename(self.app/'core/modules/Other')
         self.run_op('restore',ident)
-        self.assertEqual((self.app/'modules/Other/Klipper/data/value').read_text(),'kept')
-        ident = self.run_op('trash','modules/Other/Klipper')
+        self.assertEqual((self.app/'core/modules/Other/Klipper/data/value').read_text(),'kept')
+        ident = self.run_op('trash','core/modules/Other/Klipper')
         c.tidy(self.app,time.time()+c.WEEK-10)
         self.assertTrue((self.app/'trash'/ident).exists())
         c.tidy(self.app,time.time()+c.WEEK+1)
@@ -43,7 +43,7 @@ class Operations(unittest.TestCase):
 
     def test_restore_elsewhere(self):
         token=self.run_op('trash',self.rel)
-        self.run_op('disable','modules/System')
+        self.run_op('disable','core/modules/System')
         with self.assertRaises(ValueError):
             self.run_op('restore',token)
         dest=self.run_op('create-module','Печать')
@@ -55,14 +55,14 @@ class Operations(unittest.TestCase):
 
     def test_restore_collision(self):
         token=self.run_op('trash',self.rel)
-        occupied=self.app/'modules/Equipment/klipper'
+        occupied=self.app/'core/modules/Equipment/klipper'
         occupied.mkdir()
         with self.assertRaises(FileExistsError):
-            self.run_op('restore',token,'modules/Equipment')
+            self.run_op('restore',token,'core/modules/Equipment')
         occupied.rmdir()
         import shutil
         shutil.copytree(self.app/'trash'/token/'extension',occupied)
-        self.run_op('disable','modules/Equipment/klipper')
+        self.run_op('disable','core/modules/Equipment/klipper')
         with self.assertRaises(FileExistsError):
             self.run_op('restore',token)
         self.assertTrue((self.app/'trash'/token/'extension/data/value').is_file())
@@ -89,7 +89,7 @@ class Operations(unittest.TestCase):
         self.assertEqual(other.read_text(),'keep')
 
     def test_archive(self):
-        new = self.run_op('install','modules/Equipment',self.zip)
+        new = self.run_op('install','core/modules/Equipment',self.zip)
         self.assertTrue(p.metadata(self.app/new,'extension')['id'].startswith('local.'))
         self.assertFalse((self.app/new/'data/value').exists())
         self.run_op('disable',new)
@@ -101,7 +101,7 @@ class Operations(unittest.TestCase):
         with zipfile.ZipFile(str(self.zip),'w') as archive:
             archive.writestr('../outside','bad')
         with self.assertRaises(ValueError):
-            self.run_op('install','modules/System',self.zip)
+            self.run_op('install','core/modules/System',self.zip)
 
     def test_updates(self):
         for i in range(4):
@@ -135,7 +135,7 @@ class Operations(unittest.TestCase):
         (self.src/'data/value').write_text('latest')
         uid='x4.extension.klipper'
         record=c.backup_list(self.app,uid)[0]
-        dest=self.run_op('move',self.rel,'modules/Equipment')
+        dest=self.run_op('move',self.rel,'core/modules/Equipment')
         self.run_op('rollback',dest,record['file'])
         target=self.app/dest
         self.assertEqual(p.language(target,'en')['title'],'Klipper')
@@ -186,7 +186,7 @@ class Operations(unittest.TestCase):
             self.run_op('purge',self.rel)
         self.assertTrue(self.src.exists())
         with self.assertRaises(ValueError):
-            self.run_op('purge','modules/System/../../core')
+            self.run_op('purge','core/modules/System/../../core')
 
     def test_release(self):
         from updater.releases import permitted, apply
@@ -234,7 +234,7 @@ class Operations(unittest.TestCase):
         import shutil
         with self.assertRaises(ValueError):
             self.run_op('detach',self.rel)
-        dest='modules/Equipment/Copy'
+        dest='core/modules/Equipment/Copy'
         shutil.copytree(str(self.src),str(self.app/dest))
         self.run_op('detach',dest)
         self.assertEqual(len(p.scan(self.app)[1]),13)
@@ -249,7 +249,7 @@ class Operations(unittest.TestCase):
 
     def test_module_detach(self):
         import shutil
-        module='modules/Копия'
+        module='core/modules/Копия'
         copy=self.app/module
         shutil.copytree(self.src.parent,copy)
         extra=copy/'Unique'
@@ -278,7 +278,7 @@ class Operations(unittest.TestCase):
 
     def test_detach_failure(self):
         import shutil
-        module='modules/Copy'
+        module='core/modules/Copy'
         copy=self.app/module
         shutil.copytree(self.src.parent,copy)
         self.idle.side_effect=[None,RuntimeError('busy')]
@@ -294,7 +294,7 @@ class Operations(unittest.TestCase):
 
     def test_conflict_inside_copy(self):
         import shutil
-        module='modules/Copy'
+        module='core/modules/Copy'
         copy=self.app/module
         shutil.copytree(self.src.parent,copy)
         shutil.copytree(self.src,copy/'Extra')
@@ -332,15 +332,15 @@ class Operations(unittest.TestCase):
                 self.run_op('create-module',name)
 
     def test_move_collision(self):
-        dest=self.app/'modules/Equipment/Klipper'
+        dest=self.app/'core/modules/Equipment/Klipper'
         dest.mkdir()
         with self.assertRaises(FileExistsError):
-            self.run_op('move',self.rel,'modules/Equipment')
+            self.run_op('move',self.rel,'core/modules/Equipment')
         self.assertTrue(dest.exists())
         self.assertTrue(self.src.exists())
-        self.run_op('disable','modules/Equipment')
+        self.run_op('disable','core/modules/Equipment')
         with self.assertRaises(ValueError):
-            self.run_op('move',self.rel,'modules/Equipment')
+            self.run_op('move',self.rel,'core/modules/Equipment')
         with self.assertRaises(ValueError):
             self.run_op('move',self.rel,'core/Settings')
 
@@ -357,7 +357,7 @@ class Operations(unittest.TestCase):
             self.assertFalse(any(f.startswith('data/') for f in z.namelist()))
         fresh=self.root/'fresh'
         build(fresh)
-        dest=c.action(fresh,'move',self.rel,'modules/Equipment')
+        dest=c.action(fresh,'move',self.rel,'core/modules/Equipment')
         c.action(fresh,'data-import',dest,out)
         self.assertEqual((fresh/dest/'data/Профиль/a.bin').read_bytes(),bytes(range(256)))
         self.assertTrue((fresh/dest/'data/Пусто').is_dir())
@@ -367,7 +367,7 @@ class Operations(unittest.TestCase):
         out=self.root/'private.zip'
         self.run_op('data-export',self.rel,out)
         with self.assertRaises(ValueError):
-            self.run_op('data-import','modules/System/Linux',out)
+            self.run_op('data-import','core/modules/System/Linux',out)
         meta=p.read(self.src/'extension.json')
         meta['version']='9.9.9'
         p.write(self.src/'extension.json',meta)
@@ -444,7 +444,7 @@ class Operations(unittest.TestCase):
         self.run_op('export',self.rel,archive)
         fresh=self.root/'second'
         build(fresh)
-        dest=fresh/c.action(fresh,'install','modules/Equipment',archive)
+        dest=fresh/c.action(fresh,'install','core/modules/Equipment',archive)
         self.assertEqual(p.language(dest,'lv')['title'],'Mans Klipper')
         self.assertNotEqual(p.read(dest/'extension.json')['id'],'x4.extension.klipper')
         self.assertFalse((dest/'data/value').exists())
@@ -546,17 +546,17 @@ class Operations(unittest.TestCase):
         self.assertFalse((root/'10.zip').exists())
 
     def test_module_replaced_while_waiting_for_idle(self):
-        manifest=self.app/'modules/Equipment/module.json'
+        manifest=self.app/'core/modules/Equipment/module.json'
         old=p.read(manifest)
         def replace_id():
             p.write(manifest,dict(old,id=p.local_id('module')))
         self.idle.side_effect=replace_id
         with self.assertRaises(c.SelectionChanged):
-            self.run_op('move',self.rel,'modules/Equipment')
+            self.run_op('move',self.rel,'core/modules/Equipment')
         self.assertTrue(self.src.is_dir())
         self.idle.side_effect=None
         token=self.run_op('trash',self.rel)
         self.idle.side_effect=replace_id
         with self.assertRaises(c.SelectionChanged):
-            self.run_op('restore',token,'modules/Equipment')
+            self.run_op('restore',token,'core/modules/Equipment')
         self.assertTrue((self.app/'trash'/token/'extension/data/value').is_file())

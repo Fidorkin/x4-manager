@@ -33,7 +33,7 @@ class Distribution(unittest.TestCase):
             self.assertIn('local.extension.',p.metadata(root/'Demo/Test','extension')['id'])
 
     def test_compare_releases(self):
-        from installer.verify import verify
+        from installer.verify_archive import verify
         with tempfile.TemporaryDirectory() as work:
             root=Path(work)/'dist'
             package(root)
@@ -51,7 +51,7 @@ class Distribution(unittest.TestCase):
                 verify(root,[previous])
 
     def test_broken_distribution(self):
-        from installer.verify import verify
+        from installer.verify_archive import verify
         with tempfile.TemporaryDirectory() as work:
             root=Path(work)/'dist'
             package(root)
@@ -71,7 +71,7 @@ class Distribution(unittest.TestCase):
                 verify(root)
 
     def test_inconsistent_manager_payload(self):
-        from installer.verify import verify,digest
+        from installer.verify_archive import verify,digest
         with tempfile.TemporaryDirectory() as work:
             root=Path(work)/'dist'
             package(root)
@@ -79,7 +79,7 @@ class Distribution(unittest.TestCase):
             manager=next(x for x in rows if x['id']=='x4.manager')
             archive=root/manager['filename']
             with zipfile.ZipFile(archive,'a') as z:
-                z.writestr('modules/System/Klipper/extra.txt',b'changed')
+                z.writestr('core/modules/System/Klipper/extra.txt',b'changed')
             old=manager['sha256']
             manager['sha256']=digest(archive)
             p.write(root/'catalog.json',rows)
@@ -91,10 +91,10 @@ class Distribution(unittest.TestCase):
     def test_custom_module_file(self):
         from unittest.mock import patch
         from installer.build import build
-        from installer.verify import verify
+        from installer.verify_archive import verify
         def with_icon(target):
             build(target)
-            (target/'modules/System/icon.svg').write_text('<svg/>')
+            (target/'core/modules/System/icon.svg').write_text('<svg/>')
         with tempfile.TemporaryDirectory() as work,patch('installer.package.build',with_icon):
             root=Path(work)/'dist'
             package(root)
@@ -111,12 +111,12 @@ class Distribution(unittest.TestCase):
         from updater import components as c
         def customized(target):
             build(target)
-            folder=target/'modules/System'
+            folder=target/'core/modules/System'
             icons=folder/'assets/icons'
             icons.mkdir(parents=True)
             (icons/'значок.svg').write_text('<svg/>')
             (folder/'Klipper').rename(folder/'Мой Klipper')
-            folder.rename(target/'modules/Моя система')
+            folder.rename(target/'core/modules/Моя система')
         with tempfile.TemporaryDirectory() as work, patch('installer.package.build',customized),patch.object(c,'idle'):
             root=Path(work)
             dist=root/'dist'
@@ -126,20 +126,20 @@ class Distribution(unittest.TestCase):
                 z.extractall(kit)
             app=root/'app'
             shutil.copytree(kit,app)
-            shutil.rmtree(app/'modules')
-            (app/'modules').mkdir()
+            shutil.rmtree(app/'core/modules')
+            (app/'core/modules').mkdir()
             def install(uid,to):
                 return c.action(app,'factory',to,next(dist.glob(uid+'-*.zip')))
             dest=install('x4.module.system','modules')
-            self.assertEqual(dest,'modules/Моя система')
+            self.assertEqual(dest,'core/modules/Моя система')
             ext=install('x4.extension.klipper',dest)
             self.assertEqual(ext,dest+'/Мой Klipper')
             self.assertEqual(p.scan(app)[3],[])
-            shutil.copytree(app/dest,app/'modules/Копия')
-            c.action(app,'detach-module','modules/Копия')
+            shutil.copytree(app/dest,app/'core/modules/Копия')
+            c.action(app,'detach-module','core/modules/Копия')
             after=root/'reinstalled'
             subprocess.check_call([sys.executable,'-B','installer/stage.py',str(after),'--from-tree',str(app)],cwd=str(kit))
-            for folder in (dest,'modules/Копия'):
+            for folder in (dest,'core/modules/Копия'):
                 self.assertEqual((after/folder/'assets/icons/значок.svg').read_text(),'<svg/>')
             self.assertEqual(p.scan(after)[2]['x4.extension.klipper'],after/ext)
             self.assertEqual(p.scan(after)[3],[])
@@ -149,6 +149,6 @@ class Distribution(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             app=Path(work)/'app'
             build(app)
-            folder=app/'modules/System'
+            folder=app/'core/modules/System'
             (folder/'Klipper').rename(folder/'assets')
             self.assertEqual(p.scan(app)[2]['x4.extension.klipper'],folder/'assets')

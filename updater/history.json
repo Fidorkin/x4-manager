@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.10.16-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Управление модулями и корзиной поддерживает новый путь.",
+      "en": "Module and trash management support the new path."
+    }
+  },
+  {
     "version": "0.10.15-dev",
     "date": "2026-12-18",
     "notes": {

@@ -58,6 +58,9 @@ def embedded(z,files):
         if parts[0] in ('installer','uninstaller','updater'):
             if name!=parts[0]+'/'+parts[0]+'.json':
                 continue
+        elif parts[:2]==('core','modules'):
+            if (len(parts),path.name) not in ((4,'module.json'),(5,'extension.json')):
+                continue
         elif parts[0]=='modules' or parts[:2] in (('core','Home'),('core','Settings')):
             if (len(parts),path.name) not in ((3,'module.json'),(4,'extension.json')):
                 continue
@@ -77,7 +80,7 @@ def embedded(z,files):
                 break
             parent=parent.parent
         else:
-            if name.startswith(('modules/','core/Home/','core/Settings/','installer/','updater/','uninstaller/')):
+            if name.startswith(('modules/','core/modules/','core/Home/','core/Settings/','installer/','updater/','uninstaller/')):
                 raise ValueError('File without a component: '+name)
     return result
 
@@ -119,8 +122,11 @@ def verify(root,previous=()):
             if uid=='x4.manager':
                 included=embedded(z,hashes)
                 registry=json.loads(z.read('core/factory.json'))
-                manifests=[name for name in z.namelist() if name.startswith('modules/') and
-                           (len(Path(name).parts),Path(name).name) in ((3,'module.json'),(4,'extension.json'))]
+                manifests=[name for name in hashes if
+                           (name.startswith('modules/') and
+                            (len(Path(name).parts),Path(name).name) in ((3,'module.json'),(4,'extension.json')))
+                           or (name.startswith('core/modules/') and
+                               (len(Path(name).parts),Path(name).name) in ((4,'module.json'),(5,'extension.json')))]
                 factory={}
                 for name in manifests:
                     item=json.loads(z.read(name))

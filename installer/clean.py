@@ -60,8 +60,9 @@ def install(root,source,host,client,core_only=False):
         installed=a.identity(app)
         launcher=place_API_launcher.install(root,app)
         if core_only:
-            shutil.rmtree(str(app/'modules'))
-            (app/'modules').mkdir()
+            modules=p.module_root(app)
+            shutil.rmtree(str(modules))
+            modules.mkdir()
         p.write(app/'.uninstall-client',{'address':str(ipaddress.IPv4Address(client))})
         c.idle()
         privileged('install',host,version)
