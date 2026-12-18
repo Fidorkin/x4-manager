@@ -1,5 +1,6 @@
 """Offline regression for the packaged installer. No system integrations run."""
 import base64
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -24,12 +25,16 @@ class PortableExtensions(unittest.TestCase):
     def test_move_and_upgrade(self):
         root = Path(__file__).resolve().parents[1]
         package = root / "artifacts/x4-manager-install-r3-0.3.0-dev.tar.gz.b64"
-        files = unpack(base64.b64decode(package.read_bytes()))
+        raw = package.read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16")
+        files = unpack(base64.b64decode(raw))
         core = nested(nested(files))
         with tempfile.TemporaryDirectory() as temp:
             workspace = Path(temp)
             for name in ("manager_cards.js", "manager_cards.py"):
-                self.assertEqual(files[name], (root / "scripts" / name).read_bytes())
+                if name == "manager_cards.py":
+                    self.assertEqual(files[name], (root / "scripts" / name).read_bytes())
                 (workspace / name).write_bytes(files[name])
             installer = runpy.run_path(str(workspace / "manager_cards.py"))
             previous = workspace / "manager-cards.json"

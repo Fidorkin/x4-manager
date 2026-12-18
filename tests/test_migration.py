@@ -41,7 +41,7 @@ class Migration(unittest.TestCase):
         for page in ('Home','Settings'):
             (old/'core/modules'/page).rename(old/'core'/page)
         (old/'core/modules').rename(old/'modules')
-        local=old/'modules/Equipment/Мой Klipper'
+        local=old/'modules/equipment/Мой Klipper'
         for source,target in ((old,new),(new,again)):
             subprocess.check_call([sys.executable,'-B','installer/stage.py',str(target),'--from-tree',str(source)],cwd=str(kit))
             dest=target/folder

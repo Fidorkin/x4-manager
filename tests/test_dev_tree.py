@@ -158,7 +158,7 @@ for name in ['index.html','app.js']:
         core=self.app/'core'
         r.write(core/'languages/de.json',{'statusLabels':{'verified':'Geprüft','blocked':' '}})
         dest=self.mods/'equipment/Diagnose'
-        (self.mods/'system/Diagnostics').rename(dest)
+        (self.mods/'system/diagnostics').rename(dest)
         file=dest/'languages/de.json'
         custom={'title':'Diagnose','serviceStates':{'active':'Aktiv','failed':'','inactive':False},
                 'requirements':{'root_privileges':'Adminrechte','confirm_linux_release':[]},
