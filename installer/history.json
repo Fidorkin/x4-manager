@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.19.4-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Обычные модули и расширения получают имена со строчной буквы. При миграции штатные имена приводятся к правилу.",
+      "en": "Ordinary module and extension folders use lowercase names. Migration normalizes previous factory names."
+    }
+  },
+  {
     "version": "0.19.3-dev",
     "date": "2026-12-18",
     "notes": {

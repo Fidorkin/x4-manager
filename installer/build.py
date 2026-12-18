@@ -17,7 +17,7 @@ sys.path.insert(0,str(ROOT / 'core'))
 import portable as registry
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.19.3-dev'
+VERSION = '0.19.4-dev'
 
 
 def unpack(raw):
@@ -55,7 +55,7 @@ def prepare_sources(app):
     (core / 'languages').mkdir()
     identities = {}
     for key in registry.FIXED + registry.STANDARD:
-        dest = core / 'modules' / key.title()
+        dest = core / 'modules' / (key.title() if key in registry.FIXED else key)
         version = re.search(r'\b'+key+r': "([0-9.]+)"', js[js.index('var moduleVersions'):])[1]
         registry.init(dest,'module','x4.module.'+key,version,{k:v.pop(key) for k,v in translations.items()})
         old = app / 'modules' / key
@@ -64,7 +64,7 @@ def prepare_sources(app):
         for folder in old.iterdir():
             code = folder.name
             short = code.split('-',1)[1]
-            target = dest / short.capitalize()
+            target = dest / short.replace('-', '_')
             folder.rename(target)
             (target / 'locales').rename(target / 'languages')
             record = registry.read(target / 'extension.json')
@@ -123,7 +123,7 @@ def build(dest,previous=None):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.2.8-dev',api_version='0.11.12-dev',
+        info.update(installer_version=VERSION, core_version='0.2.9-dev',api_version='0.11.12-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(core / 'build_info.json',info)

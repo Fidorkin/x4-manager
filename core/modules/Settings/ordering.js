@@ -2,6 +2,7 @@
   var moduleOrderKey = "x4-manager-module-order";
   var cardOrderPrefix = "x4-manager-card-order-";
   var selectedOrderView = null;
+  var pinnedOrderIds = /*pinned-order*/{};
 
   function savedOrder(key) {
     try {
@@ -13,11 +14,19 @@
     return [];
   }
 
+  function fixedSlots(defaults, movable, pinned) {
+    const fixed = new Set(pinned);
+    let next = 0;
+    return defaults.map(id => fixed.has(id) ? id : movable[next++]);
+  }
+
   function readOrder(key, defaults) {
     const visible = new Set(defaults);
     const order = new Set(savedOrder(key).filter(id => visible.has(id)));
     defaults.forEach(id => order.add(id));
-    return Array.from(order);
+    const pinned = pinnedOrderIds[key] || [];
+    const movable = Array.from(order).filter(id => !pinned.includes(id));
+    return fixedSlots(defaults, movable, pinned);
   }
 
   function saveVisibleOrder(key, visibleOrder) {
@@ -105,7 +114,7 @@
     return navItem ? navItem.textContent : id;
   }
 
-  function createOrderRow(id, label, values, onChange, index, cardEditor) {
+  function createOrderRow(id, label, values, onChange, index, cardEditor, pinned = []) {
     var item = document.createElement(cardEditor ? "div" : "li");
     item.className = "order-item";
 
@@ -119,26 +128,36 @@
     name.textContent = label;
     var controls = document.createElement("span");
     controls.className = "order-controls";
+    if (pinned.includes(id)) {
+      item.append(name, controls);
+      return item;
+    }
     item.append(handle, name, controls);
+    const movable = values.filter(value => !pinned.includes(value));
+    const from = movable.indexOf(id);
+    function commit(to) {
+      onChange(fixedSlots(values, reorderValues(movable, from, to), pinned));
+    }
     bindOrderHandle(handle, item, function (x, y) {
       var target = document.elementFromPoint(x, y)?.closest(".order-item");
       if (!target || target === item ||
           target.closest(".order-list, .card-editor-grid") !== item.closest(".order-list, .card-editor-grid")) return;
-      var to = values.indexOf(target.dataset.orderId);
+      var to = movable.indexOf(target.dataset.orderId);
+      if (to < 0) return;
       var bounds = target.getBoundingClientRect();
       var after = y > bounds.top + bounds.height / 2;
       return {
         element: target,
         className: after ? "order-drop-after" : "order-drop-before",
         commit: function () {
-          var destination = to + Number(after) - Number(index < to);
-          if (destination !== index) onChange(reorderValues(values, index, destination));
+          var destination = to + Number(after) - Number(from < to);
+          if (destination !== from) commit(destination);
         }
       };
     }, function(delta){
       const list=item.closest(".order-list, .card-editor-grid");
-      if(index+delta<0||index+delta>=values.length)return;
-      onChange(reorderValues(values,index,index+delta));
+      if(from+delta<0||from+delta>=movable.length)return;
+      commit(from+delta);
       list.querySelector('[data-order-id="'+id+'"] .order-handle')?.focus();
     });
     return item;
@@ -153,7 +172,7 @@
       moduleList.appendChild(createOrderRow(id, orderLabel(id), modules, function (next) {
         saveVisibleOrder(moduleOrderKey, next);
         renderOrderSettings();
-      }, index));
+      }, index, false, pinnedOrderIds[moduleOrderKey] || []));
     });
     var editor = document.getElementById("module-card-editor");
     var view = selectedOrderView;
@@ -192,7 +211,7 @@
     cards.forEach(function (id, index) {
       var card = document.querySelector('.page[data-view="' + view + '"] [data-order-id="' + id + '"]');
       var heading = card.querySelector("h2");
-      var tile = createOrderRow(id, heading ? heading.textContent : id, cards, saveOrder, index, true);
+      var tile = createOrderRow(id, heading ? heading.textContent : id, cards, saveOrder, index, true, pinnedOrderIds[cardOrderPrefix + view] || []);
       tile.classList.add("card");
       tile.classList.toggle("card-wide", card.classList.contains("card-wide"));
       cardList.appendChild(tile);
@@ -298,25 +317,34 @@
     nav.querySelectorAll(".nav-module[data-module]").forEach(function (row) {
       var grip = row.querySelector(".order-handle");
       addModuleCardEditorButton(row, row.dataset.module, grip);
+      const pinned = pinnedOrderIds[moduleOrderKey] || [];
+      if (pinned.includes(row.dataset.module)) {
+        grip.remove();
+        return;
+      }
+      function moveModule(targetId) {
+        const values = readOrder(moduleOrderKey, moduleIds());
+        const movable = values.filter(id => !pinned.includes(id));
+        if (!movable.includes(targetId)) return;
+        const reordered = reorderValues(movable, movable.indexOf(row.dataset.module), movable.indexOf(targetId));
+        saveVisibleOrder(moduleOrderKey, fixedSlots(values, reordered, pinned));
+        renderOrderSettings();
+      }
       bindOrderHandle(grip, row, function (x, y) {
         var target = document.elementFromPoint(x, y)?.closest(".nav-module[data-module]");
-        if (!target || target === row || target.parentElement !== nav) return;
+        if (!target || target === row || target.parentElement !== nav || pinned.includes(target.dataset.module)) return;
         return {
           element: target,
           className: "order-drop-module",
           commit: function () {
-            var values = readOrder(moduleOrderKey, moduleIds());
-            var next = reorderValues(values, values.indexOf(row.dataset.module), values.indexOf(target.dataset.module));
-            saveVisibleOrder(moduleOrderKey, next);
-            renderOrderSettings();
+            moveModule(target.dataset.module);
           }
         };
       }, function(delta){
-        const values=readOrder(moduleOrderKey,moduleIds());
-        const from=values.indexOf(row.dataset.module);
-        if(from+delta<0||from+delta>=values.length)return;
-        saveVisibleOrder(moduleOrderKey, reorderValues(values, from, from + delta));
-        renderOrderSettings();
+        const movable=readOrder(moduleOrderKey,moduleIds()).filter(id => !pinned.includes(id));
+        const from=movable.indexOf(row.dataset.module);
+        if(from+delta<0||from+delta>=movable.length)return;
+        moveModule(movable[from+delta]);
         grip.focus();
       });
     });

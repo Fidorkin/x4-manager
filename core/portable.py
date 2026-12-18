@@ -61,6 +61,10 @@ def movable_entries(app):
     return [folder for folder in module_root(app).iterdir() if folder not in fixed]
 
 
+def pinned_name(name):
+    return bool(name) and name[0].isupper()
+
+
 def local_id(kind):
     return 'local.' + kind + '.' + uuid.uuid4().hex
 
@@ -215,6 +219,7 @@ def scan(app,exclude=None,initialize=True,problems=None):
             children = sorted(folder.iterdir())
             if module.get('disabled') or not claim(module["id"], folder):
                 continue
+            module['pinned'] = key in FIXED or pinned_name(folder.name)
             modules[key] = module
             paths[module['id']] = folder
         except ERRORS as error:
@@ -234,7 +239,7 @@ def scan(app,exclude=None,initialize=True,problems=None):
                     continue
                 code = official.get(uid, alias(uid))
                 item.setdefault('fields',[])
-                item.update(id=code, permanent_id=uid, module=key)
+                item.update(id=code, permanent_id=uid, module=key, pinned=pinned_name(p.name))
                 item.pop('view',None)
                 if uid not in official:
                     item.update(schema=2,fields=[],action=None)

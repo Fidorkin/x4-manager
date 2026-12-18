@@ -127,6 +127,7 @@
         group.append(el("strong",row.kind==="trash"?row.id:row.path));
         if(row.kind==="trash")group.append(el("small",label("В корзине до ","In trash until ")+new Date(row.expires*1000).toLocaleString()));
         else group.append(el("small",row.id));
+        if(row.pinned)group.append(el("small",label("Закреплено","Pinned")));
         if(row.parentUnavailable)group.append(el("small",messages().parentUnavailable));
         if(row.missing?.length)group.append(el("small",messages().missingDependencies+" · "+row.missing.map(id=>rows.find(x=>x.kind!=="trash"&&x.id===id)?.path||id).join(", ")));
         const conflicts=rows.filter(x=>x.kind===row.kind&&x.kind!=="trash"&&x.id===row.id&&x.path!==row.path);
@@ -192,7 +193,7 @@
           if(!original)group.append(el("small",row.originalOccupied?t.restoreOccupied:t.restoreUnavailable));
           if(original||row.restoreTargets?.length){
             choose.add(new Option(original?t.restoreOriginal+" · "+row.originalModule:t.restoreChoose,""));
-            for(const path of row.restoreTargets||[])choose.add(new Option(path.slice(8),path));
+            for(const path of row.restoreTargets||[])choose.add(new Option(path,path));
             actions.append(choose);
             const restore=add("restore",t.restoreAction,t.restoreAction,choose);
             const sync=()=>restore.disabled=!original&&!choose.value;
@@ -212,7 +213,7 @@
         if(targets.length){
           const choose=el("select","");
           choose.setAttribute("aria-label",label("Куда перенести ","Move destination for ")+row.path);
-          for(const target of targets)choose.add(new Option(target.path.slice(8),target.path));
+          for(const target of targets)choose.add(new Option(target.path,target.path));
           const move=el("button",label("Перенести","Move"));
           move.type="button";
           move.onclick=async()=>{

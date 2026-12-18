@@ -40,7 +40,7 @@ class Factory(unittest.TestCase):
             self.install('module.'+key)
         for key in p.read(self.app/'core/factory.json').values():
             if key['kind']=='extension':
-                self.install(key['id'][3:],'core/modules/Equipment')
+                self.install(key['id'][3:],'core/modules/equipment')
         modules,items,_,issues=p.scan(self.app)
         self.assertEqual(len(modules),5)
         self.assertEqual(len(items),12)

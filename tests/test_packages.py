@@ -79,7 +79,7 @@ class Distribution(unittest.TestCase):
             manager=next(x for x in rows if x['id']=='x4.manager')
             archive=root/manager['filename']
             with zipfile.ZipFile(archive,'a') as z:
-                z.writestr('core/modules/System/Klipper/extra.txt',b'changed')
+                z.writestr('core/modules/system/klipper/extra.txt',b'changed')
             old=manager['sha256']
             manager['sha256']=digest(archive)
             p.write(root/'catalog.json',rows)
@@ -94,7 +94,7 @@ class Distribution(unittest.TestCase):
         from installer.verify_archive import verify
         def with_icon(target):
             build(target)
-            (target/'core/modules/System/icon.svg').write_text('<svg/>')
+            (target/'core/modules/system/icon.svg').write_text('<svg/>')
         with tempfile.TemporaryDirectory() as work,patch('installer.package.build',with_icon):
             root=Path(work)/'dist'
             package(root)
@@ -111,11 +111,11 @@ class Distribution(unittest.TestCase):
         from updater import components as c
         def customized(target):
             build(target)
-            folder=target/'core/modules/System'
+            folder=target/'core/modules/system'
             icons=folder/'assets/icons'
             icons.mkdir(parents=True)
             (icons/'значок.svg').write_text('<svg/>')
-            (folder/'Klipper').rename(folder/'Мой Klipper')
+            (folder/'klipper').rename(folder/'Мой Klipper')
             folder.rename(target/'core/modules/Моя система')
         with tempfile.TemporaryDirectory() as work, patch('installer.package.build',customized),patch.object(c,'idle'):
             root=Path(work)
@@ -149,6 +149,6 @@ class Distribution(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             app=Path(work)/'app'
             build(app)
-            folder=app/'core/modules/System'
-            (folder/'Klipper').rename(folder/'assets')
+            folder=app/'core/modules/system'
+            (folder/'klipper').rename(folder/'assets')
             self.assertEqual(p.scan(app)[2]['x4.extension.klipper'],folder/'assets')

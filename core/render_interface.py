@@ -38,6 +38,12 @@ def render(asset, hashes):
                     cards.append(parts[code].get('card.html') or ('<article class="card" data-order-id="'+code+'"><div class="card-header"><h2></h2></div><div class="card-body"></div></article>'))
             source = source.replace('<!--module:'+key+'-->', '\n'.join(cards))
     else:
+        pinned = {'x4-manager-module-order': [key for key in pages if mods[key]['pinned']]}
+        for key in pages + ['home']:
+            pinned['x4-manager-card-order-'+key] = [
+                code for code,item in items.items() if item['module']==key and item['pinned']
+            ]
+        source = source.replace('/*pinned-order*/{}',json.dumps(pinned))
         views = json.dumps(['home']+pages)
         source = source.replace('["home", "development", "system", "equipment"]',views).replace('["home", "system", "equipment", "development"]',views)
         source = re.sub(r'var moduleVersions = \{[^}]*\}',lambda _: 'var moduleVersions = '+json.dumps({k:m['version'] for k,m in mods.items()}),source)

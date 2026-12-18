@@ -11,6 +11,7 @@ sys.path.insert(0,str(ROOT/'core'))
 sys.path.insert(0,str(ROOT/'updater'))
 import portable as p
 from components import files,space
+from normalize_names import normalize_legacy_names
 
 
 def copy(source,target):
@@ -190,6 +191,7 @@ def portable(previous,app):
                     if hashlib.sha256(source.read_bytes()).hexdigest()!=digest:
                         raise ValueError('Invalid factory renderer')
                     shutil.copyfile(str(source),str(target))
+    normalize_legacy_names(previous,app)
     issues=p.snapshot(app,new_assets)[3]
     if issues:
         raise ValueError('Review migration: '+str(issues))

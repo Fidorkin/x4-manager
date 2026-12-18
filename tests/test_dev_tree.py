@@ -17,7 +17,7 @@ class DevTree(unittest.TestCase):
         self.app = Path(temp.name) / 'app'
         build(self.app)
         self.mods = self.app / 'core/modules'
-        self.src = self.mods / 'System/Klipper'
+        self.src = self.mods / 'system/klipper'
 
     def test_move(self):
         self.assertEqual(len(r.scan(self.app)[1]),12)
@@ -46,7 +46,7 @@ for name in ['index.html','app.js']:
     def test_favorites(self):
         target=self.mods/'Печать'
         target.mkdir()
-        self.src.rename(target/'Klipper')
+        self.src.rename(target/'klipper')
         r.init(target)
         key=r.alias(r.read(target/'module.json')['id'])
         js=self.app/'rendered.js'
@@ -65,7 +65,7 @@ for name in ['index.html','app.js']:
             self.assertEqual(item['history'][0]['version'],item['version'])
             self.assertEqual(item['history'][0]['dateKind'],'migration')
             self.assertEqual(item['history'][0]['date'],'2026-12-14')
-        self.src.rename(self.mods/'Equipment/Renamed')
+        self.src.rename(self.mods/'equipment/Renamed')
         js=self.app/'rendered.js'
         js.write_bytes(r.render(self.app/'core/web/app.js',{}))
         subprocess.check_call(['node',str(Path(__file__).with_name('history.mjs')),str(js)])
@@ -75,11 +75,11 @@ for name in ['index.html','app.js']:
         old=[{k:v for k,v in original[0].items() if k not in ('date','dateKind')}]
         r.write(self.src/'history.json',old)
         custom=[dict(version='0.1.13-dev',notes={'ru':'Моя запись'})]
-        r.write(self.mods/'System/Linux/history.json',custom)
+        r.write(self.mods/'system/linux/history.json',custom)
         dst=self.app.parent/'next'
         build(dst,self.app)
-        self.assertEqual(r.read(dst/'core/modules/System/Klipper/history.json'),original)
-        self.assertEqual(r.read(dst/'core/modules/System/Linux/history.json'),custom)
+        self.assertEqual(r.read(dst/'core/modules/system/klipper/history.json'),original)
+        self.assertEqual(r.read(dst/'core/modules/system/linux/history.json'),custom)
 
     def test_dependency_warnings(self):
         js=self.app/'rendered.js'
@@ -96,7 +96,7 @@ for name in ['index.html','app.js']:
                 problems=[]
                 _,active,_,_=r.snapshot(self.app,{},problems=problems,initialize=False)
                 self.assertEqual(len(active),11)
-                self.assertEqual(problems,[dict(path='core/modules/System/Klipper/'+file,reason=reason)])
+                self.assertEqual(problems,[dict(path='core/modules/system/klipper/'+file,reason=reason)])
                 self.assertEqual(target.read_text(),'broken test content')
                 target.write_bytes(old)
         problems=[]
@@ -104,7 +104,7 @@ for name in ['index.html','app.js']:
         self.assertEqual(problems,[])
 
     def test_bad_copy_does_not_hide_original(self):
-        copy=self.mods/'Equipment/BadCopy'
+        copy=self.mods/'equipment/BadCopy'
         shutil.copytree(self.src,copy)
         meta=r.read(copy/'extension.json')
         meta['requires']='invalid'
@@ -113,28 +113,28 @@ for name in ['index.html','app.js']:
         _,items,paths,_=r.scan(self.app,problems=problems)
         self.assertEqual(len(items),12)
         self.assertEqual(paths['x4.extension.klipper'],self.src)
-        self.assertEqual(problems[0]['path'],'core/modules/Equipment/BadCopy/extension.json')
+        self.assertEqual(problems[0]['path'],'core/modules/equipment/BadCopy/extension.json')
 
     def test_renderer_and_dependencies(self):
-        file=self.mods/'System/Linux/extension.json'
+        file=self.mods/'system/linux/extension.json'
         data=r.read(file)
         data['requires']=['x4.extension.klipper']
         r.write(file,data)
         problems=[]
         _,active,parts,_=r.snapshot(self.app,{'system-klipper':{'card.html':'incorrect'}},problems=problems)
-        self.assertEqual(problems,[dict(path='core/modules/System/Klipper/card.html',reason='badRenderer')])
+        self.assertEqual(problems,[dict(path='core/modules/system/klipper/card.html',reason='badRenderer')])
         self.assertNotIn('system-klipper',active)
         self.assertNotIn('system-linux',active)
         self.assertEqual(set(parts),set(active))
 
     def test_faults(self):
-        shutil.copytree(str(self.src),str(self.mods/'Equipment/Copy'))
-        (self.mods/'System/Broken').mkdir()
+        shutil.copytree(str(self.src),str(self.mods/'equipment/Copy'))
+        (self.mods/'system/Broken').mkdir()
         (self.mods/'link').symlink_to(self.src)
         _,items,_,issues = r.scan(self.app)
         self.assertEqual(len(items),12)
         self.assertEqual(len(issues),2)
-        self.assertTrue(any('Equipment/Copy' in x and 'System/Klipper' in x for x in issues))
+        self.assertTrue(any('equipment/Copy' in x and 'system/klipper' in x for x in issues))
         r.write(self.src/'languages/de.json',{'custom':'Hallo'})
         self.assertEqual(r.language(self.src,'de')['title'],r.language(self.src,'en')['title'])
         self.assertEqual(r.language(self.src,'de')['custom'],'Hallo')
@@ -157,8 +157,8 @@ for name in ['index.html','app.js']:
     def test_partial_nested_translation(self):
         core=self.app/'core'
         r.write(core/'languages/de.json',{'statusLabels':{'verified':'Geprüft','blocked':' '}})
-        dest=self.mods/'Equipment/Diagnose'
-        (self.mods/'System/Diagnostics').rename(dest)
+        dest=self.mods/'equipment/Diagnose'
+        (self.mods/'system/Diagnostics').rename(dest)
         file=dest/'languages/de.json'
         custom={'title':'Diagnose','serviceStates':{'active':'Aktiv','failed':'','inactive':False},
                 'requirements':{'root_privileges':'Adminrechte','confirm_linux_release':[]},

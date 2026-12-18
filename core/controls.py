@@ -67,6 +67,7 @@ def inventory(app,problems=None):
                 state=c.data_backup_state(app,info) if kind=='extension' else 'none'
                 backups,skipped=c.backup_inventory(app,info['id']) if kind=='extension' else ([],0)
                 rows.append(dict(path=rel,kind=kind,id=info['id'],disabled=bool(info.get('disabled')),
+                                 pinned=p.pinned_name(path.name),
                                  active=info['id'] in available and paths.get(info['id'])==path,
                                  missing=missing,parentUnavailable=kind=='extension' and folder not in paths.values(),
                                  previousData=state in ('ready','empty'),previousDataState=state,
@@ -85,7 +86,7 @@ def inventory(app,problems=None):
         except OSError:
             continue
     for row in rows:
-        if row['kind']=='extension':
+        if row['kind']=='extension' and not row['pinned']:
             current=Path(row['path'])
             row['moveTargets']=[path for path,names in targets.values()
                                 if path!=str(home.relative_to(app)) and path!=str(current.parent)
@@ -95,12 +96,14 @@ def inventory(app,problems=None):
             continue
         try:
             receipt=p.read(folder/'receipt.json')
-            name=Path(receipt['path']).name.casefold()
+            original_name=Path(receipt['path']).name
+            name=original_name.casefold()
             original=receipt['module']
             original_path,occupied=targets.get(original,(None,set()))
             alternatives=[path for uid,(path,names) in targets.items()
-                          if uid!=original and path!=str(home.relative_to(app)) and name not in names]
+                          if not p.pinned_name(original_name) and uid!=original and path!=str(home.relative_to(app)) and name not in names]
             rows.append(dict(kind='trash',path=folder.name,id=receipt['path'],expires=receipt['deleted']+c.WEEK,
+                             pinned=p.pinned_name(original_name),
                              originalModule=original_path,originalOccupied=name in occupied,
                              restoreTargets=alternatives))
         except p.ERRORS:

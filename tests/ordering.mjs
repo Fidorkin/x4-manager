@@ -68,3 +68,7 @@ for (const key of ["x4-manager-card-order-system","x4-manager-module-order"]) {
   assert.equal(preferences.get(key),'["new","hidden","b","a"]');
   assert.equal(ctx.readOrder(key,["a","b","hidden","new"]).join(),"new,hidden,b,a");
 }
+
+ctx.pinnedOrderIds["x4-manager-module-order"]=["b"];
+preferences.set("x4-manager-module-order",'["c","a","b"]');
+assert.equal(ctx.readOrder("x4-manager-module-order",["a","b","c"]).join(),"c,b,a");

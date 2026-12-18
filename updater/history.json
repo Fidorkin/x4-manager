@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.10.18-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Закреплённое расширение нельзя перенести в другой модуль.",
+      "en": "Pinned extensions cannot be moved to another module."
+    }
+  },
+  {
     "version": "0.10.17-dev",
     "date": "2026-12-18",
     "notes": {

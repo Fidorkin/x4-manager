@@ -403,14 +403,15 @@ def new_module(app,title):
             not re.fullmatch(r'[\w][\w .()-]{0,62}',title) or title.endswith('.')):
         raise ValueError('Enter a single module name')
     root=p.module_root(app)
-    if any(entry.name.casefold()==title.casefold() for entry in root.iterdir()):
-        raise FileExistsError(title)
+    name=re.sub(r'[ -]+','_',title.lower())
+    check_name(root,name)
     with tempfile.TemporaryDirectory(dir=str(p.child(app,'temp')),prefix='x4-') as tmp:
-        folder=Path(tmp)/title
-        p.init(folder)
+        folder=Path(tmp)/name
+        p.init(folder,titles={'en':title})
         idle()
-        place(folder,root/title)
-    return str((root/title).relative_to(app))
+        check_name(root,name)
+        place(folder,root/name)
+    return str((root/name).relative_to(app))
 
 
 class SelectionChanged(ValueError):
@@ -447,6 +448,8 @@ def move(app,relative,destination,selection=None):
         raise SelectionChanged()
     if kind!='extension' or target_kind!='module' or parent==folder.parent:
         raise ValueError('Choose another active module')
+    if p.pinned_name(folder.name):
+        raise ValueError('Pinned extension')
     target=parent/folder.name
     idle()
     check_selection(folder,'extension',info['id'])
@@ -524,6 +527,8 @@ def recover(app,token,destination,selection=None):
         if kind!='module':
             raise ValueError('Choose an active module')
         module_id=module['id']
+        if p.pinned_name(name) and module_id!=receipt['module']:
+            raise ValueError('Pinned extension')
         if selection is not None and selection[1]!=module_id:
             raise SelectionChanged()
     idle()

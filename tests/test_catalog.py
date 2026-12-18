@@ -23,8 +23,8 @@ class Catalog(unittest.TestCase):
         self.app=root/'app'
         build(self.app)
         (self.app/'.server-mode').unlink()
-        old=self.app/'core/modules/System/Klipper'
-        self.target=self.app/'core/modules/Equipment/MyKlipper'
+        old=self.app/'core/modules/system/klipper'
+        self.target=self.app/'core/modules/equipment/MyKlipper'
         old.rename(self.target)
         (self.target/'data/prefs').write_text('kept')
         src=root/'package'
