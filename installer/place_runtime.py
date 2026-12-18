@@ -4,9 +4,12 @@ LEGACY = ('api','adapter')
 DIAGNOSTIC_LAYOUT = LEGACY + ('printer_data',)
 SERVICE_DIRECTORIES = ('installer','updater','uninstaller')
 DIRECTORIES = DIAGNOSTIC_LAYOUT + SERVICE_DIRECTORIES
+STORAGE_DIRECTORIES = ('data','logs','temp','trash','backups/components')
+STORAGE_LAYOUT = DIRECTORIES + STORAGE_DIRECTORIES
 MARKER = 'printer_data\n'
 SERVICE_MARKER = MARKER+'services\n'
 STATE_MARKER = SERVICE_MARKER+'state\n'
+STORAGE_MARKER = STATE_MARKER+'storage\n'
 
 
 def placed(app):
@@ -20,26 +23,40 @@ def placed(app):
         return LEGACY
     if content == MARKER:
         return DIAGNOSTIC_LAYOUT
+    if content == STORAGE_MARKER:
+        return STORAGE_LAYOUT
     if content in (SERVICE_MARKER,STATE_MARKER):
         return DIRECTORIES
     raise ValueError('Unknown runtime layout')
 
 
-def split(app, directories=DIRECTORIES, relocate_state=True):
+def split(app, directories=STORAGE_LAYOUT, relocate_state=True):
     from components import place
     from portable import STATE_FILES
-    if directories not in (LEGACY,DIAGNOSTIC_LAYOUT,DIRECTORIES):
+    if directories not in (LEGACY,DIAGNOSTIC_LAYOUT,DIRECTORIES,STORAGE_LAYOUT):
         raise ValueError('Unknown runtime layout')
-    relocate_state = relocate_state and directories==DIRECTORIES
+    relocate_state = relocate_state and directories in (DIRECTORIES,STORAGE_LAYOUT)
+    if directories==STORAGE_LAYOUT and not relocate_state:
+        raise ValueError('Storage layout requires separate state')
     moved = []
     state_moved = []
+    backup_parent = None
     try:
         for name in directories:
-            source = app/name
+            source = app/('backups' if name=='backups/components' else name)
+            if name=='backups/components':
+                parent=app.parent/'backups'
+                if parent.exists() or parent.is_symlink():
+                    if parent.is_symlink() or not parent.is_dir():
+                        raise ValueError('Unsafe backup container')
+                else:
+                    parent.mkdir(mode=0o700)
+                    backup_parent=parent
             if source.is_symlink() or not source.is_dir():
                 raise ValueError('Missing runtime directory: '+name)
-            place(source,app.parent/name)
-            moved.append(name)
+            target=app.parent/name
+            place(source,target)
+            moved.append((source,target))
         if relocate_state:
             for name,directory in STATE_FILES.items():
                 source=app/name
@@ -50,13 +67,15 @@ def split(app, directories=DIRECTORIES, relocate_state=True):
                     place(source,target)
                     state_moved.append((source,target))
         with (app/'.split_runtime').open('x') as out:
-            out.write(STATE_MARKER if relocate_state else SERVICE_MARKER if directories==DIRECTORIES
+            out.write(STORAGE_MARKER if directories==STORAGE_LAYOUT else STATE_MARKER if relocate_state else SERVICE_MARKER if directories==DIRECTORIES
                       else MARKER if directories==DIAGNOSTIC_LAYOUT else '')
     except BaseException:
         for source,target in reversed(state_moved):
             place(target,source)
-        for name in reversed(moved):
-            place(app.parent/name,app/name)
+        for source,target in reversed(moved):
+            place(target,source)
+        if backup_parent is not None:
+            backup_parent.rmdir()
         raise
 
 
@@ -70,6 +89,11 @@ def join(app):
                 raise ValueError('Unsafe state file: '+name)
             if source.is_file():
                 place(source,app/name)
-    for name in placed(app):
-        place(app.parent/name,app/name)
+    directories=placed(app)
+    for name in directories:
+        place(app.parent/name,app/('backups' if name=='backups/components' else name))
+    if 'backups/components' in directories:
+        parent=app.parent/'backups'
+        if not any(parent.iterdir()):
+            parent.rmdir()
     (app/'.split_runtime').unlink()

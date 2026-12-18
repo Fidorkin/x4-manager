@@ -136,9 +136,12 @@ def portable(previous,app):
         for folder in original_modules:
             copy(folder,modules/folder.name)
         for name in ('data','trash','backups','logs'):
-            if (previous/name).is_dir():
+            if p.external_storage(previous) or (previous/name).is_dir():
+                source=p.storage(previous,name)
+                # Reject links and special files before copying personal storage.
+                list(files(source))
                 shutil.rmtree(str(app/name))
-                copy(previous/name,app/name)
+                copy(source,app/name)
         for f in ('module.json','history.json'):
             shutil.copyfile(str(saved/home.name/f),str(home/f))
         supplement_module(saved/home.name,home)
@@ -202,6 +205,8 @@ def migrate(previous,app):
     if previous.resolve()==app.resolve() or previous.resolve() in app.resolve().parents:
         raise ValueError('Use a separate destination')
     size = sum(f.stat().st_size for f in files(previous))
+    if p.external_storage(previous):
+        size += sum(f.stat().st_size for name in ('data','trash','backups','logs') for f in files(p.storage(previous,name)))
     space(app,size)
     if not (previous/'manager-cards.json').is_file():
         raise ValueError('Missing Manager installation')

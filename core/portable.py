@@ -36,6 +36,8 @@ def child(base, name):
 
 
 STATE_LAYOUT = 'printer_data\nservices\nstate\n'
+STORAGE_LAYOUT = STATE_LAYOUT+'storage\n'
+STORAGE_NAMES = ('data','logs','temp','trash','backups')
 STATE_FILES = {'.server-mode':'updater','.uninstall-client':'uninstaller'}
 
 
@@ -43,7 +45,24 @@ def state_layout(app):
     marker = app/'.split_runtime'
     if marker.is_symlink():
         raise ValueError('Unsafe runtime marker')
-    return marker.is_file() and marker.read_text()==STATE_LAYOUT
+    return marker.is_file() and marker.read_text() in (STATE_LAYOUT,STORAGE_LAYOUT)
+
+
+def external_storage(app):
+    marker=app/'.split_runtime'
+    if marker.is_symlink():
+        raise ValueError('Unsafe runtime marker')
+    return marker.is_file() and marker.read_text()==STORAGE_LAYOUT
+
+
+def storage(app,name):
+    if name not in STORAGE_NAMES:
+        raise ValueError('Unknown storage folder')
+    if not external_storage(app):
+        return child(app,name)
+    if name=='backups':
+        return child(child(app.parent,'backups'),'components')
+    return child(app.parent,name)
 
 
 def state_file(app,name):

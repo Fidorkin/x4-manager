@@ -45,7 +45,7 @@ class Switch(unittest.TestCase):
     def test_split_runtime_rollback(self):
         from place_runtime import split
         split(self.app)
-        before={name:a.identity(self.root/name) for name in ('app','adapter','api','printer_data','installer','updater','uninstaller')}
+        before={name:a.identity(self.root/name) for name in ('app','adapter','api','printer_data','installer','updater','uninstaller','data','logs','temp','trash','backups/components')}
         self.service.fail=True
         with self.assertRaises(RuntimeError):
             a.activate(self.root,self.service,self.prepare)
@@ -95,8 +95,8 @@ class Switch(unittest.TestCase):
         self.assertEqual(updated.read_bytes(),original+b'\n# local change\n')
 
     def test_previous_service_layout_retains_old_state_paths(self):
-        from place_runtime import split
-        split(self.app,relocate_state=False)
+        from place_runtime import DIRECTORIES,split
+        split(self.app,DIRECTORIES,relocate_state=False)
         p.set_online(self.app,True)
         p.write(p.state_file(self.app,'.uninstall-client'),{'address':'192.168.1.2'})
         a.activate(self.root,self.service,self.prepare)
@@ -128,6 +128,25 @@ class Switch(unittest.TestCase):
         with self.assertRaises(ValueError):
             p.set_online(self.app,False)
         self.assertEqual(target.read_text(),'online')
+
+    def test_split_storage_survives_switch(self):
+        from place_runtime import split
+        split(self.app)
+        for name in ('data','logs','trash','backups'):
+            (p.storage(self.app,name)/'personal').write_text(name)
+        (p.storage(self.app,'temp')/'temporary').write_text('not migrated')
+        a.activate(self.root,self.service,self.prepare)
+        for name in ('data','logs','trash','backups'):
+            self.assertEqual((p.storage(self.app,name)/'personal').read_text(),name)
+        self.assertFalse((p.storage(self.app,'temp')/'temporary').exists())
+
+    def test_previous_state_layout_keeps_stores_in_app(self):
+        from place_runtime import DIRECTORIES,split
+        split(self.app,DIRECTORIES)
+        (self.app/'data/personal').write_text('kept')
+        a.activate(self.root,self.service,self.prepare)
+        self.assertFalse(p.external_storage(self.app))
+        self.assertEqual((self.app/'data/personal').read_text(),'kept')
 
     def test_backup(self):
         folder=self.app/'core/modules/system/klipper'

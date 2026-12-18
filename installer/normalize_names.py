@@ -45,7 +45,7 @@ def normalize_legacy_names(previous, app):
         for folder in list(parent.iterdir()):
             if folder.is_dir() and not folder.name.startswith('.') and not p.module_files(folder):
                 rename_factory_folder(folder,'extension')
-    for folder in p.child(app,'trash').iterdir():
+    for folder in p.storage(app,'trash').iterdir():
         try:
             root,receipt,source,name = trash_entry(app,folder.name)
             new_name = former_factory_name(p.read(source/'extension.json')['id'],name,'extension')

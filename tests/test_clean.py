@@ -66,6 +66,10 @@ class Clean(unittest.TestCase):
         for name in ('installer','updater','uninstaller'):
             self.assertTrue((self.root/name).is_dir())
             self.assertFalse((self.root/'app'/name).exists())
+        for name in ('data','logs','temp','trash'):
+            self.assertTrue((self.root/name).is_dir())
+            self.assertFalse((self.root/'app'/name).exists())
+        self.assertTrue((self.root/'backups/components').is_dir())
         for target in u.link_targets(include_firewall=False):
             self.assertEqual(os.readlink(self.root/'Link'/target.relative_to('/')),str(target))
         self.assertFalse((self.root/'Link'/u.RULE.relative_to('/')).is_symlink())

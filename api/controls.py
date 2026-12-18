@@ -91,7 +91,7 @@ def inventory(app,problems=None):
             row['moveTargets']=[path for path,names in targets.values()
                                 if path!=str(home.relative_to(app)) and path!=str(current.parent)
                                 and current.name.casefold() not in names]
-    for folder in sorted(p.child(app,'trash').iterdir()):
+    for folder in sorted(p.storage(app,'trash').iterdir()):
         if folder.is_symlink() or not re.fullmatch('[a-f0-9]{32}',folder.name):
             continue
         try:
@@ -133,12 +133,12 @@ def handle(handler,guard,lock):
             return handler._send_json(200,result)
         if command not in ('list','impact','factory','create-module','move','disable','enable','detach','detach-module','trash','restore','discard','purge','rollback','export','data-export','data-import','data-undo','install') or not 0<length<=c.LIMIT:
             raise ValueError('Invalid request')
-        with lock, (p.child(APP,'temp')/'.lock').open('a') as fd:
+        with lock, (p.storage(APP,'temp')/'.lock').open('a') as fd:
             fcntl.flock(fd,fcntl.LOCK_EX)
             if command in ('install','factory','data-import'):
                 if command=='data-import' and handler.headers.get('X-X4-Confirm')!='replace-data':
                     raise ValueError('Confirmation required')
-                with tempfile.TemporaryDirectory(dir=str(APP/'temp')) as tmp:
+                with tempfile.TemporaryDirectory(dir=str(p.storage(APP,'temp'))) as tmp:
                     src=Path(tmp)/'import.zip'
                     c.space(APP,length)
                     with src.open('wb') as stream:
@@ -166,7 +166,7 @@ def handle(handler,guard,lock):
                     problems=[]
                     return handler._send_json(200,dict(rows=inventory(APP,problems),problems=problems,mode=catalog.settings(APP),factory=(APP/'core/factory.json').is_file()))
                 if command in ('export','data-export'):
-                    with tempfile.TemporaryDirectory(dir=str(APP/'temp')) as tmp:
+                    with tempfile.TemporaryDirectory(dir=str(p.storage(APP,'temp'))) as tmp:
                         target=Path(tmp)/'export.zip'
                         c.action(APP,command,name,target)
                         handler.send_response(200)
@@ -210,7 +210,7 @@ def handle(handler,guard,lock):
 def maintenance():
     while True:
         try:
-            with (p.child(APP,'temp')/'.lock').open('a') as fd:
+            with (p.storage(APP,'temp')/'.lock').open('a') as fd:
                 fcntl.flock(fd,fcntl.LOCK_EX)
                 c.tidy(APP,time.time())
         except p.ERRORS:

@@ -106,6 +106,8 @@ def recover(root,service):
         service.control('stop')
         for live,saved in changes:
             c.exchange(live,saved)
+            sync_dir(live.parent)
+            sync_dir(saved.parent)
             sync_dir(root)
             sync_dir(slot.parent)
     service.control('start')
@@ -142,6 +144,8 @@ def preflight(root,service,source):
         if not (source/path).is_file() or (source/path).stat().st_size==0:
             raise ValueError('Missing or empty file: '+path)
     required=sum(f.stat().st_size for tree in (source,app) for f in c.files(tree))
+    if p.external_storage(app):
+        required += sum(f.stat().st_size for name in ('data','trash','backups','logs') for f in c.files(p.storage(app,name)))
     c.space(root,required)
     service.verify(app)
     c.idle()
@@ -176,12 +180,17 @@ def activate(root,service,prepare=stage.stage):
             raise RuntimeError('Application changed during staging')
         record['runtime']=switch_runtime.prepare(app,slot,identity)
         record['new']=identity(slot)
-        p.write(root/PENDING,record)
+        if 'backups/components' in record['runtime']:
+            sync_dir(target/'backups')
         sync_dir(target)
+        sync_dir(root)
+        p.write(root/PENDING,record)
         sync_dir(root)
         c.idle()
         for live,saved in switch_runtime.pending(root,target,record,identity,rollback=False):
             c.exchange(live,saved)
+            sync_dir(live.parent)
+            sync_dir(saved.parent)
             sync_dir(target)
             sync_dir(root)
         service.control('start')

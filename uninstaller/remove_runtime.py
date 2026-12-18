@@ -1,21 +1,92 @@
 """Remove only recorded, unmodified API, adapter, diagnostic and service files as the workspace owner."""
 import hashlib
+import fcntl
 import ipaddress
 import json
 import os
+import re
 from pathlib import Path
 import stat
+import subprocess
 import sys
 
 
-def remove(root):
-    owner = root.stat()
+STORAGE_MARKER = 'printer_data\nservices\nstate\nstorage\n'
+
+
+def become_owner(root):
+    owner=root.stat()
     if os.geteuid()==0:
         if not owner.st_uid:
             raise ValueError('Expected an unprivileged workspace')
         os.setgroups([])
         os.setgid(owner.st_gid)
         os.setuid(owner.st_uid)
+    if os.geteuid()!=owner.st_uid:
+        raise ValueError('Unexpected workspace owner')
+
+
+def owned_directory(root,path):
+    if path.resolve()!=path or not path.is_dir() or os.path.ismount(str(path)):
+        raise ValueError('Unsafe managed storage: '+str(path))
+    st=path.stat()
+    owner=root.stat()
+    if st.st_uid!=owner.st_uid or st.st_dev!=owner.st_dev:
+        raise ValueError('Unexpected storage owner or filesystem: '+str(path))
+    with open('/proc/self/mountinfo',encoding='utf8') as stream:
+        for line in stream:
+            name=re.sub(r'\\([0-7]{3})',lambda m:chr(int(m[1],8)),line.split()[4])
+            mount=Path(name)
+            if mount==path or path in mount.parents:
+                raise ValueError('Mounted directory in managed storage: '+str(mount))
+    return path
+
+
+def remove_tree(root,path):
+    if path.exists() or path.is_symlink():
+        owned_directory(root,path)
+        subprocess.run(['/usr/bin/rm','-rf','--one-file-system','--',str(path)],check=True)
+
+
+def storage_layout(root):
+    app=root/'app'
+    marker=app/'.split_runtime'
+    return not app.is_symlink() and not marker.is_symlink() and marker.is_file() and marker.read_text()==STORAGE_MARKER
+
+
+def component_backups(root,remove_app):
+    if not storage_layout(root):
+        return
+    parent=owned_directory(root,root/'backups')
+    folder=owned_directory(root,parent/'components')
+    if remove_app:
+        remove_tree(root,folder)
+        if not any(parent.iterdir()):
+            parent.rmdir()
+    else:
+        # Component operations use the same lock. Keep the active directory itself.
+        lock=owned_directory(root,root/'temp')/'.lock'
+        fd=os.open(str(lock),os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
+        try:
+            fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            for item in folder.iterdir():
+                if item.is_dir() and not item.is_symlink():
+                    remove_tree(root,item)
+                elif item.is_file() or item.is_symlink():
+                    item.unlink()
+                else:
+                    raise ValueError('Unexpected backup entry: '+str(item))
+        finally:
+            os.close(fd)
+
+
+def remove(root,action='app'):
+    become_owner(root)
+    if action=='backups':
+        component_backups(root,False)
+        return
+    if action not in ('app','app-backups'):
+        raise ValueError('Unknown cleanup action')
     app = root/'app'
     if app.is_symlink() or not (app/'.split_runtime').is_file():
         return
@@ -27,10 +98,15 @@ def remove(root):
     if marker.is_symlink():
         raise ValueError('Unsafe runtime marker')
     layout = marker.read_text()
-    if layout not in ('','printer_data\n','printer_data\nservices\n','printer_data\nservices\nstate\n'):
+    if layout not in ('','printer_data\n','printer_data\nservices\n','printer_data\nservices\nstate\n',STORAGE_MARKER):
         raise ValueError('Unknown runtime layout')
+    if layout==STORAGE_MARKER:
+        for name in ('data','logs','temp','trash'):
+            owned_directory(root,root/name)
+        if action=='app-backups':
+            owned_directory(root,root/'backups/components')
     allowed = ('api','adapter')
-    if layout in ('printer_data\n','printer_data\nservices\n','printer_data\nservices\nstate\n'):
+    if layout in ('printer_data\n','printer_data\nservices\n','printer_data\nservices\nstate\n',STORAGE_MARKER):
         diagnostic = app/'core/printer_data_files.json'
         if diagnostic.resolve()!=diagnostic or diagnostic.stat().st_size>1048576:
             raise ValueError('Invalid diagnostic file list')
@@ -39,7 +115,7 @@ def remove(root):
             raise ValueError('Unexpected diagnostic path')
         files.update(extra)
         allowed += ('printer_data',)
-    if layout in ('printer_data\nservices\n','printer_data\nservices\nstate\n'):
+    if layout in ('printer_data\nservices\n','printer_data\nservices\nstate\n',STORAGE_MARKER):
         manifest = app/'core/service_files.json'
         if manifest.resolve()!=manifest or manifest.stat().st_size>1048576:
             raise ValueError('Invalid service file list')
@@ -69,7 +145,7 @@ def remove(root):
                 path.unlink()
         except FileNotFoundError:
             continue
-    if layout == 'printer_data\nservices\nstate\n':
+    if layout in ('printer_data\nservices\nstate\n',STORAGE_MARKER):
         for name in ('updater/.server-mode','uninstaller/.uninstall-client'):
             path=root/name
             if path.resolve()!=path:
@@ -89,6 +165,11 @@ def remove(root):
                     path.unlink()
             except (FileNotFoundError,ValueError,TypeError,KeyError,UnicodeError):
                 continue
+    if layout==STORAGE_MARKER:
+        if action=='app-backups':
+            component_backups(root,True)
+        for name in ('data','logs','temp','trash'):
+            remove_tree(root,root/name)
     for directory in sorted(directories,key=lambda d:len(d.parts),reverse=True):
         try:
             directory.rmdir()
@@ -97,4 +178,4 @@ def remove(root):
 
 
 if __name__=='__main__':
-    remove(Path(sys.argv[1]))
+    remove(Path(sys.argv[1]),sys.argv[2] if len(sys.argv)>2 else 'app')

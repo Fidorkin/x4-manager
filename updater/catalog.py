@@ -22,7 +22,7 @@ class CatalogError(Exception):
 
 
 def settings(app):
-    prefs = c.p.child(app,'data')/'release-mode.json'
+    prefs = c.p.storage(app,'data')/'release-mode.json'
     mode = c.p.read(prefs).get('mode') if prefs.is_file() else 'standard'
     return mode if mode in MODES else 'standard'
 
@@ -134,7 +134,7 @@ def choose(app,mode,lock):
     if mode=='developer':
         load(app,mode)
     with lock:
-        c.p.write(c.p.child(app,'data')/'release-mode.json',{'mode':mode})
+        c.p.write(c.p.storage(app,'data')/'release-mode.json',{'mode':mode})
     return {'mode':mode}
 
 
@@ -169,7 +169,7 @@ def update(app,body,lock):
     original=target_state()
     c.idle()
     c.space(app,row['size']*3)
-    with tempfile.TemporaryDirectory(dir=str(c.p.child(app,'temp')),prefix='x4-') as tmp:
+    with tempfile.TemporaryDirectory(dir=str(c.p.storage(app,'temp')),prefix='x4-') as tmp:
         package=Path(tmp)/'download.zip'
         data=request('github.com',validate(row),row['size'],redirect=True)
         if len(data)!=row['size']:
@@ -179,7 +179,7 @@ def update(app,body,lock):
             raise CatalogError('checksum_mismatch')
         if fresh()!=row:
             raise CatalogError('catalog_changed')
-        with lock, (c.p.child(app,'temp')/'.lock').open('a') as fd:
+        with lock, (c.p.storage(app,'temp')/'.lock').open('a') as fd:
             c.fcntl.flock(fd,c.fcntl.LOCK_EX)
             online(app)
             if settings(app)!=mode:

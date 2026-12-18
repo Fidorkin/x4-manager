@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 import ipaddress
 import hashlib
+import fcntl
 from http.client import HTTPConnection
 import json
 import os
@@ -175,6 +176,15 @@ def remove(path):
 def cleanup(mask):
     if ROOT.resolve() != ROOT or ROOT.stat().st_uid != ROOT.parent.stat().st_uid:
         raise ValueError("Unexpected Manager workspace")
+    fd=os.open(str(ROOT),os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+    try:
+        fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        cleanup_locked(mask)
+    finally:
+        os.close(fd)
+
+
+def cleanup_locked(mask):
     if (ROOT/".x4-switch.json").exists():
         raise ValueError("Finish the pending application switch first")
     if mask & 1:
@@ -192,6 +202,9 @@ def cleanup(mask):
             if path.name.startswith("x4-manager-test-install-kit-"):
                 remove(path)
     if mask & 4:
+        if not mask & 1:
+            subprocess.run(['/usr/bin/python3','-I','-B','-',str(ROOT),'backups'],
+                           input=RUNTIME_SOURCE.encode(),check=True,cwd='/')
         backups = ROOT / "backups"
         if backups.is_dir() and not backups.is_symlink():
             for path in backups.glob("app-backup.*"):
@@ -203,7 +216,7 @@ def cleanup(mask):
     if mask & 1:
         remove_firewall()
         run("systemctl", "disable", "--now", UNIT)
-        subprocess.run(['/usr/bin/python3','-I','-B','-',str(ROOT)],
+        subprocess.run(['/usr/bin/python3','-I','-B','-',str(ROOT),'app-backups' if mask & 4 else 'app'],
                        input=RUNTIME_SOURCE.encode(),check=True,cwd='/')
         SERVICE.unlink()
         run("systemctl", "daemon-reload")

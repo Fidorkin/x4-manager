@@ -12,16 +12,35 @@ if MARKER.is_symlink():
 layout = MARKER.read_text() if MARKER.is_file() else None
 SERVICE_LAYOUT = 'printer_data\nservices\n'
 STATE_LAYOUT = SERVICE_LAYOUT+'state\n'
-if layout not in (None,'','printer_data\n',SERVICE_LAYOUT,STATE_LAYOUT):
+STORAGE_LAYOUT = STATE_LAYOUT+'storage\n'
+if layout not in (None,'','printer_data\n',SERVICE_LAYOUT,STATE_LAYOUT,STORAGE_LAYOUT):
     raise RuntimeError('Unknown runtime layout')
 ROOT = APP.parent if layout is not None else APP
-DIAGNOSTICS = (ROOT if layout in ('printer_data\n',SERVICE_LAYOUT,STATE_LAYOUT) else APP)/'printer_data'
-SERVICES = ROOT if layout in (SERVICE_LAYOUT,STATE_LAYOUT) else APP
+DIAGNOSTICS = (ROOT if layout in ('printer_data\n',SERVICE_LAYOUT,STATE_LAYOUT,STORAGE_LAYOUT) else APP)/'printer_data'
+SERVICES = ROOT if layout in (SERVICE_LAYOUT,STATE_LAYOUT,STORAGE_LAYOUT) else APP
 UPDATER = SERVICES/'updater'
 INSTALLER = SERVICES/'installer'
 UNINSTALLER = SERVICES/'uninstaller'
 # A reboot can interrupt a switch between directory exchanges.
 if ROOT != APP and (ROOT/'.x4-switch.json').exists():
+    if layout==STORAGE_LAYOUT:
+        journal=json.loads((ROOT/'.x4-switch.json').read_text())
+        def identity(path):
+            if path.resolve()!=path or not path.is_dir():
+                raise RuntimeError('Unsafe runtime directory during recovery')
+            info=path.stat()
+            return [info.st_dev,info.st_ino]
+        current=identity(APP)
+        side='old' if current==journal['old'] else 'new' if current==journal['new'] else None
+        if side is None:
+            raise RuntimeError('Incomplete storage switch. Run activate.py --recover')
+        others=journal.get('runtime',{})
+        names={'api','adapter','printer_data','installer','updater','uninstaller','data','logs','temp','trash','backups/components'}
+        if (others and set(others)!=names) or (journal['new'] is not None and not others):
+            raise RuntimeError('Invalid storage switch. Run activate.py --recover')
+        for name,pair in others.items():
+            if identity(ROOT/name)!=pair[side]:
+                raise RuntimeError('Incomplete storage switch. Run activate.py --recover')
     expected = json.loads((CORE/'runtime_files.json').read_text())
     for name,digest in expected.items():
         if hashlib.sha256((ROOT/name).read_bytes()).hexdigest()!=digest:
@@ -29,7 +48,7 @@ if ROOT != APP and (ROOT/'.x4-switch.json').exists():
     for name,digest in json.loads((CORE/'printer_data_files.json').read_text()).items():
         if hashlib.sha256((DIAGNOSTICS.parent/name).read_bytes()).hexdigest()!=digest:
             raise RuntimeError('Incomplete diagnostic switch. Run activate.py --recover')
-    if layout in (SERVICE_LAYOUT,STATE_LAYOUT):
+    if layout in (SERVICE_LAYOUT,STATE_LAYOUT,STORAGE_LAYOUT):
         for name,digest in json.loads((CORE/'service_files.json').read_text()).items():
             if hashlib.sha256((SERVICES/name).read_bytes()).hexdigest()!=digest:
                 raise RuntimeError('Incomplete service-directory switch. Run activate.py --recover')

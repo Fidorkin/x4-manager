@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.9.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Выделенные пользовательские хранилища удаляются от владельца, копии расширений учитывают выбранную маску.",
+      "en": "Remove split storage as its owner and honor the backup selection."
+    }
+  },
+  {
     "version": "0.8.1-dev",
     "date": "2026-12-18",
     "notes": {

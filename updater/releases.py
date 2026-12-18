@@ -31,7 +31,7 @@ def apply(app, target, package, release, mode='standard', authorized=False, benc
     _,kind,info = c.folder_for(app,target)
     if kind!='extension' or release['id']!=info['id']:
         raise ValueError('Unexpected release')
-    with tempfile.TemporaryDirectory(dir=str(c.p.child(app,'temp'))) as tmp:
+    with tempfile.TemporaryDirectory(dir=str(c.p.storage(app,'temp'))) as tmp:
         copy = Path(tmp)/'release.zip'
         if package.stat().st_size>c.LIMIT:
             raise ValueError('Package limit')

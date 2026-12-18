@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.13.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Общие хранилища определяются по схеме установки.",
+      "en": "Resolve shared storage according to the installed layout."
+    }
+  },
+  {
     "version": "0.12.1-dev",
     "date": "2026-12-18",
     "notes": {

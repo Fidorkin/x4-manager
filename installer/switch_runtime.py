@@ -2,7 +2,7 @@
 import hashlib
 
 import portable as p
-from place_runtime import DIRECTORIES, DIAGNOSTIC_LAYOUT, LEGACY, SERVICE_DIRECTORIES, placed, split
+from place_runtime import DIRECTORIES, DIAGNOSTIC_LAYOUT, LEGACY, SERVICE_DIRECTORIES, STORAGE_LAYOUT, placed, split
 
 
 def validate(app):
@@ -38,6 +38,12 @@ def validate(app):
     elif 'installer' in directories:
         raise ValueError('Missing service file manifest')
 
+    if p.external_storage(app):
+        for name in p.STORAGE_NAMES:
+            storage=p.storage(app,name)
+            if storage.resolve()!=storage or storage.stat().st_dev!=app.stat().st_dev:
+                raise ValueError('Unsafe or off-filesystem storage: '+name)
+
 
 def prepare(app, slot, identity):
     directories = placed(app)
@@ -52,14 +58,17 @@ def prepare(app, slot, identity):
 
 def pending(root, backup, record, identity, rollback):
     others = record.get('runtime',{})
-    if others and set(others) not in (set(LEGACY),set(DIAGNOSTIC_LAYOUT),set(DIRECTORIES)):
+    if others and set(others) not in (set(LEGACY),set(DIAGNOSTIC_LAYOUT),set(DIRECTORIES),set(STORAGE_LAYOUT)):
         raise ValueError('Invalid runtime directory record')
-    order = [name for name in DIRECTORIES if name in others]
+    order = [name for name in STORAGE_LAYOUT if name in others]
     order.append('app')
     result = []
     for name in order:
         pair = record if name=='app' else others[name]
         live, saved = root/name, backup/name
+        if name=='backups/components':
+            p.child(root,'backups')
+            p.child(backup,'backups')
         current = identity(live)
         if current==pair['old'] and rollback and pair['new'] is None:
             continue

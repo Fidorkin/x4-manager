@@ -21,7 +21,7 @@ from http.client import HTTPConnection
 
 BASE = Path(__file__).resolve().parents[1]
 _marker = BASE/'app/.split_runtime'
-APP = BASE/'app' if _marker.is_file() and not _marker.is_symlink() and _marker.read_text() in ('printer_data\nservices\n','printer_data\nservices\nstate\n') else BASE
+APP = BASE/'app' if _marker.is_file() and not _marker.is_symlink() and _marker.read_text() in ('printer_data\nservices\n','printer_data\nservices\nstate\n','printer_data\nservices\nstate\nstorage\n') else BASE
 sys.path.insert(0,str(APP / 'core'))
 import portable as p
 
@@ -201,7 +201,7 @@ def save_backup(pending,root):
 
 
 def backup_inventory(app,uid):
-    root=p.child(app,'backups')/uid
+    root=p.storage(app,'backups')/uid
     if root.is_symlink() or not root.is_dir():
         return [],0
     result=[]
@@ -272,7 +272,7 @@ def preserve_languages(target,stage,rollback):
 
 
 def install(app,package,destination,update=False,rollback=False,expected=None):
-    with tempfile.TemporaryDirectory(dir=str(p.child(app,'temp')),prefix='x4-') as tmp:
+    with tempfile.TemporaryDirectory(dir=str(p.storage(app,'temp')),prefix='x4-') as tmp:
         stage = Path(tmp)
         unpack(package,stage)
         obj = p.metadata(stage,'extension')
@@ -334,9 +334,9 @@ def install(app,package,destination,update=False,rollback=False,expected=None):
             prefs(stage)
         preserve_languages(target,stage,rollback)
         hook(stage,'update')
-        root=p.child(app,'backups')/uid
+        root=p.storage(app,'backups')/uid
         root.mkdir(exist_ok=True)
-        root=p.child(app/'backups',uid)
+        root=p.child(p.storage(app,'backups'),uid)
         space(app,sum(f.stat().st_size for f in files(target)))
         with tempfile.TemporaryDirectory(dir=str(root)) as work:
             pending=Path(work)/'copy.zip'
@@ -368,7 +368,7 @@ def install(app,package,destination,update=False,rollback=False,expected=None):
 
 
 def tidy(app,now):
-    for entry in p.child(app,'trash').iterdir():
+    for entry in p.storage(app,'trash').iterdir():
         if entry.is_symlink() or not re.fullmatch('[a-f0-9]{32}',entry.name):
             continue
         try:
@@ -379,14 +379,14 @@ def tidy(app,now):
                 root.rmdir()
         except p.ERRORS:
             continue
-    logs = sorted(files(p.child(app,'logs')),key=lambda f:f.stat().st_mtime)
+    logs = sorted(files(p.storage(app,'logs')),key=lambda f:f.stat().st_mtime)
     size = sum(f.stat().st_size for f in logs)
     for f in logs:
         if size <= 10*1024*1024:
             break
         size -= f.stat().st_size
         f.unlink()
-    for folder in p.child(app,'temp').glob('x4-*'):
+    for folder in p.storage(app,'temp').glob('x4-*'):
         if folder.is_dir() and not folder.is_symlink() and now-folder.stat().st_mtime>86400:
             shutil.rmtree(str(folder))
 
@@ -407,7 +407,7 @@ def new_module(app,title):
     root=p.module_root(app)
     name=re.sub(r'[ -]+','_',title.lower())
     check_name(root,name)
-    with tempfile.TemporaryDirectory(dir=str(p.child(app,'temp')),prefix='x4-') as tmp:
+    with tempfile.TemporaryDirectory(dir=str(p.storage(app,'temp')),prefix='x4-') as tmp:
         folder=Path(tmp)/name
         p.init(folder,titles={'en':title})
         idle()
@@ -482,7 +482,7 @@ def check_id(app,uid,include_trash=False):
     for folder in component_modules(app):
         manifests.append(folder/'module.json')
         manifests.extend(extension_manifests(folder))
-    for deleted in (p.child(app,'trash').iterdir() if include_trash else ()):
+    for deleted in (p.storage(app,'trash').iterdir() if include_trash else ()):
         if not deleted.is_symlink() and deleted.is_dir() and not (deleted/'extension').is_symlink():
             manifests.append(deleted/'extension/extension.json')
     for file in manifests:
@@ -498,7 +498,7 @@ def check_id(app,uid,include_trash=False):
 def trash_entry(app,token):
     if not isinstance(token,str) or not re.fullmatch('[a-f0-9]{32}',token):
         raise ValueError('Invalid receipt')
-    root=p.child(p.child(app,'trash'),token)
+    root=p.child(p.storage(app,'trash'),token)
     if {x.name for x in root.iterdir()}!={'receipt.json','extension'}:
         raise ValueError('Unexpected trash contents')
     receipt=p.read(root/'receipt.json')
@@ -581,7 +581,7 @@ def install_factory(app,destination,archive_path,expected_module=None):
             raise ValueError('Choose an active module')
     check_id(app,uid,True)
     check_name(parent,name)
-    with tempfile.TemporaryDirectory(dir=str(p.child(app,'temp')),prefix='x4-') as tmp:
+    with tempfile.TemporaryDirectory(dir=str(p.storage(app,'temp')),prefix='x4-') as tmp:
         stage=Path(tmp)/name
         stage.mkdir()
         unpack(io.BytesIO(payload),stage)
@@ -632,7 +632,7 @@ def detach_module(app,relative):
         return result
     before=state()
     space(app,sum(v[1] for v in before.values()))
-    with tempfile.TemporaryDirectory(dir=str(p.child(app,'temp')),prefix='x4-') as tmp:
+    with tempfile.TemporaryDirectory(dir=str(p.storage(app,'temp')),prefix='x4-') as tmp:
         stage=Path(tmp)/folder.name
         shutil.copytree(str(folder),str(stage),symlinks=True)
         for _ in files(stage):
@@ -700,7 +700,7 @@ def export_data(folder,info,target,internal=False):
 
 
 def previous_data(app,uid):
-    root=p.child(app,'backups')/uid
+    root=p.storage(app,'backups')/uid
     path=root/'data-before-import.zip'
     if root.is_dir() and not root.is_symlink() and not path.is_symlink() and path.is_file():
         return path
@@ -760,7 +760,7 @@ def import_data(app,folder,info,source,undo=False):
         raise ValueError('Data archive limit')
     original=directory_state(folder)
     idle()
-    with tempfile.TemporaryDirectory(dir=str(p.child(app,'temp')),prefix='x4-') as tmp:
+    with tempfile.TemporaryDirectory(dir=str(p.storage(app,'temp')),prefix='x4-') as tmp:
         stage=Path(tmp)
         unpack(source,stage,keep_dirs=True)
         meta=p.read(stage/'x4-data.json')
@@ -776,9 +776,9 @@ def import_data(app,folder,info,source,undo=False):
         current=p.child(folder,'data')
         before=stage/'previous.zip'
         export_data(folder,info,before,internal=True)
-        root=p.child(app,'backups')/info['id']
+        root=p.storage(app,'backups')/info['id']
         root.mkdir(exist_ok=True)
-        root=p.child(app/'backups',info['id'])
+        root=p.child(p.storage(app,'backups'),info['id'])
         idle()
         require_unchanged(folder,original)
         exchange(current,incoming)
@@ -833,7 +833,7 @@ def action(app,cmd,relative='',arg=None,selection=None):
     if cmd=='export':
         return archive(folder,arg)
     if cmd=='rollback':
-        root = p.child(p.child(app,'backups'),uid)
+        root = p.child(p.storage(app,'backups'),uid)
         if not any(x['file']==arg for x in backup_list(app,uid)):
             raise ValueError('Invalid backup')
         return install(app,root/arg,relative,True,True)
@@ -859,7 +859,7 @@ def action(app,cmd,relative='',arg=None,selection=None):
     if cmd=='purge':
         return shutil.rmtree(str(folder))
     token = uuid.uuid4().hex
-    target = p.child(app,'trash')/token
+    target = p.storage(app,'trash')/token
     target.mkdir()
     p.write(target/'receipt.json',dict(path=relative,deleted=time.time(),module=p.read(folder.parent/'module.json')['id']))
     folder.rename(target/'extension')
@@ -872,6 +872,6 @@ if __name__=='__main__':
     parser.add_argument('path',nargs='?',default='')
     parser.add_argument('arg',nargs='?')
     args = parser.parse_args()
-    with (p.child(APP,'temp')/'.lock').open('a') as lock:
+    with (p.storage(APP,'temp')/'.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
         print(action(APP,args.command,args.path,args.arg) or 'OK')

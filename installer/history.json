@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.24.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Чистая установка выносит данные, журналы, временные файлы, корзину и копии расширений рядом с app.",
+      "en": "Clean installs separate data, logs, temporary files, trash and extension backups from app."
+    }
+  },
+  {
     "version": "0.23.0-dev",
     "date": "2026-12-18",
     "notes": {
