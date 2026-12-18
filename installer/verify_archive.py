@@ -135,6 +135,12 @@ def verify(root,previous=()):
                                  if name.startswith('printer_data/')}
                     if expected_data!=actual_data or not {'printer_data/printer_data.py','printer_data/printer_stack.py'}<=set(actual_data):
                         raise ValueError('Diagnostic file list differs from ZIP')
+                if 'core/service_files.json' in hashes:
+                    expected_services=json.loads(z.read('core/service_files.json'))
+                    actual_services={name:value.hex() for name,value in hashes.items()
+                                     if name.startswith(('installer/','updater/','uninstaller/'))}
+                    if expected_services!=actual_services:
+                        raise ValueError('Service file list differs from ZIP')
                 included=embedded(z,hashes)
                 registry=json.loads(z.read('core/factory.json'))
                 manifests=[name for name in hashes if

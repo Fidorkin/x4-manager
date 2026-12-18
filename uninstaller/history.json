@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.8.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Удаление выделенных служебных папок проверяет контрольные суммы.",
+      "en": "Remove split service directories by recorded checksums."
+    }
+  },
+  {
     "version": "0.7.1-dev",
     "date": "2026-12-18",
     "notes": {

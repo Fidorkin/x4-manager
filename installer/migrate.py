@@ -6,9 +6,10 @@ import ast
 import hashlib
 import tempfile
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(ROOT/'core'))
-sys.path.insert(0,str(ROOT/'updater'))
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from kit_paths import CORE, UPDATER
+sys.path.insert(0,str(CORE))
+sys.path.insert(0,str(UPDATER))
 import portable as p
 from components import files,space
 from normalize_names import normalize_legacy_names

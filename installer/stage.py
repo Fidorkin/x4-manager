@@ -6,16 +6,17 @@ import shutil
 import sys
 import tempfile
 
-SOURCE=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(SOURCE/'core'))
-sys.path.insert(0,str(SOURCE/'updater'))
-sys.path.insert(0,str(SOURCE/'installer'))
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from kit_paths import BASE as SOURCE, CORE, UPDATER, require_kit
+sys.path.insert(0,str(CORE))
+sys.path.insert(0,str(UPDATER))
 import portable as p
 from components import space,files
 from migrate import migrate
 
 
 def stage(destination,previous=None):
+    require_kit()
     if destination.exists() or destination.is_symlink() or SOURCE in destination.resolve().parents:
         raise FileExistsError(str(destination))
     if not (SOURCE/'manager-cards.json').is_file():

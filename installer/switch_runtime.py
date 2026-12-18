@@ -2,7 +2,7 @@
 import hashlib
 
 import portable as p
-from place_runtime import DIRECTORIES, LEGACY, placed, split
+from place_runtime import DIRECTORIES, DIAGNOSTIC_LAYOUT, LEGACY, SERVICE_DIRECTORIES, placed, split
 
 
 def validate(app):
@@ -27,6 +27,16 @@ def validate(app):
     elif 'printer_data' in directories:
         raise ValueError('Missing diagnostic runtime manifest')
 
+    manifest = app/'core/service_files.json'
+    if manifest.is_file():
+        base = app.parent if 'installer' in directories else app
+        actual = {path.relative_to(base).as_posix():hashlib.sha256(path.read_bytes()).hexdigest()
+                  for name in SERVICE_DIRECTORIES for path in files(p.child(base,name))}
+        if p.read(manifest)!=actual:
+            raise ValueError('Review changed service files before switching')
+    elif 'installer' in directories:
+        raise ValueError('Missing service file manifest')
+
 
 def prepare(app, slot, identity):
     directories = placed(app)
@@ -41,7 +51,7 @@ def prepare(app, slot, identity):
 
 def pending(root, backup, record, identity, rollback):
     others = record.get('runtime',{})
-    if others and set(others) not in (set(LEGACY),set(DIRECTORIES)):
+    if others and set(others) not in (set(LEGACY),set(DIAGNOSTIC_LAYOUT),set(DIRECTORIES)):
         raise ValueError('Invalid runtime directory record')
     order = [name for name in DIRECTORIES if name in others]
     order.append('app')

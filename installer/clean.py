@@ -20,6 +20,7 @@ import portable as p
 
 
 def check(root,source):
+    stage.require_kit()
     if root.resolve()!=root or root.is_symlink() or root in source.resolve().parents:
         raise ValueError('Unpack the kit outside the target directory')
     if root.exists() and (not root.is_dir() or any(root.iterdir()) or root.stat().st_uid!=os.geteuid()

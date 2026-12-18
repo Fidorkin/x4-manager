@@ -3,7 +3,9 @@ from pathlib import Path
 import sys
 import argparse
 
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'core'))
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from kit_paths import CORE
+sys.path.insert(0,str(CORE))
 import portable as p
 
 

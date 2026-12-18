@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.22.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Чистая установка размещает служебные компоненты рядом с app; журнал учитывает семь каталогов.",
+      "en": "Clean installs place service components beside app; journal seven directories."
+    }
+  },
+  {
     "version": "0.21.0-dev",
     "date": "2026-12-18",
     "notes": {

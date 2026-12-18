@@ -11,8 +11,8 @@ import time
 import tempfile
 import portable as p
 
-from runtime_paths import APP
-sys.path.insert(0,str(APP/'updater'))
+from runtime_paths import APP, UPDATER
+sys.path.insert(0,str(UPDATER))
 import components as c
 import catalog
 import http.client

@@ -1,8 +1,11 @@
 """Place versioned runtime directories beside app on clean installations."""
 
 LEGACY = ('api','adapter')
-DIRECTORIES = LEGACY + ('printer_data',)
+DIAGNOSTIC_LAYOUT = LEGACY + ('printer_data',)
+SERVICE_DIRECTORIES = ('installer','updater','uninstaller')
+DIRECTORIES = DIAGNOSTIC_LAYOUT + SERVICE_DIRECTORIES
 MARKER = 'printer_data\n'
+SERVICE_MARKER = MARKER+'services\n'
 
 
 def placed(app):
@@ -15,13 +18,15 @@ def placed(app):
     if content == '':
         return LEGACY
     if content == MARKER:
+        return DIAGNOSTIC_LAYOUT
+    if content == SERVICE_MARKER:
         return DIRECTORIES
     raise ValueError('Unknown runtime layout')
 
 
 def split(app, directories=DIRECTORIES):
     from components import place
-    if directories not in (LEGACY,DIRECTORIES):
+    if directories not in (LEGACY,DIAGNOSTIC_LAYOUT,DIRECTORIES):
         raise ValueError('Unknown runtime layout')
     moved = []
     try:
@@ -32,7 +37,7 @@ def split(app, directories=DIRECTORIES):
             place(source,app.parent/name)
             moved.append(name)
         with (app/'.split_runtime').open('x') as out:
-            out.write(MARKER if directories==DIRECTORIES else '')
+            out.write(SERVICE_MARKER if directories==DIRECTORIES else MARKER if directories==DIAGNOSTIC_LAYOUT else '')
     except BaseException:
         for name in reversed(moved):
             place(app.parent/name,app/name)

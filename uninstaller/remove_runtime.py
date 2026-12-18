@@ -1,4 +1,4 @@
-"""Remove only recorded, unmodified API, adapter and diagnostic files as the workspace owner."""
+"""Remove only recorded, unmodified API, adapter, diagnostic and service files as the workspace owner."""
 import hashlib
 import json
 import os
@@ -26,10 +26,10 @@ def remove(root):
     if marker.is_symlink():
         raise ValueError('Unsafe runtime marker')
     layout = marker.read_text()
-    if layout not in ('','printer_data\n'):
+    if layout not in ('','printer_data\n','printer_data\nservices\n'):
         raise ValueError('Unknown runtime layout')
     allowed = ('api','adapter')
-    if layout == 'printer_data\n':
+    if layout in ('printer_data\n','printer_data\nservices\n'):
         diagnostic = app/'core/printer_data_files.json'
         if diagnostic.resolve()!=diagnostic or diagnostic.stat().st_size>1048576:
             raise ValueError('Invalid diagnostic file list')
@@ -38,6 +38,16 @@ def remove(root):
             raise ValueError('Unexpected diagnostic path')
         files.update(extra)
         allowed += ('printer_data',)
+    if layout == 'printer_data\nservices\n':
+        manifest = app/'core/service_files.json'
+        if manifest.resolve()!=manifest or manifest.stat().st_size>1048576:
+            raise ValueError('Invalid service file list')
+        extra = json.loads(manifest.read_text())
+        service_dirs = ('installer','updater','uninstaller')
+        if any(not Path(name).parts or Path(name).parts[0] not in service_dirs for name in extra):
+            raise ValueError('Unexpected service path')
+        files.update(extra)
+        allowed += service_dirs
     directories = set()
     for relative,digest in files.items():
         name = Path(relative)

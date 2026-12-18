@@ -70,7 +70,7 @@ def health(host,port,expected):
 
 class Service:
     def __init__(self):
-        sys.path.insert(0,str(HERE.parent/'core'))
+        sys.path.insert(0,str(stage.CORE))
         import home_install
         if os.geteuid()==0 or home_install._workspace()!=WORKSPACE:
             raise ValueError('Run as mks')
@@ -200,8 +200,9 @@ if __name__=='__main__':
     action.add_argument('--activate',action='store_true')
     action.add_argument('--recover',action='store_true')
     args=parser.parse_args()
-    if WORKSPACE/'app' in HERE.parents or WORKSPACE/'backups' in HERE.parents:
+    if HERE==WORKSPACE/'installer' or WORKSPACE/'app' in HERE.parents or WORKSPACE/'backups' in HERE.parents:
         parser.error('Use the separate unpacked kit')
+    stage.require_kit()
     service=Service()
     fd=os.open(str(WORKSPACE),os.O_DIRECTORY|os.O_RDONLY)
     try:

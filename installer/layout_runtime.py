@@ -80,3 +80,8 @@ def build_runtime(app):
             if path.is_file():
                 hashes[path.relative_to(app).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
     (core/'runtime_files.json').write_text(json.dumps(hashes,sort_keys=True,indent=2))
+    # Generated only after the standalone helper and provisioner are embedded.
+    service_files = {path.relative_to(app).as_posix():hashlib.sha256(path.read_bytes()).hexdigest()
+                     for name in ('installer','updater','uninstaller')
+                     for path in (app/name).rglob('*') if path.is_file()}
+    (core/'service_files.json').write_text(json.dumps(service_files,sort_keys=True,indent=2))

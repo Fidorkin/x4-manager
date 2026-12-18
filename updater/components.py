@@ -19,7 +19,9 @@ import zipfile
 import zlib
 from http.client import HTTPConnection
 
-APP = Path(__file__).resolve().parents[1]
+BASE = Path(__file__).resolve().parents[1]
+_marker = BASE/'app/.split_runtime'
+APP = BASE/'app' if _marker.is_file() and not _marker.is_symlink() and _marker.read_text()=='printer_data\nservices\n' else BASE
 sys.path.insert(0,str(APP / 'core'))
 import portable as p
 

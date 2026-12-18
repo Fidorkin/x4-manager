@@ -45,7 +45,7 @@ class Switch(unittest.TestCase):
     def test_split_runtime_rollback(self):
         from place_runtime import split
         split(self.app)
-        before={name:a.identity(self.root/name) for name in ('app','adapter','api','printer_data')}
+        before={name:a.identity(self.root/name) for name in ('app','adapter','api','printer_data','installer','updater','uninstaller')}
         self.service.fail=True
         with self.assertRaises(RuntimeError):
             a.activate(self.root,self.service,self.prepare)
@@ -71,6 +71,26 @@ class Switch(unittest.TestCase):
         original=updated.read_bytes()
         updated.write_bytes(original+b'\n# local change\n')
         with self.assertRaisesRegex(ValueError,'diagnostic files'):
+            a.switch_runtime.validate(self.app)
+        self.assertEqual(updated.read_bytes(),original+b'\n# local change\n')
+
+    def test_previous_diagnostic_layout_keeps_services_inside_app(self):
+        from place_runtime import DIAGNOSTIC_LAYOUT, split, placed
+        split(self.app,DIAGNOSTIC_LAYOUT)
+        (self.app/'core/service_files.json').unlink()
+        a.activate(self.root,self.service,self.prepare)
+        self.assertEqual(placed(self.app),DIAGNOSTIC_LAYOUT)
+        for name in ('installer','updater','uninstaller'):
+            self.assertTrue((self.app/name).is_dir())
+            self.assertFalse((self.root/name).exists())
+
+    def test_changed_service_file_prevents_switch(self):
+        from place_runtime import split
+        split(self.app)
+        updated=self.root/'updater/components.py'
+        original=updated.read_bytes()
+        updated.write_bytes(original+b'\n# local change\n')
+        with self.assertRaisesRegex(ValueError,'service files'):
             a.switch_runtime.validate(self.app)
         self.assertEqual(updated.read_bytes(),original+b'\n# local change\n')
 
