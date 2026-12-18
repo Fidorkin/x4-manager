@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.32.1-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Исправлены состояния панели копий и мобильная компоновка.",
+      "en": "Fix backup panel state and mobile layout."
+    }
+  },
+  {
     "version": "0.32.0-dev",
     "date": "2026-12-18",
     "notes": {

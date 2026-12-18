@@ -26,3 +26,13 @@ article.card[tabindex="-1"]:focus{outline:2px solid #488de5;outline-offset:2px}
 .x4-problems{border-inline-start:3px solid #d88a24;background:var(--panel-muted);padding:.8rem;margin-block:1rem}
 .x4-problems h3{margin:0;font-size:1rem}
 .x4-problems code{white-space:pre-wrap;overflow-wrap:anywhere}
+.x4-user-backups{min-width:0;max-width:100%;box-sizing:border-box}
+.x4-backup-actions,.x4-backup-list section{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
+.x4-backup-list section{padding:.75rem 0;border-top:1px solid var(--line)}
+.x4-backup-list section p,.x4-backup-list section small{flex:0 0 100%;min-width:0;margin:0}
+.x4-user-backups button{white-space:normal;overflow-wrap:anywhere;max-width:100%;min-height:44px;margin:0;font:inherit}
+.x4-user-backups button:disabled{opacity:.55;cursor:default}
+.x4-user-backups input[type=checkbox]{flex-shrink:0;width:20px;height:20px}
+.x4-backup-plan label{display:flex;gap:.65rem;align-items:flex-start;overflow-wrap:anywhere}
+.x4-backup-plan label span{min-width:0}
+@media(max-width:480px){.x4-user-backups{padding:.75rem}.x4-backup-actions button,.x4-backup-list section button{flex:1 1 100%;width:100%}}

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.14.1",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Смена языка сохраняет выбор, ошибки сети возвращают доступ к кнопкам.",
+      "en": "Language changes preserve selection; network errors restore controls."
+    }
+  },
+  {
     "version": "0.14.0",
     "date": "2026-12-18",
     "notes": {
