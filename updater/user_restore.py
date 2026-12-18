@@ -13,7 +13,7 @@ c,p=b.c,b.p
 PENDING='.x4-switch.json'
 OPERATION='user-restore'
 # Both releases use the same common data schema. Future releases must opt in.
-SHARED_SCHEMA_1={'0.28.0-dev','0.29.0-dev','0.30.0-dev','0.31.0-dev'}
+SHARED_SCHEMA_1={'0.28.0-dev','0.29.0-dev','0.30.0-dev','0.31.0-dev','0.32.0-dev'}
 
 
 def sync_dir(path):

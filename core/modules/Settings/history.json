@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.14.0",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Загрузка и скачивание копий с отдельным подтверждением восстановления.",
+      "en": "Upload and download backups with separate restore confirmation."
+    }
+  },
+  {
     "version": "0.13.0",
     "date": "2026-12-18",
     "notes": {

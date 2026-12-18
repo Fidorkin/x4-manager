@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.17.2-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Совместимость общих данных 0.32.0-dev.",
+      "en": "Shared data compatibility for 0.32.0-dev."
+    }
+  },
+  {
     "version": "0.17.1-dev",
     "date": "2026-12-18",
     "notes": {

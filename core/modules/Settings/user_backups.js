@@ -11,7 +11,10 @@
   box.append(summary,description,actions,feedback,list,plan);
   let busy=false;
   async function send(action,body={}){
-    const res=await fetch("/api/components",{method:"POST",headers:{"X-X4-Action":"user-backup-"+action},body:JSON.stringify(body)});
+    const headers={"X-X4-Action":"user-backup-"+action};
+    if(action==="upload")headers["X-X4-Confirm"]="import-backup";
+    const res=await fetch("/api/components",{method:"POST",headers,body:action==="upload"?body:JSON.stringify(body)});
+    if(action==="download"&&res.ok&&res.headers.get("Content-Type")==="application/zip")return res.blob();
     const result=await res.json();
     if(res.status===403)throw Error(label("Откройте Manager с компьютера установки.","Use the computer that installed Manager."));
     if(result.error==="backup_plan_changed")throw Error(label("Архив или план изменился. Откройте план заново.","Archive or plan changed. Open the plan again."));
@@ -29,10 +32,33 @@
     try{await callback()}catch(error){feedback.textContent=error.message}
     finally{busy=false;box.removeAttribute("aria-busy");for(const node of box.querySelectorAll("button,input"))node.disabled=node.dataset.unavailable==="true";}
   }
+  function consent(){
+    return confirm(label("ZIP может содержать личные данные. Передавайте его только по доверенной сети. Архив и HTTP-соединение не зашифрованы. Продолжить?","ZIP may contain private data. Use a trusted network. Neither the archive nor HTTP is encrypted. Continue?"));
+  }
+  async function save(name){
+    if(!consent())return;
+    const blob=await send("download",{name,confirm:true});
+    const link=el("a");
+    link.href=URL.createObjectURL(blob);link.download=name;
+    document.body.append(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+  }
   function titles(){
     summary.textContent=label("Резервные копии данных Manager","Manager data backups");
-    description.textContent=label("Копии хранятся на принтере в backups/user/. Они не зашифрованы и не включают файлы Klipper или настройки браузера.","Copies stay on the printer in backups/user/. They are not encrypted and exclude Klipper files and browser settings.");
-    actions.replaceChildren(button(label("Создать копию","Create backup"),async()=>{
+    description.textContent=label("Копии хранятся на принтере в backups/user/. Они не зашифрованы и не включают файлы Klipper или настройки браузера.","Copies are stored on the printer in backups/user/. They are not encrypted and exclude Klipper files and browser settings.");
+    const file=el("input");file.type="file";file.accept=".zip";file.hidden=true;
+    file.onchange=()=>{
+      const archive=file.files[0];file.value="";
+      if(!archive||!consent())return;
+      run(async()=>{
+        plan.replaceChildren();
+        feedback.textContent=label("Загрузка и проверка…","Uploading and verifying…");
+        const saved=await send("upload",archive);
+        feedback.textContent=label("Копия сохранена. Данные не заменены.","Backup saved. No data replaced.");
+        await refresh();await openPlan(saved.name);
+      });
+    };
+    actions.replaceChildren(file,button(label("Загрузить ZIP с устройства","Upload ZIP from device"),()=>{file.disabled=false;file.click()}),button(label("Создать копию","Create backup"),async()=>{
       await send("create",{confirm:true});feedback.textContent=label("Копия создана и проверена.","Backup created and verified.");await refresh();
     }),button(label("Обновить список","Refresh list"),refresh));
   }
@@ -42,7 +68,7 @@
     if(!result.rows.length)list.append(el("p",label("Копий пока нет.","No backups yet.")));
     for(const row of result.rows){
       const section=el("section");
-      section.append(el("p",new Date(row.modified*1000).toLocaleString()+" · "+(row.bytes/1024/1024).toFixed(2)+" MiB"),el("small",row.name),button(label("Проверить и открыть план","Verify and open plan"),()=>openPlan(row.name)));
+      section.append(el("p",new Date(row.modified*1000).toLocaleString()+" · "+(row.bytes/1024/1024).toFixed(2)+" MiB"),el("small",row.name),button(label("Скачать ZIP","Download ZIP"),()=>save(row.name)),button(label("Проверить и открыть план","Verify and open plan"),()=>openPlan(row.name)));
       list.append(section);
     }
     if(result.truncated)list.append(el("p",label("Показано 200 последних копий.","Showing the latest 200 backups.")));
@@ -51,6 +77,7 @@
     plan.replaceChildren();
     const result=await send("plan",{name});
     plan.append(el("h3",label("План восстановления","Restore plan")),el("p",name+" · "+result.archive_version+" → "+result.manager_version));
+    plan.scrollIntoView({block:"start"});
     const checks=[];
     const statuses={
       ready:label("Совместимо","Compatible"),

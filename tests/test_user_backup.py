@@ -173,3 +173,33 @@ class UserBackup(unittest.TestCase):
         self.assertEqual(done['restored'],1)
         self.assertEqual(shared.read_text(),'saved')
         self.assertTrue((self.root/'backups/user'/done['safety_backup']).is_file())
+
+    def test_transfer_between_installations(self):
+        import io
+        from unittest.mock import Mock
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'api'))
+        import user_backups as web
+        split(self.app)
+        (self.root/'data/example').write_text('source')
+        original=Path(b.create(self.app)['path'])
+        handler=Mock(wfile=io.BytesIO())
+        web.download(handler,self.app,original.name)
+        handler.send_response.assert_called_once_with(200)
+        payload=handler.wfile.getvalue()
+        self.assertEqual(payload,original.read_bytes())
+        other=test_switch.Switch()
+        other.setUp()
+        self.addCleanup(other.doCleanups)
+        split(other.app)
+        live=other.root/'data/example'
+        live.write_text('destination')
+        for bad in (payload[:-1],bytes(len(payload))):
+            with self.assertRaises(ValueError):
+                web.receive(other.app,io.BytesIO(bad),len(payload))
+        self.assertFalse(list((other.root/'backups/user').iterdir()))
+        saved=web.receive(other.app,io.BytesIO(payload),len(payload))
+        self.assertNotEqual(saved['name'],original.name)
+        self.assertEqual(live.read_text(),'destination')
+        plan=web.action(other.app,'user-backup-plan',saved)
+        web.action(other.app,'user-backup-restore',dict(name=saved['name'],groups=['shared'],token=plan['token'],confirm=True))
+        self.assertEqual(live.read_text(),'source')

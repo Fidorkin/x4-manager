@@ -43,6 +43,18 @@ for path in ('/','/app.js','/app.css','/api/manager-cards','/api/system'):
     st,data=call('GET',path)
     assert st==200,(path,st,data[:90])
 assert call('POST','/api/components','list','https://invalid.example')[0]==403
+route='/api/components'
+st,created=call('POST',route,'user-backup-create',data=json.dumps(dict(confirm=True)))
+assert st==200,(st,created)
+name=json.loads(created)['name']
+request=json.dumps(dict(name=name,confirm=True))
+assert call('POST',route,'user-backup-download','https://invalid.example',data=request)[0]==403
+st,archive=call('POST',route,'user-backup-download',data=request)
+assert st==200 and archive[:2]==b'PK'
+assert call('POST',route,'user-backup-upload',data=archive)[0]==400
+st,uploaded=call('POST',route,'user-backup-upload',data=archive,extra={'X-X4-Confirm':'import-backup'})
+assert st==200 and json.loads(uploaded)['name']!=name,(st,uploaded)
+assert call('POST',route,'user-backup-plan',data=uploaded)[0]==200
 st,data=call('POST','/api/components','list')
 assert st==200 and len(json.loads(data)['rows'])==15,(st,len(data))
 target=json.dumps({'path':'core/modules/system/klipper','confirm':True})

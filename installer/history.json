@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.32.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Перенос проверенных ZIP между установками.",
+      "en": "Transfer verified backup ZIPs between installations."
+    }
+  },
+  {
     "version": "0.31.0-dev",
     "date": "2026-12-18",
     "notes": {
