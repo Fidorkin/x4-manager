@@ -25,8 +25,8 @@ class Factory(unittest.TestCase):
             archive.extractall(str(self.kit))
         self.app=self.root/'app'
         shutil.copytree(str(self.kit),str(self.app))
-        shutil.rmtree(str(self.app/'core/modules'))
-        (self.app/'core/modules').mkdir()
+        for folder in p.movable_entries(self.app):
+            shutil.rmtree(str(folder))
         guard=patch.object(c,'idle')
         self.guard=guard.start()
         self.addCleanup(guard.stop)
@@ -84,10 +84,10 @@ assert m.web_asset(m.ROOT/'web/index.html').count(b'data-order-id="system-klippe
             z.writestr('extra','unexpected')
         with self.assertRaises(ValueError):
             self.install('module.system')
-        self.assertEqual(list((self.app/'core/modules').iterdir()),[])
+        self.assertEqual(p.movable_entries(self.app),[])
 
     def test_busy(self):
         self.guard.side_effect=RuntimeError('busy')
         with self.assertRaises(RuntimeError):
             self.install('module.system')
-        self.assertEqual(list((self.app/'core/modules').iterdir()),[])
+        self.assertEqual(p.movable_entries(self.app),[])

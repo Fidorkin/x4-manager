@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.10.17-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Управление компонентами учитывает закреплённые страницы внутри modules.",
+      "en": "Component management handles pinned pages inside modules."
+    }
+  },
+  {
     "version": "0.10.16-dev",
     "date": "2026-12-18",
     "notes": {

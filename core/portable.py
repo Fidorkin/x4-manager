@@ -46,6 +46,21 @@ def module_root(app):
     return child(app, 'modules')
 
 
+def fixed_page(app, key):
+    if key not in FIXED:
+        raise ValueError('Unknown fixed page')
+    core = child(app, 'core')
+    legacy = core / key.title()
+    if legacy.exists() or legacy.is_symlink():
+        return child(core, key.title())
+    return child(module_root(app), key.title())
+
+
+def movable_entries(app):
+    fixed = {fixed_page(app, key) for key in FIXED}
+    return [folder for folder in module_root(app).iterdir() if folder not in fixed]
+
+
 def local_id(kind):
     return 'local.' + kind + '.' + uuid.uuid4().hex
 
@@ -170,7 +185,6 @@ def module_files(folder):
 def scan(app,exclude=None,initialize=True,problems=None):
     modules, items, paths, errors, seen = {}, {}, {}, [], {}
     core = child(app, 'core')
-    base = module_root(app)
     official = read(core / 'identities.json')
     codes = languages(app)
     def claim(identity, folder):
@@ -179,7 +193,8 @@ def scan(app,exclude=None,initialize=True,problems=None):
             return False
         seen[identity] = folder
         return True
-    candidates = [child(core, 'Home'), child(core, 'Settings')] + sorted(base.iterdir())
+    fixed = {key: fixed_page(app, key) for key in FIXED}
+    candidates = list(fixed.values()) + sorted(movable_entries(app))
     for folder in candidates:
         try:
             if folder.is_symlink() and not folder.name.startswith('.'):
@@ -187,7 +202,7 @@ def scan(app,exclude=None,initialize=True,problems=None):
                 continue
             if folder==exclude or folder.name.startswith('.') or not folder.is_dir():
                 continue
-            if folder.parent == base and not any(folder.iterdir()):
+            if folder not in fixed.values() and not any(folder.iterdir()):
                 if not initialize:
                     continue
                 init(folder)
@@ -195,7 +210,7 @@ def scan(app,exclude=None,initialize=True,problems=None):
             key = module['id'].split('.',2)[2] if module['id'].startswith('x4.') else alias(module['id'])
             if key not in FIXED + STANDARD:
                 key = alias(module['id'])
-            if (key in FIXED and folder != core / key.title()) or (folder.parent == core and key != folder.name.lower()):
+            if (key in FIXED and folder != fixed[key]) or (folder in fixed.values() and fixed.get(key) != folder):
                 raise ValueError('fixed page')
             children = sorted(folder.iterdir())
             if module.get('disabled') or not claim(module["id"], folder):

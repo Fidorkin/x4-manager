@@ -120,33 +120,35 @@ def portable(previous,app):
     with tempfile.TemporaryDirectory(dir=str(app.parent)) as tmp:
         base=Path(tmp)
         modules=p.module_root(app)
-        old_modules=p.module_root(previous)
-        for source,target in ((old_modules,modules),(previous/'core/Home',app/'core/Home')):
-            saved=base/target.relative_to(app)
-            saved.parent.mkdir(exist_ok=True,parents=True)
-            target.rename(saved)
-            copy(source,target)
+        home=p.fixed_page(app,'home')
+        settings=p.fixed_page(app,'settings')
+        old_home=p.fixed_page(previous,'home')
+        old_settings=p.fixed_page(previous,'settings')
+        original_modules=p.movable_entries(previous)
+        saved=base/modules.relative_to(app)
+        saved.parent.mkdir(exist_ok=True,parents=True)
+        modules.rename(saved)
+        modules.mkdir()
+        copy(old_home,home)
+        copy(saved/settings.name,settings)
+        for folder in original_modules:
+            copy(folder,modules/folder.name)
         for name in ('data','trash','backups','logs'):
             if (previous/name).is_dir():
                 shutil.rmtree(str(app/name))
                 copy(previous/name,app/name)
-        for name in ('core/Home','core/Settings','core'):
-            source=previous/name
-            target=app/name
-            if name=='core/Home':
-                for f in ('module.json','history.json'):
-                    shutil.copyfile(str(base/name/f),str(target/f))
-            if name=='core/Settings' and (source/'data').is_dir():
-                copy(source/'data',target/'data')
-            if name=='core/Home':
-                supplement_module(base/name,target)
-            else:
-                merge_languages(source,target,target)
-        for parent in [app/'core/Home']+list(modules.iterdir()):
+        for f in ('module.json','history.json'):
+            shutil.copyfile(str(saved/home.name/f),str(home/f))
+        supplement_module(saved/home.name,home)
+        if (old_settings/'data').is_dir():
+            copy(old_settings/'data',settings/'data')
+        merge_languages(old_settings,settings,settings)
+        merge_languages(previous/'core',app/'core',app/'core')
+        for parent in [home]+p.movable_entries(app):
             if not parent.is_dir() or parent.name.startswith('.'):
                 continue
             module_file=parent/'module.json'
-            if parent.parent==modules and module_file.is_file():
+            if parent!=home and module_file.is_file():
                 module=p.read(module_file)
                 stock=factory.get(module.get('id'))
                 if stock and stock.parent==modules:

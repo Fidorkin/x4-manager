@@ -17,7 +17,7 @@ sys.path.insert(0,str(ROOT / 'core'))
 import portable as registry
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.19.2-dev'
+VERSION = '0.19.3-dev'
 
 
 def unpack(raw):
@@ -55,7 +55,7 @@ def prepare_sources(app):
     (core / 'languages').mkdir()
     identities = {}
     for key in registry.FIXED + registry.STANDARD:
-        dest = core / key.title() if key in registry.FIXED else core / 'modules' / key.title()
+        dest = core / 'modules' / key.title()
         version = re.search(r'\b'+key+r': "([0-9.]+)"', js[js.index('var moduleVersions'):])[1]
         registry.init(dest,'module','x4.module.'+key,version,{k:v.pop(key) for k,v in translations.items()})
         old = app / 'modules' / key
@@ -86,7 +86,7 @@ def build(dest,previous=None):
         bootstrap(app)
         core = app / 'core'
         shutil.rmtree(str(app / 'modules'))
-        for name in ('core/modules','core/Home','core/Settings','core/languages'):
+        for name in ('core/modules','core/languages'):
             shutil.copytree(str(ROOT / name),str(app / name))
         for name in ('identities.json','portable.py','controls.py','render_interface.py'):
             shutil.copy2(str(ROOT / 'core' / name),str(core / name))
@@ -123,12 +123,12 @@ def build(dest,previous=None):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.2.7-dev',api_version='0.11.12-dev',
+        info.update(installer_version=VERSION, core_version='0.2.8-dev',api_version='0.11.12-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(core / 'build_info.json',info)
         page = core / 'web/index.html'
-        help_text = registry.read(core/'Settings/languages/ru.json')['orderHelp']
+        help_text = registry.read(core/'modules/Settings/languages/ru.json')['orderHelp']
         page.write_text(re.sub(r'(<p [^>]*data-i18n="orderHelp"[^>]*>).*?</p>',
                                lambda m:m[1]+help_text+'</p>',page.read_text()))
         shell = core / 'web/app.js'
@@ -143,7 +143,7 @@ def build(dest,previous=None):
         js = js.replace("button.disabled=!state.online;", "button.disabled=true;button.textContent=label('Обновление через локальный пакет','Local package required');")
         a=js.index('  var orderViews =')
         b=js.index('  /*extension:development-diagnostic-export*/',a)
-        js=js[:a]+(core/'Settings/ordering.js').read_text()+js[b:]
+        js=js[:a]+(core/'modules/Settings/ordering.js').read_text()+js[b:]
         # Card labels belong to individual components. System polling must not replace them.
         a=js.index('        document.querySelectorAll(".card-version").forEach',js.index('displayValue("history-source-commit"'))
         b=js.index('        updateCardLabels();',a)
@@ -159,9 +159,9 @@ def build(dest,previous=None):
     updatePageTitle();
   });
   function routePage() {""")
-        shell.write_text(js+'\n'+(ROOT / 'core/history.js').read_text()+(core / 'Settings/preferences.js').read_text()+(core / 'Settings/components.js').read_text()+(core / 'Settings/releases.js').read_text())
+        shell.write_text(js+'\n'+(ROOT / 'core/history.js').read_text()+(core / 'modules/Settings/preferences.js').read_text()+(core / 'modules/Settings/components.js').read_text()+(core / 'modules/Settings/releases.js').read_text())
         css = core / 'web/app.css'
-        css.write_text(css.read_text()+'\n'+(core/'Settings/components.css').read_text())
+        css.write_text(css.read_text()+'\n'+(core/'modules/Settings/components.css').read_text())
         server = core / 'api_server.py'
         api = server.read_text().replace('256 * 1024','2 * 1024 * 1024').replace('import manager_cards','import manager_cards\nimport controls\nimport threading')
         api = api.replace('    def do_POST(self):','''    def do_POST(self):

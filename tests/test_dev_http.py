@@ -84,8 +84,8 @@ with patch.object(controls.c,'idle'):
     assert b'Tools' in page and page.count(b'data-order-id="system-klipper"')==1
     import shutil
     root=controls.APP
-    shutil.rmtree(root/'core/modules')
-    (root/'core/modules').mkdir()
+    for folder in controls.p.movable_entries(root):
+        shutil.rmtree(folder)
     assert json.loads(call('POST','/api/components','list')[1])['factory']
     def bundled(key,destination):
         archive=next((root.parent/'dist').glob('x4.'+key+'-*.zip'))

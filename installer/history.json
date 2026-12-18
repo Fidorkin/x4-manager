@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.19.3-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Закреплённые страницы Home и Settings перенесены в core/modules.",
+      "en": "Pinned Home and Settings pages moved into core/modules."
+    }
+  },
+  {
     "version": "0.19.2-dev",
     "date": "2026-12-18",
     "notes": {

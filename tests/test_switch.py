@@ -45,11 +45,11 @@ class Switch(unittest.TestCase):
     def test_backup(self):
         folder=self.app/'core/modules/System/Klipper'
         folder.rename(self.app/'core/modules/Equipment/Renamed')
-        (self.app/'core/Settings/releases.js').unlink()
+        (self.app/'core/modules/Settings/releases.js').unlink()
         (self.app/'core/modules/Equipment/Renamed/data/user').write_text('kept')
         slot=a.activate(self.root,self.service,self.prepare)
         self.assertEqual(a.identity(slot),self.original)
-        self.assertTrue((self.app/'core/Settings/releases.js').exists())
+        self.assertTrue((self.app/'core/modules/Settings/releases.js').exists())
         self.assertEqual((self.app/'core/modules/Equipment/Renamed/data/user').read_text(),'kept')
         self.assertFalse((self.root/a.PENDING).exists())
 

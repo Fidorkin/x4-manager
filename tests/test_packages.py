@@ -126,8 +126,8 @@ class Distribution(unittest.TestCase):
                 z.extractall(kit)
             app=root/'app'
             shutil.copytree(kit,app)
-            shutil.rmtree(app/'core/modules')
-            (app/'core/modules').mkdir()
+            for folder in p.movable_entries(app):
+                shutil.rmtree(folder)
             def install(uid,to):
                 return c.action(app,'factory',to,next(dist.glob(uid+'-*.zip')))
             dest=install('x4.module.system','modules')

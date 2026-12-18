@@ -45,8 +45,9 @@ def inventory(app,problems=None):
     modules,items,_,_=active(app,locations=paths,problems=problems)
     available={m['id'] for m in modules.values()}|{item['permanent_id'] for item in items.values()}
     rows = []
-    parents = [app/'core/Home']
-    for path in sorted(p.module_root(app).iterdir()):
+    home=p.fixed_page(app,'home')
+    parents = [home]
+    for path in sorted(p.movable_entries(app)):
         if path.name.startswith('.') or path.is_symlink() or not path.is_dir():
             continue
         parents.append(path)
@@ -56,7 +57,7 @@ def inventory(app,problems=None):
         except OSError:
             continue
         for path in [folder]+children:
-            if path==app/'core/Home' or not path.is_dir() or path.is_symlink() or path.name.startswith('.'):
+            if path==home or not path.is_dir() or path.is_symlink() or path.name.startswith('.'):
                 continue
             try:
                 rel=str(path.relative_to(app))
@@ -74,8 +75,10 @@ def inventory(app,problems=None):
                 continue
     targets={}
     for module in modules.values():
+        if module['id']=='x4.module.settings':
+            continue
         parent=paths[module['id']]
-        if parent.parent!=p.module_root(app) and parent!=app/'core/Home':
+        if parent!=home and parent not in parents:
             continue
         try:
             targets[module['id']]=(str(parent.relative_to(app)),{f.name.casefold() for f in parent.iterdir()})
@@ -85,7 +88,7 @@ def inventory(app,problems=None):
         if row['kind']=='extension':
             current=Path(row['path'])
             row['moveTargets']=[path for path,names in targets.values()
-                                if path.startswith(str(p.module_root(app).relative_to(app)) + '/') and path!=str(current.parent)
+                                if path!=str(home.relative_to(app)) and path!=str(current.parent)
                                 and current.name.casefold() not in names]
     for folder in sorted(p.child(app,'trash').iterdir()):
         if folder.is_symlink() or not re.fullmatch('[a-f0-9]{32}',folder.name):
@@ -96,7 +99,7 @@ def inventory(app,problems=None):
             original=receipt['module']
             original_path,occupied=targets.get(original,(None,set()))
             alternatives=[path for uid,(path,names) in targets.items()
-                          if uid!=original and path.startswith(str(p.module_root(app).relative_to(app)) + '/') and name not in names]
+                          if uid!=original and path!=str(home.relative_to(app)) and name not in names]
             rows.append(dict(kind='trash',path=folder.name,id=receipt['path'],expires=receipt['deleted']+c.WEEK,
                              originalModule=original_path,originalOccupied=name in occupied,
                              restoreTargets=alternatives))

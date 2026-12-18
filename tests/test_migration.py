@@ -38,6 +38,8 @@ class Migration(unittest.TestCase):
         other=old/'core/modules/System/Linux'
         p.write(other/'extension.json',dict(p.read(other/'extension.json'),version='0.9.9'))
         p.write(kit/'core/modules/System/Linux/languages/de.json',{'title':'Linux'})
+        for page in ('Home','Settings'):
+            (old/'core/modules'/page).rename(old/'core'/page)
         (old/'core/modules').rename(old/'modules')
         local=old/'modules/Equipment/Мой Klipper'
         for source,target in ((old,new),(new,again)):
@@ -97,13 +99,13 @@ class Migration(unittest.TestCase):
         p.write(previous/'languages/en.json',{'title':'Custom','labels':{'a':'mine'}})
         p.write(stock/'languages/en.json',{'title':'Stock','labels':{'a':'stock','b':'new'}})
         p.write(stock/'languages/de.json',{'title':'System'})
-        p.write(kit/'core/Home/languages/de.json',{'title':'Start'})
+        p.write(kit/'core/modules/Home/languages/de.json',{'title':'Start'})
         subprocess.check_call([sys.executable,'-B','installer/stage.py',str(new),'--from-tree',str(old)],cwd=str(kit))
         dest=new/'core/modules'/previous.name
         self.assertTrue(p.read(dest/'module.json')['disabled'])
         self.assertEqual(p.read(dest/'languages/en.json'),{'title':'Custom','labels':{'a':'mine','b':'new'}})
         self.assertEqual(p.read(dest/'languages/de.json')['title'],'System')
-        self.assertEqual(p.read(new/'core/Home/languages/de.json')['title'],'Start')
+        self.assertEqual(p.read(new/'core/modules/Home/languages/de.json')['title'],'Start')
         self.assertEqual((dest/'assets/icons/logo').read_text(),previous.name)
         self.assertEqual((dest/'assets/block').read_text(),'keep')
         self.assertEqual((dest/'assets/icons/new').read_text(),'new')

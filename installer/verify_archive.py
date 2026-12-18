@@ -126,6 +126,7 @@ def verify(root,previous=()):
                            (name.startswith('modules/') and
                             (len(Path(name).parts),Path(name).name) in ((3,'module.json'),(4,'extension.json')))
                            or (name.startswith('core/modules/') and
+                               Path(name).parts[2] not in ('Home','Settings') and
                                (len(Path(name).parts),Path(name).name) in ((4,'module.json'),(5,'extension.json')))]
                 factory={}
                 for name in manifests:

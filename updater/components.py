@@ -102,11 +102,15 @@ def folder_for(app, relative):
     if not name.parts or name.is_absolute() or any(x.startswith('.') for x in name.parts):
         raise ValueError('Path outside components')
     prefix = p.module_root(app).relative_to(app).parts
+    home = p.fixed_page(app, 'home').relative_to(app).parts
+    settings = p.fixed_page(app, 'settings').relative_to(app).parts
     tail = name.parts[len(prefix):]
-    if name.parts[:len(prefix)] == prefix and len(tail) in (1, 2):
-        kind = 'module' if len(tail) == 1 else 'extension'
-    elif name.parts[:2]==('core','Home') and len(name.parts)==3:
+    if name.parts[:len(settings)] == settings or name.parts == home:
+        raise ValueError('Fixed page')
+    if name.parts[:len(home)] == home and len(name.parts) == len(home)+1:
         kind = 'extension'
+    elif name.parts[:len(prefix)] == prefix and len(tail) in (1, 2):
+        kind = 'module' if len(tail) == 1 else 'extension'
     else:
         raise ValueError('Invalid component')
     folder = app
@@ -452,8 +456,8 @@ def move(app,relative,destination,selection=None):
 
 
 def component_modules(app):
-    yield p.child(p.child(app,'core'),'Home')
-    for folder in p.module_root(app).iterdir():
+    yield p.fixed_page(app,'home')
+    for folder in p.movable_entries(app):
         if not folder.name.startswith('.') and not folder.is_symlink() and folder.is_dir():
             yield folder
 

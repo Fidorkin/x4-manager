@@ -342,7 +342,7 @@ class Operations(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.run_op('move',self.rel,'core/modules/Equipment')
         with self.assertRaises(ValueError):
-            self.run_op('move',self.rel,'core/Settings')
+            self.run_op('move',self.rel,'core/modules/Settings')
 
     def test_data_transfer(self):
         out=self.root/'private.zip'
