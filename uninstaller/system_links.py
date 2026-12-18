@@ -1,0 +1,75 @@
+"""Maintain links from the Manager workspace to its known system files."""
+import os
+from pathlib import Path
+
+
+_DIRECTORY = os.O_DIRECTORY | os.O_NOFOLLOW
+
+
+def _change(parent, parts, target, create):
+    name = parts[0]
+    if len(parts) == 1:
+        if create:
+            os.symlink(str(target), name, dir_fd=parent)
+        else:
+            try:
+                if os.readlink(name, dir_fd=parent) == str(target):
+                    os.unlink(name, dir_fd=parent)
+            except OSError:
+                # A missing entry or an entry without our target may be user-owned.
+                pass
+        return
+
+    created = False
+    if create:
+        try:
+            os.mkdir(name, 0o755, dir_fd=parent)
+            created = True
+        except FileExistsError:
+            pass
+    try:
+        child = os.open(name, _DIRECTORY, dir_fd=parent)
+    except OSError:
+        if create:
+            raise
+        return
+    try:
+        if created:
+            os.fchmod(child, 0o755)
+        _change(child, parts[1:], target, create)
+    finally:
+        os.close(child)
+    if not create:
+        try:
+            os.rmdir(name, dir_fd=parent)
+        except OSError:
+            pass
+
+
+def create(workspace, targets):
+    root = os.open(str(workspace), _DIRECTORY)
+    try:
+        os.mkdir('Link', 0o755, dir_fd=root)
+        try:
+            link_dir = os.open('Link', _DIRECTORY, dir_fd=root)
+            try:
+                os.fchmod(link_dir, 0o755)
+            finally:
+                os.close(link_dir)
+            for target in targets:
+                _change(root, ('Link', *Path(target).parts[1:]), target, True)
+        except BaseException:
+            for target in targets:
+                _change(root, ('Link', *Path(target).parts[1:]), target, False)
+            raise
+    finally:
+        os.close(root)
+
+
+def remove(workspace, targets):
+    root = os.open(str(workspace), _DIRECTORY)
+    try:
+        for target in targets:
+            _change(root, ('Link', *Path(target).parts[1:]), target, False)
+    finally:
+        os.close(root)

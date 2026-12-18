@@ -82,6 +82,7 @@ def install_system(u,host,version):
         u.firewall()
         u.record()
         u.verify()
+        u.system_links.create(u.ROOT, u.link_targets(include_firewall=u.RULE.is_file()))
     except BaseException:
         failures=[]
         def attempt(fn,*args):

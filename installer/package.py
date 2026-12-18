@@ -11,7 +11,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from build import build, VERSION, ROOT, registry as p
 sys.path.insert(0,str(ROOT/'updater'))
 from components import files
-from verify import verify
+from verify_archive import verify
 
 
 def pack(folder,dest,identity,version):

@@ -134,7 +134,8 @@ def preflight(root,service,source):
         raise ValueError('Missing portable component registry')
     if not (app/'core/identities.json').exists() and current.get('installer_version')!='0.3.0-dev':
         raise ValueError('Unsupported migration source')
-    for path in ('core/api_server.py','core/manager_cards.py','core/web/index.html',
+    for path in ('api/start_HTTP_server.py','core/api_server.py','core/render_interface.py',
+                 'core/manager_cards.py','core/web/index.html',
                  'core/web/app.css','core/web/app.js','installer/stage.py','uninstaller/cleanup.py'):
         if not (source/path).is_file() or (source/path).stat().st_size==0:
             raise ValueError('Missing or empty file: '+path)

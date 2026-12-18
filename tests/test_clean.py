@@ -27,7 +27,7 @@ class Clean(unittest.TestCase):
         sysroot=self.base/'fake-system'
         sysroot.mkdir()
         state=sysroot/'ledger'
-        self.fs=dict(SERVICE=sysroot/'manager.service',SUDOERS=sysroot/'sudoers',
+        self.fs=dict(ROOT=self.root,SERVICE=sysroot/'manager.service',SUDOERS=sysroot/'sudoers',
                      HELPER=str(sysroot/'helper'),RULE=state/'ufw.json',LEDGER=state/'changes.json')
         for mock in (patch.multiple(u,**self.fs),patch.object(u,'idle'),patch.object(clean.c,'idle'),
                      patch.object(u,'run',side_effect=self.command),patch.object(u.shutil,'which',return_value=None),
@@ -56,10 +56,36 @@ class Clean(unittest.TestCase):
         self.assertEqual(len(p.scan(self.root/'app')[1]),12)
         self.assertEqual(p.read(self.root/'app/.uninstall-client')['address'],'192.168.1.2')
         self.assertIn(('systemctl','enable','--now',u.UNIT),self.commands)
+        for target in u.link_targets(include_firewall=False):
+            self.assertEqual(os.readlink(self.root/'Link'/target.relative_to('/')),str(target))
+        self.assertFalse((self.root/'Link'/u.RULE.relative_to('/')).is_symlink())
         with patch.object(u,'ROOT',self.root),patch.object(u,'remove',side_effect=lambda path:clean.shutil.rmtree(str(path))):
             u.cleanup(7)
         self.assertFalse(self.root.exists())
         self.assertFalse(any(Path(f).exists() for f in self.fs.values()))
+
+    def test_removal_keeps_user_links(self):
+        with patch.object(provision,'service_ready'):
+            self.invoke()
+        replaced=self.root/'Link'/u.SERVICE.relative_to('/')
+        replaced.unlink()
+        other=self.base/'other'
+        other.write_text('other file')
+        replaced.symlink_to(other)
+        with patch.object(u,'remove',side_effect=lambda path:clean.shutil.rmtree(str(path))):
+            u.cleanup(7)
+        self.assertEqual(os.readlink(replaced),str(other))
+        self.assertEqual(other.read_text(),'other file')
+        self.assertFalse((self.root/'app').exists())
+
+    def test_links_include_ufw_receipt_when_created(self):
+        def firewall():
+            u.RULE.parent.mkdir()
+            u.RULE.write_text('["8088/tcp"]')
+        with patch.object(provision,'service_ready'),patch.object(u,'firewall',side_effect=firewall):
+            self.invoke()
+        link=self.root/'Link'/u.RULE.relative_to('/')
+        self.assertEqual(os.readlink(link),str(u.RULE))
 
     def test_core_only(self):
         with patch.object(provision,'service_ready'):

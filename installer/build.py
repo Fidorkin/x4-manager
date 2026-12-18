@@ -17,7 +17,7 @@ sys.path.insert(0,str(ROOT / 'core'))
 import portable as registry
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.18.31-dev'
+VERSION = '0.19.0-dev'
 
 
 def unpack(raw):
@@ -88,16 +88,25 @@ def build(dest,previous=None):
         shutil.rmtree(str(app / 'modules'))
         for name in ('modules','core/Home','core/Settings','core/languages'):
             shutil.copytree(str(ROOT / name),str(app / name))
-        for name in ('identities.json','portable.py','controls.py'):
+        for name in ('identities.json','portable.py','controls.py','render_interface.py'):
             shutil.copy2(str(ROOT / 'core' / name),str(core / name))
-        for name in ('installer','uninstaller','updater'):
+        for name in ('api','installer','uninstaller','updater'):
             shutil.copytree(str(ROOT / name),str(app / name),ignore=shutil.ignore_patterns('__pycache__','build.py','package.py'))
 
         # Ship a standalone provisioner, independent of imports from the writable app.
-        tree=ast.parse((core/'home_install.py').read_text())
+        startup=core/'home_install.py'
+        original_startup=startup.read_text()
+        tree=ast.parse(original_startup)
         unit=next(ast.literal_eval(stmt.value) for stmt in tree.body if isinstance(stmt,ast.Assign)
                   and isinstance(stmt.targets[0],ast.Name) and stmt.targets[0].id=='SERVICE_UNIT')
-        helper=(app/'uninstaller/cleanup.py').read_text()
+        startup.write_text(original_startup.replace(
+            'APP_DIRECTORY / "core" / "api_server.py"',
+            'APP_DIRECTORY / "api" / "start_HTTP_server.py"',
+        ))
+        helper_path=app/'uninstaller/cleanup.py'
+        links=(app/'uninstaller/system_links.py').read_text()
+        helper=helper_path.read_text().replace('LINKS_SOURCE = None','LINKS_SOURCE = '+repr(links))
+        helper_path.write_text(helper)
         provision=app/'installer/provision.py'
         script=provision.read_text().replace('SERVICE_TEXT = None','SERVICE_TEXT = '+repr(unit))
         script=script.replace('HELPER_TEXT = None','HELPER_TEXT = '+repr(helper))
@@ -108,7 +117,7 @@ def build(dest,previous=None):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.2.4-dev',api_version='0.11.12-dev',
+        info.update(installer_version=VERSION, core_version='0.2.5-dev',api_version='0.11.12-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(core / 'build_info.json',info)
@@ -159,6 +168,7 @@ def build(dest,previous=None):
         source = runtime.read_text().replace('("items", "issues")','("items", "issues", "modules")')
         source = source.replace('if install or time.monotonic()', 'if time.monotonic()')
         source = source[:source.index('# Physical parent selects')]+source[source.index('def catalog_state('):source.index('def folders(')]+'''import portable
+import render_interface
 
 def installed_state(path):
     data = read_json(path)
@@ -168,7 +178,7 @@ def installed_state(path):
 '''+source[source.index('def web_asset('):]
         source = source[:source.index('def web_asset(')]+'''def web_asset(path):
     with LOCK:
-        return portable.render(path, BUILTIN_HASHES)
+        return render_interface.render(path, BUILTIN_HASHES)
 
 
 '''+source[source.index('def sync('):]

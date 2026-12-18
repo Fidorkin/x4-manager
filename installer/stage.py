@@ -32,8 +32,9 @@ def stage(destination,previous=None):
             migrate(previous,target)
         if p.scan(target)[3]:
             raise ValueError('Invalid component registry')
-        for f in ('api_server','manager_cards','portable','controls'):
-            compile((target/'core'/(f+'.py')).read_text(),f,'exec')
+        for path in ('api/start_HTTP_server.py','core/api_server.py','core/manager_cards.py',
+                     'core/portable.py','core/controls.py','core/render_interface.py'):
+            compile((target/path).read_text(),path,'exec')
         if not (target/'core/web/app.css').is_file():
             raise ValueError('Missing stylesheet')
         if not (target/'core/web/index.html').is_file() or not (target/'core/web/app.js').is_file():

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.19.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Чистая установка создаёт Link с системными ссылками. Запуск HTTP, проверка ZIP и формирование интерфейса вынесены в отдельные файлы.",
+      "en": "Clean installation creates Link for system files. HTTP startup, ZIP verification and interface rendering use separate files."
+    }
+  },
+  {
     "version": "0.18.31-dev",
     "date": "2026-12-15",
     "notes": {

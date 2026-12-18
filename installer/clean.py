@@ -27,7 +27,8 @@ def check(root,source):
     if not (source/'manager-cards.json').is_file():
         raise ValueError('An unpacked development package is required')
     c.space(root.parent,sum(f.stat().st_size for f in c.files(source)))
-    for file in ('core/api_server.py','core/web/app.js','core/web/index.html','core/web/app.css',
+    for file in ('api/start_HTTP_server.py','core/api_server.py','core/render_interface.py',
+                 'core/web/app.js','core/web/index.html','core/web/app.css',
                  'core/identities.json','installer/provision.py','uninstaller/cleanup.py'):
         if not (source/file).is_file() or not (source/file).stat().st_size:
             raise ValueError('Missing file: '+file)

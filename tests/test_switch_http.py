@@ -32,7 +32,10 @@ class LocalService:
                 self.proc=None
             return
         if self.proc is None:
-            self.proc=subprocess.Popen([sys.executable,'-B','api_server.py','--port',str(self.port)],
+            entry=self.app/'api/start_HTTP_server.py'
+            if not entry.is_file():
+                entry=self.app/'core/api_server.py'
+            self.proc=subprocess.Popen([sys.executable,'-B',str(entry),'--port',str(self.port)],
                                         cwd=str(self.app/'core'),stderr=subprocess.DEVNULL)
 
     def verify(self,app):

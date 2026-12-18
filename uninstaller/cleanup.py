@@ -13,6 +13,16 @@ import uuid
 import subprocess
 import sys
 import time
+import types
+
+LINKS_SOURCE = None
+if LINKS_SOURCE is not None:
+    system_links = types.ModuleType('x4_system_links')
+    exec(compile(LINKS_SOURCE, 'system_links.py', 'exec'), system_links.__dict__)
+elif __package__:
+    from . import system_links
+else:
+    import system_links
 
 ROOT = Path("/home/mks/x4-manager")
 HELPER = "/usr/local/sbin/x4-manager-maintenance"
@@ -46,6 +56,12 @@ def digest(path):
     if path.is_symlink() or not path.is_file():
         raise ValueError("Unexpected integration: " + str(path))
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def link_targets(include_firewall=True):
+    targets = (SERVICE, SERVICE.parent/'multi-user.target.wants'/UNIT,
+               SUDOERS, Path(HELPER), LEDGER)
+    return targets+(RULE,) if include_firewall else targets
 
 
 def record():
@@ -190,6 +206,7 @@ def cleanup(mask):
         if not any(RULE.parent.iterdir()):
             RULE.parent.rmdir()
         remove(ROOT / "app")
+        system_links.remove(ROOT, link_targets())
     if mask & 1:
         SUDOERS.unlink()
         Path(HELPER).unlink()

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Удаление учитывает ссылки X4 Manager в Link.",
+      "en": "Uninstall handles X4 Manager links in Link."
+    }
+  },
+  {
     "version": "0.5.0-dev",
     "date": "2026-12-14",
     "notes": {
