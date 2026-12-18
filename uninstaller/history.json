@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Очистка созданных Manager архивов в backups/user по отдельной галочке.",
+      "en": "Clean Manager-created archives in backups/user when backups are selected."
+    }
+  },
+  {
     "version": "0.10.0-dev",
     "date": "2026-12-18",
     "notes": {

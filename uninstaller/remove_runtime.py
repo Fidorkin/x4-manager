@@ -125,6 +125,16 @@ def snapshot_backups(root):
                 version.rmdir()
         if not any(versions.iterdir()):
             versions.rmdir()
+    user=parent/'user'
+    if user.exists() or user.is_symlink():
+        owned_directory(root,user)
+        for path in user.iterdir():
+            if re.fullmatch(r'user-backup[.][0-9a-f]{32}[.]zip|[.]user-backup[.][0-9a-f]{32}[.]tmp',path.name):
+                if path.is_symlink() or not path.is_file():
+                    raise ValueError('Unexpected user backup entry: '+str(path))
+                path.unlink()
+        if not any(user.iterdir()):
+            user.rmdir()
     if not any(parent.iterdir()):
         parent.rmdir()
 

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.28.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Код резервирования базового комплекта перенесён в installer, независимый экспорт данных включён в updater.",
+      "en": "Move legacy backup code into installer and bundle independent user data export."
+    }
+  },
+  {
     "version": "0.27.0-dev",
     "date": "2026-12-18",
     "notes": {

@@ -100,6 +100,7 @@ def build_runtime(app):
         'terminal_menu.py','install_preflight.py','installer_cli.py','installer_decision.py',
         'installer_lifecycle.py','installer_plan.py','manager_installer_cli.py',
         'bundle_validator.py','compatibility.py','ownership_manifest.py','ownership_manifest_writer.py',
+        'manager_backup.py',
     )
     for name in base_install:
         dest=app/'installer'/name

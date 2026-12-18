@@ -21,7 +21,7 @@ from http.client import HTTPConnection
 
 BASE = Path(__file__).resolve().parents[1]
 _marker = BASE/'app/.split_runtime'
-APP = BASE/'app' if _marker.is_file() and not _marker.is_symlink() and _marker.read_text() in ('printer_data\nservices\n','printer_data\nservices\nstate\n','printer_data\nservices\nstate\nstorage\n') else BASE
+APP = BASE/'app' if _marker.is_file() and not _marker.is_symlink() and _marker.read_text() in ('printer_data\nservices\n','printer_data\nservices\nstate\n','printer_data\nservices\nstate\nstorage\n','printer_data\nservices\nstate\nstorage\ndownload\n') else BASE
 sys.path.insert(0,str(APP / 'core'))
 import portable as p
 

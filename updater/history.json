@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.15.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Локальное резервирование пользовательских данных с проверкой SHA-256 и исправление пути консоли.",
+      "en": "Private local user-data backups with SHA-256 checks and corrected CLI path."
+    }
+  },
+  {
     "version": "0.14.1-dev",
     "date": "2026-12-18",
     "notes": {
