@@ -169,6 +169,8 @@ def preflight(root,service,source):
         raise ValueError('Unsupported migration source')
     for path in ('printer_data/printer_data.py','printer_data/printer_stack.py','updater/printer_recovery.py',
                  'api/start_HTTP_server.py','api/routes.py','adapter/adapter_runtime.py',
+                 'installer/legacy_context.py','installer/installer_decision.py',
+                 'installer/compatibility.py','installer/manager_installer_cli.py',
                  'adapter/adapter_registry.py','core/runtime_paths.py','core/api_server.py','core/render_interface.py',
                  'api/manager_cards.py','core/web/index.html',
                  'core/web/app.css','core/web/app.js','installer/stage.py','uninstaller/cleanup.py'):

@@ -92,6 +92,38 @@ def build_runtime(app):
             if path.is_file():
                 hashes[path.relative_to(app).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
     (core/'runtime_files.json').write_text(json.dumps(hashes,sort_keys=True,indent=2))
+    # Keep the older base archive tools, but place installation-specific code in
+    # the installer component. Legacy archive validators still validate their
+    # original archive format, not a portable development ZIP.
+    base_install = (
+        'test_install_executor.py','test_install_confirmation.py','test_install_cli.py',
+        'terminal_menu.py','install_preflight.py','installer_cli.py','installer_decision.py',
+        'installer_lifecycle.py','installer_plan.py','manager_installer_cli.py',
+        'bundle_validator.py','compatibility.py','ownership_manifest.py','ownership_manifest_writer.py',
+    )
+    for name in base_install:
+        dest=app/'installer'/name
+        (core/name).rename(dest)
+        source=dest.read_text()
+        if 'import runtime_paths\n' in source:
+            source=source.replace('import runtime_paths\n','from legacy_context import runtime_paths\n',1)
+        else:
+            marker='from __future__ import annotations'
+            if marker not in source:
+                raise ValueError('Missing base installer import boundary: '+name)
+            source=source.replace(marker,marker+'\nfrom legacy_context import runtime_paths',1)
+        # Shared metadata remains in core until its dedicated path migration.
+        if name=='installer_decision.py':
+            source=source.replace('Path(__file__).with_name("build_info.json")','runtime_paths.CORE / "build_info.json"')
+        elif name=='install_preflight.py':
+            source=source.replace('core_root = Path(__file__).resolve().parent','core_root = runtime_paths.CORE')
+        elif name=='installer_lifecycle.py':
+            # These are legacy service/proxy templates, still located in core.
+            source=source.replace('Path(__file__).with_name("systemd")','(runtime_paths.CORE / "systemd")')
+            source=source.replace('Path(__file__).with_name("nginx")','(runtime_paths.CORE / "nginx")')
+        compile(source,str(dest),'exec')
+        dest.write_text(source)
+    (core/'compatibility_matrix.json').rename(app/'installer/compatibility_matrix.json')
     # Generated only after the standalone helper and provisioner are embedded.
     service_files = {path.relative_to(app).as_posix():hashlib.sha256(path.read_bytes()).hexdigest()
                      for name in ('installer','updater','uninstaller')

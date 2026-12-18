@@ -1,6 +1,7 @@
 from pathlib import Path
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -41,6 +42,25 @@ class Switch(unittest.TestCase):
         self.assertFalse(self.service.running)
         build(new,old)
         (new/'new').touch()
+
+    def test_relocated_base_installer_imports(self):
+        from place_runtime import split
+        split(self.app)
+        installer=self.root/'installer'
+        for name in ('manager_installer_cli.py','install_preflight.py','installer_decision.py',
+                     'installer_lifecycle.py','bundle_validator.py','compatibility.py',
+                     'compatibility_matrix.json','ownership_manifest.py','test_install_executor.py'):
+            self.assertTrue((installer/name).is_file())
+            self.assertFalse((self.app/'core'/name).exists())
+        subprocess.run([sys.executable,'-B','-c',"""
+import runtime_paths, home_install, host_report, manager_installer_cli, installer_decision, installer_lifecycle, compatibility, ownership_manifest, test_install_executor
+from pathlib import Path
+assert Path(manager_installer_cli.__file__).parent==runtime_paths.INSTALLER
+assert compatibility.MATRIX_FILE.is_file()
+assert installer_decision.BUILD_INFO_PATH.is_file()
+assert installer_lifecycle.UNIT_TEMPLATE.is_file() and installer_lifecycle.PROXY_TEMPLATE.is_file()
+assert home_install.SERVICE_UNIT and callable(test_install_executor._rename_directory_noreplace)
+"""],cwd=str(self.app/'core'),check=True)
 
     def test_split_runtime_rollback(self):
         from place_runtime import split

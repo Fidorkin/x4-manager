@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.26.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Перенос служебных сценариев базового установщика и матрицы совместимости в installer.",
+      "en": "Relocate base installer utilities and compatibility matrix into installer."
+    }
+  },
+  {
     "version": "0.25.0-dev",
     "date": "2026-12-18",
     "notes": {

@@ -53,4 +53,4 @@ if ROOT != APP and (ROOT/'.x4-switch.json').exists():
         for name,digest in json.loads((CORE/'service_files.json').read_text()).items():
             if hashlib.sha256((SERVICES/name).read_bytes()).hexdigest()!=digest:
                 raise RuntimeError('Incomplete service-directory switch. Run activate.py --recover')
-sys.path[:0] = [str(ROOT/'api'), str(CORE), str(DIAGNOSTICS), str(UPDATER), str(ROOT)]
+sys.path[:0] = [str(ROOT/'api'), str(CORE), str(DIAGNOSTICS), str(UPDATER), str(INSTALLER), str(ROOT)]
