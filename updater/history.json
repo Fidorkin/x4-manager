@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.12.1-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Режим соединения читается по новой или прежней схеме.",
+      "en": "Read the connection mode according to the installed layout."
+    }
+  },
+  {
     "version": "0.12.0-dev",
     "date": "2026-12-18",
     "notes": {

@@ -11,11 +11,12 @@ if MARKER.is_symlink():
     raise RuntimeError('Unsafe runtime marker')
 layout = MARKER.read_text() if MARKER.is_file() else None
 SERVICE_LAYOUT = 'printer_data\nservices\n'
-if layout not in (None,'','printer_data\n',SERVICE_LAYOUT):
+STATE_LAYOUT = SERVICE_LAYOUT+'state\n'
+if layout not in (None,'','printer_data\n',SERVICE_LAYOUT,STATE_LAYOUT):
     raise RuntimeError('Unknown runtime layout')
 ROOT = APP.parent if layout is not None else APP
-DIAGNOSTICS = (ROOT if layout in ('printer_data\n',SERVICE_LAYOUT) else APP)/'printer_data'
-SERVICES = ROOT if layout==SERVICE_LAYOUT else APP
+DIAGNOSTICS = (ROOT if layout in ('printer_data\n',SERVICE_LAYOUT,STATE_LAYOUT) else APP)/'printer_data'
+SERVICES = ROOT if layout in (SERVICE_LAYOUT,STATE_LAYOUT) else APP
 UPDATER = SERVICES/'updater'
 INSTALLER = SERVICES/'installer'
 UNINSTALLER = SERVICES/'uninstaller'
@@ -28,7 +29,7 @@ if ROOT != APP and (ROOT/'.x4-switch.json').exists():
     for name,digest in json.loads((CORE/'printer_data_files.json').read_text()).items():
         if hashlib.sha256((DIAGNOSTICS.parent/name).read_bytes()).hexdigest()!=digest:
             raise RuntimeError('Incomplete diagnostic switch. Run activate.py --recover')
-    if layout==SERVICE_LAYOUT:
+    if layout in (SERVICE_LAYOUT,STATE_LAYOUT):
         for name,digest in json.loads((CORE/'service_files.json').read_text()).items():
             if hashlib.sha256((SERVICES/name).read_bytes()).hexdigest()!=digest:
                 raise RuntimeError('Incomplete service-directory switch. Run activate.py --recover')

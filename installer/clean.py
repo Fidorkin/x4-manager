@@ -67,7 +67,7 @@ def install(root,source,host,client,core_only=False):
         if core_only:
             for folder in p.movable_entries(app):
                 shutil.rmtree(str(folder))
-        p.write(app/'.uninstall-client',{'address':str(ipaddress.IPv4Address(client))})
+        p.write(p.state_file(app,'.uninstall-client'),{'address':str(ipaddress.IPv4Address(client))})
         c.idle()
         privileged('install',host,version)
     except BaseException:

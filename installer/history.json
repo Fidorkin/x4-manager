@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.23.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Чистая установка размещает режим сервера в updater, адрес клиента в uninstaller. Миграция сохраняет состояние.",
+      "en": "Fresh installs place server mode in updater and maintenance client in uninstaller. Preserve state on migration."
+    }
+  },
+  {
     "version": "0.22.0-dev",
     "date": "2026-12-18",
     "notes": {

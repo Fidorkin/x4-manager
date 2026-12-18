@@ -1,5 +1,6 @@
 """Remove only recorded, unmodified API, adapter, diagnostic and service files as the workspace owner."""
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -26,10 +27,10 @@ def remove(root):
     if marker.is_symlink():
         raise ValueError('Unsafe runtime marker')
     layout = marker.read_text()
-    if layout not in ('','printer_data\n','printer_data\nservices\n'):
+    if layout not in ('','printer_data\n','printer_data\nservices\n','printer_data\nservices\nstate\n'):
         raise ValueError('Unknown runtime layout')
     allowed = ('api','adapter')
-    if layout in ('printer_data\n','printer_data\nservices\n'):
+    if layout in ('printer_data\n','printer_data\nservices\n','printer_data\nservices\nstate\n'):
         diagnostic = app/'core/printer_data_files.json'
         if diagnostic.resolve()!=diagnostic or diagnostic.stat().st_size>1048576:
             raise ValueError('Invalid diagnostic file list')
@@ -38,7 +39,7 @@ def remove(root):
             raise ValueError('Unexpected diagnostic path')
         files.update(extra)
         allowed += ('printer_data',)
-    if layout == 'printer_data\nservices\n':
+    if layout in ('printer_data\nservices\n','printer_data\nservices\nstate\n'):
         manifest = app/'core/service_files.json'
         if manifest.resolve()!=manifest or manifest.stat().st_size>1048576:
             raise ValueError('Invalid service file list')
@@ -68,6 +69,26 @@ def remove(root):
                 path.unlink()
         except FileNotFoundError:
             continue
+    if layout == 'printer_data\nservices\nstate\n':
+        for name in ('updater/.server-mode','uninstaller/.uninstall-client'):
+            path=root/name
+            if path.resolve()!=path:
+                continue
+            try:
+                before=path.lstat()
+                if not stat.S_ISREG(before.st_mode) or before.st_size>4096:
+                    continue
+                value=path.read_text()
+                if path.name=='.server-mode':
+                    valid=value.strip() in ('offline','online')
+                else:
+                    record=json.loads(value)
+                    valid=isinstance(record,dict) and set(record)=={'address'} and str(ipaddress.IPv4Address(record['address']))==record['address']
+                current=path.lstat()
+                if valid and os.path.samestat(before,current) and before.st_ctime_ns==current.st_ctime_ns:
+                    path.unlink()
+            except (FileNotFoundError,ValueError,TypeError,KeyError,UnicodeError):
+                continue
     for directory in sorted(directories,key=lambda d:len(d.parts),reverse=True):
         try:
             directory.rmdir()

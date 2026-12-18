@@ -28,8 +28,7 @@ def settings(app):
 
 
 def online(app):
-    switch=app/'.server-mode'
-    if switch.is_symlink() or (switch.exists() and switch.read_text()=='offline'):
+    if not c.p.server_online(app):
         raise CatalogError('server_disabled')
 
 

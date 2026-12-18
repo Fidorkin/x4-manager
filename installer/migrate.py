@@ -210,10 +210,17 @@ def migrate(previous,app):
     else:
         legacy(previous,app)
     for name in ('.maintenance-password','.server-mode','.uninstall-client'):
-        if (previous/name).is_file():
-            if (app/name).is_file():
-                (app/name).unlink()
-            copy(previous/name,app/name)
+        source=p.state_file(previous,name) if name in p.STATE_FILES else previous/name
+        target=app/name
+        if source.is_symlink() or (source.exists() and not source.is_file()):
+            raise ValueError('Review state file: '+name)
+        if source.is_file():
+            if target.is_file():
+                target.unlink()
+            copy(source,target)
+        elif name=='.server-mode' and target.is_file():
+            # Missing mode file means online in the previous runtime, not a fresh default.
+            target.unlink()
     errors = p.scan(app)[3]
     if errors:
         raise ValueError('Review migration: '+str(errors))

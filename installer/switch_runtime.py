@@ -30,8 +30,9 @@ def validate(app):
     manifest = app/'core/service_files.json'
     if manifest.is_file():
         base = app.parent if 'installer' in directories else app
+        state={p.state_file(app,name) for name in p.STATE_FILES} if p.state_layout(app) else set()
         actual = {path.relative_to(base).as_posix():hashlib.sha256(path.read_bytes()).hexdigest()
-                  for name in SERVICE_DIRECTORIES for path in files(p.child(base,name))}
+                  for name in SERVICE_DIRECTORIES for path in files(p.child(base,name)) if path not in state}
         if p.read(manifest)!=actual:
             raise ValueError('Review changed service files before switching')
     elif 'installer' in directories:
@@ -43,7 +44,7 @@ def prepare(app, slot, identity):
     if not directories:
         return {}
     validate(app)
-    split(slot,directories)
+    split(slot,directories,relocate_state=p.state_layout(app))
     validate(slot)
     return {name:dict(old=identity(app.parent/name),new=identity(slot.parent/name))
             for name in directories}

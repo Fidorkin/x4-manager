@@ -35,6 +35,56 @@ def child(base, name):
     return p
 
 
+STATE_LAYOUT = 'printer_data\nservices\nstate\n'
+STATE_FILES = {'.server-mode':'updater','.uninstall-client':'uninstaller'}
+
+
+def state_layout(app):
+    marker = app/'.split_runtime'
+    if marker.is_symlink():
+        raise ValueError('Unsafe runtime marker')
+    return marker.is_file() and marker.read_text()==STATE_LAYOUT
+
+
+def state_file(app,name):
+    if name not in STATE_FILES:
+        raise ValueError('Unknown state file')
+    parent = child(app.parent,STATE_FILES[name]) if state_layout(app) else app
+    return parent/name
+
+
+def server_online(app):
+    try:
+        path = state_file(app,'.server-mode')
+        if path.is_symlink():
+            return False
+        if not path.exists():
+            return True
+        return path.is_file() and path.stat().st_size<=64 and path.read_text().strip()=='online'
+    except (OSError,ValueError):
+        return False
+
+
+def set_online(app,enabled):
+    path = state_file(app,'.server-mode')
+    if path.is_symlink() or (path.exists() and not path.is_file()):
+        raise ValueError('Unsafe server state')
+    if enabled:
+        if path.exists():
+            path.unlink()
+    else:
+        with tempfile.NamedTemporaryFile('w',encoding='utf8',dir=str(path.parent),delete=False) as out:
+            temp = Path(out.name)
+            out.write('offline')
+            out.flush()
+            os.fsync(out.fileno())
+        try:
+            os.replace(str(temp),str(path))
+        finally:
+            if temp.exists():
+                temp.unlink()
+
+
 def cards_source(app):
     if (app/'.split_runtime').is_file():
         return child(app.parent,'api')/'manager_cards.py'

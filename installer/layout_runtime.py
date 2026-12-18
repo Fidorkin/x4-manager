@@ -53,6 +53,18 @@ def build_runtime(app):
     cards = api/'manager_cards.py'
     cards.write_text(cards.read_text().replace('ROOT = Path(__file__).resolve().parent',
                                                'from runtime_paths import CORE as ROOT'))
+    source=cards.read_text()
+    source=source.replace('MODE_FILE = STATE.parent / ".server-mode"','MODE_FILE = portable.state_file(STATE.parent,".server-mode")')
+    source=source.replace('UNINSTALL_CLIENT = STATE.parent / ".uninstall-client"','UNINSTALL_CLIENT = portable.state_file(STATE.parent,".uninstall-client")')
+    source=source.replace('return not MODE_FILE.is_file() or MODE_FILE.read_text() != "offline"',
+                          'return portable.server_online(STATE.parent)')
+    source=source.replace('                    if body["enabled"]:\n                        if MODE_FILE.exists():\n                            MODE_FILE.unlink()\n                    else:\n                        MODE_FILE.write_text("offline")',
+                          '                    portable.set_online(STATE.parent,body["enabled"])')
+    source=source.replace('allowed = json.loads(UNINSTALL_CLIENT.read_text())["address"]',
+                          'allowed = portable.read(UNINSTALL_CLIENT)["address"]')
+    source=source.replace('except FileNotFoundError:\n        raise PermissionError("uninstall_client_missing")',
+                          'except (OSError,ValueError,TypeError,KeyError):\n        raise PermissionError("uninstall_client_missing")')
+    cards.write_text(source)
     # Older launchers and diagnostics import api_server from the core directory.
     (core/'api_server.py').write_text('import runtime_paths\nfrom routes import *\n'
                                      'if __name__ == "__main__":\n    raise SystemExit(main())\n')

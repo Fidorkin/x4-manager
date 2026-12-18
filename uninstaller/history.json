@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.8.1-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Удаление учитывает штатные изменяемые файлы режима и клиента.",
+      "en": "Remove the recognized mutable mode and client files."
+    }
+  },
+  {
     "version": "0.8.0-dev",
     "date": "2026-12-18",
     "notes": {

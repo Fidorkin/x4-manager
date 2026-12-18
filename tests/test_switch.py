@@ -94,6 +94,41 @@ class Switch(unittest.TestCase):
             a.switch_runtime.validate(self.app)
         self.assertEqual(updated.read_bytes(),original+b'\n# local change\n')
 
+    def test_previous_service_layout_retains_old_state_paths(self):
+        from place_runtime import split
+        split(self.app,relocate_state=False)
+        p.set_online(self.app,True)
+        p.write(p.state_file(self.app,'.uninstall-client'),{'address':'192.168.1.2'})
+        a.activate(self.root,self.service,self.prepare)
+        self.assertFalse(p.state_layout(self.app))
+        self.assertTrue(p.server_online(self.app))
+        self.assertEqual(p.read(self.app/'.uninstall-client')['address'],'192.168.1.2')
+        self.assertFalse((self.root/'uninstaller/.uninstall-client').exists())
+
+    def test_split_state_survives_switch(self):
+        from place_runtime import split
+        split(self.app)
+        p.write(p.state_file(self.app,'.uninstall-client'),{'address':'192.168.1.7'})
+        p.set_online(self.app,True)
+        a.activate(self.root,self.service,self.prepare)
+        self.assertTrue(p.state_layout(self.app))
+        self.assertTrue(p.server_online(self.app))
+        self.assertEqual(p.read(self.root/'uninstaller/.uninstall-client')['address'],'192.168.1.7')
+        self.assertFalse((self.app/'.uninstall-client').exists())
+
+    def test_server_state_link_is_not_followed(self):
+        from place_runtime import split
+        split(self.app)
+        path=p.state_file(self.app,'.server-mode')
+        path.unlink()
+        target=self.root/'user-file'
+        target.write_text('online')
+        path.symlink_to(target)
+        self.assertFalse(p.server_online(self.app))
+        with self.assertRaises(ValueError):
+            p.set_online(self.app,False)
+        self.assertEqual(target.read_text(),'online')
+
     def test_backup(self):
         folder=self.app/'core/modules/system/klipper'
         folder.rename(self.app/'core/modules/equipment/Renamed')
