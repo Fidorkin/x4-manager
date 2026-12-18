@@ -1,4 +1,5 @@
 """Consume only the X4 API catalog. Never take archive URLs or roles from browser input."""
+from contextlib import contextmanager
 import http.client
 import json
 import os
@@ -138,6 +139,19 @@ def choose(app,mode,lock):
     return {'mode':mode}
 
 
+@contextmanager
+def download_workspace(app):
+    folder=c.p.download_dir(app)
+    # Lock the directory itself; archive cleanup uses the same nonblocking lock.
+    fd=os.open(str(folder),os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+    try:
+        c.fcntl.flock(fd,c.fcntl.LOCK_SH)
+        with tempfile.TemporaryDirectory(dir=str(folder),prefix='x4-') as tmp:
+            yield Path(tmp)
+    finally:
+        os.close(fd)
+
+
 def update(app,body,lock):
     uid,version=body['id'],body['version']
     mode=settings(app)
@@ -169,8 +183,8 @@ def update(app,body,lock):
     original=target_state()
     c.idle()
     c.space(app,row['size']*3)
-    with tempfile.TemporaryDirectory(dir=str(c.p.storage(app,'temp')),prefix='x4-') as tmp:
-        package=Path(tmp)/'download.zip'
+    with download_workspace(app) as tmp:
+        package=tmp/(uid+'-'+version+'.zip')
         data=request('github.com',validate(row),row['size'],redirect=True)
         if len(data)!=row['size']:
             raise CatalogError('invalid_size')

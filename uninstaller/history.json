@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.10.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Раздельная очистка загрузок и версионных снимков от имени владельца.",
+      "en": "Clean downloads and versioned snapshots separately as the workspace owner."
+    }
+  },
+  {
     "version": "0.9.0-dev",
     "date": "2026-12-18",
     "notes": {

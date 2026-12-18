@@ -13,17 +13,18 @@ layout = MARKER.read_text() if MARKER.is_file() else None
 SERVICE_LAYOUT = 'printer_data\nservices\n'
 STATE_LAYOUT = SERVICE_LAYOUT+'state\n'
 STORAGE_LAYOUT = STATE_LAYOUT+'storage\n'
-if layout not in (None,'','printer_data\n',SERVICE_LAYOUT,STATE_LAYOUT,STORAGE_LAYOUT):
+DOWNLOAD_LAYOUT = STORAGE_LAYOUT+'download\n'
+if layout not in (None,'','printer_data\n',SERVICE_LAYOUT,STATE_LAYOUT,STORAGE_LAYOUT,DOWNLOAD_LAYOUT):
     raise RuntimeError('Unknown runtime layout')
 ROOT = APP.parent if layout is not None else APP
-DIAGNOSTICS = (ROOT if layout in ('printer_data\n',SERVICE_LAYOUT,STATE_LAYOUT,STORAGE_LAYOUT) else APP)/'printer_data'
-SERVICES = ROOT if layout in (SERVICE_LAYOUT,STATE_LAYOUT,STORAGE_LAYOUT) else APP
+DIAGNOSTICS = (ROOT if layout in ('printer_data\n',SERVICE_LAYOUT,STATE_LAYOUT,STORAGE_LAYOUT,DOWNLOAD_LAYOUT) else APP)/'printer_data'
+SERVICES = ROOT if layout in (SERVICE_LAYOUT,STATE_LAYOUT,STORAGE_LAYOUT,DOWNLOAD_LAYOUT) else APP
 UPDATER = SERVICES/'updater'
 INSTALLER = SERVICES/'installer'
 UNINSTALLER = SERVICES/'uninstaller'
 # A reboot can interrupt a switch between directory exchanges.
 if ROOT != APP and (ROOT/'.x4-switch.json').exists():
-    if layout==STORAGE_LAYOUT:
+    if layout in (STORAGE_LAYOUT,DOWNLOAD_LAYOUT):
         journal=json.loads((ROOT/'.x4-switch.json').read_text())
         def identity(path):
             if path.resolve()!=path or not path.is_dir():
@@ -48,7 +49,7 @@ if ROOT != APP and (ROOT/'.x4-switch.json').exists():
     for name,digest in json.loads((CORE/'printer_data_files.json').read_text()).items():
         if hashlib.sha256((DIAGNOSTICS.parent/name).read_bytes()).hexdigest()!=digest:
             raise RuntimeError('Incomplete diagnostic switch. Run activate.py --recover')
-    if layout in (SERVICE_LAYOUT,STATE_LAYOUT,STORAGE_LAYOUT):
+    if layout in (SERVICE_LAYOUT,STATE_LAYOUT,STORAGE_LAYOUT,DOWNLOAD_LAYOUT):
         for name,digest in json.loads((CORE/'service_files.json').read_text()).items():
             if hashlib.sha256((SERVICES/name).read_bytes()).hexdigest()!=digest:
                 raise RuntimeError('Incomplete service-directory switch. Run activate.py --recover')

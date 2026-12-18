@@ -10,6 +10,7 @@ MARKER = 'printer_data\n'
 SERVICE_MARKER = MARKER+'services\n'
 STATE_MARKER = SERVICE_MARKER+'state\n'
 STORAGE_MARKER = STATE_MARKER+'storage\n'
+DOWNLOAD_MARKER = STORAGE_MARKER+'download\n'
 
 
 def placed(app):
@@ -23,14 +24,14 @@ def placed(app):
         return LEGACY
     if content == MARKER:
         return DIAGNOSTIC_LAYOUT
-    if content == STORAGE_MARKER:
+    if content in (STORAGE_MARKER,DOWNLOAD_MARKER):
         return STORAGE_LAYOUT
     if content in (SERVICE_MARKER,STATE_MARKER):
         return DIRECTORIES
     raise ValueError('Unknown runtime layout')
 
 
-def split(app, directories=STORAGE_LAYOUT, relocate_state=True):
+def split(app, directories=STORAGE_LAYOUT, relocate_state=True, downloads=None, create_download=True):
     from components import place
     from portable import STATE_FILES
     if directories not in (LEGACY,DIAGNOSTIC_LAYOUT,DIRECTORIES,STORAGE_LAYOUT):
@@ -38,6 +39,10 @@ def split(app, directories=STORAGE_LAYOUT, relocate_state=True):
     relocate_state = relocate_state and directories in (DIRECTORIES,STORAGE_LAYOUT)
     if directories==STORAGE_LAYOUT and not relocate_state:
         raise ValueError('Storage layout requires separate state')
+    downloads = directories==STORAGE_LAYOUT if downloads is None else downloads
+    if downloads and directories!=STORAGE_LAYOUT:
+        raise ValueError('Download layout requires external storage')
+    download_created = False
     moved = []
     state_moved = []
     backup_parent = None
@@ -66,10 +71,15 @@ def split(app, directories=STORAGE_LAYOUT, relocate_state=True):
                     target=app.parent/directory/name
                     place(source,target)
                     state_moved.append((source,target))
+        if downloads and create_download:
+            (app.parent/'download').mkdir(mode=0o700)
+            download_created = True
         with (app/'.split_runtime').open('x') as out:
-            out.write(STORAGE_MARKER if directories==STORAGE_LAYOUT else STATE_MARKER if relocate_state else SERVICE_MARKER if directories==DIRECTORIES
+            out.write(DOWNLOAD_MARKER if downloads else STORAGE_MARKER if directories==STORAGE_LAYOUT else STATE_MARKER if relocate_state else SERVICE_MARKER if directories==DIRECTORIES
                       else MARKER if directories==DIAGNOSTIC_LAYOUT else '')
     except BaseException:
+        if download_created:
+            (app.parent/'download').rmdir()
         for source,target in reversed(state_moved):
             place(target,source)
         for source,target in reversed(moved):
@@ -81,7 +91,7 @@ def split(app, directories=STORAGE_LAYOUT, relocate_state=True):
 
 def join(app):
     from components import place
-    from portable import STATE_FILES,state_layout,state_file
+    from portable import STATE_FILES,state_layout,state_file,download_layout
     if state_layout(app):
         for name in STATE_FILES:
             source=state_file(app,name)
@@ -96,4 +106,6 @@ def join(app):
         parent=app.parent/'backups'
         if not any(parent.iterdir()):
             parent.rmdir()
+    if download_layout(app):
+        (app.parent/'download').rmdir()
     (app/'.split_runtime').unlink()

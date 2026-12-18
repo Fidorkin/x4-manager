@@ -66,7 +66,7 @@ class Clean(unittest.TestCase):
         for name in ('installer','updater','uninstaller'):
             self.assertTrue((self.root/name).is_dir())
             self.assertFalse((self.root/'app'/name).exists())
-        for name in ('data','logs','temp','trash'):
+        for name in ('data','logs','temp','trash','download'):
             self.assertTrue((self.root/name).is_dir())
             self.assertFalse((self.root/'app'/name).exists())
         self.assertTrue((self.root/'backups/components').is_dir())

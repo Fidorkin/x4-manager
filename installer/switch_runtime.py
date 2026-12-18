@@ -5,7 +5,7 @@ import portable as p
 from place_runtime import DIRECTORIES, DIAGNOSTIC_LAYOUT, LEGACY, SERVICE_DIRECTORIES, STORAGE_LAYOUT, placed, split
 
 
-def validate(app):
+def validate(app,check_download=True):
     directories = placed(app)
     if not directories:
         return
@@ -38,6 +38,8 @@ def validate(app):
     elif 'installer' in directories:
         raise ValueError('Missing service file manifest')
 
+    if check_download and p.download_layout(app):
+        p.download_dir(app)
     if p.external_storage(app):
         for name in p.STORAGE_NAMES:
             storage=p.storage(app,name)
@@ -50,8 +52,8 @@ def prepare(app, slot, identity):
     if not directories:
         return {}
     validate(app)
-    split(slot,directories,relocate_state=p.state_layout(app))
-    validate(slot)
+    split(slot,directories,relocate_state=p.state_layout(app),downloads=p.download_layout(app),create_download=False)
+    validate(slot,check_download=False)
     return {name:dict(old=identity(app.parent/name),new=identity(slot.parent/name))
             for name in directories}
 

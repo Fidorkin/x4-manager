@@ -140,6 +140,65 @@ class Switch(unittest.TestCase):
             self.assertEqual((p.storage(self.app,name)/'personal').read_text(),name)
         self.assertFalse((p.storage(self.app,'temp')/'temporary').exists())
 
+    def test_versioned_snapshot_and_download_survive_switch(self):
+        from place_runtime import split
+        split(self.app)
+        version=p.read(self.app/'core/build_info.json')['installer_version']
+        download=p.download_dir(self.app)
+        (download/'saved.zip').write_bytes(b'local archive')
+        before=a.identity(download)
+        slot=a.activate(self.root,self.service,self.prepare)
+        self.assertEqual(slot.parent.parent.parent,self.root/'backups/app')
+        self.assertEqual(slot.parent.parent.name,version)
+        self.assertEqual(a.identity(download),before)
+        self.assertEqual((download/'saved.zip').read_bytes(),b'local archive')
+        self.assertFalse((slot.parent/'download').exists())
+        self.assertTrue(p.download_layout(self.app))
+
+    def test_independent_download_and_snapshot_cleanup(self):
+        from place_runtime import split
+        from uninstaller import remove_runtime
+        from updater import catalog
+        split(self.app)
+        download=p.download_dir(self.app)
+        (download/'keep.zip').write_bytes(b'local archive')
+        with catalog.download_workspace(self.app) as tmp:
+            self.assertEqual(tmp.parent,download)
+            with self.assertRaises(BlockingIOError):
+                remove_runtime.remove(self.root,'downloads')
+        self.assertFalse(tmp.exists())
+        slot=a.activate(self.root,self.service,self.prepare)
+        (self.root/'data/personal').write_text('kept')
+        remove_runtime.remove(self.root,'backups')
+        self.assertFalse(slot.exists())
+        self.assertTrue((download/'keep.zip').is_file())
+        remove_runtime.remove(self.root,'downloads')
+        self.assertFalse(any(download.iterdir()))
+        self.assertEqual((self.root/'data/personal').read_text(),'kept')
+        self.assertTrue((self.root/'backups/components').is_dir())
+
+    def test_previous_storage_layout_keeps_flat_snapshots(self):
+        from place_runtime import split, STORAGE_LAYOUT
+        split(self.app,STORAGE_LAYOUT,downloads=False)
+        slot=a.activate(self.root,self.service,self.prepare)
+        self.assertEqual(slot.parent.parent,self.root/'backups')
+        self.assertFalse(p.download_layout(self.app))
+        self.assertFalse((self.root/'download').exists())
+
+    def test_versioned_snapshot_power_loss(self):
+        from place_runtime import split
+        split(self.app)
+        before=a.identity(self.app)
+        self.service.fail=True
+        with patch.object(a,'recover',side_effect=RuntimeError('interrupted')):
+            with self.assertRaisesRegex(RuntimeError,'interrupted'):
+                a.activate(self.root,self.service,self.prepare)
+        record=p.read(self.root/a.PENDING)
+        self.assertIn('backup_version',record)
+        a.recover(self.root,self.service)
+        self.assertEqual(a.identity(self.app),before)
+        self.assertFalse((self.root/a.PENDING).exists())
+
     def test_previous_state_layout_keeps_stores_in_app(self):
         from place_runtime import DIRECTORIES,split
         split(self.app,DIRECTORIES)

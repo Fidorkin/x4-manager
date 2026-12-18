@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.14.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Сетевые архивы временно сохраняются в download, очистка защищена блокировкой.",
+      "en": "Stage network archives in download with a cleanup lock."
+    }
+  },
+  {
     "version": "0.13.0-dev",
     "date": "2026-12-18",
     "notes": {

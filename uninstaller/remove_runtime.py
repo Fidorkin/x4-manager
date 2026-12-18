@@ -12,6 +12,7 @@ import sys
 
 
 STORAGE_MARKER = 'printer_data\nservices\nstate\nstorage\n'
+DOWNLOAD_MARKER = STORAGE_MARKER+'download\n'
 
 
 def become_owner(root):
@@ -51,7 +52,7 @@ def remove_tree(root,path):
 def storage_layout(root):
     app=root/'app'
     marker=app/'.split_runtime'
-    return not app.is_symlink() and not marker.is_symlink() and marker.is_file() and marker.read_text()==STORAGE_MARKER
+    return not app.is_symlink() and not marker.is_symlink() and marker.is_file() and marker.read_text() in (STORAGE_MARKER,DOWNLOAD_MARKER)
 
 
 def component_backups(root,remove_app):
@@ -80,10 +81,65 @@ def component_backups(root,remove_app):
             os.close(fd)
 
 
+def empty_downloads(root,drop=False):
+    marker=root/'app/.split_runtime'
+    if marker.is_symlink() or not marker.is_file() or marker.read_text()!=DOWNLOAD_MARKER:
+        return
+    folder=owned_directory(root,root/'download')
+    fd=os.open(str(folder),os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+    try:
+        fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        for item in folder.iterdir():
+            if item.is_dir() and not item.is_symlink():
+                remove_tree(root,item)
+            elif item.is_file() or item.is_symlink():
+                item.unlink()
+            else:
+                raise ValueError('Unexpected download entry: '+str(item))
+        if drop:
+            folder.rmdir()
+    finally:
+        os.close(fd)
+
+
+def snapshot_backups(root):
+    # Only recognized snapshot names; never clear arbitrary sibling folders.
+    parent=root/'backups'
+    if not parent.exists() and not parent.is_symlink():
+        return
+    owned_directory(root,parent)
+    for path in parent.iterdir():
+        if re.fullmatch(r'app-backup[.][0-9a-f]{32}',path.name):
+            remove_tree(root,path)
+    versions=parent/'app'
+    if versions.exists() or versions.is_symlink():
+        owned_directory(root,versions)
+        for version in versions.iterdir():
+            if len(version.name)>80 or not re.fullmatch(r'[0-9]+[.][0-9]+[.][0-9]+(?:-[a-z0-9.-]+)?',version.name):
+                continue
+            owned_directory(root,version)
+            for path in version.iterdir():
+                if re.fullmatch(r'app-backup[.][0-9a-f]{32}',path.name):
+                    remove_tree(root,path)
+            if not any(version.iterdir()):
+                version.rmdir()
+        if not any(versions.iterdir()):
+            versions.rmdir()
+    if not any(parent.iterdir()):
+        parent.rmdir()
+
+
 def remove(root,action='app'):
     become_owner(root)
     if action=='backups':
         component_backups(root,False)
+        snapshot_backups(root)
+        return
+    if action=='snapshots':
+        snapshot_backups(root)
+        return
+    if action in ('downloads','downloads-remove'):
+        empty_downloads(root,action=='downloads-remove')
         return
     if action not in ('app','app-backups'):
         raise ValueError('Unknown cleanup action')
@@ -98,15 +154,15 @@ def remove(root,action='app'):
     if marker.is_symlink():
         raise ValueError('Unsafe runtime marker')
     layout = marker.read_text()
-    if layout not in ('','printer_data\n','printer_data\nservices\n','printer_data\nservices\nstate\n',STORAGE_MARKER):
+    if layout not in ('','printer_data\n','printer_data\nservices\n','printer_data\nservices\nstate\n',STORAGE_MARKER,DOWNLOAD_MARKER):
         raise ValueError('Unknown runtime layout')
-    if layout==STORAGE_MARKER:
+    if layout in (STORAGE_MARKER,DOWNLOAD_MARKER):
         for name in ('data','logs','temp','trash'):
             owned_directory(root,root/name)
         if action=='app-backups':
             owned_directory(root,root/'backups/components')
     allowed = ('api','adapter')
-    if layout in ('printer_data\n','printer_data\nservices\n','printer_data\nservices\nstate\n',STORAGE_MARKER):
+    if layout in ('printer_data\n','printer_data\nservices\n','printer_data\nservices\nstate\n',STORAGE_MARKER,DOWNLOAD_MARKER):
         diagnostic = app/'core/printer_data_files.json'
         if diagnostic.resolve()!=diagnostic or diagnostic.stat().st_size>1048576:
             raise ValueError('Invalid diagnostic file list')
@@ -115,7 +171,7 @@ def remove(root,action='app'):
             raise ValueError('Unexpected diagnostic path')
         files.update(extra)
         allowed += ('printer_data',)
-    if layout in ('printer_data\nservices\n','printer_data\nservices\nstate\n',STORAGE_MARKER):
+    if layout in ('printer_data\nservices\n','printer_data\nservices\nstate\n',STORAGE_MARKER,DOWNLOAD_MARKER):
         manifest = app/'core/service_files.json'
         if manifest.resolve()!=manifest or manifest.stat().st_size>1048576:
             raise ValueError('Invalid service file list')
@@ -145,7 +201,7 @@ def remove(root,action='app'):
                 path.unlink()
         except FileNotFoundError:
             continue
-    if layout in ('printer_data\nservices\nstate\n',STORAGE_MARKER):
+    if layout in ('printer_data\nservices\nstate\n',STORAGE_MARKER,DOWNLOAD_MARKER):
         for name in ('updater/.server-mode','uninstaller/.uninstall-client'):
             path=root/name
             if path.resolve()!=path:
@@ -165,7 +221,7 @@ def remove(root,action='app'):
                     path.unlink()
             except (FileNotFoundError,ValueError,TypeError,KeyError,UnicodeError):
                 continue
-    if layout==STORAGE_MARKER:
+    if layout in (STORAGE_MARKER,DOWNLOAD_MARKER):
         if action=='app-backups':
             component_backups(root,True)
         for name in ('data','logs','temp','trash'):

@@ -95,11 +95,35 @@ def clear(root):
     sync_dir(root)
 
 
+def backup_version(version):
+    if not isinstance(version,str) or not re.fullmatch(r'[0-9]+[.][0-9]+[.][0-9]+(?:-[a-z0-9.-]+)?',version) or len(version)>80:
+        raise ValueError('Invalid backup version')
+    return version
+
+
+def backup_parent(root,version=None,create=False):
+    base=root
+    for name in ('backups',) + (('app',backup_version(version)) if version is not None else ()):
+        path=base/name
+        if create and not path.exists() and not path.is_symlink():
+            path.mkdir(mode=0o700)
+            sync_dir(base)
+        base=p.child(base,name)
+        if base.resolve()!=base or identity(base)[0]!=identity(root)[0]:
+            raise ValueError('Unsafe backup container')
+    return base
+
+
+def backup_slot(root,record):
+    name=record['backup']
+    if not isinstance(name,str) or not re.fullmatch('app-backup[.][0-9a-f]{32}',name):
+        raise ValueError('Invalid recovery record')
+    return p.child(backup_parent(root,record.get('backup_version')),name)/'app'
+
+
 def recover(root,service):
     log=p.read(root/PENDING)
-    if not re.fullmatch('app-backup[.][0-9a-f]{32}',log['backup']):
-        raise ValueError('Invalid recovery record')
-    slot=p.child(p.child(root,'backups'),log['backup'])/'app'
+    slot=backup_slot(root,log)
     app=root/'app'
     changes=switch_runtime.pending(root,slot.parent,log,identity,rollback=True)
     if changes:
@@ -125,6 +149,13 @@ def preflight(root,service,source):
         p.child(root,'backups')
         if identity(app)[0]!=identity(backup)[0]:
             raise ValueError('Backup directory must share the application filesystem')
+    if p.download_layout(app):
+        p.download_dir(app)
+        version=backup_version(p.read(app/'core/build_info.json')['installer_version'])
+        for path in (backup/'app',backup/'app'/version):
+            if path.exists() or path.is_symlink():
+                if path.resolve()!=path or not path.is_dir() or identity(path)[0]!=identity(app)[0]:
+                    raise ValueError('Unsafe backup container')
     if not hasattr(ctypes.CDLL(None),'renameat2'):
         raise RuntimeError('Atomic directory exchange is unavailable')
     if source.resolve()==root.resolve() or source.resolve() in app.resolve().parents:
@@ -161,15 +192,19 @@ def activate(root,service,prepare=stage.stage):
         raise RuntimeError('Pending operation. Use --recover')
     c.idle()
     service.verify(app)
-    backups=root/'backups'
-    backups.mkdir(exist_ok=True)
+    version=backup_version(p.read(app/'core/build_info.json')['installer_version']) if p.download_layout(app) else None
+    if version is not None:
+        p.download_dir(app)
+    backups=backup_parent(root,version,create=True)
     name='app-backup.'+uuid.uuid4().hex
-    target=p.child(root,'backups')/name
+    target=backups/name
     target.mkdir(mode=0o700)
     slot=target/'app'
     if old[0]!=target.stat().st_dev:
         raise ValueError('Backup directory must share the application filesystem')
     record=dict(backup=name,old=old,new=None)
+    if version is not None:
+        record['backup_version']=version
     sync_dir(backups)
     p.write(root/PENDING,record)
     sync_dir(root)

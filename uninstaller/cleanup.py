@@ -184,13 +184,20 @@ def cleanup(mask):
         os.close(fd)
 
 
+def runtime_cleanup(action):
+    subprocess.run(['/usr/bin/python3','-I','-B','-',str(ROOT),action],
+                   input=RUNTIME_SOURCE.encode(),check=True,cwd='/')
+
+
 def cleanup_locked(mask):
-    if (ROOT/".x4-switch.json").exists():
+    if (ROOT/".x4-switch.json").exists() or (ROOT/".x4-switch.json").is_symlink():
         raise ValueError("Finish the pending application switch first")
     if mask & 1:
         idle()
         verify()
     if mask & 2:
+        if not mask & 1:
+            runtime_cleanup("downloads")
         for name in ("downloads", "installer"):
             directory = ROOT / name
             if directory.is_dir() and not directory.is_symlink():
@@ -202,22 +209,15 @@ def cleanup_locked(mask):
             if path.name.startswith("x4-manager-test-install-kit-"):
                 remove(path)
     if mask & 4:
-        if not mask & 1:
-            subprocess.run(['/usr/bin/python3','-I','-B','-',str(ROOT),'backups'],
-                           input=RUNTIME_SOURCE.encode(),check=True,cwd='/')
-        backups = ROOT / "backups"
-        if backups.is_dir() and not backups.is_symlink():
-            for path in backups.glob("app-backup.*"):
-                remove(path)
-            if not any(backups.iterdir()):
-                backups.rmdir()
+        runtime_cleanup("snapshots" if mask & 1 else "backups")
         for path in ROOT.glob(".app-backup.*"):
             remove(path)
     if mask & 1:
         remove_firewall()
         run("systemctl", "disable", "--now", UNIT)
-        subprocess.run(['/usr/bin/python3','-I','-B','-',str(ROOT),'app-backups' if mask & 4 else 'app'],
-                       input=RUNTIME_SOURCE.encode(),check=True,cwd='/')
+        if mask & 2:
+            runtime_cleanup('downloads-remove')
+        runtime_cleanup('app-backups' if mask & 4 else 'app')
         SERVICE.unlink()
         run("systemctl", "daemon-reload")
         LEDGER.unlink()

@@ -37,6 +37,7 @@ def child(base, name):
 
 STATE_LAYOUT = 'printer_data\nservices\nstate\n'
 STORAGE_LAYOUT = STATE_LAYOUT+'storage\n'
+DOWNLOAD_LAYOUT = STORAGE_LAYOUT+'download\n'
 STORAGE_NAMES = ('data','logs','temp','trash','backups')
 STATE_FILES = {'.server-mode':'updater','.uninstall-client':'uninstaller'}
 
@@ -45,14 +46,30 @@ def state_layout(app):
     marker = app/'.split_runtime'
     if marker.is_symlink():
         raise ValueError('Unsafe runtime marker')
-    return marker.is_file() and marker.read_text() in (STATE_LAYOUT,STORAGE_LAYOUT)
+    return marker.is_file() and marker.read_text() in (STATE_LAYOUT,STORAGE_LAYOUT,DOWNLOAD_LAYOUT)
 
 
 def external_storage(app):
     marker=app/'.split_runtime'
     if marker.is_symlink():
         raise ValueError('Unsafe runtime marker')
-    return marker.is_file() and marker.read_text()==STORAGE_LAYOUT
+    return marker.is_file() and marker.read_text() in (STORAGE_LAYOUT,DOWNLOAD_LAYOUT)
+
+
+def download_layout(app):
+    marker=app/'.split_runtime'
+    if marker.is_symlink():
+        raise ValueError('Unsafe runtime marker')
+    return marker.is_file() and marker.read_text()==DOWNLOAD_LAYOUT
+
+
+def download_dir(app):
+    if not download_layout(app):
+        return storage(app,'temp')
+    folder=child(app.parent,'download')
+    if folder.resolve()!=folder or folder.stat().st_dev!=app.stat().st_dev:
+        raise ValueError('Unsafe download directory')
+    return folder
 
 
 def storage(app,name):

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.25.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Копии приложения разделены по версии и ID; отдельный каталог загрузок на чистой установке.",
+      "en": "Group application snapshots by version and ID; independent download folder on fresh installations."
+    }
+  },
+  {
     "version": "0.24.0-dev",
     "date": "2026-12-18",
     "notes": {
