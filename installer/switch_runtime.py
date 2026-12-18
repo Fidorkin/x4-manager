@@ -63,14 +63,26 @@ def pending(root, backup, record, identity, rollback):
     if others and set(others) not in (set(LEGACY),set(DIAGNOSTIC_LAYOUT),set(DIRECTORIES),set(STORAGE_LAYOUT)):
         raise ValueError('Invalid runtime directory record')
     order = [name for name in STORAGE_LAYOUT if name in others]
+    upgrading=record.get('operation')=='layout-upgrade'
+    if upgrading and record['new'] is not None:
+        if set(others)!=set(STORAGE_LAYOUT):
+            raise ValueError('Incomplete layout upgrade')
+        order.append('download')
     order.append('app')
     result = []
     for name in order:
-        pair = record if name=='app' else others[name]
+        pair = record if name=='app' else dict(old=None,new=record['download']) if name=='download' else others[name]
         live, saved = root/name, backup/name
         if name=='backups/components':
             p.child(root,'backups')
             p.child(backup,'backups')
+        if upgrading and pair['old'] is None and name!='app':
+            present=[path for path in (live,saved) if path.exists() or path.is_symlink()]
+            if len(present)!=1 or identity(present[0])!=pair['new']:
+                raise RuntimeError('Cannot identify migrated directory: '+name)
+            if present[0]==(live if rollback else saved):
+                result.append((live,saved))
+            continue
         current = identity(live)
         if current==pair['old'] and rollback and pair['new'] is None:
             continue
@@ -81,3 +93,35 @@ def pending(root, backup, record, identity, rollback):
         if actual == (before[::-1] if rollback else before):
             result.append((live,saved))
     return result[::-1] if rollback else result
+
+
+def layout_check(app):
+    """Reject collisions before stopping the service, including dangling links."""
+    current=placed(app)
+    if p.download_layout(app):
+        raise ValueError('Layout already current. Use --activate')
+    validate(app)
+    for name in STORAGE_LAYOUT+('download',):
+        if name not in current:
+            path=app.parent/name
+            if path.exists() or path.is_symlink():
+                raise FileExistsError(str(path))
+
+
+def prepare_upgrade(app,slot,identity):
+    layout_check(app)
+    current=placed(app)
+    split(slot)
+    validate(slot)
+    return {name:dict(old=identity(app.parent/name) if name in current else None,
+                      new=identity(slot.parent/name)) for name in STORAGE_LAYOUT}
+
+
+def transfer(live,saved,record,root,rollback):
+    from components import exchange,place
+    name=live.relative_to(root).as_posix()
+    if name=='download' or (name!='app' and record['runtime'][name]['old'] is None):
+        source,target=(live,saved) if rollback else (saved,live)
+        place(source,target)
+    else:
+        exchange(live,saved)

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.31.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Обновление системного помощника и переход на новую структуру с откатом.",
+      "en": "Upgrade the maintenance helper and migrate older layouts with rollback."
+    }
+  },
+  {
     "version": "0.30.0-dev",
     "date": "2026-12-18",
     "notes": {

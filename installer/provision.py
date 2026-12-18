@@ -109,6 +109,104 @@ def install_system(u,host,version):
         raise
 
 
+
+def durable_write(path, data, mode):
+    import tempfile
+    with tempfile.NamedTemporaryFile(dir=str(path.parent),delete=False) as out:
+        tmp=Path(out.name)
+        try:
+            out.write(data)
+            out.flush()
+            os.fchmod(out.fileno(),mode)
+            os.fsync(out.fileno())
+            os.replace(str(tmp),str(path))
+        finally:
+            if tmp.exists():
+                tmp.unlink()
+    sync_parent(path)
+
+
+def sync_parent(path):
+    fd=os.open(str(path.parent),os.O_DIRECTORY|os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def trusted(path,owner):
+    import stat
+    info=path.lstat()
+    if (path.resolve()!=path or not stat.S_ISREG(info.st_mode) or info.st_uid!=owner
+            or info.st_mode&0o022 or info.st_nlink!=1):
+        raise ValueError('Unsafe integration file: '+str(path))
+    return path.read_bytes()
+
+
+def upgrade_helper(u,check=False,owner=0):
+    """Run from the standalone provisioner while activate holds the workspace lock."""
+    import base64
+    directory=u.LEDGER.parent
+    info=directory.lstat()
+    if (directory.resolve()!=directory or not directory.is_dir() or info.st_uid!=owner
+            or info.st_mode&0o077):
+        raise ValueError('Unsafe integration directory')
+    helper=Path(u.HELPER)
+    journal=directory/'helper_upgrade.json'
+    for path in (u.SERVICE,u.SUDOERS,helper,u.LEDGER):
+        trusted(path,owner)
+    if u.RULE.exists() or u.RULE.is_symlink():
+        trusted(u.RULE,owner)
+    if u.digest(u.SERVICE)!=u.SERVICE_HASH:
+        raise ValueError('Unknown Manager unit')
+    def rollback():
+        saved=json.loads(trusted(journal,owner))
+        original=base64.b64decode(saved['helper'],validate=True)
+        receipt=base64.b64decode(saved['ledger'],validate=True)
+        old=json.loads(receipt)
+        if (hashlib.sha256(original).hexdigest()!=old[str(helper)]
+                or u.digest(helper) not in (old[str(helper)],saved['candidate'])
+                or u.digest(u.LEDGER) not in (hashlib.sha256(receipt).hexdigest(),saved['next_ledger'])
+                or u.digest(u.SERVICE)!=old[str(u.SERVICE)] or u.digest(u.SUDOERS)!=old[str(u.SUDOERS)]
+                or (json.loads(u.RULE.read_text()) if u.RULE.exists() else None)!=old['firewall']):
+            raise ValueError('Integration changed during helper recovery')
+        durable_write(helper,original,saved['mode'])
+        durable_write(u.LEDGER,receipt,0o600)
+        u.verify()
+        journal.unlink()
+        sync_parent(journal)
+    if journal.exists() or journal.is_symlink():
+        if check:
+            raise RuntimeError('Pending helper upgrade. Retry --upgrade-layout')
+        u.idle()
+        rollback()
+    u.verify()
+    body=HELPER_TEXT.encode()
+    digest=hashlib.sha256(body).hexdigest()
+    if check or u.digest(helper)==digest:
+        return
+    u.idle()
+    old=trusted(helper,owner)
+    ledger=trusted(u.LEDGER,owner)
+    receipt=json.loads(ledger)
+    receipt[str(helper)]=digest
+    new=json.dumps(receipt).encode()
+    saved=dict(helper=base64.b64encode(old).decode(),ledger=base64.b64encode(ledger).decode(),
+               candidate=digest,mode=helper.stat().st_mode&0o777,
+               next_ledger=hashlib.sha256(new).hexdigest())
+    durable_write(journal,json.dumps(saved).encode(),0o600)
+    try:
+        u.verify()
+        durable_write(helper,body,0o755)
+        durable_write(u.LEDGER,new,0o600)
+        u.verify()
+    except BaseException:
+        rollback()
+        raise
+    journal.unlink()
+    sync_parent(journal)
+
+
 def main():
     if not HELPER_TEXT or (sys.argv[1:]!=['check'] and (os.geteuid()!=0 or os.environ.get('SUDO_USER')!='mks')):
         raise SystemExit('Run installer/clean.py as mks')
@@ -116,6 +214,9 @@ def main():
     import types
     u=types.ModuleType('x4_maintenance')
     exec(compile(HELPER_TEXT,'maintenance','exec'),u.__dict__)
+    if sys.argv[1:] in (['check-helper'],['upgrade-helper']):
+        upgrade_helper(u,check=sys.argv[1]=='check-helper')
+        return
     if sys.argv[1:]==['check']:
         check_system(u)
         return

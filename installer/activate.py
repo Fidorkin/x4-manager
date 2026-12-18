@@ -131,7 +131,7 @@ def recover(root,service):
     if changes:
         service.control('stop')
         for live,saved in changes:
-            c.exchange(live,saved)
+            switch_runtime.transfer(live,saved,log,root,True)
             sync_dir(live.parent)
             sync_dir(saved.parent)
             sync_dir(root)
@@ -189,7 +189,7 @@ def preflight(root,service,source):
             'required_mib':(required+1048575)//1048576+8,'port':8088,'printer_idle':True}
 
 
-def activate(root,service,prepare=stage.stage):
+def activate(root,service,prepare=stage.stage,upgrade=False):
     app=root/'app'
     old=identity(app)
     if (root/PENDING).exists() or (root/PENDING).is_symlink():
@@ -207,6 +207,8 @@ def activate(root,service,prepare=stage.stage):
     if old[0]!=target.stat().st_dev:
         raise ValueError('Backup directory must share the application filesystem')
     record=dict(backup=name,old=old,new=None)
+    if upgrade:
+        record['operation']='layout-upgrade'
     if version is not None:
         record['backup_version']=version
     sync_dir(backups)
@@ -217,7 +219,11 @@ def activate(root,service,prepare=stage.stage):
         prepare(slot,app)
         if identity(app)!=old:
             raise RuntimeError('Application changed during staging')
-        record['runtime']=switch_runtime.prepare(app,slot,identity)
+        if upgrade:
+            record['runtime']=switch_runtime.prepare_upgrade(app,slot,identity)
+            record['download']=identity(target/'download')
+        else:
+            record['runtime']=switch_runtime.prepare(app,slot,identity)
         record['new']=identity(slot)
         if 'backups/components' in record['runtime']:
             sync_dir(target/'backups')
@@ -227,7 +233,7 @@ def activate(root,service,prepare=stage.stage):
         sync_dir(root)
         c.idle()
         for live,saved in switch_runtime.pending(root,target,record,identity,rollback=False):
-            c.exchange(live,saved)
+            switch_runtime.transfer(live,saved,record,root,False)
             sync_dir(live.parent)
             sync_dir(saved.parent)
             sync_dir(target)
@@ -246,6 +252,8 @@ if __name__=='__main__':
     action=parser.add_mutually_exclusive_group(required=True)
     action.add_argument('--check',action='store_true',help='Проверить без остановки службы и изменения файлов')
     action.add_argument('--activate',action='store_true')
+    action.add_argument('--check-layout',action='store_true')
+    action.add_argument('--upgrade-layout',action='store_true')
     action.add_argument('--recover',action='store_true')
     args=parser.parse_args()
     if HERE==WORKSPACE/'installer' or WORKSPACE/'app' in HERE.parents or WORKSPACE/'backups' in HERE.parents:
@@ -255,7 +263,16 @@ if __name__=='__main__':
     fd=os.open(str(WORKSPACE),os.O_DIRECTORY|os.O_RDONLY)
     try:
         fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        if args.check:
+        if args.check_layout or args.upgrade_layout:
+            report=preflight(WORKSPACE,service,HERE.parent)
+            switch_runtime.layout_check(WORKSPACE/'app')
+            from clean import privileged
+            privileged('check-helper' if args.check_layout else 'upgrade-helper')
+            if args.check_layout:
+                print(json.dumps(report,indent=2))
+            else:
+                print(activate(WORKSPACE,service,upgrade=True))
+        elif args.check:
             print(json.dumps(preflight(WORKSPACE,service,HERE.parent),indent=2))
         elif args.recover:
             c.idle()
