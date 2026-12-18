@@ -15,6 +15,7 @@ from runtime_paths import APP, UPDATER
 sys.path.insert(0,str(UPDATER))
 import components as c
 import catalog
+import user_backups
 import http.client
 
 
@@ -117,6 +118,8 @@ def handle(handler,guard,lock):
         p.require_no_user_restore(APP)
         command = handler.headers.get('X-X4-Action','')
         length = int(handler.headers.get('Content-Length','0'))
+        if command in user_backups.ACTIONS:
+            return user_backups.handle(handler,APP,command,length,lock)
         if command in ('release-mode','release-list','release-apply'):
             if not 0<length<=4096:
                 raise ValueError('Invalid request')
@@ -219,3 +222,4 @@ def maintenance():
         except p.ERRORS:
             pass
         time.sleep(3600)
+

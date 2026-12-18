@@ -143,3 +143,33 @@ class UserBackup(unittest.TestCase):
         self.assertEqual(shared.read_text(),'current')
         self.assertEqual(ext.read_text(),'current extension')
         self.assertFalse((self.root/r.PENDING).exists())
+
+
+    def test_browser_backup_actions_and_stale_plan(self):
+        import user_restore as r
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'api'))
+        import user_backups as web
+        split(self.app)
+        shared=p.storage(self.app,'data')/'shared'
+        shared.write_text('saved')
+        ext=self.app/'core/modules/system/klipper/extension.json'
+        result=web.action(self.app,'user-backup-create',{'confirm':True})
+        name=result['name']
+        self.assertNotIn('path',result)
+        self.assertEqual(web.action(self.app,'user-backup-list',{})['rows'][0]['name'],name)
+        with self.assertRaises(ValueError):
+            web.action(self.app,'user-backup-plan',{'name':'../'+name})
+        plan=web.action(self.app,'user-backup-plan',{'name':name})
+        shared.write_text('current')
+        p.write(ext,dict(p.read(ext),version='99.0.0'))
+        body=dict(name=name,groups=['shared'],token=plan['token'],confirm=True)
+        with self.assertRaises(r.PlanChanged):
+            web.action(self.app,'user-backup-restore',body)
+        self.assertEqual(shared.read_text(),'current')
+        body['token']=web.action(self.app,'user-backup-plan',{'name':name})['token']
+        with self.assertRaises(ValueError):
+            web.action(self.app,'user-backup-restore',dict(body,confirm=False))
+        done=web.action(self.app,'user-backup-restore',body)
+        self.assertEqual(done['restored'],1)
+        self.assertEqual(shared.read_text(),'saved')
+        self.assertTrue((self.root/'backups/user'/done['safety_backup']).is_file())

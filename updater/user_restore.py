@@ -13,7 +13,7 @@ c,p=b.c,b.p
 PENDING='.x4-switch.json'
 OPERATION='user-restore'
 # Both releases use the same common data schema. Future releases must opt in.
-SHARED_SCHEMA_1={'0.28.0-dev','0.29.0-dev'}
+SHARED_SCHEMA_1={'0.28.0-dev','0.29.0-dev','0.30.0-dev'}
 
 
 def sync_dir(path):
@@ -46,13 +46,22 @@ def plan_rows(manifest,current,installed):
     return result
 
 
+def plan_token(manifest,rows):
+    return hashlib.sha256(json.dumps([manifest,rows],sort_keys=True,ensure_ascii=False).encode("utf8")).hexdigest()
+
+
+class PlanChanged(ValueError):
+    pass
+
+
 def plan(app,archive):
     with b.locked(app) as (_,device):
         with b.archive_open(archive) as src:
             _,manifest=b.inspect(src)
         before,_=b.snapshot(app,device)
+        rows=plan_rows(manifest,before,version(app))
         return dict(manager_version=version(app),archive_version=manifest['manager_version'],
-                    groups=plan_rows(manifest,before,version(app)))
+                    groups=rows,token=plan_token(manifest,rows))
 
 
 def select(rows,requested):
@@ -185,7 +194,7 @@ def recover(app):
         return recover_locked(app,root,device)
 
 
-def restore(app,archive,requested=None):
+def restore(app,archive,requested=None,expected_plan=None):
     with b.locked(app) as (root,device):
         c.idle()
         before,total=b.snapshot(app,device)
@@ -195,7 +204,10 @@ def restore(app,archive,requested=None):
         try:
             with b.archive_open(archive) as src:
                 _,manifest=b.inspect(src)
-                chosen=select(plan_rows(manifest,before,version(app)),requested)
+                planned=plan_rows(manifest,before,version(app))
+                if expected_plan is not None and expected_plan!=plan_token(manifest,planned):
+                    raise PlanChanged('Backup or restore plan changed')
+                chosen=select(planned,requested)
                 b.c.space(root,total+sum(row['bytes'] for row in chosen)+2*b.META_LIMIT+b.COUNT*2048)
                 safety=b.create_locked(app,root,device)['path']
                 parent=b.backup_folder(root,device)
@@ -248,3 +260,4 @@ def restore(app,archive,requested=None):
         finally:
             if folder is not None and not committed and folder.exists() and not (root/PENDING).exists():
                 dispose(folder,root,device)
+

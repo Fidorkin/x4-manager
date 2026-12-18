@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.30.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Подключён локальный интерфейс резервирования и восстановления данных.",
+      "en": "Connect local user-data backup and restore interface."
+    }
+  },
+  {
     "version": "0.29.0-dev",
     "date": "2026-12-18",
     "notes": {

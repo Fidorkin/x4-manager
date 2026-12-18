@@ -18,7 +18,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.29.0-dev'
+VERSION = '0.30.0-dev'
 
 
 def unpack(raw):
@@ -122,7 +122,7 @@ def build(dest,previous=None):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.12.0-dev',api_version='0.13.3-dev',
+        info.update(installer_version=VERSION, core_version='0.13.0-dev',api_version='0.14.0-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
@@ -159,7 +159,7 @@ def build(dest,previous=None):
     updatePageTitle();
   });
   function routePage() {""")
-        shell.write_text(js+'\n'+(ROOT / 'core/history.js').read_text()+(core / 'modules/Settings/preferences.js').read_text()+(core / 'modules/Settings/components.js').read_text()+(core / 'modules/Settings/releases.js').read_text())
+        shell.write_text(js+'\n'+(ROOT / 'core/history.js').read_text()+(core / 'modules/Settings/preferences.js').read_text()+(core / 'modules/Settings/components.js').read_text()+(core / 'modules/Settings/releases.js').read_text()+(core / 'modules/Settings/user_backups.js').read_text())
         css = core / 'web/app.css'
         css.write_text(css.read_text()+'\n'+(core/'modules/Settings/components.css').read_text())
         server = core / 'api_server.py'
@@ -217,3 +217,4 @@ if __name__ == '__main__':
     parser.add_argument('--from-tree',type=Path)
     args = parser.parse_args()
     build(args.destination.absolute(),args.from_tree)
+

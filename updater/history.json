@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.17.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Повторная сверка подтверждённого плана восстановления перед заменой.",
+      "en": "Recheck the confirmed restore plan before replacing data."
+    }
+  },
+  {
     "version": "0.16.0-dev",
     "date": "2026-12-18",
     "notes": {
