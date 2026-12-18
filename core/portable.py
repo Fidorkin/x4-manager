@@ -78,6 +78,23 @@ def release_file(app,name):
     return result
 
 
+def user_restore_pending(app):
+    journal=app.parent/'.x4-switch.json'
+    if journal.is_symlink():
+        return True
+    if not journal.exists():
+        return False
+    try:
+        return read(journal).get('operation')=='user-restore'
+    except ERRORS:
+        return True
+
+
+def require_no_user_restore(app):
+    if user_restore_pending(app):
+        raise RuntimeError('Pending data restore. Run user_backup.py --recover')
+
+
 def state_layout(app):
     marker = app/'.split_runtime'
     if marker.is_symlink():

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.1-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Защита незавершённой транзакции и очистка оставшихся рабочих папок восстановления.",
+      "en": "Protect unfinished restore transactions and clean retained staging directories."
+    }
+  },
+  {
     "version": "0.11.0-dev",
     "date": "2026-12-18",
     "notes": {

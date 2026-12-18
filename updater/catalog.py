@@ -134,7 +134,9 @@ def choose(app,mode,lock):
         raise CatalogError('invalid_mode')
     if mode=='developer':
         load(app,mode)
-    with lock:
+    with lock, (c.p.storage(app,'temp')/'.lock').open('a') as fd:
+        c.fcntl.flock(fd,c.fcntl.LOCK_EX)
+        c.p.require_no_user_restore(app)
         c.p.write(c.p.storage(app,'data')/'release-mode.json',{'mode':mode})
     return {'mode':mode}
 
@@ -195,6 +197,7 @@ def update(app,body,lock):
             raise CatalogError('catalog_changed')
         with lock, (c.p.storage(app,'temp')/'.lock').open('a') as fd:
             c.fcntl.flock(fd,c.fcntl.LOCK_EX)
+            c.p.require_no_user_restore(app)
             online(app)
             if settings(app)!=mode:
                 raise CatalogError('catalog_changed')

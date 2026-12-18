@@ -114,6 +114,7 @@ def inventory(app,problems=None):
 def handle(handler,guard,lock):
     try:
         guard(handler)
+        p.require_no_user_restore(APP)
         command = handler.headers.get('X-X4-Action','')
         length = int(handler.headers.get('Content-Length','0'))
         if command in ('release-mode','release-list','release-apply'):
@@ -135,6 +136,7 @@ def handle(handler,guard,lock):
             raise ValueError('Invalid request')
         with lock, (p.storage(APP,'temp')/'.lock').open('a') as fd:
             fcntl.flock(fd,fcntl.LOCK_EX)
+            p.require_no_user_restore(APP)
             if command in ('install','factory','data-import'):
                 if command=='data-import' and handler.headers.get('X-X4-Confirm')!='replace-data':
                     raise ValueError('Confirmation required')
@@ -212,7 +214,8 @@ def maintenance():
         try:
             with (p.storage(APP,'temp')/'.lock').open('a') as fd:
                 fcntl.flock(fd,fcntl.LOCK_EX)
-                c.tidy(APP,time.time())
+                if not p.user_restore_pending(APP):
+                    c.tidy(APP,time.time())
         except p.ERRORS:
             pass
         time.sleep(3600)

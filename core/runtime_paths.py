@@ -22,6 +22,11 @@ SERVICES = ROOT if layout in (SERVICE_LAYOUT,STATE_LAYOUT,STORAGE_LAYOUT,DOWNLOA
 UPDATER = SERVICES/'updater'
 INSTALLER = SERVICES/'installer'
 UNINSTALLER = SERVICES/'uninstaller'
+# User data restoration uses the same workspace journal as app switching.
+# Do not start a local API against a partially restored data set.
+if APP.name=='app':
+    import portable
+    portable.require_no_user_restore(APP)
 # A reboot can interrupt a switch between directory exchanges.
 if ROOT != APP and (ROOT/'.x4-switch.json').exists():
     if layout in (STORAGE_LAYOUT,DOWNLOAD_LAYOUT):

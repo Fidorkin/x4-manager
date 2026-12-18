@@ -1,4 +1,4 @@
-"""Private, local backup of Manager data only; never restores or runs archive code."""
+"""Private, local backup and verified restoration of Manager data only."""
 import argparse
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -179,72 +179,99 @@ def check_group(prefix,meta):
         raise ValueError('Invalid backup group path')
 
 
-def verify(path):
-    if path.is_symlink() or not path.is_file() or path.stat().st_size>LIMIT+META_LIMIT+COUNT*2048:
+@contextmanager
+def archive_open(path):
+    if path.is_symlink() or not path.is_file():
         raise ValueError('Unsafe user backup')
-    with zipfile.ZipFile(path) as src:
-        items=src.infolist()
-        if len(items)>COUNT+1 or len({i.filename for i in items})!=len(items):
-            raise ValueError('Duplicate or excessive archive entries')
-        meta=src.getinfo('manifest.json')
-        if meta.file_size>META_LIMIT or not stat.S_ISREG(meta.external_attr>>16):
-            raise ValueError('Invalid backup manifest')
-        manifest=json.loads(src.read(meta))
-        if (set(manifest)!={'format','created','manager_version','groups','files','directories'}
-                or manifest['format']!=FORMAT or not VERSION.fullmatch(manifest['manager_version'])):
-            raise ValueError('Invalid user backup format')
-        groups,files,dirs=manifest['groups'],manifest['files'],manifest['directories']
-        if not isinstance(groups,dict) or not isinstance(files,dict) or not isinstance(dirs,list):
-            raise ValueError('Invalid user backup manifest')
-        if 'shared' not in groups or len(set(dirs))!=len(dirs) or set(files)&set(dirs):
-            raise ValueError('Invalid backup contents')
-        identities=[]
-        for prefix,group in groups.items():
-            check_group(normalized(prefix),group)
-            if prefix not in dirs:
-                raise ValueError('Missing backup group directory')
-            if prefix!='shared':
-                identities.append(group['id'])
-        if len(identities)!=len(set(identities)):
-            raise ValueError('Duplicate backup identities')
-        expected={'manifest.json'}|set(files)|{name+'/' for name in dirs}
-        for name in set(files)|set(dirs):
-            normalized(name)
-            group=next((prefix for prefix in groups if name==prefix or name.startswith(prefix+'/')),None)
-            if group is None or (name!=group and name.rsplit('/',1)[0] not in dirs):
-                raise ValueError('Missing backup directory')
-        if expected!={i.filename for i in items}:
-            raise ValueError('Backup contents differ from manifest')
-        total=0
-        for item in items:
-            if item.filename=='manifest.json':
-                continue
-            name=normalized(item.filename.rstrip('/') if item.is_dir() else item.filename)
-            if not any(name==prefix or name.startswith(prefix+'/') for prefix in groups):
-                raise ValueError('Archive path outside user data')
-            attrs=item.external_attr>>16
-            if item.is_dir():
-                if not stat.S_ISDIR(attrs) or item.file_size!=0:
-                    raise ValueError('Invalid archive directory')
-                continue
-            if not stat.S_ISREG(attrs):
-                raise ValueError('Invalid archive file')
-            record=files[name]
-            total+=item.file_size
-            if (total>LIMIT or set(record)!={'size','sha256'} or type(record['size']) is not int
-                    or item.file_size!=record['size'] or not re.fullmatch('[a-f0-9]{64}',record['sha256'])):
-                raise ValueError('Invalid backup file record')
-            digest=hashlib.sha256()
-            with src.open(item) as stream:
-                for block in iter(lambda:stream.read(CHUNK),b''):
-                    digest.update(block)
-            if digest.hexdigest()!=record['sha256']:
-                raise ValueError('Backup file checksum differs: '+name)
-    return dict(format=FORMAT,groups=len(groups),files=len(files),bytes=total,manager_version=manifest['manager_version'])
+    fd=os.open(str(path),os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+    with os.fdopen(fd,'rb') as stream:
+        info=os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_size>LIMIT+META_LIMIT+COUNT*2048:
+            raise ValueError('Unsafe user backup')
+        with zipfile.ZipFile(stream) as src:
+            yield src
+        if stamp(os.fstat(stream.fileno()))!=stamp(info):
+            raise ValueError('Backup archive changed during verification')
 
+
+def verify(path):
+    with archive_open(path) as src:
+        report,_=inspect(src)
+    return report
+
+
+def distinct_json(pairs):
+    result={}
+    for key,value in pairs:
+        if key in result:
+            raise ValueError('Duplicate manifest key')
+        result[key]=value
+    return result
+
+
+def inspect(src):
+    items=src.infolist()
+    if len(items)>COUNT+1 or len({i.filename for i in items})!=len(items):
+        raise ValueError('Duplicate or excessive archive entries')
+    meta=src.getinfo('manifest.json')
+    if meta.file_size>META_LIMIT or not stat.S_ISREG(meta.external_attr>>16):
+        raise ValueError('Invalid backup manifest')
+    manifest=json.loads(src.read(meta),object_pairs_hook=distinct_json)
+    if (not isinstance(manifest,dict) or set(manifest)!={'format','created','manager_version','groups','files','directories'}
+            or manifest['format']!=FORMAT or not VERSION.fullmatch(manifest['manager_version'])
+            or len(manifest['manager_version'])>80 or not isinstance(manifest['created'],str)):
+        raise ValueError('Invalid user backup format')
+    groups,files,dirs=manifest['groups'],manifest['files'],manifest['directories']
+    if not isinstance(groups,dict) or not isinstance(files,dict) or not isinstance(dirs,list):
+        raise ValueError('Invalid user backup manifest')
+    if 'shared' not in groups or len(set(dirs))!=len(dirs) or set(files)&set(dirs):
+        raise ValueError('Invalid backup contents')
+    identities=[]
+    for prefix,group in groups.items():
+        check_group(normalized(prefix),group)
+        if prefix not in dirs:
+            raise ValueError('Missing backup group directory')
+        if prefix!='shared':
+            identities.append(group['id'])
+    if len(identities)!=len(set(identities)):
+        raise ValueError('Duplicate backup identities')
+    expected={'manifest.json'}|set(files)|{name+'/' for name in dirs}
+    for name in set(files)|set(dirs):
+        normalized(name)
+        group=next((prefix for prefix in groups if name==prefix or name.startswith(prefix+'/')),None)
+        if group is None or (name!=group and name.rsplit('/',1)[0] not in dirs):
+            raise ValueError('Missing backup directory')
+    if expected!={i.filename for i in items}:
+        raise ValueError('Backup contents differ from manifest')
+    total=0
+    for item in items:
+        if item.filename=='manifest.json':
+            continue
+        name=normalized(item.filename.rstrip('/') if item.is_dir() else item.filename)
+        if not any(name==prefix or name.startswith(prefix+'/') for prefix in groups):
+            raise ValueError('Archive path outside user data')
+        attrs=item.external_attr>>16
+        if item.is_dir():
+            if not stat.S_ISDIR(attrs) or item.file_size!=0:
+                raise ValueError('Invalid archive directory')
+            continue
+        if not stat.S_ISREG(attrs):
+            raise ValueError('Invalid archive file')
+        record=files[name]
+        total+=item.file_size
+        if (total>LIMIT or set(record)!={'size','sha256'} or type(record['size']) is not int
+                or item.file_size!=record['size'] or not re.fullmatch('[a-f0-9]{64}',record['sha256'])):
+            raise ValueError('Invalid backup file record')
+        digest=hashlib.sha256()
+        with src.open(item) as stream:
+            for block in iter(lambda:stream.read(CHUNK),b''):
+                digest.update(block)
+        if digest.hexdigest()!=record['sha256']:
+            raise ValueError('Backup file checksum differs: '+name)
+    return dict(format=FORMAT,groups=len(groups),files=len(files),bytes=total,manager_version=manifest['manager_version']), manifest
 
 @contextmanager
-def locked(app):
+def locked(app,recover=False):
     root=app.parent
     if app.name!='app' or os.geteuid()==0 or root.resolve()!=root:
         raise ValueError('Run as owner of installed Manager workspace')
@@ -255,8 +282,8 @@ def locked(app):
     try:
         fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
         pending=root/'.x4-switch.json'
-        if pending.exists() or pending.is_symlink():
-            raise ValueError('Finish pending switch before backup')
+        if pending.is_symlink() or (pending.exists() and not recover):
+            raise ValueError('Finish pending switch before backup or restore')
         temp=safe_dir(p.storage(app,'temp'),os.geteuid(),device)
         lock=os.open(str(temp/'.lock'),os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW,0o600)
         try:
@@ -268,73 +295,100 @@ def locked(app):
         os.close(fd)
 
 
+def backup_folder(root,device):
+    parent=root/'backups'
+    parent.mkdir(mode=0o700,exist_ok=True)
+    safe_dir(parent,os.geteuid(),device)
+    folder=parent/'user'
+    folder.mkdir(mode=0o700,exist_ok=True)
+    safe_dir(folder,os.geteuid(),device,private=True)
+    disk_scope(folder,device,mountpoints(),root)
+    return folder
+
+
 def create(app):
     with locked(app) as (root,device):
-        before,total=snapshot(app,device)
-        version=p.read(p.release_file(app,'build_info.json'))['installer_version']
-        if not VERSION.fullmatch(version):
-            raise ValueError('Invalid Manager version')
-        parent=root/'backups'
-        parent.mkdir(mode=0o700,exist_ok=True)
-        safe_dir(parent,os.geteuid(),device)
-        folder=parent/'user'
-        folder.mkdir(mode=0o700,exist_ok=True)
-        safe_dir(folder,os.geteuid(),device,private=True)
-        disk_scope(folder,device,mountpoints(),root)
-        c.space(folder,total+META_LIMIT+COUNT*2048)
-        name='user-backup.'+uuid.uuid4().hex
-        final=folder/(name+'.zip')
-        temp=folder/('.'+name+'.tmp')
-        fd=os.open(str(temp),os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o600)
-        try:
-            files,dirs={},[]
-            with os.fdopen(fd,'wb') as stream:
-                with zipfile.ZipFile(stream,'w',zipfile.ZIP_DEFLATED) as out:
-                    for prefix,(source,_,state) in sorted(before.items()):
-                        for rel,expected in sorted(state.items(),key=lambda entry:str(entry[0])):
-                            path=source/rel
-                            key=prefix if rel==Path('.') else prefix+'/'+rel.as_posix()
-                            if path.is_dir() and not path.is_symlink():
-                                dirs.append(key)
-                                out.writestr(zip_entry(key,True),b'')
-                            else:
-                                files[key]=copy_file(out,path,key,expected)
-                    manifest=dict(format=FORMAT,created=datetime.now(timezone.utc).isoformat(),
-                                  manager_version=version,groups={k:v[1] for k,v in before.items()},
-                                  files=files,directories=dirs)
-                    content=json.dumps(manifest,ensure_ascii=False,sort_keys=True).encode('utf8')
-                    if len(content)>META_LIMIT:
-                        raise ValueError('Backup manifest is too large')
-                    out.writestr(zip_entry('manifest.json'),content)
-                stream.flush()
-                os.fsync(stream.fileno())
-            if snapshot(app,device)!=(before,total):
-                raise ValueError('User data changed during backup')
-            report=verify(temp)
-            # Publish only a fully verified archive, without overwriting an old backup.
-            os.link(str(temp),str(final))
-            temp.unlink()
-            parent_fd=os.open(str(folder),os.O_RDONLY|os.O_DIRECTORY)
-            try:
-                os.fsync(parent_fd)
-            finally:
-                os.close(parent_fd)
-            return dict(report,path=str(final))
-        finally:
-            if temp.exists():
-                temp.unlink()
+        return create_locked(app,root,device)
 
+
+def create_locked(app,root,device):
+    before,total=snapshot(app,device)
+    version=p.read(p.release_file(app,'build_info.json'))['installer_version']
+    if not VERSION.fullmatch(version):
+        raise ValueError('Invalid Manager version')
+    folder=backup_folder(root,device)
+    c.space(folder,total+META_LIMIT+COUNT*2048)
+    name='user-backup.'+uuid.uuid4().hex
+    final=folder/(name+'.zip')
+    temp=folder/('.'+name+'.tmp')
+    fd=os.open(str(temp),os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o600)
+    try:
+        files,dirs={},[]
+        with os.fdopen(fd,'wb') as stream:
+            with zipfile.ZipFile(stream,'w',zipfile.ZIP_DEFLATED) as out:
+                for prefix,(source,_,state) in sorted(before.items()):
+                    for rel,expected in sorted(state.items(),key=lambda entry:str(entry[0])):
+                        path=source/rel
+                        key=prefix if rel==Path('.') else prefix+'/'+rel.as_posix()
+                        if path.is_dir() and not path.is_symlink():
+                            dirs.append(key)
+                            out.writestr(zip_entry(key,True),b'')
+                        else:
+                            files[key]=copy_file(out,path,key,expected)
+                manifest=dict(format=FORMAT,created=datetime.now(timezone.utc).isoformat(),
+                              manager_version=version,groups={k:v[1] for k,v in before.items()},
+                              files=files,directories=dirs)
+                content=json.dumps(manifest,ensure_ascii=False,sort_keys=True).encode('utf8')
+                if len(content)>META_LIMIT:
+                    raise ValueError('Backup manifest is too large')
+                out.writestr(zip_entry('manifest.json'),content)
+            stream.flush()
+            os.fsync(stream.fileno())
+        if snapshot(app,device)!=(before,total):
+            raise ValueError('User data changed during backup')
+        report=verify(temp)
+        # Publish only a fully verified archive, without overwriting an old backup.
+        os.link(str(temp),str(final))
+        temp.unlink()
+        parent_fd=os.open(str(folder),os.O_RDONLY|os.O_DIRECTORY)
+        try:
+            os.fsync(parent_fd)
+        finally:
+            os.close(parent_fd)
+        return dict(report,path=str(final))
+    finally:
+        if temp.exists():
+            temp.unlink()
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     action=parser.add_mutually_exclusive_group(required=True)
     action.add_argument('--create',action='store_true')
     action.add_argument('--verify',type=Path)
+    action.add_argument('--plan-restore',type=Path)
+    action.add_argument('--restore',type=Path)
+    action.add_argument('--recover',action='store_true')
+    parser.add_argument('--select',action='append',help='restore only the selected source group; repeat as needed')
+    parser.add_argument('--confirm',action='store_true',help='confirm data replacement')
     opt=parser.parse_args()
     try:
-        if opt.create and c.APP!=Path('/home/mks/x4-manager/app'):
+        if not opt.verify and c.APP!=Path('/home/mks/x4-manager/app'):
             raise ValueError('Run from the installed Manager')
-        print(json.dumps(create(c.APP) if opt.create else verify(opt.verify),ensure_ascii=False,indent=2))
+        if opt.create:
+            result=create(c.APP)
+        elif opt.verify:
+            result=verify(opt.verify)
+        else:
+            import user_restore
+            if opt.plan_restore:
+                result=user_restore.plan(c.APP,opt.plan_restore)
+            elif opt.restore:
+                if not opt.confirm:
+                    raise ValueError('Use --plan-restore before confirming replacement with --confirm')
+                result=user_restore.restore(c.APP,opt.restore,opt.select)
+            else:
+                result=user_restore.recover(c.APP)
+        print(json.dumps(result,ensure_ascii=False,indent=2))
     except (OSError,ValueError,TypeError,KeyError,AttributeError,RuntimeError,zipfile.BadZipFile) as error:
         parser.error(str(error))
 

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.16.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "План и транзакционное восстановление пользовательских данных с отдельной предыдущей копией.",
+      "en": "Plan and transactionally restore user data with a separate safety backup."
+    }
+  },
+  {
     "version": "0.15.0-dev",
     "date": "2026-12-18",
     "notes": {

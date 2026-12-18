@@ -123,6 +123,8 @@ def backup_slot(root,record):
 
 def recover(root,service):
     log=p.read(root/PENDING)
+    if log.get('operation')=='user-restore':
+        raise ValueError('Run installed user_backup.py --recover for data restoration')
     slot=backup_slot(root,log)
     app=root/'app'
     changes=switch_runtime.pending(root,slot.parent,log,identity,rollback=True)

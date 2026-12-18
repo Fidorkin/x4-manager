@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.29.0-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Журнал восстановления пользовательских данных и блокировка переключения при незавершённой операции.",
+      "en": "Journal user-data restoration and block switching during unfinished recovery."
+    }
+  },
+  {
     "version": "0.28.0-dev",
     "date": "2026-12-18",
     "notes": {

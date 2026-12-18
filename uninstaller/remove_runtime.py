@@ -133,6 +133,8 @@ def snapshot_backups(root):
                 if path.is_symlink() or not path.is_file():
                     raise ValueError('Unexpected user backup entry: '+str(path))
                 path.unlink()
+            elif re.fullmatch(r'[.]restore[.][0-9a-f]{32}',path.name):
+                remove_tree(root,path)
         if not any(user.iterdir()):
             user.rmdir()
     if not any(parent.iterdir()):
@@ -141,6 +143,8 @@ def snapshot_backups(root):
 
 def remove(root,action='app'):
     become_owner(root)
+    if (root/'.x4-switch.json').exists() or (root/'.x4-switch.json').is_symlink():
+        raise ValueError('Finish pending switch or restore first')
     if action=='backups':
         component_backups(root,False)
         snapshot_backups(root)

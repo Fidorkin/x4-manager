@@ -790,6 +790,7 @@ def import_data(app,folder,info,source,undo=False):
 
 
 def action(app,cmd,relative='',arg=None,selection=None):
+    p.require_no_user_restore(app)
     if cmd=='detach-module':
         return detach_module(app,relative)
     if cmd=='factory':
