@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+import hashlib
 import runpy
 import subprocess
 import sys
@@ -27,7 +28,8 @@ class Clean(unittest.TestCase):
         sysroot=self.base/'fake-system'
         sysroot.mkdir()
         state=sysroot/'ledger'
-        self.fs=dict(ROOT=self.root,SERVICE=sysroot/'manager.service',SUDOERS=sysroot/'sudoers',
+        launcher_hash=hashlib.sha256((self.kit/'api/start_HTTP_server.py').read_bytes()).hexdigest()
+        self.fs=dict(ROOT=self.root,API_SHA256=launcher_hash,SERVICE=sysroot/'manager.service',SUDOERS=sysroot/'sudoers',
                      HELPER=str(sysroot/'helper'),RULE=state/'ufw.json',LEDGER=state/'changes.json')
         for mock in (patch.multiple(u,**self.fs),patch.object(u,'idle'),patch.object(clean.c,'idle'),
                      patch.object(u,'run',side_effect=self.command),patch.object(u.shutil,'which',return_value=None),
@@ -56,6 +58,8 @@ class Clean(unittest.TestCase):
         self.assertEqual(len(p.scan(self.root/'app')[1]),12)
         self.assertEqual(p.read(self.root/'app/.uninstall-client')['address'],'192.168.1.2')
         self.assertIn(('systemctl','enable','--now',u.UNIT),self.commands)
+        self.assertTrue((self.root/'api/start_HTTP_server.py').is_file())
+        self.assertFalse((self.root/'app/api/start_HTTP_server.py').exists())
         for target in u.link_targets(include_firewall=False):
             self.assertEqual(os.readlink(self.root/'Link'/target.relative_to('/')),str(target))
         self.assertFalse((self.root/'Link'/u.RULE.relative_to('/')).is_symlink())

@@ -13,6 +13,7 @@ import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 import activate as a
+import place_API_launcher
 import stage
 import components as c
 import portable as p
@@ -53,9 +54,11 @@ def install(root,source,host,client,core_only=False):
         root.mkdir(mode=0o700)
     app=root/'app'
     installed=None
+    launcher=None
     try:
         stage.stage(app)
         installed=a.identity(app)
+        launcher=place_API_launcher.install(root,app)
         if core_only:
             shutil.rmtree(str(app/'modules'))
             (app/'modules').mkdir()
@@ -67,6 +70,9 @@ def install(root,source,host,client,core_only=False):
         unit=Path('/etc/systemd/system')/a.UNIT
         if installed and not unit.exists() and not unit.is_symlink() and a.identity(app)==installed:
             shutil.rmtree(str(app))
+            if launcher is not None:
+                launcher.unlink()
+                launcher.parent.rmdir()
         if created and not any(root.iterdir()):
             root.rmdir()
         raise

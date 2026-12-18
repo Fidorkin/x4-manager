@@ -24,7 +24,12 @@ sys.path.insert(0,str(APP / 'core'))
 import portable as p
 
 WEEK = 7 * 86400
-LIMIT = 32 * 1024 * 1024
+if __package__:
+    from .archive_io import LIMIT, archive, checksum, unpack
+    from .file_io import files, space
+else:
+    from archive_io import LIMIT, archive, checksum, unpack
+    from file_io import files, space
 
 
 def idle():
@@ -41,27 +46,6 @@ def idle():
             raise RuntimeError('Printer busy')
     finally:
         conn.close()
-
-
-def space(path, needed):
-    if shutil.disk_usage(str(path)).free < needed + 8*1024*1024:
-        raise OSError('Not enough free space')
-
-
-def files(folder, include_dirs=False):
-    if folder.is_symlink() or not folder.is_dir():
-        raise ValueError('Unsafe directory')
-    for root,dirs,names in os.walk(str(folder),onerror=fail):
-        for entry in dirs + names:
-            path = Path(root) / entry
-            if path.is_symlink() or not (path.is_dir() or path.is_file()):
-                raise ValueError('Unsafe file: '+entry)
-            if include_dirs or path.is_file():
-                yield path
-
-
-def fail(err):
-    raise err
 
 
 def directory_state(folder):
@@ -83,36 +67,6 @@ def require_unchanged(folder,before):
     except (OSError,ValueError):
         pass
     raise SelectionChanged('Extension files changed during preparation')
-
-
-def archive(folder, target, private=False):
-    with zipfile.ZipFile(str(target),'x',zipfile.ZIP_DEFLATED) as out:
-        for path in files(folder):
-            rel = path.relative_to(folder)
-            if private or rel.parts[0] != 'data':
-                out.write(str(path),str(rel))
-
-
-def unpack(path, dest, keep_dirs=False):
-    with zipfile.ZipFile(path) as src:
-        entries = src.infolist()
-        size = sum(f.file_size for f in entries)
-        if size > LIMIT or len(entries)>1024:
-            raise ValueError('Archive limit')
-        space(dest,size)
-        for f in entries:
-            name = Path(f.filename)
-            if (not name.parts or name.is_absolute() or '..' in name.parts or '\\' in f.filename
-                    or stat.S_ISLNK(f.external_attr >> 16) or len(name.parts)>12):
-                raise ValueError('Invalid ZIP entry')
-            if f.is_dir():
-                if keep_dirs:
-                    (dest/name).mkdir(parents=True,exist_ok=True)
-                continue
-            dst = dest / name
-            dst.parent.mkdir(exist_ok=True,parents=True)
-            with dst.open('xb') as stream, src.open(f) as raw:
-                shutil.copyfileobj(raw,stream)
 
 
 def exchange(a,b):
@@ -403,10 +357,6 @@ def install(app,package,destination,update=False,rollback=False,expected=None):
             except OSError:
                 # The update has committed. Retry cleanup on the next rotation.
                 continue
-
-
-def checksum(file):
-    return hashlib.sha256(Path(file).read_bytes()).hexdigest()
 
 
 def tidy(app,now):

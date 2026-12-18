@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.10.15-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Чтение файлов и операции с ZIP вынесены из управления компонентами.",
+      "en": "Local file inspection and ZIP handling are separate from component management."
+    }
+  },
+  {
     "version": "0.10.14-dev",
     "date": "2026-12-15",
     "notes": {

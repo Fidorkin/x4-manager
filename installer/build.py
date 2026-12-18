@@ -17,7 +17,7 @@ sys.path.insert(0,str(ROOT / 'core'))
 import portable as registry
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.19.0-dev'
+VERSION = '0.19.1-dev'
 
 
 def unpack(raw):
@@ -100,12 +100,18 @@ def build(dest,previous=None):
         unit=next(ast.literal_eval(stmt.value) for stmt in tree.body if isinstance(stmt,ast.Assign)
                   and isinstance(stmt.targets[0],ast.Name) and stmt.targets[0].id=='SERVICE_UNIT')
         startup.write_text(original_startup.replace(
-            'APP_DIRECTORY / "core" / "api_server.py"',
-            'APP_DIRECTORY / "api" / "start_HTTP_server.py"',
+            'script = workspace / APP_DIRECTORY / "core" / "api_server.py"',
+            'script = workspace / "api" / "start_HTTP_server.py"\n'
+            '    if script.is_symlink() or not script.is_file():\n'
+            '        script = workspace / APP_DIRECTORY / "api" / "start_HTTP_server.py"',
         ))
         helper_path=app/'uninstaller/cleanup.py'
         links=(app/'uninstaller/system_links.py').read_text()
         helper=helper_path.read_text().replace('LINKS_SOURCE = None','LINKS_SOURCE = '+repr(links))
+        api_removal=(app/'uninstaller/remove_API_launcher.py').read_text()
+        launcher_hash=hashlib.sha256((app/'api/start_HTTP_server.py').read_bytes()).hexdigest()
+        helper=helper.replace('API_SOURCE = None','API_SOURCE = '+repr(api_removal))
+        helper=helper.replace('API_SHA256 = None','API_SHA256 = '+repr(launcher_hash))
         helper_path.write_text(helper)
         provision=app/'installer/provision.py'
         script=provision.read_text().replace('SERVICE_TEXT = None','SERVICE_TEXT = '+repr(unit))
@@ -117,7 +123,7 @@ def build(dest,previous=None):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.2.5-dev',api_version='0.11.12-dev',
+        info.update(installer_version=VERSION, core_version='0.2.6-dev',api_version='0.11.12-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(core / 'build_info.json',info)

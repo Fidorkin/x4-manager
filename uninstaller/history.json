@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.1-dev",
+    "date": "2026-12-18",
+    "notes": {
+      "ru": "Удаление учитывает штатный файл запуска HTTP в api/.",
+      "en": "Uninstall handles the installed HTTP launcher in api/."
+    }
+  },
+  {
     "version": "0.6.0-dev",
     "date": "2026-12-18",
     "notes": {
