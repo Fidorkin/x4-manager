@@ -18,7 +18,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.32.1-dev'
+VERSION = '0.32.2-dev'
 
 
 def unpack(raw):
@@ -122,7 +122,7 @@ def build(dest,previous=None):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.14.1-dev',api_version='0.15.0-dev',
+        info.update(installer_version=VERSION, core_version='0.14.2-dev',api_version='0.15.1-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
@@ -159,6 +159,45 @@ def build(dest,previous=None):
     updatePageTitle();
   });
   function routePage() {""")
+        # A GET started before a mode change cannot overwrite the confirmed POST.
+        def replace_once(old,new):
+            nonlocal js
+            if js.count(old)!=1:
+                raise ValueError('Server-mode interface anchor changed: '+old[:60])
+            js=js.replace(old,new,1)
+        replace_once('let state, busy=false, serverMode=true;',
+                     'let state, busy=false, serverMode=null, modePending=false, modeEpoch=0, syncAgain=false;')
+        replace_once('modeButton.textContent=serverMode?"ONLINE":"OFFLINE";',
+                     'modeButton.textContent=serverMode===null?"—":serverMode?"ONLINE":"OFFLINE";\n    modeButton.disabled=modePending||serverMode===null;')
+        start=js.index('  modeButton.onclick=async()=>{')
+        end=js.index('  for(const card of cards.values())',start)
+        js=js[:start]+"""  modeButton.onclick=async()=>{
+    if(modePending||serverMode===null)return;
+    const enabled=!serverMode;
+    modePending=true;
+    modeEpoch++;
+    paintMode();
+    try{
+      const data=await post("server-mode",{enabled});
+      if(typeof data.server_enabled!=="boolean")throw Error("Invalid server mode");
+      serverMode=data.server_enabled;
+    }catch(error){
+      serverMode=null;
+      notify(label("Не удалось изменить режим сервера.","Could not change server mode."));
+    }finally{
+      modePending=false;
+      paintMode();
+      sync();
+    }
+  };
+"""+js[end:]
+        replace_once('async function sync(id){\n    if(busy)return;\n    busy=true;',
+                     'async function sync(id){\n    if(busy||modePending){if(!id)syncAgain=true;return;}\n    syncAgain=false;\n    busy=true;\n    const epoch=modeEpoch;')
+        replace_once('const result=await response.json();\n      // Rebuild',
+                     'const result=await response.json();\n      if(epoch!==modeEpoch||modePending){syncAgain=true;return;}\n      if(typeof result.server_enabled!=="boolean")throw Error("Invalid server mode");\n      serverMode=result.server_enabled;\n      paintMode();\n      // Rebuild')
+        replace_once('      serverMode=result.server_enabled!==false;\n      paintMode();\n','')
+        replace_once('}finally{busy=false;}\n  }\n  document.querySelectorAll("[data-language]")',
+                     '}finally{busy=false;if(syncAgain&&!modePending)sync();}\n  }\n  document.querySelectorAll("[data-language]")')
         shell.write_text(js+'\n'+(ROOT / 'core/history.js').read_text()+(core / 'modules/Settings/preferences.js').read_text()+(core / 'modules/Settings/components.js').read_text()+(core / 'modules/Settings/releases.js').read_text()+(core / 'modules/Settings/user_backups.js').read_text())
         css = core / 'web/app.css'
         css.write_text(css.read_text()+'\n'+(core/'modules/Settings/components.css').read_text())

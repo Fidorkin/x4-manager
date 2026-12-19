@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.32.2-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "ONLINE по умолчанию при чистой установке; исправлена гонка переключателя.",
+      "en": "Default to ONLINE on clean installation; fix toggle race."
+    }
+  },
+  {
     "version": "0.32.1-dev",
     "date": "2026-12-18",
     "notes": {

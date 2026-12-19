@@ -60,6 +60,9 @@ def build_runtime(app):
                           'return portable.server_online(STATE.parent)')
     source=source.replace('                    if body["enabled"]:\n                        if MODE_FILE.exists():\n                            MODE_FILE.unlink()\n                    else:\n                        MODE_FILE.write_text("offline")',
                           '                    portable.set_online(STATE.parent,body["enabled"])')
+    source=source.replace('def handle(handler, install=False):','def handle(handler, install=False):\n    global last_sync')
+    source=source.replace('                    portable.set_online(STATE.parent,body["enabled"])',
+                          '                    portable.set_online(STATE.parent,body["enabled"])\n                    last_sync = 0')
     source=source.replace('allowed = json.loads(UNINSTALL_CLIENT.read_text())["address"]',
                           'allowed = portable.read(UNINSTALL_CLIENT)["address"]')
     source=source.replace('except FileNotFoundError:\n        raise PermissionError("uninstall_client_missing")',

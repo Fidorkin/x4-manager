@@ -65,6 +65,8 @@ def install(root,source,host,client,core_only=False):
         installed=a.identity(app)
         place_runtime.split(app)
         split=True
+        # Kits are offline for local testing; a genuine fresh installation starts ONLINE.
+        p.set_online(app,True)
         a.switch_runtime.validate(app)
         if core_only:
             for folder in p.movable_entries(app):
