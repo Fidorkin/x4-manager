@@ -96,3 +96,13 @@ def main(idle):
         syslog.syslog(syslog.LOG_NOTICE,'X4 eMMC: {} {}'.format(action,path))
     output=run_signed(request,TRUSTED_KEYS,debian_version(),model(),idle,audit,revision_guard)
     print(json.dumps({'results':output},ensure_ascii=False))
+
+
+def expansion_check(idle):
+    """Fixed read-only action, independent of cleanup catalog credentials."""
+    if os.geteuid()!=0 or debian_version() is None:
+        raise CleanupError('unsupported_os')
+    model()
+    idle()
+    from emmc_expansion import plan
+    print(json.dumps(plan(),ensure_ascii=False))

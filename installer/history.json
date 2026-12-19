@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.37.0-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Ограниченная проверка таблицы разделов eMMC и расчёт плана без записи.",
+      "en": "Restricted eMMC partition-table inspection and read-only expansion planning."
+    }
+  },
+  {
     "version": "0.36.0-dev",
     "date": "2026-12-19",
     "notes": {

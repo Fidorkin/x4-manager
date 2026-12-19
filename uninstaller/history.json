@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.13.0-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Доверенное действие чтения таблицы разделов eMMC.",
+      "en": "Trusted read-only eMMC partition-table action."
+    }
+  },
+  {
     "version": "0.12.0-dev",
     "date": "2026-12-19",
     "notes": {

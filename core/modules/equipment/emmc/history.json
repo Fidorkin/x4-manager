@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.5-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Проверка таблицы разделов, ext4 и предварительный расчёт расширения.",
+      "en": "Partition table and ext4 checks, expansion dry-run plan."
+    }
+  },
+  {
     "version": "0.2.4-dev",
     "date": "2026-12-19",
     "notes": {

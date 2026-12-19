@@ -131,3 +131,21 @@ class Upgrade(unittest.TestCase):
                             provision.upgrade_helper(u,owner=os.geteuid())
                         self.assertEqual(u.SUDOERS.read_bytes(),old_policy)
                         u.verify()
+
+    def test_legacy_policy_adds_readonly_expansion_check(self):
+        with tempfile.TemporaryDirectory() as work:
+            root=Path(work)
+            helper=root/'helper'
+            with patch.multiple(u,HELPER=str(helper),SUDOERS=root/'policy',SERVICE=root/'unit',
+                                RULE=root/'ufw',LEDGER=root/'changes.json',idle=lambda:None,
+                                run=lambda *a,**k:None),patch.multiple(provision,HELPER_TEXT='new',EMMC_PERMISSION=False):
+                helper.write_text('old')
+                u.SERVICE.write_text('unit')
+                u.SUDOERS.write_bytes(provision.sudo_policy(u,False,False))
+                with patch.object(u,'SERVICE_HASH',u.digest(u.SERVICE)):
+                    u.record()
+                    provision.upgrade_helper(u,owner=os.geteuid())
+                    self.assertEqual(u.SUDOERS.read_bytes(),provision.sudo_policy(u,False,True))
+                    self.assertIn(b' emmc-expansion-check',u.SUDOERS.read_bytes())
+                    self.assertNotIn(b' emmc-cleanup',u.SUDOERS.read_bytes())
+                    u.verify()

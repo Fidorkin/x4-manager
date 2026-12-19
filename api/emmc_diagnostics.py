@@ -82,11 +82,14 @@ def inspect(root=Path('/'), sysroot=Path('/sys'), mountinfo=Path('/proc/self/mou
             return result
         result.update(status='confirmed',device=disk.name,partition=node.name,
                       physical_bytes=capacity*SECTOR,partition_bytes=length*SECTOR,
+                      partition_start_sector=start,partition_sectors=length,
+                      disk_dev=read_value(disk/'dev'),partition_dev=device,
                       manufacturer_id=read_value(disk/'device/manfid'),
                       model=read_value(disk/'device/name'),
                       wear_raw=read_value(disk/'device/life_time'),
                       pre_eol_raw=read_value(disk/'device/pre_eol_info'))
         ranges=[]
+        partitions={node.name:{'start':start,'size':length}}
         for child in disk.iterdir():
             if child.name==node.name or not PART.fullmatch(child.name):
                 continue
@@ -99,12 +102,18 @@ def inspect(root=Path('/'), sysroot=Path('/sys'), mountinfo=Path('/proc/self/mou
             if start<other_start+other_length and other_start<start+length:
                 raise ValueError('overlap')
             ranges.append((other_start,other_length))
+            partitions[child.name]={'start':other_start,'size':other_length}
         for index,(left,left_size) in enumerate(sorted(ranges)):
             right=sorted(ranges)[index+1:]
             if right and left+left_size>right[0][0]:
                 raise ValueError('overlap')
         boundary=min([other for other,_ in ranges if other>=start+length] or [capacity])
         result['adjacent_bytes']=(boundary-start-length)*SECTOR
+        result['partitions']=partitions
+        try:
+            result['logical_sector_bytes']=number(disk/'queue/logical_block_size')
+        except (OSError,ValueError):
+            result['logical_sector_bytes']=None
         if result['filesystem']!='ext4' or result['read_only'] is not False or number(disk/'ro')!=0 or number(node/'ro')!=0:
             result['expansion_status']='unsupported_or_readonly'
         elif result['adjacent_bytes']>0:

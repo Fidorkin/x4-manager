@@ -46,7 +46,7 @@
       if(busy)return;busy=true;checked=null;selected.clear();opened=false;results=[];feedback="";render();
       try{
         if(active==="clean")checked=await request("emmc-check");
-        else checked=await request("emmc-diagnose");
+        else checked=await request(active==="expand"?"emmc-expansion-check":"emmc-diagnose");
       }catch{feedback=label("Проверка не выполнена.","Check failed.");}
       finally{busy=false;render();}
     }
@@ -109,7 +109,21 @@
             [label("Объём файловой системы","Filesystem capacity"),formatStorageBytes(checked.filesystem_bytes)],
             [label("Свободная область после раздела","Adjacent raw space"),formatStorageBytes(checked.adjacent_bytes)]];
           items.forEach(([name,value])=>panel.append(el("p",name+": "+value,"emmc-result")));
-          if(status)panel.append(el("p",status,"emmc-result"));
+          if(status&&!["verified_plan","nothing_to_expand"].includes(checked.plan_status))panel.append(el("p",status,"emmc-result"));
+          const planStatus={
+            verified_plan:label("План расширения проверен. Выполнение пока не разрешено.","Expansion plan verified. Execution is not enabled yet."),
+            nothing_to_expand:label("Расширение не требуется.","No expansion needed."),
+            maintenance_unavailable:label("Разрешение на проверку таблицы разделов не настроено.","Partition-table inspection permission is not configured."),
+            printer_or_os_unknown:label("Подтвердите модель принтера и поддерживаемый Debian.","Confirm the printer model and supported Debian."),
+            missing_growpart:label("Утилита growpart отсутствует.","growpart is not installed."),
+            missing_resize2fs:label("Утилита resize2fs отсутствует.","resize2fs is not installed."),
+            unsupported_or_unconfirmed:label("Безопасность расширения не подтверждена.","Expansion safety not verified.")
+          }[checked.plan_status]||label("Проверка таблицы разделов не пройдена. Расширение заблокировано.","Partition-table verification did not pass. Expansion is blocked.");
+          if(checked.plan){
+            panel.append(el("p",label("Текущий объём ФС","Current filesystem size")+": "+formatStorageBytes(checked.plan.actual_filesystem_bytes),"emmc-result"));
+            panel.append(el("p",label("Планируемый объём раздела","Planned partition size")+": "+formatStorageBytes(checked.plan.target_partition_bytes),"emmc-result"));
+          }
+          panel.append(el("p",planStatus,"emmc-result"));
         }else{
           const unknown=label("Нет данных","Unavailable"),notChecked=label("Не проверено","Not checked");
           const items=[

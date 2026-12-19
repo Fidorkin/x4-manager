@@ -13,7 +13,7 @@ import printer_selection
 import emmc_diagnostics
 import portable as p
 
-ACTIONS = ('emmc-check', 'emmc-delete', 'emmc-diagnose')
+ACTIONS = ('emmc-check', 'emmc-delete', 'emmc-diagnose', 'emmc-expansion-check')
 HELPER = '/usr/local/sbin/x4-manager-maintenance'
 
 
@@ -33,12 +33,14 @@ def context(app):
     return version,model,policy,status
 
 
-def maintenance_available():
+def maintenance_available(action='emmc-cleanup'):
+    if action not in ('emmc-cleanup','emmc-expansion-check'):
+        return False
     try:
         info=os.lstat(HELPER)
         if not stat.S_ISREG(info.st_mode) or info.st_uid!=0 or info.st_mode&0o022:
             return False
-        result=subprocess.run(['/usr/bin/sudo','-n','-l',HELPER,'emmc-cleanup'],
+        result=subprocess.run(['/usr/bin/sudo','-n','-l',HELPER,action],
                               cwd='/',stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,
                               stderr=subprocess.DEVNULL,timeout=3)
         return result.returncode==0
@@ -94,6 +96,27 @@ def delete(app,body):
     return result
 
 
+def expansion_check(app):
+    report=emmc_diagnostics.inspect()
+    state=printer_selection.state(app)
+    if debian_version() is None or state['status']!='match' or state['selected']['manufacturer']!='artillery':
+        return dict(report,plan_status='printer_or_os_unknown',plan=None)
+    if not maintenance_available('emmc-expansion-check'):
+        return dict(report,plan_status='maintenance_unavailable',plan=None)
+    try:
+        completed=subprocess.run(['/usr/bin/sudo','-n',HELPER,'emmc-expansion-check'],
+                                 cwd='/',stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,
+                                 stderr=subprocess.PIPE,timeout=70)
+        if completed.returncode or len(completed.stdout)>262144:
+            return dict(report,plan_status='check_failed',plan=None)
+        result=json.loads(completed.stdout)
+        if not isinstance(result,dict) or result.get('can_expand') is not False:
+            raise ValueError('invalid_plan')
+        return result
+    except (OSError,ValueError,subprocess.TimeoutExpired):
+        return dict(report,plan_status='check_failed',plan=None)
+
+
 def handle(app,command,body):
     if not isinstance(body,dict):
         raise ValueError('invalid_request')
@@ -105,6 +128,10 @@ def handle(app,command,body):
         if body:
             raise ValueError('invalid_request')
         return emmc_diagnostics.inspect()
+    if command=='emmc-expansion-check':
+        if body:
+            raise ValueError('invalid_request')
+        return expansion_check(app)
     if command=='emmc-delete':
         return delete(app,body)
     raise ValueError('invalid_request')
