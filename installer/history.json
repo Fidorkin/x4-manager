@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.40.0-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Локальная диагностика RDP; без изменения системных файлов.",
+      "en": "Local RDP diagnostics without system file changes."
+    }
+  },
+  {
     "version": "0.39.0-dev",
     "date": "2026-12-19",
     "notes": {

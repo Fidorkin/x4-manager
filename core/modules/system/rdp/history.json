@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.0-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Локальная диагностика XRDP без sudo; автоматическое исправление пока отключено.",
+      "en": "Local XRDP inspection without sudo; automatic repair not yet enabled."
+    }
+  },
+  {
     "version": "0.1.1",
     "notes": {
       "ru": "Перенесено из 0.3.0-dev",

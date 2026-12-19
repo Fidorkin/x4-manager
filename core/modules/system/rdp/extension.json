@@ -1,10 +1,8 @@
 {
   "id": "x4.extension.rdp",
-  "fields": [
-    "xrdp"
-  ],
-  "version": "0.1.1",
+  "fields": [],
+  "version": "0.2.0-dev",
   "core": "0.1.2-dev",
   "schema": 2,
-  "action": "repair-xrdp-log"
+  "action": null
 }

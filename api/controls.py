@@ -17,6 +17,7 @@ import components as c
 import catalog
 import user_backups
 import emmc_actions
+import rdp_diagnostics
 import http.client
 
 
@@ -119,6 +120,15 @@ def handle(handler,guard,lock):
         p.require_no_user_restore(APP)
         command = handler.headers.get('X-X4-Action','')
         length = int(handler.headers.get('Content-Length','0'))
+        if command == 'rdp-check':
+            if not 0 < length <= 128 or json.loads(handler.rfile.read(length)) != {}:
+                raise ValueError('Invalid request')
+            with lock:
+                p.require_no_user_restore(APP)
+                if 'system-rdp' not in active(APP)[1]:
+                    raise ValueError('RDP extension unavailable')
+                result = rdp_diagnostics.inspect()
+            return handler._send_json(200, result)
         if command in emmc_actions.ACTIONS:
             if not 0<length<=8192:
                 raise ValueError('Invalid request')
