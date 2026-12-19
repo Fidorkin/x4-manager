@@ -18,7 +18,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.40.0-dev'
+VERSION = '0.41.0-dev'
 
 
 def unpack(raw):
@@ -114,7 +114,8 @@ def build(dest,previous=None):
         emmc_sources=[(name,(app/path/(name+'.py')).read_text()) for path,name in (
             ('updater','emmc_catalog'),('api','emmc_cleanup'),('api','emmc_executor'),
             ('api','emmc_trust'),('api','emmc_diagnostics'),('api','emmc_expansion'),
-            ('api','emmc_expand_executor'),('api','emmc_privileged'))]
+            ('api','emmc_expand_executor'),('api','emmc_privileged'),
+            ('api','rdp_diagnostics'),('api','rdp_repair'))]
         helper=helper.replace('EMMC_SOURCES = None','EMMC_SOURCES = '+repr(emmc_sources))
         compile(helper,str(helper_path),'exec')
         helper_path.write_text(helper)
@@ -159,7 +160,7 @@ def build(dest,previous=None):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.18.0-dev',api_version='0.23.0-dev',
+        info.update(installer_version=VERSION, core_version='0.18.1-dev',api_version='0.24.0-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
@@ -340,6 +341,7 @@ def installed_state(path):
         following=tree.body[tree.body.index(assignment)+1:]
         suffix=''.join(lines[following[0].lineno-1:]) if following else ''
         source=''.join(lines[:assignment.lineno-1])+'BUILTIN_HASHES = '+repr(updated)+'\n\n'+suffix
+        source=source.replace('"install", "repair-rdp", "uninstall"', '"install", "uninstall"')
         compile(source,str(runtime),'exec')
         runtime.write_text(source)
         from layout_runtime import build_runtime

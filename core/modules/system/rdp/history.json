@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.3.0-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Исправление сбоя журнала XRDP с повторной проверкой и защитой при печати.",
+      "en": "XRDP log repair with revalidation and print-state protection."
+    }
+  },
+  {
     "version": "0.2.0-dev",
     "date": "2026-12-19",
     "notes": {

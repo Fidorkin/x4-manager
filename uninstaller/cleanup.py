@@ -286,9 +286,7 @@ def cleanup_locked(mask):
             ROOT.rmdir()
 
 
-RDP_SCRIPT = 'set -eu\ngrep -Eq \'^VERSION_ID="?10"?$\' /etc/os-release\ntest "$(findmnt -n -o SOURCE -T /var/log)" = /dev/zram1\ntest "$(systemctl show -p User --value xrdp)" = xrdp\ntest "$(systemctl show -p Group --value xrdp)" = xrdp\ntest ! -e /var/log/xrdp.log && test ! -L /var/log/xrdp.log || { echo \'XRDP log exists; check journalctl -u xrdp.\' >&2; exit 1; }\nif systemctl is-active --quiet xrdp; then exit 1; fi\ninstall -d /etc/systemd/system/xrdp.service.d\nsh -c \'set -C; umask 022; cat > /etc/systemd/system/xrdp.service.d/20-xrdp-log.conf\' <<\'X4XRDP\'\n[Unit]\nAfter=armbian-zram-config.service armbian-ramlog.service\nRequiresMountsFor=/var/log\n\n[Service]\nExecStartPre=+/bin/sh -c \'echo "f /var/log/xrdp.log 0640 xrdp xrdp - -" | /usr/bin/systemd-tmpfiles --create -\'\nX4XRDP\nrollback() {\n  rm -f /etc/systemd/system/xrdp.service.d/20-xrdp-log.conf\n  systemctl daemon-reload\n}\ntrap rollback EXIT\nsystemctl daemon-reload\nsystemctl restart xrdp\nsleep 3\nsystemctl is-active xrdp\nss -H -ltn \'( sport = :3389 )\' | grep LISTEN\ntrap - EXIT\n'
-
-def emmc_maintenance(action):
+def device_maintenance(action):
     # Only the built, root-owned helper may execute this action. Never import
     # an implementation or trusted key from the mks-writable runtime.
     if EMMC_SOURCES is None or os.geteuid()!=0:
@@ -303,7 +301,9 @@ def emmc_maintenance(action):
             module=types.ModuleType(name)
             sys.modules[name]=module
             exec(compile(source,name+'.py','exec'),module.__dict__)
-        if action=='emmc-cleanup':
+        if action=='rdp-log-fix':
+            sys.modules['rdp_repair'].repair(idle)
+        elif action=='emmc-cleanup':
             sys.modules['emmc_privileged'].main(idle)
         elif action=='emmc-policy-check':
             sys.modules['emmc_privileged'].policy_check()
@@ -334,10 +334,8 @@ def main():
                 "--on-active=4s", HELPER, "apply", sys.argv[2])
         else:
             cleanup(int(sys.argv[2]))
-    elif action in ("emmc-cleanup","emmc-policy-check","emmc-expansion-check","emmc-expand") and len(sys.argv) == 2:
-        emmc_maintenance(action)
-    elif action == "repair-rdp" and len(sys.argv) == 2:
-        run("/bin/bash", "-c", RDP_SCRIPT)
+    elif action in ("emmc-cleanup","emmc-policy-check","emmc-expansion-check","emmc-expand","rdp-log-fix") and len(sys.argv) == 2:
+        device_maintenance(action)
     else:
         raise SystemExit(2)
 

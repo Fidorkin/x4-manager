@@ -68,7 +68,7 @@ def check_system(u):
     u.idle()
 
 
-def sudo_policy(u,emmc=False,expansion_check=True,expansion_write=None,policy_check=None):
+def sudo_policy(u,emmc=False,expansion_check=True,expansion_write=None,policy_check=None,rdp=True):
     commands=[u.HELPER+' uninstall '+str(n) for n in range(1,8)]
     if emmc:
         # Exact argument string; no wildcards, arbitrary paths or shells.
@@ -83,6 +83,8 @@ def sudo_policy(u,emmc=False,expansion_check=True,expansion_write=None,policy_ch
         expansion_write=expansion_check
     if expansion_write:
         commands.append(u.HELPER+' emmc-expand')
+    if rdp:
+        commands.append(u.HELPER+' rdp-log-fix')
     return ('mks ALL=(root) NOPASSWD: '+', '.join(commands)+'\n').encode()
 
 
@@ -227,7 +229,8 @@ def upgrade_helper(u,check=False,owner=0):
     policy=sudo_policy(u,EMMC_PERMISSION)
     # Only exact Manager-generated current and legacy policies may be replaced.
     # Older owned policies are left untouched when no new permission is needed.
-    if old_policy not in tuple(sudo_policy(u,cleanup,check_expansion,write_expansion,check_policy)
+    if old_policy not in tuple(sudo_policy(u,cleanup,check_expansion,write_expansion,check_policy,rdp)
+                               for rdp in (False,True)
                                for cleanup in (False,True) for check_expansion in (False,True)
                                for write_expansion in (False,True) for check_policy in (False,True)):
         if EMMC_PERMISSION:

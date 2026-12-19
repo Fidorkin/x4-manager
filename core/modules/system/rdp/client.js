@@ -8,10 +8,15 @@
           const result=make("div","");
           result.setAttribute("role","status");
           result.setAttribute("aria-live","polite");
-          controls.append(check);
+          const fix=make("button","");
+          fix.type="button";fix.className="secondary-button";
+          controls.append(check,fix);
           section.replaceChildren(controls,result);
           const render=()=>{
             check.disabled=rdp.busy;
+            fix.hidden=rdp.busy||rdp.report?.can_repair!==true;
+            fix.disabled=fix.hidden;
+            fix.textContent=rdp.retry?label("Исправить повторно","Retry repair"):label("Исправить","Repair");
             result.replaceChildren();
             if(rdp.busy){
               result.append(make("p",label("Проверка…","Checking…")));return;
@@ -38,20 +43,36 @@
               row.append(make("dt",name),make("dd",""));row.lastChild.append(pill);list.append(row);
             }
             result.append(list);
-            if(data.known_pattern){
-              result.append(make("p",label("Совпадает с известной ошибкой журнала XRDP. Автоматическое исправление пока не подключено.","Matches the known XRDP log fault. Automatic repair is not yet enabled.")));
+            if(rdp.retry){
+              result.append(make("p",label("Исправление не подтверждено. Проверьте результаты выше.","Repair not verified. Review the results above.")));
+            }else if(data.known_pattern&&!data.can_repair){
+              result.append(make("p",label("Проверьте модель, состояние печати, настройки XRDP и версию помощника.","Check the model, print state, XRDP configuration and helper version.")));
             }
           };
           rdp.render=render;
-          check.onclick=async()=>{
-            if(rdp.busy)return;
+          const request=async(action,body)=>{
+            const response=await fetch("/api/components",{method:"POST",headers:{"X-X4-Action":action,"Content-Type":"application/json"},body:JSON.stringify(body)});
+            if(!response.ok)throw Error("request_failed");
+            return response.json();
+          };
+          const run=async(repair)=>{
+            if(rdp.busy||(repair&&rdp.report?.can_repair!==true))return;
             rdp.busy=true;rdp.report=null;rdp.failed=false;rdp.render();
             try{
-              const response=await fetch("/api/components",{method:"POST",headers:{"X-X4-Action":"rdp-check","Content-Type":"application/json"},body:"{}"});
-              if(!response.ok)throw Error("check_failed");
-              rdp.report=await response.json();
+              if(repair){
+                rdp.retry=true;
+                try{rdp.retry=(await request("rdp-repair",{confirm:true})).ok!==true;}
+                catch{ /* Recheck even if the response was lost. */ }
+              }
+              rdp.report=await request("rdp-check",{});
+              const current=rdp.report;
+              if(repair||rdp.retry){
+                rdp.retry=!(current.service==="active"&&current.port_listening===true&&current.log==="present");
+              }
             }catch{rdp.failed=true;}
             finally{rdp.busy=false;rdp.render();}
           };
+          check.onclick=()=>run(false);
+          fix.onclick=()=>run(true);
           render();
         }

@@ -54,6 +54,13 @@ with patch.object(r,'inspect',return_value={'can_repair':False}) as inspect:
         h=Handler(b'{}')
         controls.handle(h,lambda h:None,threading.RLock())
         assert h.status==400 and inspect.call_count==1
+with patch.object(controls.rdp_actions,'handle',return_value={'ok':True}) as operation:
+    for body,status in [(b'{}',400),(b'{"confirm":1}',400),(b'{"confirm":true,"path":"/tmp"}',400),(b'{"confirm":true}',200)]:
+        h=Handler(body)
+        h.headers['X-X4-Action']='rdp-repair'
+        controls.handle(h,lambda h:None,threading.RLock())
+        assert h.status==status
+    operation.assert_called_once_with(runtime_paths.APP,True)
 page=m.web_asset(m.ROOT/'web/app.js')
 assert b'rdp-check' in page and b'card.x4RdpCheck' in page
 Path('../rendered.js').write_bytes(page)
