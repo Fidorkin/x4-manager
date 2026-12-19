@@ -14,6 +14,12 @@ class ServerMode(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             app=Path(work)/'app'
             build(app)
+            css=(app/'core/web/app.css').read_text()
+            self.assertIn('.connection-state.server-mode-switch::before',css)
+            self.assertIn('left: 75px',css)
+            self.assertIn('left: 3px',css)
+            self.assertIn('data-mode="unknown"',css)
+            self.assertIn('background-image: url("data:image/svg+xml,',css)
             js=app/'rendered.js'
             js.write_bytes(registry.render(app/'core/web/app.js',{}))
             subprocess.run(['node',str(Path(__file__).with_name('server_mode.mjs')),str(js)],check=True)

@@ -18,7 +18,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.32.3-dev'
+VERSION = '0.32.4-dev'
 
 
 def unpack(raw):
@@ -122,7 +122,7 @@ def build(dest,previous=None):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.14.3-dev',api_version='0.15.1-dev',
+        info.update(installer_version=VERSION, core_version='0.14.4-dev',api_version='0.15.1-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
@@ -185,6 +185,11 @@ def build(dest,previous=None):
                      'let state, busy=false, serverMode=null, modePending=false, modeEpoch=0, syncAgain=false;')
         replace_once('modeButton.textContent=serverMode?"ONLINE":"OFFLINE";',
                      'modeButton.textContent=serverMode===null?"—":serverMode?"ONLINE":"OFFLINE";\n    modeButton.disabled=modePending||serverMode===null;')
+        replace_once('modeButton.className="connection-state";','modeButton.className="connection-state server-mode-switch";')
+        replace_once('modeButton.dataset.mode=serverMode?"online":"offline";','modeButton.dataset.mode=serverMode===null?"unknown":serverMode?"online":"offline";')
+        replace_once('modeButton.setAttribute("aria-checked",String(serverMode));',
+                     'if(serverMode===null)modeButton.removeAttribute("aria-checked"); else modeButton.setAttribute("aria-checked",String(serverMode));\n    modeButton.setAttribute("aria-busy",String(modePending||serverMode===null));')
+        replace_once('modeButton.style.color=serverMode?"var(--accent)":"var(--muted)";','')
         start=js.index('  modeButton.onclick=async()=>{')
         end=js.index('  for(const card of cards.values())',start)
         js=js[:start]+"""  modeButton.onclick=async()=>{
@@ -226,7 +231,7 @@ def build(dest,previous=None):
                             '.sidebar-bottom {flex-shrink:0}\n'
                             '.sidebar-uninstall {margin-top:auto;flex-shrink:0}\n'
                             '.sidebar-uninstall .manager-uninstall {cursor:pointer;justify-content:center;text-align:center;width:fit-content;max-width:100%;margin-inline:auto}')
-        css.write_text(style+'\n'+(core/'modules/Settings/components.css').read_text())
+        css.write_text(style+'\n'+(core/'modules/Settings/components.css').read_text()+'\n'+(ROOT/'core/server_mode.css').read_text())
         server = core / 'api_server.py'
         api = server.read_text().replace('256 * 1024','2 * 1024 * 1024').replace('import manager_cards','import manager_cards\nimport controls\nimport threading')
         api = api.replace('    def do_POST(self):','''    def do_POST(self):

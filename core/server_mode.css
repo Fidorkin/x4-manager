@@ -1,0 +1,34 @@
+/* Server access preference, not Wi-Fi or printer connectivity. */
+.connection-state.server-mode-switch {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  box-sizing: border-box; flex: 0 0 106px; width: 106px; height: 34px;
+  padding: 0 35px 0 5px; border: 0; border-radius: 17px;
+  background: #23845f; color: #fff; font-size: 11px; font-weight: 700;
+  letter-spacing: .2px; white-space: nowrap; line-height: 1;
+}
+.connection-state.server-mode-switch::before {
+  content: ""; position: absolute; top: 3px; left: 75px; width: 28px; height: 28px;
+  border-radius: 50%; background-color: #fff; background-position: center;
+  background-repeat: no-repeat; background-size: 20px 20px; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2323845f' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 15a4 4 0 1 1 1-8 5 5 0 0 1 9 2 3 3 0 1 1 1 6z'/%3E%3C/svg%3E");
+  transition: left .15s ease;
+}
+.connection-state.server-mode-switch[data-mode="offline"] { background: #64748b; padding: 0 5px 0 35px; }
+.connection-state.server-mode-switch[data-mode="offline"]::before {
+  left: 3px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2364748b' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 15a4 4 0 1 1 1-8 5 5 0 0 1 9 2 3 3 0 1 1 1 6z'/%3E%3Cpath d='M2 2l16 16' stroke='white' stroke-width='4'/%3E%3Cpath d='M2 2l16 16'/%3E%3C/svg%3E");
+}
+.connection-state.server-mode-switch[data-mode="unknown"] { background: #64748b; padding: 0; }
+.connection-state.server-mode-switch[data-mode="unknown"]::before { display: none; }
+.connection-state.server-mode-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.connection-state.server-mode-switch:disabled { opacity: .7; cursor: wait; }
+@media (prefers-reduced-motion: reduce) {
+  .connection-state.server-mode-switch::before { transition: none; }
+}
+@media (max-width: 430px) {
+  .phone-layout .topbar-actions { gap: 6px; }
+  .phone-layout .menu-button { margin-right: 6px; flex-shrink: 0; }
+  .phone-layout .mobile-brand { font-size: 14px; min-width: 0; }
+  .phone-layout .theme-button { flex-shrink: 0; }
+  .phone-layout .demo-label { min-width: 0; }
+}

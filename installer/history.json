@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.32.4-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Компактный ONLINE/OFFLINE с облаком в бегунке.",
+      "en": "Compact ONLINE/OFFLINE switch with cloud thumb."
+    }
+  },
+  {
     "version": "0.32.3-dev",
     "date": "2026-12-19",
     "notes": {

@@ -6,7 +6,7 @@ const first=source.slice(source.indexOf("  let state, busy=false, serverMode="),
 const second=source.slice(source.indexOf("  async function sync(id){"),source.indexOf('  document.querySelectorAll("[data-language]")',source.indexOf("  async function sync(id){")));
 const gets=[], posts=[];
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject}};
-const element=()=>({dataset:{},style:{},setAttribute(key,value){this[key]=value},replaceChildren(){},append(){}});
+const element=()=>({dataset:{},style:{},setAttribute(key,value){this[key]=value},removeAttribute(key){delete this[key]},replaceChildren(){},append(){}});
 const messages=[];
 const ctx={make:element,label:(ru,en)=>en,notify:msg=>messages.push(msg),cards:new Map(),controls:element(),
   document:{getElementById:()=>null,dispatchEvent(){}},CustomEvent:class{},paint(){},location:{reload(){throw Error("unexpected reload")}},
@@ -17,9 +17,14 @@ const button=ctx.button;
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const answer=(i,enabled,online=enabled)=>gets[i].resolve({ok:true,json:async()=>({server_enabled:enabled,online,items:{},issues:[],catalog:{}})});
 assert.equal(button.disabled,true);
+assert.equal(button.className,"connection-state server-mode-switch");
+assert.equal(button.dataset.mode,"unknown");
+assert.equal(button["aria-busy"],"true");
 const firstGet=ctx.refresh();
 answer(0,true,false); await firstGet;
 assert.equal(button.textContent,"ONLINE");
+assert.equal(button.dataset.mode,"online");
+assert.equal(button["aria-checked"],"true");
 assert.equal(button.disabled,false);
 // A periodic request starts before the toggle is pressed.
 const stale=ctx.refresh();
@@ -27,6 +32,8 @@ const off=button.onclick();
 assert.equal(posts[0].enabled,false);
 posts[0].resolve({server_enabled:false});await off;
 assert.equal(button.textContent,"OFFLINE");
+assert.equal(button.dataset.mode,"offline");
+assert.equal(button["aria-checked"],"false");
 assert.equal(button.disabled,false);
 answer(1,true);await stale;await tick();
 assert.equal(button.textContent,"OFFLINE");
@@ -42,6 +49,8 @@ assert.equal(button.textContent,"ONLINE");
 const fail=button.onclick();posts[2].reject(Error("network"));await fail;
 assert.equal(button.disabled,true);
 assert.equal(button.textContent,"—");
+assert.equal(button.dataset.mode,"unknown");
+assert.equal(button["aria-checked"],undefined);
 answer(4,false);await tick();
 assert.equal(button.textContent,"OFFLINE");
 assert.equal(button.disabled,false);
