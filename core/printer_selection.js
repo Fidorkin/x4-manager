@@ -30,7 +30,7 @@
     if(entry?.model==="other")return label("Другой принтер","Other printer");
     const profile=state?.profiles?.find(p=>p.manufacturer.id===entry?.manufacturer);
     const m=profile?.models?.find(m=>m.id===entry?.model);
-    return m ? profile.manufacturer.name+" "+m.name : "";
+    return m ? profile.manufacturer.name+" "+(m.id==="x4-pro"?"X4 Pro":m.id==="x4-plus"?"X4 Plus":m.name) : "";
   };
   function options(select, rows, value) {
     select.replaceChildren(...rows.map(row=>{

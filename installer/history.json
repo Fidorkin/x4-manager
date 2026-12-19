@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.34.1-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Сокращены названия принтеров в шапке.",
+      "en": "Shortened header printer names."
+    }
+  },
+  {
     "version": "0.34.0-dev",
     "date": "2026-12-19",
     "notes": {
