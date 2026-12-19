@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.34.3-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Убрана устаревшая подпись демо-данных из eMMC.",
+      "en": "Removed obsolete eMMC demo-data caption."
+    }
+  },
+  {
     "version": "0.34.2-dev",
     "date": "2026-12-19",
     "notes": {

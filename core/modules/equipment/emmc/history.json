@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.1.14-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Убрана устаревшая подпись «Демо-данные».",
+      "en": "Removed obsolete Demo data caption."
+    }
+  },
+  {
     "version": "0.1.13-dev",
     "notes": {
       "ru": "Перенесено из 0.3.0-dev",
