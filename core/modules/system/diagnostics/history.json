@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.0-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Модель берётся из выбора на главной.",
+      "en": "Model comes from the Home selection."
+    }
+  },
+  {
     "version": "0.1.13-dev",
     "notes": {
       "ru": "Перенесено из 0.3.0-dev",

@@ -1,0 +1,7 @@
+{
+  "manufacturer": {"id": "artillery", "name": "Artillery"},
+  "models": [
+    {"id": "x4-pro", "name": "Sidewinder X4 Pro", "z_max": {"lte": 300}},
+    {"id": "x4-plus", "name": "Sidewinder X4 Plus", "z_max": {"gt": 300}}
+  ]
+}

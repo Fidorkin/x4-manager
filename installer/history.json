@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.33.0-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Выбор производителя и модели, проверка Z, отдельный профиль.",
+      "en": "Manufacturer/model selection and Z detection profile."
+    }
+  },
+  {
     "version": "0.32.4-dev",
     "date": "2026-12-19",
     "notes": {

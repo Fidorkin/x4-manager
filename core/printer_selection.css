@@ -1,0 +1,14 @@
+.topbar.has-printer-model .mobile-brand { display:none; }
+.printer-model-title { min-width:0; max-width:100%; padding:4px 2px; border:0; background:transparent; color:var(--text); cursor:pointer; font:inherit; font-weight:650; text-align:left; overflow-wrap:anywhere; }
+.printer-model-title:hover { text-decoration:underline; }
+.printer-model-title:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.printer-model-title.printer-model-warning { color:var(--red); }
+.printer-model-picker { margin-bottom:12px; }
+.printer-model-picker[hidden] { display:none!important; }
+.printer-model-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; align-items:end; }
+.printer-model-form label { display:grid; gap:5px; min-width:0; }
+.printer-model-form select { width:100%; min-width:0; padding:8px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--text); }
+.printer-model-form button { grid-column:1/-1; justify-self:start; }
+.printer-model-status { color:var(--muted); font-size:12px; }
+.phone-layout .printer-model-title { font-size:12px; line-height:1.15; }
+.phone-layout .printer-model-form { grid-template-columns:minmax(0,1fr); }

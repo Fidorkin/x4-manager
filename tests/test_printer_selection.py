@@ -1,0 +1,55 @@
+"""Verify the model threshold and persisted selection through real local Manager HTTP."""
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+import unittest
+from installer.build import build
+from place_runtime import split
+
+class PrinterSelection(unittest.TestCase):
+    def test_ui(self):
+        subprocess.run(["node", str(Path(__file__).with_name("printer_selection_ui.mjs")), str(Path(__file__).resolve().parents[1]/"core/printer_selection.js")],check=True)
+
+    def test_api_and_persistence(self):
+        for external in (False, True):
+            with self.subTest(external=external), tempfile.TemporaryDirectory() as work:
+                app=Path(work)/'app'
+                build(app)
+                if external: split(app)
+                script=r"""
+import json
+from threading import Thread
+from http.client import HTTPConnection
+from unittest.mock import patch
+import runtime_paths, api_server, printer_selection as model
+profiles=model.profiles()
+assert model.detect(300,profiles)['model']=='x4-pro'
+assert model.detect(300.01,profiles)['model']=='x4-plus'
+for invalid in (None,False,0,-1,'400',float('nan'),float('inf')):
+    assert model.detect(invalid,profiles) is None
+http=api_server.ThreadingHTTPServer(('127.0.0.1',0),api_server.ManagerAPIHandler)
+Thread(target=http.serve_forever,daemon=True).start()
+def call(method='GET',body=None,origin=None):
+    conn=HTTPConnection('127.0.0.1',http.server_port,timeout=5)
+    conn.request(method,'/api/printer-model',body=json.dumps(body) if body is not None else None,headers={'Origin':origin or 'http://127.0.0.1:'+str(http.server_port),'X-X4-Action':'confirm-printer'})
+    res=conn.getresponse();data=json.loads(res.read());conn.close();return res.status,data
+with patch.object(model,'read_z',return_value=260) as z:
+    assert call()[1]['status']=='unselected'
+    assert call()[1]['detected']['model']=='x4-pro'
+    selection=dict(manufacturer='artillery',model='x4-pro',confirm=True)
+    assert call('POST',selection,'https://other.invalid')[0]==403
+    assert call('POST',dict(selection,confirm=False))[0]==409
+    assert call('POST',dict(selection,model='bad'))[0]==409
+    assert call('POST',selection)[1]['status']=='match'
+    assert model.selection_file(model.APP).is_file()
+    z.return_value=400
+    assert call()[1]['status']=='mismatch'
+    assert call()[1]['selected']['model']=='x4-pro'
+    z.return_value=None
+    assert call()[1]['status']=='unknown'
+    assert call()[1]['selected']['model']=='x4-pro'
+http.shutdown()
+"""
+                subprocess.run([sys.executable,'-B','-c',script],cwd=str(app/'core'),check=True)
+                subprocess.run([sys.executable,'-B','-c',"import runtime_paths,printer_selection as m;assert m.state(m.APP)['selected']['model']=='x4-pro'"],cwd=str(app/'core'),check=True)

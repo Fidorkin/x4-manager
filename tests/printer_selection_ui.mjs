@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {runInNewContext} from "node:vm";
+const code=readFileSync(process.argv[2],"utf8");
+const profile={manufacturer:{id:"artillery",name:"Artillery"},models:[{id:"x4-pro",name:"Sidewinder X4 Pro"},{id:"x4-plus",name:"Sidewinder X4 Plus"}]};
+let selected=null, detected={manufacturer:"artillery",model:"x4-pro"}, z=260;
+const elements=[], handlers={};
+function el(tag){
+  let value="";
+  const element={tagName:tag.toUpperCase(),children:[],textContent:"",hidden:false,attrs:{},
+    classList:{toggle(name,on){element[name]=on},add(name){element[name]=true}},
+    setAttribute(k,v){this.attrs[k]=v},append(...nodes){this.children.push(...nodes)},prepend(node){this.children.unshift(node)},
+    replaceChildren(...nodes){this.children=nodes;value=nodes[0]?.value||""},
+    insertBefore(node){this.children.unshift(node)},get options(){return this.children},
+    get value(){return value},set value(v){value=v},querySelector(){return actions}};
+  elements.push(element);return element;
+}
+const home=el("section"),top=el("header"),actions=el("div"),diagnostic=el("input");
+const document={documentElement:{lang:"ru"},hidden:false,querySelector:q=>q.includes("home")?home:top,createElement:el,getElementById:id=>id==="report-model"?diagnostic:null,addEventListener:(k,fn)=>handlers[k]=fn};
+const location={hash:"#system"};
+async function fetch(url,options){
+  assert.equal(url,"/api/printer-model");
+  if(options?.method==="POST"){let body=JSON.parse(options.body);assert.equal(body.confirm,true);selected={manufacturer:body.manufacturer,model:body.model};}
+  const status=!selected?"unselected":!detected?"unknown":selected.model===detected.model?"match":"mismatch";
+  return {ok:true,json:async()=>({profiles:[profile],selected,detected,z_max:z,status})};
+}
+runInNewContext(code,{document,location,fetch,window:{addEventListener:(k,fn)=>handlers[k]=fn},MutationObserver:class{observe(){}}});
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+await tick();
+const header=elements.find(e=>e.className==="printer-model-title"), picker=elements.find(e=>e.id==="printer-model-picker"), maker=elements.find(e=>e.id==="printer-manufacturer"), model=elements.find(e=>e.id==="printer-model"), form=elements.find(e=>e.tagName==="FORM");
+assert.equal(location.hash,"#home");assert.equal(picker.hidden,false);assert.equal(maker.value,"artillery");assert.equal(model.value,"x4-pro");
+form.onsubmit({preventDefault(){}});await tick();assert.equal(picker.hidden,true);assert.equal(header.textContent,"Artillery Sidewinder X4 Pro");assert.equal(diagnostic.value,"x4-pro");assert.equal(header["printer-model-warning"],false);
+detected={manufacturer:"artillery",model:"x4-plus"};z=400;handlers.visibilitychange();await tick();assert.equal(header["printer-model-warning"],true);assert.equal(header.textContent,"Artillery Sidewinder X4 Pro");assert.equal(picker.hidden,true);assert.equal(diagnostic.value,"");
+location.hash="#system";header.onclick();assert.equal(location.hash,"#home");assert.equal(picker.hidden,false);model.value="x4-plus";form.onsubmit({preventDefault(){}});await tick();assert.equal(header["printer-model-warning"],false);
+detected=null;z=null;handlers.visibilitychange();await tick();assert.equal(header["printer-model-warning"],true);assert.equal(header.textContent,"Artillery Sidewinder X4 Plus");
+console.log("First selection, confirmation, mismatch, reselect, missing data and header navigation OK");
