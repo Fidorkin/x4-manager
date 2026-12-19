@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.39.0-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Проверяемый встроенный каталог очистки eMMC и точное разрешение проверки ревизии.",
+      "en": "Verified bundled eMMC cleanup catalog and exact revision-check permission."
+    }
+  },
+  {
     "version": "0.38.0-dev",
     "date": "2026-12-19",
     "notes": {

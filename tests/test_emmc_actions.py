@@ -27,7 +27,7 @@ with patch.object(a,'context',return_value=('10',model,policy,'stale')):
     try:a.delete(runtime_paths.APP,{'confirm':True,'revision':2,'selection':{}})
     except ValueError as err:assert str(err)=='catalog_unavailable'
     else:raise AssertionError('stale deletion')
-with patch.object(a,'context',return_value=('10',model,policy,'fresh')), patch.object(a,'scan',return_value=[{'path':'/var/cache/apt/pkgcache.bin'}]), patch.object(a,'maintenance_available',return_value=False):
+with patch.object(a,'context',return_value=('10',model,policy,'fresh')), patch.object(a,'scan',return_value=[{'path':'/var/cache/apt/pkgcache.bin'}]), patch.object(a,'maintenance_available',return_value=False), patch.object(a,'record_policy',return_value=True):
     inventory=a.check(runtime_paths.APP)
     assert inventory['status']=='maintenance_unavailable' and not inventory['can_delete']
     assert len(inventory['files'])==1

@@ -13,7 +13,7 @@ import printer_selection
 import emmc_diagnostics
 import portable as p
 
-ACTIONS = ('emmc-check', 'emmc-delete', 'emmc-diagnose', 'emmc-expansion-check', 'emmc-expand')
+ACTIONS = ('emmc-catalog-sync','emmc-check', 'emmc-delete', 'emmc-diagnose', 'emmc-expansion-check', 'emmc-expand')
 HELPER = '/usr/local/sbin/x4-manager-maintenance'
 
 
@@ -34,7 +34,7 @@ def context(app):
 
 
 def maintenance_available(action='emmc-cleanup'):
-    if action not in ('emmc-cleanup','emmc-expansion-check','emmc-expand'):
+    if action not in ('emmc-cleanup','emmc-policy-check','emmc-expansion-check','emmc-expand'):
         return False
     try:
         info=os.lstat(HELPER)
@@ -48,15 +48,49 @@ def maintenance_available(action='emmc-cleanup'):
         return False
 
 
+def read_verified_envelope(app,policy):
+    path=p.storage(app,'data')/'emmc-cleanup-catalog.json'
+    if path.is_symlink() or not path.is_file():
+        raise ValueError('invalid_catalog')
+    with path.open('rb') as fd:
+        raw=fd.read(LIMIT+1)
+    if verify(raw,TRUSTED_KEYS)!=policy:
+        raise ValueError('catalog_changed')
+    return raw
+
+
+def record_policy(app,policy):
+    """Ratchet the root receipt on every verified sync, including revocations."""
+    if not maintenance_available('emmc-policy-check'):
+        return False
+    try:
+        raw=read_verified_envelope(app,policy)
+        res=subprocess.run(['/usr/bin/sudo','-n',HELPER,'emmc-policy-check'],
+                           input=raw,cwd='/',stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=10)
+        return res.returncode==0 and json.loads(res.stdout)=={'revision':policy['revision']}
+    except (OSError,ValueError,subprocess.TimeoutExpired):
+        return False
+
+
+def sync_policy(app):
+    _,_,policy,status=context(app)
+    if policy is not None and not record_policy(app,policy):
+        status='policy_not_confirmed'
+    return dict(status=status,revision=policy['revision'] if policy else None)
+
+
 def check(app):
     version,model,policy,status=context(app)
     rows=scan(policy,version,model) if policy is not None else []
-    can_delete=status in ('fresh','offline') and bool(rows)
+    if policy is not None and not record_policy(app,policy):
+        status='policy_not_confirmed'
+    can_delete=status in ('fresh','offline','bundled') and bool(rows)
     if can_delete and not maintenance_available():
         status='maintenance_unavailable'
         can_delete=False
     return dict(status=status,revision=policy['revision'] if policy else None,
                 checked_at=datetime.now(timezone.utc).isoformat(),
+                catalog_published_at=policy.get('published_at') if policy else None,
                 files=rows,can_delete=can_delete)
 
 
@@ -65,20 +99,16 @@ def delete(app,body):
             or type(body['revision']) is not int):
         raise ValueError('explicit_confirmation_required')
     version,model,policy,status=context(app)
-    if status not in ('fresh','offline') or policy is None:
+    if status not in ('fresh','offline','bundled') or policy is None:
         raise ValueError('catalog_unavailable')
     if body['revision']!=policy['revision']:
         raise ValueError('catalog_changed')
     validate_selection(body['selection'],policy,version,model)
     if not maintenance_available():
         raise ValueError('maintenance_unavailable')
-    path=p.storage(app,'data')/'emmc-cleanup-catalog.json'
-    if path.is_symlink() or not path.is_file():
-        raise ValueError('invalid_catalog')
-    with path.open('rb') as fd:
-        raw=fd.read(LIMIT+1)
-    if verify(raw,TRUSTED_KEYS)!=policy:
-        raise ValueError('catalog_changed')
+    raw=read_verified_envelope(app,policy)
+    if not record_policy(app,policy):
+        raise ValueError('policy_not_confirmed')
     request=json.dumps(dict(envelope=raw.decode('utf-8'),selection=body['selection'],model=model),ensure_ascii=False)
     try:
         completed=subprocess.run(['/usr/bin/sudo','-n',HELPER,'emmc-cleanup'],
@@ -146,6 +176,10 @@ def expand(app,body):
 def handle(app,command,body):
     if not isinstance(body,dict):
         raise ValueError('invalid_request')
+    if command=='emmc-catalog-sync':
+        if body:
+            raise ValueError('invalid_request')
+        return sync_policy(app)
     if command=='emmc-check':
         if body:
             raise ValueError('invalid_request')

@@ -18,7 +18,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.38.0-dev'
+VERSION = '0.39.0-dev'
 
 
 def unpack(raw):
@@ -132,6 +132,24 @@ def build(dest,previous=None):
                 or not isinstance(value,bytes) or not value.startswith(b'-----BEGIN PUBLIC KEY-----')
                 or len(value)>8192 for key,value in trust.items()):
             raise ValueError('Invalid embedded eMMC trust keys')
+        def trust_value(name):
+            return next(ast.literal_eval(node.value) for node in trust_tree.body
+                        if isinstance(node,ast.Assign) and isinstance(node.targets[0],ast.Name)
+                        and node.targets[0].id==name)
+        baseline_key=trust_value('BASELINE_KEY_ID')
+        remote_keys=trust_value('REMOTE_KEY_IDS')
+        if (baseline_key not in trust or not isinstance(remote_keys,tuple)
+                or len(remote_keys)!=len(set(remote_keys))
+                or set(trust)!={baseline_key,*remote_keys}
+                or baseline_key in remote_keys):
+            raise ValueError('Invalid eMMC trust key scope')
+        verifier=runpy.run_path(str(app/'updater/emmc_catalog.py'))
+        baseline=verifier['verify']((app/'api/emmc_baseline.json').read_bytes(),trust)
+        if (baseline['key_id']!=baseline_key or baseline['revision']!=0
+                or len(baseline['rules'])!=len(verifier['SAFE_PATHS'])
+                or any(verifier['allowed_files'](baseline,version,model)!=verifier['SAFE_PATHS']
+                       for version in verifier['VERSIONS'] for model in verifier['MODELS'])):
+            raise ValueError('Invalid initial eMMC policy')
         script=script.replace('EMMC_PERMISSION = False','EMMC_PERMISSION = '+repr(bool(trust)))
 
         compile(script,str(provision),'exec')
@@ -141,7 +159,7 @@ def build(dest,previous=None):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.17.3-dev',api_version='0.21.0-dev',
+        info.update(installer_version=VERSION, core_version='0.17.4-dev',api_version='0.22.0-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)

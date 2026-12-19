@@ -39,8 +39,10 @@
       unavailable:label("Нет проверенного каталога очистки.","No verified cleanup catalog."),
       maintenance_unavailable:label("Защищённое разрешение на очистку не настроено.","Protected cleanup permission is not configured."),
       invalid_catalog:label("Подпись каталога не подтверждена.","Catalog signature not verified."),
+      policy_not_confirmed:label("Ревизия каталога не подтверждена защищённым помощником.","Catalog revision not confirmed by the protected helper."),
       stale:label("Сервер недоступен. Удаление заблокировано до проверки каталога.","Server unavailable. Deletion blocked until catalog is verified."),
-      offline:label("Используется сохранённый проверенный каталог.","Using the saved verified catalog.")
+      offline:label("Используется сохранённый проверенный каталог.","Using the saved verified catalog."),
+      bundled:label("Используется встроенный проверенный каталог.","Using the built-in verified catalog.")
     }[status]||"");
     async function check(){
       if(busy)return;busy=true;checked=null;selected.clear();opened=false;results=[];feedback="";render();
@@ -98,8 +100,12 @@
         panel.append(el("p",new Date(checked.checked_at).toLocaleString(activeLanguage==="ru"?"ru-RU":"en-US"),"emmc-result"));
         if(active==="clean"){
           const status=statusText(checked.status);if(status)panel.append(el("p",status,"emmc-result"));
+          if(checked.catalog_published_at&&["offline","bundled","stale"].includes(checked.status)){
+            const published=new Date(checked.catalog_published_at);
+            if(!isNaN(published.getTime()))panel.append(el("p",label("Каталог: ","Catalog: ")+published.toLocaleString(activeLanguage==="ru"?"ru-RU":"en-US"),"emmc-result"));
+          }
           const files=checked.files||[];
-          if(!files.length&&["fresh","offline"].includes(checked.status))panel.append(el("p",label("Нет файлов для безопасного удаления.","No files for safe removal.")));
+          if(!files.length&&["fresh","offline","bundled"].includes(checked.status))panel.append(el("p",label("Нет файлов для безопасного удаления.","No files for safe removal.")));
           if(files.length){
             const category=el("label","","emmc-file"),cb=el("input");cb.type="checkbox";
             cb.checked=selected.size===files.length;cb.indeterminate=selected.size>0&&!cb.checked;cb.disabled=!checked.can_delete||busy;
@@ -170,4 +176,6 @@
     tabs.forEach(b=>b.onclick=()=>{active=b.dataset.emmcTab;checked=null;results=[];selected.clear();opened=false;feedback="";render();});
     new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
     render();
+    // One background synchronization on entering Manager, respecting its local mode.
+    request("emmc-catalog-sync").catch(()=>{});
   })();

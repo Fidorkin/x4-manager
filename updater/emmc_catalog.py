@@ -69,6 +69,8 @@ def verify(raw, trusted_keys):
             or type(data.get('revision')) is not int or data['revision'] < 0
             or not isinstance(data.get('rules'), list) or len(data['rules']) > 200):
         raise PolicyError('invalid_policy')
+    if key_id.startswith('x4-emmc-baseline-') and data['revision']!=0:
+        raise PolicyError('invalid_baseline_revision')
     seen = set()
     for row in data['rules']:
         if not isinstance(row, dict):
@@ -96,24 +98,59 @@ def allowed_files(policy, version, model):
         for row in policy['rules']))
 
 
-def sync(cache, trusted_keys, is_online, fetch):
-    """Offline never invokes fetch; online failure keeps last verified policy for display.
-    Caller must not authorize deletion using stale status. Caller serializes access.
+def persist(cache,raw):
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=str(cache.parent), delete=False) as fd:
+        name = fd.name
+        try:
+            fd.write(raw)
+            fd.flush()
+            os.fsync(fd.fileno())
+            os.replace(name, str(cache))
+            parent=os.open(str(cache.parent),os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+            try:
+                os.fsync(parent)
+            finally:
+                os.close(parent)
+        finally:
+            if os.path.exists(name):
+                os.unlink(name)
+
+
+def sync(cache, trusted_keys, is_online, fetch, baseline=None, remote_keys=None):
+    """Use a signed bundled policy only before the first cached revision.
+
+    Offline never invokes fetch. With remote trust configured, an online error
+    is stale and cannot authorize deletion. Without remote trust, the immutable
+    owner-approved initial bundle is usable locally in either mode.
     """
     cache = Path(cache)
     previous = None
+    remote_keys=trusted_keys if remote_keys is None else remote_keys
+    if cache.is_symlink():
+        raise PolicyError('invalid_cache')
     if cache.exists():
         # Reject tampered cache, including loss of revision history.
         with cache.open('rb') as fd:
             previous_raw = fd.read(LIMIT+1)
         previous = verify(previous_raw, trusted_keys)
+    elif baseline is not None:
+        previous=verify(baseline,trusted_keys)
+        if previous['revision']!=0 or not previous['key_id'].startswith('x4-emmc-baseline-'):
+            raise PolicyError('invalid_baseline')
+        previous_raw=baseline
+        persist(cache,baseline)
     if not is_online:
         return previous, 'offline' if previous else 'unavailable'
-    if not trusted_keys:
-        return None, 'unconfigured'
+    if not remote_keys:
+        if previous and previous['revision']==0 and previous['key_id'].startswith('x4-emmc-baseline-'):
+            return previous,'bundled'
+        return previous,'stale' if previous else 'unconfigured'
     try:
         raw = fetch()
-        current = verify(raw, trusted_keys)
+        current = verify(raw, remote_keys)
+        if baseline is not None and current['revision']<=0:
+            raise PolicyError('invalid_remote_revision')
         if previous is not None:
             if current['revision'] < previous['revision']:
                 raise PolicyError('rollback')
@@ -121,17 +158,7 @@ def sync(cache, trusted_keys, is_online, fetch):
                 if strict_json(raw)['payload'] != strict_json(previous_raw)['payload']:
                     raise PolicyError('revision_conflict')
                 return previous, 'fresh'
-        cache.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(dir=str(cache.parent), delete=False) as fd:
-            name = fd.name
-            try:
-                fd.write(raw)
-                fd.flush()
-                os.fsync(fd.fileno())
-                os.replace(name, str(cache))
-            finally:
-                if os.path.exists(name):
-                    os.unlink(name)
+        persist(cache,raw)
         return current, 'fresh'
     except (OSError, ValueError, http.client.HTTPException):
         return previous, 'stale' if previous else 'unavailable'
@@ -141,10 +168,20 @@ def refresh(app, trusted_keys):
     """Use the existing X4 transport; no caller-supplied host or URL."""
     import catalog
     import components
+    import emmc_trust
     path = components.p.storage(app, 'data')/'emmc-cleanup-catalog.json'
+    baseline_path=Path(emmc_trust.__file__).with_name('emmc_baseline.json')
+    if baseline_path.is_symlink():
+        raise PolicyError('invalid_baseline')
+    with baseline_path.open('rb') as fd:
+        baseline=fd.read(LIMIT+1)
+    if verify(baseline,trusted_keys)['key_id']!=emmc_trust.BASELINE_KEY_ID:
+        raise PolicyError('invalid_baseline')
+    remote_keys={key:trusted_keys[key] for key in emmc_trust.REMOTE_KEY_IDS
+                 if key in trusted_keys and key!=emmc_trust.BASELINE_KEY_ID}
     def fetch():
         try:
             return catalog.request(catalog.HOST, '/v1/emmc-cleanup', LIMIT)
         except catalog.CatalogError as err:
             raise PolicyError('catalog_unavailable') from err
-    return sync(path, trusted_keys, components.p.server_online(app), fetch)
+    return sync(path, trusted_keys, components.p.server_online(app), fetch,baseline,remote_keys)

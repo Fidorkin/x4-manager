@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.19.0-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Начальный подписанный каталог и отдельная область доверия для облачного ключа.",
+      "en": "Signed initial catalog and separate remote-key trust scope."
+    }
+  },
+  {
     "version": "0.18.0-dev",
     "date": "2026-12-19",
     "notes": {

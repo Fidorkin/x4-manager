@@ -305,6 +305,8 @@ def emmc_maintenance(action):
             exec(compile(source,name+'.py','exec'),module.__dict__)
         if action=='emmc-cleanup':
             sys.modules['emmc_privileged'].main(idle)
+        elif action=='emmc-policy-check':
+            sys.modules['emmc_privileged'].policy_check()
         elif action=='emmc-expansion-check':
             sys.modules['emmc_privileged'].expansion_check(idle)
         elif action=='emmc-expand':
@@ -332,7 +334,7 @@ def main():
                 "--on-active=4s", HELPER, "apply", sys.argv[2])
         else:
             cleanup(int(sys.argv[2]))
-    elif action in ("emmc-cleanup","emmc-expansion-check","emmc-expand") and len(sys.argv) == 2:
+    elif action in ("emmc-cleanup","emmc-policy-check","emmc-expansion-check","emmc-expand") and len(sys.argv) == 2:
         emmc_maintenance(action)
     elif action == "repair-rdp" and len(sys.argv) == 2:
         run("/bin/bash", "-c", RDP_SCRIPT)

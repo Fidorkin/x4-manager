@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.7-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Подписанный начальный список очистки, синхронизация при входе и защита ревизии.",
+      "en": "Signed initial cleanup list, entry synchronization and revision protection."
+    }
+  },
+  {
     "version": "0.2.6-dev",
     "date": "2026-12-19",
     "notes": {

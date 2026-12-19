@@ -66,6 +66,9 @@ def revision_guard(policy, envelope, directory=STATE, owner=0):
                 raise CleanupError('unsafe_policy_state')
             if current['revision']<old['revision'] or (current['revision']==old['revision'] and current!=old):
                 raise CleanupError('policy_rollback')
+            if current==old:
+                yield
+                return
         # Persist before deletion, including when a later safety check fails.
         with tempfile.NamedTemporaryFile(dir=str(directory),delete=False) as out:
             name=Path(out.name)
@@ -125,3 +128,13 @@ def expansion_apply(idle):
         raise CleanupError('invalid_request')
     from emmc_expand_executor import execute
     print(json.dumps(execute(strict_json(raw),idle),ensure_ascii=False))
+
+def policy_check():
+    """Record the highest verified revision even if no deletions are selected."""
+    if os.geteuid()!=0 or not TRUSTED_KEYS:
+        raise CleanupError('emmc_signing_not_configured')
+    raw=sys.stdin.buffer.read(LIMIT+1)
+    from emmc_catalog import verify
+    policy=verify(raw,TRUSTED_KEYS)
+    with revision_guard(policy,raw.decode('utf-8')):
+        print(json.dumps({'revision':policy['revision']}))

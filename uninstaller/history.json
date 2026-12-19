@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.15.0-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Встроенный публичный ключ и проверка ревизии каталога без удаления файлов.",
+      "en": "Embedded public key and catalog revision check without file deletion."
+    }
+  },
+  {
     "version": "0.14.0-dev",
     "date": "2026-12-19",
     "notes": {
