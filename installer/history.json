@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.34.2-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Надпись Unknown для другого принтера.",
+      "en": "Unknown label for other printers."
+    }
+  },
+  {
     "version": "0.34.1-dev",
     "date": "2026-12-19",
     "notes": {

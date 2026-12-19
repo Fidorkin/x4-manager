@@ -27,7 +27,7 @@
   body.append(status,form);picker.append(header,body);home.prepend(picker);
   let state=null, pending=false, sequence=0, failed=false, opened=false;
   const selectedModel = (entry) => {
-    if(entry?.model==="other")return label("Другой принтер","Other printer");
+    if(entry?.model==="other")return "Unknown";
     const profile=state?.profiles?.find(p=>p.manufacturer.id===entry?.manufacturer);
     const m=profile?.models?.find(m=>m.id===entry?.model);
     return m ? profile.manufacturer.name+" "+(m.id==="x4-pro"?"X4 Pro":m.id==="x4-plus"?"X4 Plus":m.name) : "";

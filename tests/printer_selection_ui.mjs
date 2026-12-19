@@ -36,6 +36,6 @@ detected={manufacturer:"artillery",model:"x4-plus"};z=400;handlers.visibilitycha
 location.hash="#system";header.onclick();assert.equal(location.hash,"#home");assert.equal(picker.hidden,false);model.value="x4-plus";confirm.onclick();await tick();assert.equal(header["printer-model-warning"],false);
 detected=null;z=null;handlers.visibilitychange();await tick();assert.equal(header["printer-model-warning"],true);assert.equal(header.textContent,"Artillery X4 Plus");
 header.onclick();maker.value="other";maker.onchange();assert.equal(model.value,"other");confirm.onclick();await tick();
-assert.equal(header.textContent,"Другой принтер");assert.equal(header["printer-model-other"],true);assert.equal(header["printer-model-warning"],false);assert.equal(diagnostic.value,"");
+assert.equal(header.textContent,"Unknown");assert.equal(header["printer-model-other"],true);assert.equal(header["printer-model-warning"],false);assert.equal(diagnostic.value,"");
 header.onclick();maker.value="artillery";maker.onchange();model.value="other";confirm.onclick();await tick();assert.equal(header["printer-model-other"],true);
 console.log("Direct click, first selection, match, mismatch, missing data, other manufacturer/model and header navigation OK");
