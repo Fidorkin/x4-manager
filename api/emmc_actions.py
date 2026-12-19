@@ -1,0 +1,84 @@
+"""Authenticated local API for cleanup inventory and confirmed operations."""
+from datetime import datetime, timezone
+import json
+import subprocess
+
+from emmc_catalog import refresh, verify, LIMIT, PolicyError
+from emmc_cleanup import scan, debian_version
+from emmc_executor import validate_selection
+from emmc_trust import TRUSTED_KEYS
+import printer_selection
+import portable as p
+
+ACTIONS = ('emmc-check', 'emmc-delete')
+HELPER = '/usr/local/sbin/x4-manager-maintenance'
+
+
+def context(app):
+    version=debian_version()
+    state=printer_selection.state(app)
+    model=(state['selected']['model'] if state['status']=='match'
+           and state['selected']['manufacturer']=='artillery' else None)
+    if not version or not model:
+        return None, None, None, 'printer_or_os_unknown'
+    if not TRUSTED_KEYS:
+        return version, model, None, 'unconfigured'
+    try:
+        policy,status=refresh(app,TRUSTED_KEYS)
+    except (OSError,ValueError):
+        return version,model,None,'invalid_catalog'
+    return version,model,policy,status
+
+
+def check(app):
+    version,model,policy,status=context(app)
+    rows=scan(policy,version,model) if policy is not None else []
+    return dict(status=status,revision=policy['revision'] if policy else None,
+                checked_at=datetime.now(timezone.utc).isoformat(),
+                files=rows,can_delete=status in ('fresh','offline') and bool(rows))
+
+
+def delete(app,body):
+    if (set(body)!={'confirm','revision','selection'} or body['confirm'] is not True
+            or type(body['revision']) is not int):
+        raise ValueError('explicit_confirmation_required')
+    version,model,policy,status=context(app)
+    if status not in ('fresh','offline') or policy is None:
+        raise ValueError('catalog_unavailable')
+    if body['revision']!=policy['revision']:
+        raise ValueError('catalog_changed')
+    validate_selection(body['selection'],policy,version,model)
+    path=p.storage(app,'data')/'emmc-cleanup-catalog.json'
+    if path.is_symlink() or not path.is_file():
+        raise ValueError('invalid_catalog')
+    with path.open('rb') as fd:
+        raw=fd.read(LIMIT+1)
+    if verify(raw,TRUSTED_KEYS)!=policy:
+        raise ValueError('catalog_changed')
+    request=json.dumps(dict(envelope=raw.decode('utf-8'),selection=body['selection'],model=model),ensure_ascii=False)
+    try:
+        completed=subprocess.run(['/usr/bin/sudo','-n',HELPER,'emmc-cleanup'],
+                                 input=request.encode('utf-8'),cwd='/',
+                                 stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=30)
+    except (OSError,subprocess.TimeoutExpired) as err:
+        raise RuntimeError('maintenance_unavailable_recheck') from err
+    if completed.returncode:
+        # Never report success when the privileged process failed. Recheck
+        # rather than replay, because deletion may have partially completed.
+        raise RuntimeError('cleanup_failed_recheck')
+    result=json.loads(completed.stdout)
+    if not isinstance(result,dict) or not isinstance(result.get('results'),list):
+        raise RuntimeError('cleanup_failed_recheck')
+    return result
+
+
+def handle(app,command,body):
+    if not isinstance(body,dict):
+        raise ValueError('invalid_request')
+    if command=='emmc-check':
+        if body:
+            raise ValueError('invalid_request')
+        return check(app)
+    if command=='emmc-delete':
+        return delete(app,body)
+    raise ValueError('invalid_request')

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.35.0-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Встроенный защищённый исполнитель очистки eMMC; разрешение вызова и рабочий ключ ещё не настроены.",
+      "en": "Embedded protected eMMC cleanup executor; invocation permission and production key pending."
+    }
+  },
+  {
     "version": "0.34.3-dev",
     "date": "2026-12-19",
     "notes": {

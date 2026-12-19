@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.3-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Вкладки eMMC и подключение проверяемой очистки к локальному API.",
+      "en": "eMMC tabs and verified cleanup connected to the local API."
+    }
+  },
+  {
     "version": "0.1.14-dev",
     "date": "2026-12-19",
     "notes": {

@@ -1,35 +1,115 @@
   function formatStorageBytes(value) {
     if (typeof value !== "number" || !isFinite(value) || value < 0) return "—";
-    var amount = value;
-    var units = ["B", "KiB", "MiB", "GiB", "TiB"];
-    var unitIndex = 0;
-    while (amount >= 1024 && unitIndex < units.length - 1) {
-      amount /= 1024;
-      unitIndex += 1;
-    }
-    var locale = activeLanguage === "ru" ? "ru-RU" : "en-US";
-    return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(amount) + " " + units[unitIndex];
+    return (value/1000000000).toLocaleString(activeLanguage === "ru" ? "ru-RU" : "en-US",
+      {minimumFractionDigits:2,maximumFractionDigits:2})+" GB";
   }
-
   function updateRootStorage(storage) {
     lastRootFilesystem = storage;
-    var meter = document.getElementById("root-storage-meter");
-    var valid = storage?.mountpoint === "/" && Number.isFinite(storage.total_bytes) &&
-      Number.isFinite(storage.used_bytes) && storage.total_bytes > 0 && storage.used_bytes >= 0;
-    var fraction = valid ? Math.min(1, storage.used_bytes / storage.total_bytes) : 0;
-    meter.value = fraction * 100;
-    meter.hidden = !valid;
-    displayValue("root-storage-percent", valid ? new Intl.NumberFormat(activeLanguage, {style: "percent"}).format(fraction) : "—");
-    if (!storage || storage.mountpoint !== "/" || storage.backing_device_confirmed !== false) {
-      displayValue("root-storage-used", "—");
-      displayValue("root-storage-total", "—");
-      displayValue("root-storage-available", "—");
-      displayValue("root-storage-mount", "—");
-      return;
-    }
-    displayValue("root-storage-used", formatStorageBytes(storage.used_bytes), "—");
-    displayValue("root-storage-total", formatStorageBytes(storage.total_bytes), "—");
-    displayValue("root-storage-available", formatStorageBytes(storage.available_bytes), "—");
-    displayValue("root-storage-mount", storage.mountpoint, "—");
+    const meter=document.getElementById("root-storage-meter");
+    if(!meter)return;
+    const valid=storage?.mountpoint==="/"&&Number.isFinite(storage.total_bytes)&&
+      Number.isFinite(storage.used_bytes)&&storage.total_bytes>0&&storage.used_bytes>=0;
+    const fraction=valid?Math.min(1,storage.used_bytes/storage.total_bytes):0;
+    meter.value=fraction*100;meter.hidden=!valid;
+    displayValue("root-storage-percent",valid?new Intl.NumberFormat(activeLanguage,{style:"percent"}).format(fraction):"—");
+    displayValue("root-storage-used",valid?formatStorageBytes(storage.used_bytes):"—");
+    displayValue("root-storage-total",valid?formatStorageBytes(storage.total_bytes):"—");
+    displayValue("root-storage-available",valid?formatStorageBytes(storage.available_bytes):"—");
   }
-
+  (() => {
+    const panel=document.getElementById("emmc-panel");
+    if(!panel)return;
+    const card=panel.closest(".card");
+    const tabs=[...card.querySelectorAll("[data-emmc-tab]")];
+    const label=(ru,en)=>activeLanguage==="ru"?ru:en;
+    const labels={expand:["Расширение","Expansion"],clean:["Очистка","Cleanup"],diagnose:["Диагностика","Diagnostics"]};
+    const el=(tag,text="",className="")=>{const e=document.createElement(tag);e.textContent=text;e.className=className;return e;};
+    let active="expand",busy=false,checked=null,selected=new Set(),opened=false,feedback="",results=[];
+    const request=async(action,body={})=>{
+      const response=await fetch("/api/components",{method:"POST",headers:{"X-X4-Action":action,"Content-Type":"application/json"},body:JSON.stringify(body)});
+      const value=await response.json();
+      if(!response.ok)throw Error(value.error||"request_failed");
+      return value;
+    };
+    const btn=(name,fn)=>{const b=el("button",name,"secondary-button");b.type="button";b.onclick=fn;return b;};
+    const size=bytes=>bytes>=1e9?formatStorageBytes(bytes):new Intl.NumberFormat(activeLanguage==="ru"?"ru-RU":"en-US",{maximumFractionDigits:1}).format(bytes/1e6)+" MB";
+    const statusText=status=>({
+      unconfigured:label("Каталог очистки ещё не настроен.","Cleanup catalog not configured."),
+      printer_or_os_unknown:label("Подтвердите модель принтера и поддерживаемый Debian.","Confirm the printer model and supported Debian."),
+      unavailable:label("Нет проверенного каталога очистки.","No verified cleanup catalog."),
+      invalid_catalog:label("Подпись каталога не подтверждена.","Catalog signature not verified."),
+      stale:label("Сервер недоступен. Удаление заблокировано до проверки каталога.","Server unavailable. Deletion blocked until catalog is verified."),
+      offline:label("Используется сохранённый проверенный каталог.","Using the saved verified catalog.")
+    }[status]||"");
+    async function check(){
+      if(busy)return;busy=true;checked=null;selected.clear();opened=false;results=[];feedback="";render();
+      try{
+        if(active==="clean")checked=await request("emmc-check");
+        else checked={checked_at:new Date().toISOString()};
+      }catch{feedback=label("Проверка не выполнена.","Check failed.");}
+      finally{busy=false;render();}
+    }
+    async function remove(){
+      if(busy||!checked?.can_delete||!selected.size)return;
+      if(!window.confirm(label("Удалить выбранные файлы безвозвратно?","Permanently delete selected files?")))return;
+      const selection=Object.fromEntries(checked.files.filter(x=>selected.has(x.path)).map(x=>[x.path,x.identity]));
+      busy=true;feedback="";results=[];render();
+      try{
+        const answer=await request("emmc-delete",{confirm:true,revision:checked.revision,selection});
+        results=answer.results;
+        checked=await request("emmc-check");
+        if(typeof refreshSystem==="function")refreshSystem();
+      }catch{checked=null;feedback=label("Удаление не подтверждено. Проверьте состояние повторно.","Deletion not confirmed. Check status again.");}
+      finally{selected.clear();opened=false;busy=false;render();}
+    }
+    function render(){
+      tabs.forEach(b=>{b.textContent=label(...labels[b.dataset.emmcTab]);b.setAttribute("aria-selected",String(b.dataset.emmcTab===active));b.disabled=busy;});
+      panel.replaceChildren();
+      const actions=el("div","","emmc-actions");
+      const checkButton=btn(label("Проверить состояние","Check status"),check);checkButton.disabled=busy;actions.append(checkButton);
+      if(active==="clean"&&checked?.can_delete&&checked.files.length){
+        const removeButton=btn(label("Удалить безвозвратно","Delete permanently"),remove);
+        removeButton.classList.add("emmc-delete");removeButton.disabled=busy||!selected.size;actions.append(removeButton);
+      }
+      panel.append(actions);
+      if(busy)panel.append(el("p",label("Выполняется…","Working…"),"emmc-result"));
+      if(feedback)panel.append(el("p",feedback,"emmc-result emmc-error"));
+      if(checked){
+        panel.append(el("p",new Date(checked.checked_at).toLocaleString(activeLanguage==="ru"?"ru-RU":"en-US"),"emmc-result"));
+        if(active==="clean"){
+          const status=statusText(checked.status);if(status)panel.append(el("p",status,"emmc-result"));
+          const files=checked.files||[];
+          if(!files.length&&["fresh","offline"].includes(checked.status))panel.append(el("p",label("Нет файлов для безопасного удаления.","No files for safe removal.")));
+          if(files.length){
+            const category=el("label","","emmc-file"),cb=el("input");cb.type="checkbox";
+            cb.checked=selected.size===files.length;cb.indeterminate=selected.size>0&&!cb.checked;cb.disabled=!checked.can_delete||busy;
+            cb.onchange=()=>{selected=new Set(cb.checked?files.map(f=>f.path):[]);opened=cb.checked||opened;render();};
+            const heading=el("span",label("Кэш индексов APT","APT index cache"));
+            const toggle=btn(opened?"−":"+",()=>{opened=!opened;render();});
+            category.append(cb,heading,el("small",size(files.reduce((a,f)=>a+f.allocated_bytes,0))),toggle);panel.append(category);
+            if(opened){
+              const list=el("div","","emmc-files");
+              files.forEach(f=>{
+                const row=el("label","","emmc-file"),input=el("input");input.type="checkbox";input.checked=selected.has(f.path);input.disabled=!checked.can_delete||busy;
+                input.onchange=()=>{if(input.checked)selected.add(f.path);else selected.delete(f.path);render();};
+                row.append(input,el("span",f.path),el("small",size(f.allocated_bytes)));list.append(row);
+              });panel.append(list);
+            }
+          }
+        }else if(active==="expand"){
+          panel.append(el("p",label("Физический объём eMMC и возможность расширения ещё не подтверждены.","Physical eMMC capacity and expansion eligibility are not yet verified."),"emmc-result"));
+        }else{
+          const storage=lastRootFilesystem;
+          const items=[[label("Раздел","Mount point"),storage?.mountpoint||"—"],[label("Объём раздела","Partition size"),formatStorageBytes(storage?.total_bytes)],[label("Свободно","Free"),formatStorageBytes(storage?.available_bytes)],[label("Физический накопитель","Physical device"),label("Не подтверждён","Not verified")]];
+          items.forEach(([name,value])=>panel.append(el("p",name+": "+value,"emmc-result")));
+        }
+      }
+      for(const row of results){
+        const ok=row.status==="deleted";
+        panel.append(el("p",row.path+" · "+(ok?label("Удалён","Deleted"):label("Не удалён","Not deleted")),"emmc-result "+(ok?"emmc-ok":"emmc-error")));
+      }
+    }
+    tabs.forEach(b=>b.onclick=()=>{active=b.dataset.emmcTab;checked=null;results=[];selected.clear();opened=false;feedback="";render();});
+    new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+    render();
+  })();

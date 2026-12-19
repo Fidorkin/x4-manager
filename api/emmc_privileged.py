@@ -1,0 +1,98 @@
+"""Entry embedded in the root-owned Manager maintenance executable."""
+from contextlib import contextmanager
+import fcntl
+import hashlib
+from http.client import HTTPConnection
+import json
+import math
+import os
+from pathlib import Path
+import stat
+import tempfile
+import sys
+import syslog
+
+from emmc_catalog import strict_json, LIMIT
+from emmc_cleanup import debian_version
+from emmc_executor import run_signed, CleanupError
+from emmc_trust import TRUSTED_KEYS
+
+STATE = Path('/var/lib/x4-manager-local')
+RECEIPT = 'emmc-revision.json'
+
+
+def model():
+    conn=HTTPConnection('127.0.0.1',7125,timeout=3)
+    try:
+        conn.request('GET','/printer/objects/query?configfile=settings')
+        response=conn.getresponse()
+        if response.status != 200:
+            raise CleanupError('printer_unknown')
+        data=response.read(524289)
+        if len(data)>524288:
+            raise CleanupError('printer_unknown')
+        z=json.loads(data)['result']['status']['configfile']['settings']['stepper_z']['position_max']
+        if type(z) not in (int,float) or not math.isfinite(z) or not 0<z<=1e9:
+            raise CleanupError('printer_unknown')
+        return 'x4-plus' if z>300 else 'x4-pro'
+    finally:
+        conn.close()
+
+
+@contextmanager
+def revision_guard(policy, envelope, directory=STATE, owner=0):
+    """Root-owned high water mark prevents reusing an older signed policy."""
+    if directory.resolve()!=directory:
+        raise CleanupError('unsafe_policy_state')
+    fd=os.open(str(directory),os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+    try:
+        info=os.fstat(fd)
+        if info.st_uid!=owner or info.st_mode&0o077:
+            raise CleanupError('unsafe_policy_state')
+        fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        receipt=directory/RECEIPT
+        payload=json.loads(envelope)['payload'].encode('utf-8')
+        current={'revision':policy['revision'],'sha256':hashlib.sha256(payload).hexdigest()}
+        if receipt.exists() or receipt.is_symlink():
+            oldfd=os.open(RECEIPT,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK,dir_fd=fd)
+            with os.fdopen(oldfd,'rb') as stream:
+                info=os.fstat(stream.fileno())
+                if (not stat.S_ISREG(info.st_mode) or info.st_uid!=owner
+                        or info.st_nlink!=1 or info.st_mode&0o077):
+                    raise CleanupError('unsafe_policy_state')
+                old=json.loads(stream.read(4097))
+            if (not isinstance(old,dict) or set(old)!=set(current)
+                    or type(old['revision']) is not int or old['revision']<0):
+                raise CleanupError('unsafe_policy_state')
+            if current['revision']<old['revision'] or (current['revision']==old['revision'] and current!=old):
+                raise CleanupError('policy_rollback')
+        # Persist before deletion, including when a later safety check fails.
+        with tempfile.NamedTemporaryFile(dir=str(directory),delete=False) as out:
+            name=Path(out.name)
+            try:
+                out.write(json.dumps(current).encode())
+                out.flush()
+                os.fsync(out.fileno())
+                os.replace(str(name),str(receipt))
+                os.fsync(fd)
+            finally:
+                if name.exists():
+                    name.unlink()
+        yield
+    finally:
+        os.close(fd)
+
+
+def main(idle):
+    if os.geteuid()!=0 or not TRUSTED_KEYS:
+        raise CleanupError('emmc_signing_not_configured')
+    raw=sys.stdin.buffer.read(LIMIT+65537)
+    if len(raw)>LIMIT+65536:
+        raise CleanupError('invalid_request')
+    # The envelope is nested as a string, and remains subject to verify's
+    # separate limit. Reject duplicates at the outer boundary as well.
+    request=strict_json(raw)
+    def audit(action,path):
+        syslog.syslog(syslog.LOG_NOTICE,'X4 eMMC: {} {}'.format(action,path))
+    output=run_signed(request,TRUSTED_KEYS,debian_version(),model(),idle,audit,revision_guard)
+    print(json.dumps({'results':output},ensure_ascii=False))

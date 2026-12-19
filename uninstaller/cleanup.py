@@ -18,6 +18,7 @@ import types
 
 LINKS_SOURCE = None
 RUNTIME_SOURCE = None
+EMMC_SOURCES = None
 if LINKS_SOURCE is not None:
     system_links = types.ModuleType('x4_system_links')
     exec(compile(LINKS_SOURCE, 'system_links.py', 'exec'), system_links.__dict__)
@@ -195,6 +196,11 @@ def cleanup_locked(mask):
     if mask & 1:
         idle()
         verify()
+        receipt=LEDGER.parent/"emmc-revision.json"
+        if receipt.exists() or receipt.is_symlink():
+            info=receipt.lstat()
+            if not stat.S_ISREG(info.st_mode) or info.st_uid!=0 or info.st_nlink!=1 or info.st_mode&0o077:
+                raise ValueError("Unexpected eMMC revision receipt")
     if mask & 2:
         if not mask & 1:
             runtime_cleanup("downloads")
@@ -221,6 +227,12 @@ def cleanup_locked(mask):
         SERVICE.unlink()
         run("systemctl", "daemon-reload")
         LEDGER.unlink()
+        receipt=LEDGER.parent/"emmc-revision.json"
+        if receipt.exists() or receipt.is_symlink():
+            info=receipt.lstat()
+            if not stat.S_ISREG(info.st_mode) or info.st_uid!=0 or info.st_nlink!=1 or info.st_mode&0o077:
+                raise ValueError("Unexpected eMMC revision receipt")
+            receipt.unlink()
         if not any(RULE.parent.iterdir()):
             RULE.parent.rmdir()
         remove(ROOT / "app")
@@ -233,6 +245,26 @@ def cleanup_locked(mask):
 
 
 RDP_SCRIPT = 'set -eu\ngrep -Eq \'^VERSION_ID="?10"?$\' /etc/os-release\ntest "$(findmnt -n -o SOURCE -T /var/log)" = /dev/zram1\ntest "$(systemctl show -p User --value xrdp)" = xrdp\ntest "$(systemctl show -p Group --value xrdp)" = xrdp\ntest ! -e /var/log/xrdp.log && test ! -L /var/log/xrdp.log || { echo \'XRDP log exists; check journalctl -u xrdp.\' >&2; exit 1; }\nif systemctl is-active --quiet xrdp; then exit 1; fi\ninstall -d /etc/systemd/system/xrdp.service.d\nsh -c \'set -C; umask 022; cat > /etc/systemd/system/xrdp.service.d/20-xrdp-log.conf\' <<\'X4XRDP\'\n[Unit]\nAfter=armbian-zram-config.service armbian-ramlog.service\nRequiresMountsFor=/var/log\n\n[Service]\nExecStartPre=+/bin/sh -c \'echo "f /var/log/xrdp.log 0640 xrdp xrdp - -" | /usr/bin/systemd-tmpfiles --create -\'\nX4XRDP\nrollback() {\n  rm -f /etc/systemd/system/xrdp.service.d/20-xrdp-log.conf\n  systemctl daemon-reload\n}\ntrap rollback EXIT\nsystemctl daemon-reload\nsystemctl restart xrdp\nsleep 3\nsystemctl is-active xrdp\nss -H -ltn \'( sport = :3389 )\' | grep LISTEN\ntrap - EXIT\n'
+
+def emmc_cleanup():
+    # Only the built, root-owned helper may execute this action. Never import
+    # an implementation or trusted key from the mks-writable runtime.
+    if EMMC_SOURCES is None or os.geteuid()!=0:
+        raise RuntimeError('eMMC cleanup unavailable')
+    verify()
+    fd=os.open(str(ROOT),os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+    try:
+        fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        if (ROOT/'.x4-switch.json').exists() or (ROOT/'.x4-switch.json').is_symlink():
+            raise RuntimeError('Finish the pending application switch first')
+        for name,source in EMMC_SOURCES:
+            module=types.ModuleType(name)
+            sys.modules[name]=module
+            exec(compile(source,name+'.py','exec'),module.__dict__)
+        sys.modules['emmc_privileged'].main(idle)
+    finally:
+        os.close(fd)
+
 
 def main():
     action = sys.argv[1]
@@ -251,6 +283,8 @@ def main():
                 "--on-active=4s", HELPER, "apply", sys.argv[2])
         else:
             cleanup(int(sys.argv[2]))
+    elif action == "emmc-cleanup" and len(sys.argv) == 2:
+        emmc_cleanup()
     elif action == "repair-rdp" and len(sys.argv) == 2:
         run("/bin/bash", "-c", RDP_SCRIPT)
     else:

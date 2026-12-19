@@ -18,7 +18,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.34.3-dev'
+VERSION = '0.35.0-dev'
 
 
 def unpack(raw):
@@ -111,6 +111,11 @@ def build(dest,previous=None):
         helper=helper_path.read_text().replace('LINKS_SOURCE = None','LINKS_SOURCE = '+repr(links))
         removal=(app/'uninstaller/remove_runtime.py').read_text()
         helper=helper.replace('RUNTIME_SOURCE = None','RUNTIME_SOURCE = '+repr(removal))
+        emmc_sources=[(name,(app/path/(name+'.py')).read_text()) for path,name in (
+            ('updater','emmc_catalog'),('api','emmc_cleanup'),('api','emmc_executor'),
+            ('api','emmc_trust'),('api','emmc_privileged'))]
+        helper=helper.replace('EMMC_SOURCES = None','EMMC_SOURCES = '+repr(emmc_sources))
+        compile(helper,str(helper_path),'exec')
         helper_path.write_text(helper)
         provision=app/'installer/provision.py'
         script=provision.read_text().replace('SERVICE_TEXT = None','SERVICE_TEXT = '+repr(unit))
@@ -122,11 +127,13 @@ def build(dest,previous=None):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.16.2-dev',api_version='0.17.0-dev',
+        info.update(installer_version=VERSION, core_version='0.17.0-dev',api_version='0.18.0-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
         (core / 'build_info.json').unlink()
+        css=core/'web/app.css'
+        css.write_text(css.read_text()+'\n'+(ROOT/'core/modules/equipment/emmc/style.css').read_text())
         page = core / 'web/index.html'
         help_text = registry.read(core/'modules/Settings/languages/ru.json')['orderHelp']
         page_source=re.sub(r'(<p [^>]*data-i18n="orderHelp"[^>]*>).*?</p>',
@@ -272,6 +279,35 @@ def installed_state(path):
         source = source[:source.index('def install_runtime(')]+source[source.index('BUILTIN_HASHES = {'):source.index('\nRELEASE_DESIGN = ')]
         source = source[:source.index('MAINTENANCE_HELPER = ')]+source[source.index('MAINTENANCE_BIN = '):]
         source = source[:source.index('def configure_maintenance(')]+source[source.index('def maintenance_challenge('):]
+        # Re-pin the immutable factory renderers from this verified source tree,
+        # before any previous installation is migrated. Never pin user assets.
+        tree=ast.parse(source)
+        assignment=next(node for node in tree.body if isinstance(node,ast.Assign)
+                        and any(isinstance(target,ast.Name) and target.id=='BUILTIN_HASHES'
+                                for target in node.targets))
+        previous_hashes=ast.literal_eval(assignment.value)
+        _,items,paths,issues=registry.scan(app)
+        if issues:
+            raise ValueError('invalid factory tree')
+        updated={}
+        for code,files in previous_hashes.items():
+            if code not in items:
+                if code not in ('home-putty','home-about','home-system'):
+                    raise ValueError('missing factory renderer: '+code)
+                updated[code]=files
+                continue
+            folder=paths[items[code]['permanent_id']]
+            updated[code]={}
+            for name in files:
+                asset=folder/name
+                if asset.is_symlink() or not asset.is_file():
+                    raise ValueError('missing factory renderer: '+str(asset))
+                updated[code][name]=hashlib.sha256(asset.read_bytes()).hexdigest()
+        lines=source.splitlines(keepends=True)
+        # Python 3.7 lacks end_lineno, so use the next top-level statement.
+        following=tree.body[tree.body.index(assignment)+1:]
+        suffix=''.join(lines[following[0].lineno-1:]) if following else ''
+        source=''.join(lines[:assignment.lineno-1])+'BUILTIN_HASHES = '+repr(updated)+'\n\n'+suffix
         compile(source,str(runtime),'exec')
         runtime.write_text(source)
         from layout_runtime import build_runtime

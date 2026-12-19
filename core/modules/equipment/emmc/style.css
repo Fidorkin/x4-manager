@@ -1,0 +1,14 @@
+.emmc-header{position:relative}
+.emmc-header #root-storage-total{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:.95rem;pointer-events:none}
+.emmc-body .storage-meter{width:100%;margin:0}
+.emmc-usage{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:.82rem;margin-top:8px}
+.emmc-tabs{display:flex;justify-content:flex-start;gap:0;border-bottom:1px solid currentColor;margin:16px 0 12px;overflow:auto}
+.emmc-tabs button{font:inherit;color:inherit;background:transparent;border:0;border-bottom:2px solid transparent;padding:8px 10px;white-space:nowrap;cursor:pointer;opacity:.75}
+.emmc-tabs button[aria-selected=true]{opacity:1;border-bottom-color:#2196f3;font-weight:600}
+.emmc-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.emmc-files{margin:8px 0;padding-inline-start:18px}
+.emmc-file{display:flex;align-items:flex-start;gap:8px;padding:5px 0}
+.emmc-file span{overflow-wrap:anywhere;flex:1}
+.emmc-result{font-size:.85rem;overflow-wrap:anywhere}
+.emmc-ok{color:#4caf50}.emmc-error{color:#e57373}
+.emmc-delete{color:#e57373}

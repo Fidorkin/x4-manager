@@ -16,6 +16,7 @@ sys.path.insert(0,str(UPDATER))
 import components as c
 import catalog
 import user_backups
+import emmc_actions
 import http.client
 
 
@@ -118,6 +119,15 @@ def handle(handler,guard,lock):
         p.require_no_user_restore(APP)
         command = handler.headers.get('X-X4-Action','')
         length = int(handler.headers.get('Content-Length','0'))
+        if command in emmc_actions.ACTIONS:
+            if not 0<length<=8192:
+                raise ValueError('Invalid request')
+            body=json.loads(handler.rfile.read(length))
+            with lock, (p.storage(APP,'temp')/'.lock').open('a') as fd:
+                fcntl.flock(fd,fcntl.LOCK_EX)
+                p.require_no_user_restore(APP)
+                result=emmc_actions.handle(APP,command,body)
+            return handler._send_json(200,result)
         if command in user_backups.ACTIONS:
             return user_backups.handle(handler,APP,command,length,lock)
         if command in ('release-mode','release-list','release-apply'):

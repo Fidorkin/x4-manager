@@ -43,6 +43,18 @@ for name in ['index.html','app.js']:
         self.assertIn('system-klipper',page.split('data-view="'+r.alias(uid)+'"')[1].split('</section>')[0])
         subprocess.check_call(['node','--check',str(self.app/'app.js')])
 
+    def test_emmc_real_renderer(self):
+        code = """import runtime_paths,manager_cards as m, pathlib,portable
+root=pathlib.Path.cwd().parent
+assert not portable.snapshot(root,m.BUILTIN_HASHES)[3]
+js=m.render_interface.render(pathlib.Path('web/app.js').absolute(),m.BUILTIN_HASHES)
+html=m.render_interface.render(pathlib.Path('web/index.html').absolute(),m.BUILTIN_HASHES)
+assert b'emmc-delete' in js and b'data-emmc-tab="clean"' in html
+(root/'rendered.js').write_bytes(js)
+"""
+        subprocess.check_call([sys.executable,'-c',code],cwd=str(self.app/'core'))
+        subprocess.check_call(['node','--check',str(self.app/'rendered.js')])
+
     def test_favorites(self):
         target=self.mods/'Печать'
         target.mkdir()
@@ -61,10 +73,15 @@ for name in ['index.html','app.js']:
         self.assertNotIn('На телефоне используйте стрелки',(self.app/'core/web/index.html').read_text())
 
     def test_history(self):
-        for item in r.scan(self.app)[1].values():
+        for code,item in r.scan(self.app)[1].items():
             self.assertEqual(item['history'][0]['version'],item['version'])
-            self.assertEqual(item['history'][0]['dateKind'],'migration')
-            self.assertEqual(item['history'][0]['date'],'2026-12-14')
+            if code in ('equipment-emmc','system-diagnostics'):
+                self.assertEqual(item['history'][0]['date'],'2026-12-19')
+                self.assertNotEqual(item['history'][0].get('dateKind'),'migration')
+                self.assertEqual(item['history'][-1]['date'],'2026-12-14')
+            else:
+                self.assertEqual(item['history'][0]['dateKind'],'migration')
+                self.assertEqual(item['history'][0]['date'],'2026-12-14')
         self.src.rename(self.mods/'equipment/Renamed')
         js=self.app/'rendered.js'
         js.write_bytes(r.render(self.app/'core/web/app.js',{}))
