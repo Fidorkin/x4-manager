@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.34.0-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Подтверждение в предпросмотре, другой принтер и цвета модели.",
+      "en": "Preview confirmation, other printer and model colors."
+    }
+  },
+  {
     "version": "0.33.0-dev",
     "date": "2026-12-19",
     "notes": {

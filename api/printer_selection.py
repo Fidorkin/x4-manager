@@ -11,7 +11,11 @@ PROFILE_DIR = Path(__file__).with_name("printer_profiles")
 MAX_RESPONSE = 2 * 1024 * 1024
 
 def profiles():
-    return [p.read(path) for path in sorted(PROFILE_DIR.glob("*.json"))]
+    entries = [p.read(path) for path in sorted(PROFILE_DIR.glob("*.json"))]
+    for entry in entries:
+        entry["models"].append({"id":"other","name":"Other model"})
+    entries.append({"manufacturer":{"id":"other","name":"Other"},"models":[{"id":"other","name":"Other model"}]})
+    return entries
 
 def detect(z, entries):
     if type(z) not in (int, float) or z <= 0 or z > 1e9 or not math.isfinite(z):
@@ -19,7 +23,9 @@ def detect(z, entries):
     matches = []
     for profile in entries:
         for model in profile["models"]:
-            rule = model["z_max"]
+            rule = model.get("z_max")
+            if not rule:
+                continue
             if (("gt" not in rule or z > rule["gt"]) and
                 ("lte" not in rule or z <= rule["lte"])):
                 matches.append({"manufacturer": profile["manufacturer"]["id"], "model": model["id"]})
@@ -60,7 +66,7 @@ def state(app, entries=None):
             raise ValueError("Invalid saved printer selection")
     z = read_z()
     detected = detect(z, entries)
-    status = "unselected" if selected is None else "unknown" if detected is None else "match" if selected == detected else "mismatch"
+    status = "unselected" if selected is None else "other" if selected["model"] == "other" else "unknown" if detected is None else "match" if selected == detected else "mismatch"
     return dict(profiles=entries, selected=selected, detected=detected, z_max=z, status=status)
 
 def handle(handler, lock, save=False):

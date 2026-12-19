@@ -49,6 +49,13 @@ with patch.object(model,'read_z',return_value=260) as z:
     z.return_value=None
     assert call()[1]['status']=='unknown'
     assert call()[1]['selected']['model']=='x4-pro'
+    assert call('POST',dict(selection,manufacturer='other',model='x4-pro'))[0]==409
+    assert call('POST',dict(selection,model='other'))[1]['status']=='other'
+    assert call('POST',dict(selection,manufacturer='other',model='other'))[1]['status']=='other'
+    assert call()[1]['selected']=={'manufacturer':'other','model':'other'}
+    z.return_value=260
+    assert call()[1]['status']=='other'
+    assert call('POST',selection)[1]['status']=='match'
 http.shutdown()
 """
                 subprocess.run([sys.executable,'-B','-c',script],cwd=str(app/'core'),check=True)

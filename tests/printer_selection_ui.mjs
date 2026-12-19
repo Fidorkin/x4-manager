@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {runInNewContext} from "node:vm";
 const code=readFileSync(process.argv[2],"utf8");
-const profile={manufacturer:{id:"artillery",name:"Artillery"},models:[{id:"x4-pro",name:"Sidewinder X4 Pro"},{id:"x4-plus",name:"Sidewinder X4 Plus"}]};
+const profile={manufacturer:{id:"artillery",name:"Artillery"},models:[{id:"x4-pro",name:"Sidewinder X4 Pro"},{id:"x4-plus",name:"Sidewinder X4 Plus"},{id:"other",name:"Other model"}]};
+const other={manufacturer:{id:"other",name:"Other"},models:[{id:"other",name:"Other model"}]};
 let selected=null, detected={manufacturer:"artillery",model:"x4-pro"}, z=260;
 const elements=[], handlers={};
 function el(tag){
@@ -21,16 +22,20 @@ const location={hash:"#system"};
 async function fetch(url,options){
   assert.equal(url,"/api/printer-model");
   if(options?.method==="POST"){let body=JSON.parse(options.body);assert.equal(body.confirm,true);selected={manufacturer:body.manufacturer,model:body.model};}
-  const status=!selected?"unselected":!detected?"unknown":selected.model===detected.model?"match":"mismatch";
-  return {ok:true,json:async()=>({profiles:[profile],selected,detected,z_max:z,status})};
+  const status=!selected?"unselected":selected.model==="other"?"other":!detected?"unknown":selected.model===detected.model?"match":"mismatch";
+  return {ok:true,json:async()=>({profiles:[profile,other],selected,detected,z_max:z,status})};
 }
 runInNewContext(code,{document,location,fetch,window:{addEventListener:(k,fn)=>handlers[k]=fn},MutationObserver:class{observe(){}}});
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 await tick();
-const header=elements.find(e=>e.className==="printer-model-title"), picker=elements.find(e=>e.id==="printer-model-picker"), maker=elements.find(e=>e.id==="printer-manufacturer"), model=elements.find(e=>e.id==="printer-model"), form=elements.find(e=>e.tagName==="FORM");
+const header=elements.find(e=>e.className==="printer-model-title"), picker=elements.find(e=>e.id==="printer-model-picker"), maker=elements.find(e=>e.id==="printer-manufacturer"), model=elements.find(e=>e.id==="printer-model"), confirm=elements.find(e=>e.className==="secondary-button");
+assert.equal(confirm.type,"button");assert.ok(!elements.some(e=>e.tagName==="FORM"));
 assert.equal(location.hash,"#home");assert.equal(picker.hidden,false);assert.equal(maker.value,"artillery");assert.equal(model.value,"x4-pro");
-form.onsubmit({preventDefault(){}});await tick();assert.equal(picker.hidden,true);assert.equal(header.textContent,"Artillery Sidewinder X4 Pro");assert.equal(diagnostic.value,"x4-pro");assert.equal(header["printer-model-warning"],false);
+confirm.onclick();await tick();assert.equal(picker.hidden,true);assert.equal(header.textContent,"Artillery Sidewinder X4 Pro");assert.equal(diagnostic.value,"x4-pro");assert.equal(header["printer-model-warning"],false);assert.equal(header["printer-model-match"],true);
 detected={manufacturer:"artillery",model:"x4-plus"};z=400;handlers.visibilitychange();await tick();assert.equal(header["printer-model-warning"],true);assert.equal(header.textContent,"Artillery Sidewinder X4 Pro");assert.equal(picker.hidden,true);assert.equal(diagnostic.value,"");
-location.hash="#system";header.onclick();assert.equal(location.hash,"#home");assert.equal(picker.hidden,false);model.value="x4-plus";form.onsubmit({preventDefault(){}});await tick();assert.equal(header["printer-model-warning"],false);
+location.hash="#system";header.onclick();assert.equal(location.hash,"#home");assert.equal(picker.hidden,false);model.value="x4-plus";confirm.onclick();await tick();assert.equal(header["printer-model-warning"],false);
 detected=null;z=null;handlers.visibilitychange();await tick();assert.equal(header["printer-model-warning"],true);assert.equal(header.textContent,"Artillery Sidewinder X4 Plus");
-console.log("First selection, confirmation, mismatch, reselect, missing data and header navigation OK");
+header.onclick();maker.value="other";maker.onchange();assert.equal(model.value,"other");confirm.onclick();await tick();
+assert.equal(header.textContent,"Другой принтер");assert.equal(header["printer-model-other"],true);assert.equal(header["printer-model-warning"],false);assert.equal(diagnostic.value,"");
+header.onclick();maker.value="artillery";maker.onchange();model.value="other";confirm.onclick();await tick();assert.equal(header["printer-model-other"],true);
+console.log("Direct click, first selection, match, mismatch, missing data, other manufacturer/model and header navigation OK");
