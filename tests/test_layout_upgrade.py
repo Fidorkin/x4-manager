@@ -92,3 +92,42 @@ class Upgrade(unittest.TestCase):
                     u.SUDOERS.write_text('changed')
                     with self.assertRaises(ValueError):
                         run()
+
+    def test_emmc_privilege_transaction(self):
+        for failure in ('helper','policy','changes.json',None):
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as work:
+                root=Path(work)
+                helper=root/'helper'
+                with patch.multiple(u,HELPER=str(helper),SUDOERS=root/'policy',SERVICE=root/'unit',
+                                    RULE=root/'ufw',LEDGER=root/'changes.json',idle=lambda:None,
+                                    run=lambda *a,**k:None),patch.multiple(provision,HELPER_TEXT='new',EMMC_PERMISSION=True):
+                    helper.write_text('old')
+                    u.SERVICE.write_text('unit')
+                    old_policy=provision.sudo_policy(u)
+                    u.SUDOERS.write_bytes(old_policy)
+                    with patch.object(u,'SERVICE_HASH',u.digest(u.SERVICE)):
+                        u.record()
+                        original=u.LEDGER.read_bytes()
+                        write=provision.durable_write
+                        fired=[]
+                        def fail(path,data,mode):
+                            if path.name==failure and not fired:
+                                fired.append(True)
+                                raise OSError('disk error')
+                            return write(path,data,mode)
+                        if failure:
+                            with patch.object(provision,'durable_write',side_effect=fail):
+                                with self.assertRaises(OSError):
+                                    provision.upgrade_helper(u,owner=os.geteuid())
+                            self.assertEqual(helper.read_text(),'old')
+                            self.assertEqual(u.SUDOERS.read_bytes(),old_policy)
+                            self.assertEqual(u.LEDGER.read_bytes(),original)
+                            self.assertFalse((root/'helper_upgrade.json').exists())
+                        provision.upgrade_helper(u,owner=os.geteuid())
+                        self.assertEqual(u.SUDOERS.read_bytes(),provision.sudo_policy(u,True))
+                        self.assertIn(b' emmc-cleanup',u.SUDOERS.read_bytes())
+                        u.verify()
+                        with patch.object(provision,'EMMC_PERMISSION',False):
+                            provision.upgrade_helper(u,owner=os.geteuid())
+                        self.assertEqual(u.SUDOERS.read_bytes(),old_policy)
+                        u.verify()

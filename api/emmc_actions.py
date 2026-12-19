@@ -1,6 +1,8 @@
 """Authenticated local API for cleanup inventory and confirmed operations."""
 from datetime import datetime, timezone
 import json
+import os
+import stat
 import subprocess
 
 from emmc_catalog import refresh, verify, LIMIT, PolicyError
@@ -8,9 +10,10 @@ from emmc_cleanup import scan, debian_version
 from emmc_executor import validate_selection
 from emmc_trust import TRUSTED_KEYS
 import printer_selection
+import emmc_diagnostics
 import portable as p
 
-ACTIONS = ('emmc-check', 'emmc-delete')
+ACTIONS = ('emmc-check', 'emmc-delete', 'emmc-diagnose')
 HELPER = '/usr/local/sbin/x4-manager-maintenance'
 
 
@@ -30,12 +33,29 @@ def context(app):
     return version,model,policy,status
 
 
+def maintenance_available():
+    try:
+        info=os.lstat(HELPER)
+        if not stat.S_ISREG(info.st_mode) or info.st_uid!=0 or info.st_mode&0o022:
+            return False
+        result=subprocess.run(['/usr/bin/sudo','-n','-l',HELPER,'emmc-cleanup'],
+                              cwd='/',stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL,timeout=3)
+        return result.returncode==0
+    except (OSError,subprocess.TimeoutExpired):
+        return False
+
+
 def check(app):
     version,model,policy,status=context(app)
     rows=scan(policy,version,model) if policy is not None else []
+    can_delete=status in ('fresh','offline') and bool(rows)
+    if can_delete and not maintenance_available():
+        status='maintenance_unavailable'
+        can_delete=False
     return dict(status=status,revision=policy['revision'] if policy else None,
                 checked_at=datetime.now(timezone.utc).isoformat(),
-                files=rows,can_delete=status in ('fresh','offline') and bool(rows))
+                files=rows,can_delete=can_delete)
 
 
 def delete(app,body):
@@ -48,6 +68,8 @@ def delete(app,body):
     if body['revision']!=policy['revision']:
         raise ValueError('catalog_changed')
     validate_selection(body['selection'],policy,version,model)
+    if not maintenance_available():
+        raise ValueError('maintenance_unavailable')
     path=p.storage(app,'data')/'emmc-cleanup-catalog.json'
     if path.is_symlink() or not path.is_file():
         raise ValueError('invalid_catalog')
@@ -79,6 +101,10 @@ def handle(app,command,body):
         if body:
             raise ValueError('invalid_request')
         return check(app)
+    if command=='emmc-diagnose':
+        if body:
+            raise ValueError('invalid_request')
+        return emmc_diagnostics.inspect()
     if command=='emmc-delete':
         return delete(app,body)
     raise ValueError('invalid_request')

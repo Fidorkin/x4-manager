@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.4-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Реальная диагностика eMMC и проверка свободной области рядом с корневым разделом.",
+      "en": "Real eMMC diagnostics and adjacent root partition space check."
+    }
+  },
+  {
     "version": "0.2.3-dev",
     "date": "2026-12-19",
     "notes": {

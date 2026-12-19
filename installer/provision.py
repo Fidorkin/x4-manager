@@ -12,6 +12,7 @@ import time
 # The builder embeds the exact unit and helper checked in the distribution.
 SERVICE_TEXT = None
 HELPER_TEXT = None
+EMMC_PERMISSION = False
 
 
 def service_ready(host,version):
@@ -56,6 +57,14 @@ def check_system(u):
     u.idle()
 
 
+def sudo_policy(u,emmc=False):
+    commands=[u.HELPER+' uninstall '+str(n) for n in range(1,8)]
+    if emmc:
+        # Exact argument string; no wildcards, arbitrary paths or shells.
+        commands.append(u.HELPER+' emmc-cleanup')
+    return ('mks ALL=(root) NOPASSWD: '+', '.join(commands)+'\n').encode()
+
+
 def install_system(u,host,version):
     check_system(u)
     written={}
@@ -71,8 +80,7 @@ def install_system(u,host,version):
     try:
         create(u.SERVICE,SERVICE_TEXT,0o644)
         create(Path(u.HELPER),HELPER_TEXT,0o755)
-        commands=[u.HELPER+' uninstall '+str(n) for n in range(1,8)]
-        policy='mks ALL=(root) NOPASSWD: '+', '.join(commands)+'\n'
+        policy=sudo_policy(u,EMMC_PERMISSION).decode()
         u.run('/usr/sbin/visudo','-cf','-',input=policy,text=True)
         create(u.SUDOERS,policy,0o440)
         u.run('systemctl','daemon-reload')
@@ -164,12 +172,23 @@ def upgrade_helper(u,check=False,owner=0):
         original=base64.b64decode(saved['helper'],validate=True)
         receipt=base64.b64decode(saved['ledger'],validate=True)
         old=json.loads(receipt)
+        # Journals from older releases did not touch sudoers. Recover either
+        # form, but reject unknown manual changes rather than overwrite them.
+        policy=(base64.b64decode(saved['sudoers'],validate=True)
+                if 'sudoers' in saved else trusted(u.SUDOERS,owner))
+        policy_hash=hashlib.sha256(policy).hexdigest()
         if (hashlib.sha256(original).hexdigest()!=old[str(helper)]
+                or policy_hash!=old[str(u.SUDOERS)]
                 or u.digest(helper) not in (old[str(helper)],saved['candidate'])
+                or u.digest(u.SUDOERS) not in (policy_hash,saved.get('next_sudoers',policy_hash))
                 or u.digest(u.LEDGER) not in (hashlib.sha256(receipt).hexdigest(),saved['next_ledger'])
-                or u.digest(u.SERVICE)!=old[str(u.SERVICE)] or u.digest(u.SUDOERS)!=old[str(u.SUDOERS)]
+                or u.digest(u.SERVICE)!=old[str(u.SERVICE)]
                 or (json.loads(u.RULE.read_text()) if u.RULE.exists() else None)!=old['firewall']):
             raise ValueError('Integration changed during helper recovery')
+        # Restore permission before helper; verification blocks mismatched
+        # intermediate states. Do not write old-format unchanged sudoers.
+        if u.digest(u.SUDOERS)!=policy_hash:
+            durable_write(u.SUDOERS,policy,0o440)
         durable_write(helper,original,saved['mode'])
         durable_write(u.LEDGER,receipt,0o600)
         u.verify()
@@ -183,21 +202,36 @@ def upgrade_helper(u,check=False,owner=0):
     u.verify()
     body=HELPER_TEXT.encode()
     digest=hashlib.sha256(body).hexdigest()
-    if check or u.digest(helper)==digest:
+    old_policy=trusted(u.SUDOERS,owner)
+    policy=sudo_policy(u,EMMC_PERMISSION)
+    # Only the two exact Manager-generated policies may be replaced.
+    # Older owned policies are left untouched when no new permission is needed.
+    if old_policy not in (sudo_policy(u),sudo_policy(u,True)):
+        if EMMC_PERMISSION:
+            raise ValueError('Unrecognized Manager sudoers policy')
+        policy=old_policy
+    if check or (u.digest(helper)==digest and policy==old_policy):
         return
+    if policy!=old_policy:
+        u.run('/usr/sbin/visudo','-cf','-',input=policy.decode(),text=True)
     u.idle()
     old=trusted(helper,owner)
     ledger=trusted(u.LEDGER,owner)
     receipt=json.loads(ledger)
     receipt[str(helper)]=digest
+    policy_hash=hashlib.sha256(policy).hexdigest()
+    receipt[str(u.SUDOERS)]=policy_hash
     new=json.dumps(receipt).encode()
     saved=dict(helper=base64.b64encode(old).decode(),ledger=base64.b64encode(ledger).decode(),
+               sudoers=base64.b64encode(old_policy).decode(),next_sudoers=policy_hash,
                candidate=digest,mode=helper.stat().st_mode&0o777,
                next_ledger=hashlib.sha256(new).hexdigest())
     durable_write(journal,json.dumps(saved).encode(),0o600)
     try:
         u.verify()
         durable_write(helper,body,0o755)
+        if policy!=old_policy:
+            durable_write(u.SUDOERS,policy,0o440)
         durable_write(u.LEDGER,new,0o600)
         u.verify()
     except BaseException:

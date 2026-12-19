@@ -37,6 +37,7 @@
       unconfigured:label("Каталог очистки ещё не настроен.","Cleanup catalog not configured."),
       printer_or_os_unknown:label("Подтвердите модель принтера и поддерживаемый Debian.","Confirm the printer model and supported Debian."),
       unavailable:label("Нет проверенного каталога очистки.","No verified cleanup catalog."),
+      maintenance_unavailable:label("Защищённое разрешение на очистку не настроено.","Protected cleanup permission is not configured."),
       invalid_catalog:label("Подпись каталога не подтверждена.","Catalog signature not verified."),
       stale:label("Сервер недоступен. Удаление заблокировано до проверки каталога.","Server unavailable. Deletion blocked until catalog is verified."),
       offline:label("Используется сохранённый проверенный каталог.","Using the saved verified catalog.")
@@ -45,7 +46,7 @@
       if(busy)return;busy=true;checked=null;selected.clear();opened=false;results=[];feedback="";render();
       try{
         if(active==="clean")checked=await request("emmc-check");
-        else checked={checked_at:new Date().toISOString()};
+        else checked=await request("emmc-diagnose");
       }catch{feedback=label("Проверка не выполнена.","Check failed.");}
       finally{busy=false;render();}
     }
@@ -97,10 +98,34 @@
             }
           }
         }else if(active==="expand"){
-          panel.append(el("p",label("Физический объём eMMC и возможность расширения ещё не подтверждены.","Physical eMMC capacity and expansion eligibility are not yet verified."),"emmc-result"));
+          const status={
+            unconfirmed:label("Физический накопитель или таблица разделов не подтверждены.","Physical device or partition layout not verified."),
+            partition_table_check_required:label("Есть свободная область рядом с разделом. Требуется проверка таблицы разделов перед расширением.","There is adjacent space. The partition table must be verified before expansion."),
+            no_adjacent_space:label("Нет свободной области после раздела.","No free space immediately after the partition."),
+            unsupported_or_readonly:label("Неподдерживаемая файловая система или режим только чтения.","Unsupported filesystem or read-only mode.")
+          }[checked.expansion_status];
+          const items=[[label("Физический объём","Physical capacity"),formatStorageBytes(checked.physical_bytes)],
+            [label("Объём раздела","Partition size"),formatStorageBytes(checked.partition_bytes)],
+            [label("Объём файловой системы","Filesystem capacity"),formatStorageBytes(checked.filesystem_bytes)],
+            [label("Свободная область после раздела","Adjacent raw space"),formatStorageBytes(checked.adjacent_bytes)]];
+          items.forEach(([name,value])=>panel.append(el("p",name+": "+value,"emmc-result")));
+          if(status)panel.append(el("p",status,"emmc-result"));
         }else{
-          const storage=lastRootFilesystem;
-          const items=[[label("Раздел","Mount point"),storage?.mountpoint||"—"],[label("Объём раздела","Partition size"),formatStorageBytes(storage?.total_bytes)],[label("Свободно","Free"),formatStorageBytes(storage?.available_bytes)],[label("Физический накопитель","Physical device"),label("Не подтверждён","Not verified")]];
+          const unknown=label("Нет данных","Unavailable"),notChecked=label("Не проверено","Not checked");
+          const items=[
+            [label("Производитель (ID)","Manufacturer ID"),checked.manufacturer_id||unknown],
+            [label("Модель","Model"),checked.model||unknown],
+            [label("Устройство","Device"),checked.device||unknown],
+            [label("Раздел","Partition"),checked.partition||unknown],
+            [label("Физический объём","Physical capacity"),formatStorageBytes(checked.physical_bytes)],
+            [label("Объём раздела","Partition size"),formatStorageBytes(checked.partition_bytes)],
+            [label("Файловая система","Filesystem"),checked.filesystem||unknown],
+            [label("Состояние файловой системы","Filesystem health"),notChecked],
+            [label("Износ памяти (код A / B)","Memory wear (A / B code)"),checked.wear_raw||unknown],
+            [label("Резервные блоки (код pre-EOL)","Spare blocks (pre-EOL code)"),checked.pre_eol_raw||unknown],
+            [label("Ошибки накопителя","Storage errors"),notChecked],
+            [label("Режим записи","Access mode"),checked.read_only===true?label("Только чтение","Read-only"):checked.read_only===false?label("Чтение и запись","Read-write"):unknown]
+          ];
           items.forEach(([name,value])=>panel.append(el("p",name+": "+value,"emmc-result")));
         }
       }
