@@ -50,6 +50,21 @@
       }catch{feedback=label("Проверка не выполнена.","Check failed.");}
       finally{busy=false;render();}
     }
+    async function expand(){
+      if(busy||!checked?.can_expand||!checked.plan?.plan_id)return;
+      if(!window.confirm(label("Подтверждаю, что есть полная резервная копия eMMC на другом носителе. Расширить накопитель? Не выключайте принтер во время операции.","I have a complete eMMC backup on another device. Expand the storage? Do not power off the printer during the operation.")))return;
+      const planId=checked.plan.plan_id;
+      busy=true;feedback="";checked=null;render();
+      try{
+        const answer=await request("emmc-expand",{confirm:true,backup_confirmed:true,plan_id:planId});
+        if(answer.status!=="complete"){
+          feedback=label("Расширение не подтверждено. Повторите проверку состояния; не запускайте операцию вслепую. Копия таблицы: ","Expansion not verified. Check status again; do not retry blindly. Table backup: ")+(answer.backup||"—");
+        }else{
+          if(typeof refreshSystem==="function")refreshSystem();
+        }
+      }catch{feedback=label("Результат не подтверждён. Повторите проверку состояния.","Result not verified. Check status again.");}
+      finally{busy=false;render();}
+    }
     async function remove(){
       if(busy||!checked?.can_delete||!selected.size)return;
       if(!window.confirm(label("Удалить выбранные файлы безвозвратно?","Permanently delete selected files?")))return;
@@ -68,6 +83,10 @@
       panel.replaceChildren();
       const actions=el("div","","emmc-actions");
       const checkButton=btn(label("Проверить состояние","Check status"),check);checkButton.disabled=busy;actions.append(checkButton);
+      if(active==="expand"&&checked?.can_expand){
+        const expandButton=btn(label("Расширить","Expand"),expand);
+        expandButton.disabled=busy;actions.append(expandButton);
+      }
       if(active==="clean"&&checked?.can_delete&&checked.files.length){
         const removeButton=btn(label("Удалить безвозвратно","Delete permanently"),remove);
         removeButton.classList.add("emmc-delete");removeButton.disabled=busy||!selected.size;actions.append(removeButton);
@@ -111,7 +130,7 @@
           items.forEach(([name,value])=>panel.append(el("p",name+": "+value,"emmc-result")));
           if(status&&!["verified_plan","nothing_to_expand"].includes(checked.plan_status))panel.append(el("p",status,"emmc-result"));
           const planStatus={
-            verified_plan:label("План расширения проверен. Выполнение пока не разрешено.","Expansion plan verified. Execution is not enabled yet."),
+            verified_plan:checked.can_expand?label("Расширение доступно после подтверждения резервной копии.","Expansion is available after confirming a backup."):label("План проверен. Разрешение на выполнение отсутствует.","Plan verified. Execution permission unavailable."),
             nothing_to_expand:label("Расширение не требуется.","No expansion needed."),
             maintenance_unavailable:label("Разрешение на проверку таблицы разделов не настроено.","Partition-table inspection permission is not configured."),
             printer_or_os_unknown:label("Подтвердите модель принтера и поддерживаемый Debian.","Confirm the printer model and supported Debian."),

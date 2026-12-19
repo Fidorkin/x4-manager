@@ -13,7 +13,7 @@ import printer_selection
 import emmc_diagnostics
 import portable as p
 
-ACTIONS = ('emmc-check', 'emmc-delete', 'emmc-diagnose', 'emmc-expansion-check')
+ACTIONS = ('emmc-check', 'emmc-delete', 'emmc-diagnose', 'emmc-expansion-check', 'emmc-expand')
 HELPER = '/usr/local/sbin/x4-manager-maintenance'
 
 
@@ -34,7 +34,7 @@ def context(app):
 
 
 def maintenance_available(action='emmc-cleanup'):
-    if action not in ('emmc-cleanup','emmc-expansion-check'):
+    if action not in ('emmc-cleanup','emmc-expansion-check','emmc-expand'):
         return False
     try:
         info=os.lstat(HELPER)
@@ -112,9 +112,35 @@ def expansion_check(app):
         result=json.loads(completed.stdout)
         if not isinstance(result,dict) or result.get('can_expand') is not False:
             raise ValueError('invalid_plan')
+        result['can_expand']=(result.get('plan_status')=='verified_plan' and bool(result.get('plan'))
+                              and maintenance_available('emmc-expand'))
         return result
     except (OSError,ValueError,subprocess.TimeoutExpired):
         return dict(report,plan_status='check_failed',plan=None)
+
+
+def expand(app,body):
+    if (set(body)!={'confirm','backup_confirmed','plan_id'} or body['confirm'] is not True
+            or body['backup_confirmed'] is not True or not isinstance(body['plan_id'],str)):
+        raise ValueError('explicit_backup_confirmation_required')
+    state=printer_selection.state(app)
+    if debian_version() is None or state['status']!='match' or state['selected']['manufacturer']!='artillery':
+        raise ValueError('printer_or_os_unknown')
+    if not maintenance_available('emmc-expand'):
+        raise ValueError('maintenance_unavailable')
+    try:
+        # Never kill a running partition writer on a client timeout.
+        completed=subprocess.run(['/usr/bin/sudo','-n',HELPER,'emmc-expand'],cwd='/',
+                                 input=json.dumps(body).encode(),stdout=subprocess.PIPE,
+                                 stderr=subprocess.PIPE)
+        if completed.returncode or len(completed.stdout)>262144:
+            raise RuntimeError('expansion_failed_recheck')
+        result=json.loads(completed.stdout)
+        if not isinstance(result,dict) or result.get('status') not in ('complete','needs_recheck'):
+            raise RuntimeError('expansion_failed_recheck')
+        return result
+    except (OSError,ValueError) as err:
+        raise RuntimeError('expansion_failed_recheck') from err
 
 
 def handle(app,command,body):
@@ -132,6 +158,8 @@ def handle(app,command,body):
         if body:
             raise ValueError('invalid_request')
         return expansion_check(app)
+    if command=='emmc-expand':
+        return expand(app,body)
     if command=='emmc-delete':
         return delete(app,body)
     raise ValueError('invalid_request')

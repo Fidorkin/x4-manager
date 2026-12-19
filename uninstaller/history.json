@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.14.0-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Защищённое выполнение расширения eMMC, журнал и копия таблицы разделов.",
+      "en": "Protected eMMC expansion, journal and partition table backup."
+    }
+  },
+  {
     "version": "0.13.0-dev",
     "date": "2026-12-19",
     "notes": {

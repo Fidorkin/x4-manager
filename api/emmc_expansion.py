@@ -58,7 +58,7 @@ def run_readonly(name,*args):
             raise PlanError('growpart_no_space')
         raise PlanError('tool_failed_'+name)
     try:
-        return result.stdout.decode('utf-8')
+        return (result.stdout+(b"\n"+result.stderr if name=="growpart" else b"")).decode('utf-8')
     except UnicodeError as err:
         raise PlanError('tool_output_invalid') from err
 
@@ -136,7 +136,7 @@ def filesystem_size(raw):
 
 def dryrun_size(output,number,current,maximum):
     pattern=(r'(?m)^CHANGE[ D]*:\s*partition=(\d+)\s+start=(\d+)\s+'
-             r'old:\s*size=(\d+)\s+end=(\d+)\s+new:\s*size=(\d+)\s+end=(\d+)\s*$')
+             r'old:\s*size=(\d+)\s+end=(\d+)\s+new:\s*size=(\d+)[,\s]+end=(\d+)\s*$')
     found=re.findall(pattern,output)
     if len(found)!=1:
         raise PlanError('unrecognized_growpart_plan')
@@ -198,7 +198,9 @@ def plan(diagnostic=None,runner=run_readonly,check_device=device_node,find_tool=
                         'partition_number':number,'start_sector':current['start'],
                         'old_partition_bytes':old_bytes,'target_partition_bytes':target*SECTOR,
                         'actual_filesystem_bytes':actual_fs,'partition_table_sha256':
-                        hashlib.sha256(json.dumps(table,sort_keys=True).encode()).hexdigest()}
+                        hashlib.sha256(json.dumps(table,sort_keys=True).encode()).hexdigest(),
+                        'disk_dev':diagnostic['disk_dev'],'partition_dev':diagnostic['partition_dev']}
+        result['plan']['plan_id']=hashlib.sha256(json.dumps(result['plan'],sort_keys=True).encode()).hexdigest()
     except (PlanError,OSError,KeyError,TypeError,ValueError) as err:
         result['plan_status']=str(err) if isinstance(err,PlanError) else 'not_verified'
     return result

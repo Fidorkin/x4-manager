@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.6-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Расширение после проверки плана и подтверждения полной резервной копии.",
+      "en": "Expansion after plan validation and full backup confirmation."
+    }
+  },
+  {
     "version": "0.2.5-dev",
     "date": "2026-12-19",
     "notes": {

@@ -190,6 +190,47 @@ def runtime_cleanup(action):
                    input=RUNTIME_SOURCE.encode(),check=True,cwd='/')
 
 
+def validate_emmc_backups(strict=False,owner=None):
+    """Validate all expansion journals before allowing retention or removal."""
+    allowed={'table.sfdisk','table.json','plan.json','prepared.json',
+             'partition_started.json','partition_verified.json',
+             'filesystem_started.json','complete.json','needs_recheck.json'}
+    owner=os.geteuid() if owner is None else owner
+    directory=LEDGER.parent
+    if not directory.exists() and not directory.is_symlink():
+        return []
+    info=directory.lstat()
+    if (directory.resolve()!=directory or not stat.S_ISDIR(info.st_mode)
+            or info.st_uid!=owner or info.st_mode&0o077):
+        raise ValueError('Unsafe eMMC backup parent')
+    result=[]
+    for folder in directory.iterdir():
+        if not folder.name.startswith('emmc-expansion-'):
+            if strict:
+                raise ValueError('Unexpected integration directory content')
+            continue
+        info=folder.lstat()
+        if (not re.fullmatch(r'emmc-expansion-[a-z0-9_]{8}',folder.name)
+                or not stat.S_ISDIR(info.st_mode) or info.st_uid!=owner or info.st_mode&0o077):
+            raise ValueError('Unexpected eMMC backup directory')
+        children=list(folder.iterdir())
+        for file in children:
+            item=file.lstat()
+            if (file.name not in allowed or not stat.S_ISREG(item.st_mode)
+                    or item.st_uid!=owner or item.st_nlink!=1 or item.st_mode&0o077):
+                raise ValueError('Unexpected eMMC backup file')
+        result.append((folder,children))
+    return result
+
+
+def remove_emmc_backups():
+    """Only explicit backup removal clears root-owned expansion journals."""
+    for folder,children in validate_emmc_backups():
+        for file in children:
+            file.unlink()
+        folder.rmdir()
+
+
 def cleanup_locked(mask):
     if (ROOT/".x4-switch.json").exists() or (ROOT/".x4-switch.json").is_symlink():
         raise ValueError("Finish the pending application switch first")
@@ -215,6 +256,7 @@ def cleanup_locked(mask):
             if path.name.startswith("x4-manager-test-install-kit-"):
                 remove(path)
     if mask & 4:
+        remove_emmc_backups()
         runtime_cleanup("snapshots" if mask & 1 else "backups")
         for path in ROOT.glob(".app-backup.*"):
             remove(path)
@@ -265,6 +307,8 @@ def emmc_maintenance(action):
             sys.modules['emmc_privileged'].main(idle)
         elif action=='emmc-expansion-check':
             sys.modules['emmc_privileged'].expansion_check(idle)
+        elif action=='emmc-expand':
+            sys.modules['emmc_privileged'].expansion_apply(idle)
         else:
             raise ValueError('Unknown eMMC maintenance action')
     finally:
@@ -288,7 +332,7 @@ def main():
                 "--on-active=4s", HELPER, "apply", sys.argv[2])
         else:
             cleanup(int(sys.argv[2]))
-    elif action in ("emmc-cleanup","emmc-expansion-check") and len(sys.argv) == 2:
+    elif action in ("emmc-cleanup","emmc-expansion-check","emmc-expand") and len(sys.argv) == 2:
         emmc_maintenance(action)
     elif action == "repair-rdp" and len(sys.argv) == 2:
         run("/bin/bash", "-c", RDP_SCRIPT)

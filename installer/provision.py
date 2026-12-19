@@ -41,10 +41,21 @@ def service_ready(host,version):
 
 
 def check_system(u):
-    for path in (u.SERVICE,u.SUDOERS,Path(u.HELPER),u.RULE.parent,
+    for path in (u.SERVICE,u.SUDOERS,Path(u.HELPER),
                  u.SERVICE.parent/'multi-user.target.wants'/u.UNIT):
         if path.exists() or path.is_symlink():
             raise FileExistsError(str(path))
+    if u.RULE.parent.exists() or u.RULE.parent.is_symlink():
+        import stat
+        directory=u.RULE.parent
+        info=directory.lstat()
+        if (directory.resolve()!=directory or not stat.S_ISDIR(info.st_mode)
+                or info.st_uid!=0 or info.st_mode&0o077):
+            raise FileExistsError(str(directory))
+        # The unprivileged preflight cannot list root-private backups.
+        # The privileged install repeats this check before writing anything.
+        if os.geteuid()==0 and not u.validate_emmc_backups(strict=True):
+            raise FileExistsError(str(directory))
     state=u.run('systemctl','show','-p','LoadState','--value',u.UNIT,
                 stdout=subprocess.PIPE,text=True,timeout=10).stdout.strip()
     if state!='not-found':
@@ -57,13 +68,17 @@ def check_system(u):
     u.idle()
 
 
-def sudo_policy(u,emmc=False,expansion_check=True):
+def sudo_policy(u,emmc=False,expansion_check=True,expansion_write=None):
     commands=[u.HELPER+' uninstall '+str(n) for n in range(1,8)]
     if emmc:
         # Exact argument string; no wildcards, arbitrary paths or shells.
         commands.append(u.HELPER+' emmc-cleanup')
     if expansion_check:
         commands.append(u.HELPER+' emmc-expansion-check')
+    if expansion_write is None:
+        expansion_write=expansion_check
+    if expansion_write:
+        commands.append(u.HELPER+' emmc-expand')
     return ('mks ALL=(root) NOPASSWD: '+', '.join(commands)+'\n').encode()
 
 
@@ -208,8 +223,9 @@ def upgrade_helper(u,check=False,owner=0):
     policy=sudo_policy(u,EMMC_PERMISSION)
     # Only exact Manager-generated current and legacy policies may be replaced.
     # Older owned policies are left untouched when no new permission is needed.
-    if old_policy not in tuple(sudo_policy(u,cleanup,check_expansion)
-                               for cleanup in (False,True) for check_expansion in (False,True)):
+    if old_policy not in tuple(sudo_policy(u,cleanup,check_expansion,write_expansion)
+                               for cleanup in (False,True) for check_expansion in (False,True)
+                               for write_expansion in (False,True)):
         if EMMC_PERMISSION:
             raise ValueError('Unrecognized Manager sudoers policy')
         policy=old_policy

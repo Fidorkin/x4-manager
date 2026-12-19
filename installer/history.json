@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.38.0-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Отдельное ограниченное разрешение на выполнение проверенного расширения eMMC.",
+      "en": "Separate restricted permission for verified eMMC expansion."
+    }
+  },
+  {
     "version": "0.37.0-dev",
     "date": "2026-12-19",
     "notes": {

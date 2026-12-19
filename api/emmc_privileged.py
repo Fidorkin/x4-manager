@@ -104,5 +104,24 @@ def expansion_check(idle):
         raise CleanupError('unsupported_os')
     model()
     idle()
-    from emmc_expansion import plan
-    print(json.dumps(plan(),ensure_ascii=False))
+    from emmc_expansion import plan, PlanError
+    from emmc_expand_executor import check_proposal
+    report=plan()
+    if report.get('plan_status')=='verified_plan' and report.get('plan'):
+        try:
+            check_proposal(report['plan'])
+        except (PlanError,OSError) as err:
+            report['plan_status']=str(err) if isinstance(err,PlanError) else 'not_verified'
+            report['plan']=None
+    print(json.dumps(report,ensure_ascii=False))
+
+
+def expansion_apply(idle):
+    if os.geteuid()!=0 or debian_version() is None:
+        raise CleanupError('unsupported_os')
+    model()
+    raw=sys.stdin.buffer.read(4097)
+    if len(raw)>4096:
+        raise CleanupError('invalid_request')
+    from emmc_expand_executor import execute
+    print(json.dumps(execute(strict_json(raw),idle),ensure_ascii=False))
