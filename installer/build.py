@@ -18,7 +18,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.32.2-dev'
+VERSION = '0.32.3-dev'
 
 
 def unpack(raw):
@@ -122,15 +122,31 @@ def build(dest,previous=None):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.14.2-dev',api_version='0.15.1-dev',
+        info.update(installer_version=VERSION, core_version='0.14.3-dev',api_version='0.15.1-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
         (core / 'build_info.json').unlink()
         page = core / 'web/index.html'
         help_text = registry.read(core/'modules/Settings/languages/ru.json')['orderHelp']
-        page.write_text(re.sub(r'(<p [^>]*data-i18n="orderHelp"[^>]*>).*?</p>',
-                               lambda m:m[1]+help_text+'</p>',page.read_text()))
+        page_source=re.sub(r'(<p [^>]*data-i18n="orderHelp"[^>]*>).*?</p>',
+                           lambda m:m[1]+help_text+'</p>',page.read_text())
+        # Keep versions immediately below languages and pin removal to the menu bottom.
+        marker='        <button class="sidebar-meta version-button"'
+        if page_source.count(marker)!=1:
+            raise ValueError('Sidebar version anchor changed')
+        page_source=page_source.replace(marker,'        <div class="side-divider version-divider"></div>\n'+marker,1)
+        marker='        </button>\n      </div>\n    </aside>'
+        if page_source.count(marker)!=1:
+            raise ValueError('Sidebar end anchor changed')
+        page_source=page_source.replace(marker,'''        </button>
+        <div class="side-divider version-bottom-divider"></div>
+      </div>
+      <div class="sidebar-uninstall" id="sidebar-uninstall">
+        <div class="side-divider uninstall-divider"></div>
+      </div>
+    </aside>''',1)
+        page.write_text(page_source)
         shell = core / 'web/app.js'
         js = re.sub('var translations = .*;', 'var translations = /*core-labels*/;',shell.read_text(),count=1)
         js = js.replace('document.documentElement.lang !== "en"','document.documentElement.lang === "ru"')
@@ -198,9 +214,19 @@ def build(dest,previous=None):
         replace_once('      serverMode=result.server_enabled!==false;\n      paintMode();\n','')
         replace_once('}finally{busy=false;}\n  }\n  document.querySelectorAll("[data-language]")',
                      '}finally{busy=false;if(syncAgain&&!modePending)sync();}\n  }\n  document.querySelectorAll("[data-language]")')
+        replace_once('if(versions){\n    const remove=make("button","");',
+                     'const uninstallFooter=document.getElementById("sidebar-uninstall");\n  if(versions&&uninstallFooter){\n    const remove=make("button","");')
+        replace_once('versions.before(remove);','uninstallFooter.append(remove);')
         shell.write_text(js+'\n'+(ROOT / 'core/history.js').read_text()+(core / 'modules/Settings/preferences.js').read_text()+(core / 'modules/Settings/components.js').read_text()+(core / 'modules/Settings/releases.js').read_text()+(core / 'modules/Settings/user_backups.js').read_text())
         css = core / 'web/app.css'
-        css.write_text(css.read_text()+'\n'+(core/'modules/Settings/components.css').read_text())
+        style=css.read_text()
+        style=style.replace('.sidebar-bottom .language-divider { margin: 8px 2px; }',
+                            '.sidebar-bottom .side-divider, .sidebar-uninstall .side-divider { margin: 8px 2px; }')
+        style=style.replace('.sidebar-bottom .manager-uninstall{cursor:pointer}',
+                            '.sidebar-bottom {flex-shrink:0}\n'
+                            '.sidebar-uninstall {margin-top:auto;flex-shrink:0}\n'
+                            '.sidebar-uninstall .manager-uninstall {cursor:pointer;justify-content:center;text-align:center;width:fit-content;max-width:100%;margin-inline:auto}')
+        css.write_text(style+'\n'+(core/'modules/Settings/components.css').read_text())
         server = core / 'api_server.py'
         api = server.read_text().replace('256 * 1024','2 * 1024 * 1024').replace('import manager_cards','import manager_cards\nimport controls\nimport threading')
         api = api.replace('    def do_POST(self):','''    def do_POST(self):

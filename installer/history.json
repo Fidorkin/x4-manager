@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.32.3-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Версии под языками, разделители и центрированное удаление внизу меню.",
+      "en": "Versions below languages, dividers and centered uninstall at bottom."
+    }
+  },
+  {
     "version": "0.32.2-dev",
     "date": "2026-12-19",
     "notes": {

@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {runInNewContext} from "node:vm";
+const source=readFileSync(process.argv[2],"utf8");
+const start=source.indexOf('  const versions=document.getElementById("versions-button");');
+const end=source.indexOf('    remove.onclick=',start);
+assert.ok(start>=0&&end>start);
+const section=source.slice(start,end)+"\n  }";
+const footer={children:[{kind:"divider"}],append(node){this.children.push(node)}};
+const versions={before(){throw Error("Removal must not precede the versions")}};
+let lang="ru", update;
+const doc={getElementById:id=>id==="versions-button"?versions:id==="sidebar-uninstall"?footer:null,documentElement:{}};
+function make(tag,textContent){return {tag,textContent,style:{},children:[],append(...children){this.children.push(...children);this.lastChild=this.children.at(-1)},setAttribute(k,v){this[k]=v}}}
+runInNewContext(section,{document:doc,make,label:(ru,en)=>lang==="ru"?ru:en,MutationObserver:class{constructor(fn){update=fn}observe(){}}});
+assert.equal(footer.children.length,2);
+const button=footer.children[1];
+assert.equal(button.className,"nav-item manager-uninstall");
+assert.equal(button.lastChild.textContent,"Удалить X4 Manager");
+lang="en";update();
+assert.equal(button.lastChild.textContent,"Uninstall X4 Manager");
