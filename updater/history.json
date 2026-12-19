@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.0-dev",
+    "date": "2026-12-19",
+    "notes": {
+      "ru": "Проверка подписанного каталога eMMC и сохранение последней ревизии; подключение к API впереди.",
+      "en": "Signed eMMC catalog verification and revision cache; API integration pending."
+    }
+  },
+  {
     "version": "0.17.3-dev",
     "date": "2026-12-18",
     "notes": {
