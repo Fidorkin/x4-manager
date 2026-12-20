@@ -49,6 +49,7 @@
           }catch{
             if(++misses>=2){
               setPhase(label("Перезагрузка страницы…","Reloading the page…"));
+              result.hidden=false;
               result.textContent=label("Связь с Manager потеряна. Перезагрузка страницы…","Manager is unreachable. Reloading the page…");
               location.reload();
               return;
@@ -56,6 +57,7 @@
           }finally{clearTimeout(timer);}
           await delay(1500);
         }
+        result.hidden=false;
         result.textContent=label("Удаление запланировано, но работоспособность страницы не изменилась. Проверьте состояние службы через PuTTY.","Removal was scheduled, but the page is still reachable. Check the service through SSH.");
       };
       const dismiss=()=>{if(!pending)dialog.close();};
@@ -72,8 +74,8 @@
           const answer=await post("uninstall",{mask});
           if(!answer.ok)throw Error(answer.output);
           scheduled=true;
-          result.hidden=false;
-          result.textContent=label("Удаление выбранного запланировано.","Removal of the selected items is scheduled.");
+          result.hidden=true;
+          result.textContent="";
           cancel.textContent=label("Закрыть","Close");
           if(mask&1){
             setPhase(label("Ожидание остановки X4 Manager…","Waiting for X4 Manager to stop…"));
