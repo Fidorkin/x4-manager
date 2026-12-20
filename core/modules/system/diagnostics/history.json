@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.1-dev",
+    "date": "2026-12-20",
+    "notes": {
+      "ru": "Обычная ширина карточки.",
+      "en": "Standard card width."
+    }
+  },
+  {
     "version": "0.2.0-dev",
     "date": "2026-12-19",
     "notes": {

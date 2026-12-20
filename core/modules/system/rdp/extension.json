@@ -1,8 +1,8 @@
 {
   "id": "x4.extension.rdp",
   "fields": [],
-  "version": "0.4.0-dev",
-  "core": "0.1.2-dev",
+  "version": "0.5.0-dev",
+  "core": "0.19.0-dev",
   "schema": 2,
   "action": null
 }

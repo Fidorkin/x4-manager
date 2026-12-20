@@ -98,4 +98,4 @@ class Repair(unittest.TestCase):
     def test_policy(self):
         helper=Mock(HELPER='/usr/local/sbin/x4-manager-maintenance')
         old=provision.sudo_policy(helper,True,rdp=False)
-        self.assertEqual(provision.sudo_policy(helper,True,rdp_packages=False),old.rstrip()+b', '+helper.HELPER.encode()+b' rdp-log-fix\n')
+        self.assertEqual(provision.sudo_policy(helper,True,rdp_packages=False,rdp_repositories=False),old.rstrip()+b', '+helper.HELPER.encode()+b' rdp-log-fix\n')

@@ -303,6 +303,8 @@ def device_maintenance(action):
             exec(compile(source,name+'.py','exec'),module.__dict__)
         if action=='rdp-log-fix':
             sys.modules['rdp_repair'].repair(idle)
+        elif action=='rdp-repositories':
+            sys.modules['rdp_repositories'].repair(idle)
         elif action in ('rdp-install','rdp-remove'):
             sys.modules['rdp_packages'].apply(action.split('-')[1],idle)
         elif action=='emmc-cleanup':
@@ -336,7 +338,7 @@ def main():
                 "--on-active=4s", HELPER, "apply", sys.argv[2])
         else:
             cleanup(int(sys.argv[2]))
-    elif action in ("emmc-cleanup","emmc-policy-check","emmc-expansion-check","emmc-expand","rdp-log-fix","rdp-install","rdp-remove") and len(sys.argv) == 2:
+    elif action in ("emmc-cleanup","emmc-policy-check","emmc-expansion-check","emmc-expand","rdp-log-fix","rdp-install","rdp-remove","rdp-repositories") and len(sys.argv) == 2:
         device_maintenance(action)
     else:
         raise SystemExit(2)

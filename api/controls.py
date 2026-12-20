@@ -120,7 +120,7 @@ def handle(handler,guard,lock):
         p.require_no_user_restore(APP)
         command = handler.headers.get('X-X4-Action','')
         length = int(handler.headers.get('Content-Length','0'))
-        if command in ('rdp-check','rdp-repair','rdp-install','rdp-remove'):
+        if command in ('rdp-check','rdp-repair','rdp-install','rdp-remove','rdp-repositories'):
             from manager_cards import STATE
             if not 0 < length <= 128:
                 raise ValueError('Invalid request')

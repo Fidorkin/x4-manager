@@ -62,6 +62,10 @@ def apply(action, idle):
     args=command(action)
     idle()
     report=diag.inspect()
+    if action=="install":
+        import rdp_repositories
+        if rdp_repositories.status(report.get("debian")) in ("legacy","unsupported"):
+            raise RuntimeError("Repair Debian repositories first")
     if not allowed(report,action):
         raise RuntimeError('XRDP package action unavailable')
     validate_plan(run(args[:1]+['-s']+args[1:],30),action)

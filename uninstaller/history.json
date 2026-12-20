@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.0-dev",
+    "date": "2026-12-20",
+    "notes": {
+      "ru": "Архивы Debian 10 и индикатор проверки RDP; исправление раскладки и сворачивания карточек.",
+      "en": "Debian 10 archives and RDP check indicator; card layout and collapse fixes."
+    }
+  },
+  {
     "version": "0.17.0-dev",
     "date": "2026-12-20",
     "notes": {

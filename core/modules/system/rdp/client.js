@@ -1,10 +1,9 @@
         if(id==="system-rdp"){
           const rdp = card.x4RdpCheck || (card.x4RdpCheck={busy:false, report:null, failed:false});
           const controls=make("div","");
-          controls.style.display="flex";
-          controls.style.justifyContent="space-between";
+          controls.className="rdp-controls";
           const check=make("button",label("Проверить состояние","Check status"));
-          check.type="button";check.className="secondary-button";
+          check.type="button";check.className="secondary-button rdp-check";
           const result=make("div","");
           result.setAttribute("role","status");
           result.setAttribute("aria-live","polite");
@@ -12,12 +11,16 @@
           fix.type="button";fix.className="secondary-button";
           const install=make("button",label("Установить","Install"));
           const remove=make("button",label("Удалить","Remove"));
-          for(const button of [install,remove]){button.type="button";button.className="secondary-button";}
-          controls.style.flexWrap="wrap";
-          controls.append(check,fix,install,remove);
+          const repositories=make("button",label("Исправить","Repair"));
+          for(const button of [install,remove,repositories]){button.type="button";button.className="secondary-button";}
+          controls.append(check,fix,install,remove,repositories);
           section.replaceChildren(controls,result);
           const render=()=>{
             check.disabled=rdp.busy;
+            check.className="secondary-button rdp-check"+(rdp.busy?" busy":"");
+            check.setAttribute("aria-busy",String(rdp.busy));
+            check.textContent=rdp.busy?(rdp.operation?label("Выполняется…","Working…"):label("Проверка…","Checking…")):label("Проверить состояние","Check status");
+            repositories.hidden=repositories.disabled=rdp.busy||rdp.report?.can_repositories!==true;
             fix.hidden=rdp.busy||rdp.report?.can_repair!==true;
             fix.disabled=fix.hidden;
             install.hidden=install.disabled=rdp.busy||rdp.report?.can_install!==true;
@@ -25,7 +28,7 @@
             fix.textContent=rdp.retry?label("Исправить повторно","Retry repair"):label("Исправить","Repair");
             result.replaceChildren();
             if(rdp.busy){
-              result.append(make("p",rdp.operation?label("Выполняется операция XRDP…","XRDP operation in progress…"):label("Проверка…","Checking…")));return;
+              return;
             }
             if(rdp.failed){
               result.append(make("p",label("Проверка не выполнена.","Check failed.")));return;
@@ -34,9 +37,24 @@
             if(!data)return;
             const packageStatus=({absent:label("Не установлен","Not installed"),installed:data.service==="active"&&data.port_listening===true?label("Работает","Running"):label("Установлен, требуется проверка","Installed, check needed"),partial:label("Неполная установка","Incomplete installation"),unknown:label("Нет данных","Unknown")})[data.package];
             if(packageStatus)result.append(make("p","XRDP: "+packageStatus));
-            if(rdp.operationFailed)result.append(make("p",label("Операция не подтверждена. Проверьте состояние и доступность пакетов Debian.","Operation not verified. Check status and Debian package availability.")));
+            if(rdp.operationFailed)result.append(make("p",rdp.failureReason==="archive_verification"?
+              label("Не удалось проверить архивы Debian и пакеты XRDP. Проверьте сеть, системные ключи APT и настройки репозиториев.","Could not verify Debian archives and XRDP packages. Check network, APT keys and repository configuration."):
+              label("Операция не подтверждена. Проверьте состояние APT или службы XRDP.","Operation not verified. Check APT or the XRDP service.")));
+            if(data.repositories==="legacy"){
+              result.append(make("p",label("Заводские репозитории Debian 10 Buster больше недоступны.","Factory Debian 10 Buster repositories are no longer available.")),
+                            make("p",label("Переключение Debian 10 на архивные репозитории archive.debian.org.","Switch Debian 10 to archive.debian.org repositories.")));
+            }else if(data.repositories==="archive"){
+              result.append(make("p",label("Используются архивные репозитории Debian 10.","Debian 10 archive repositories are configured.")));
+            }
+            const reasons={helper:label("Необходимо обновить системный помощник вместе с Manager.","Update the system helper with Manager."),
+              model:label("Не подтверждена модель принтера.","Printer model not confirmed."),
+              busy_or_unavailable:label("Принтер занят или состояние печати не подтверждено.","Printer busy or print state unknown."),
+              offline:label("Включите ONLINE для загрузки пакетов.","Enable ONLINE to download packages."),
+              repository_format:label("Неизвестный формат настроек APT. Автоматическое исправление недоступно.","Unsupported APT configuration. Automatic repair unavailable."),
+              repositories:label("Сначала исправьте репозитории Debian 10.","Repair Debian 10 repositories first.")};
+            if(data.blocked_reason&&reasons[data.blocked_reason])result.append(make("p",reasons[data.blocked_reason]));
             if(data.package==="absent"){
-              if(!data.can_install)result.append(make("p",label("Установка недоступна: проверьте ONLINE, модель, состояние печати, порт и помощник.","Installation unavailable: check ONLINE, model, print state, port and helper.")));
+              if(!data.can_install&&!data.blocked_reason)result.append(make("p",label("Установка недоступна: проверьте порт и состояние службы XRDP.","Installation unavailable: check XRDP port and service state.")));
               result.append(make("p",label("Установка XRDP и Xorg из системных репозиториев. Используйте локальную сеть или VPN; правило брандмауэра не добавляется.","Installs XRDP and Xorg from system repositories. Use LAN or VPN; no firewall rule is added.")));
               return;
             }
@@ -73,7 +91,7 @@
             if(rdp.busy||(operation&&rdp.report?.["can_"+operation]!==true))return;
             const repair=operation==="repair";
             rdp.operation=operation;
-            rdp.operationFailed=false;
+            rdp.operationFailed=false;rdp.failureReason=null;
             rdp.busy=true;rdp.report=null;rdp.failed=false;rdp.render();
             try{
               if(repair){
@@ -83,7 +101,7 @@
               }
               if(operation&& !repair){
                 rdp.operationFailed=true;
-                try{rdp.operationFailed=(await request("rdp-"+operation,{confirm:true})).ok!==true;}catch{}
+                try{const outcome=await request("rdp-"+operation,{confirm:true});rdp.operationFailed=outcome.ok!==true;rdp.failureReason=outcome.reason;}catch{}
               }
               rdp.report=await request("rdp-check",{});
               const current=rdp.report;
@@ -97,5 +115,6 @@
           fix.onclick=()=>run("repair");
           install.onclick=()=>run("install");
           remove.onclick=()=>run("remove");
+          repositories.onclick=()=>run("repositories");
           render();
         }

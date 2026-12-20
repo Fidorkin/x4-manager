@@ -5,6 +5,7 @@ from unittest import TestCase
 from unittest.mock import patch, Mock
 sys.path[:0]=[str(Path(__file__).resolve().parents[1]/name) for name in ('api','updater')]
 import rdp_packages as r
+import rdp_repositories as repositories
 
 class Packages(TestCase):
     def test_plans(self):
@@ -14,7 +15,7 @@ class Packages(TestCase):
             with self.assertRaises(RuntimeError):r.validate_plan(plan,action)
     def test_install(self):
         report=dict(debian='10',package='absent',unit='not-found',port_listening=False)
-        with patch.object(r.diag,'inspect',return_value=report),patch.object(r.diag,'package_state',return_value='installed'),patch.object(r,'run',side_effect=['Inst xrdp (1 Debian)','']) as run:
+        with patch.object(repositories,'status',return_value='archive'),patch.object(r.diag,'inspect',return_value=report),patch.object(r.diag,'package_state',return_value='installed'),patch.object(r,'run',side_effect=['Inst xrdp (1 Debian)','']) as run:
             idle=Mock();r.apply('install',idle)
             self.assertEqual(idle.call_count,2)
             self.assertIn('-s',run.call_args_list[0].args[0])

@@ -49,7 +49,7 @@ with patch.object(r,'inspect',return_value={'can_repair':False}) as inspect:
     assert h.status==400 and not inspect.called
     h=Handler(b'{}')
     controls.handle(h,lambda h:None,threading.RLock())
-    assert h.status==200 and h.result=={'can_repair':False,'can_install':False,'can_remove':False}
+    assert h.status==200 and all(h.result[key] is False for key in ('can_repair','can_install','can_remove','can_repositories'))
     with patch.object(controls,'active',return_value=({},{})):
         h=Handler(b'{}')
         controls.handle(h,lambda h:None,threading.RLock())

@@ -18,7 +18,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.42.0-dev'
+VERSION = '0.43.0-dev'
 
 
 def unpack(raw):
@@ -115,7 +115,7 @@ def build(dest,previous=None):
             ('updater','emmc_catalog'),('api','emmc_cleanup'),('api','emmc_executor'),
             ('api','emmc_trust'),('api','emmc_diagnostics'),('api','emmc_expansion'),
             ('api','emmc_expand_executor'),('api','emmc_privileged'),
-            ('api','rdp_diagnostics'),('api','rdp_repair'),('api','rdp_packages'))]
+            ('api','rdp_diagnostics'),('api','rdp_repair'),('api','rdp_packages'),('api','rdp_repositories'))]
         helper=helper.replace('EMMC_SOURCES = None','EMMC_SOURCES = '+repr(emmc_sources))
         compile(helper,str(helper_path),'exec')
         helper_path.write_text(helper)
@@ -160,7 +160,7 @@ def build(dest,previous=None):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.18.2-dev',api_version='0.25.0-dev',
+        info.update(installer_version=VERSION, core_version='0.19.0-dev',api_version='0.26.0-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
@@ -262,6 +262,8 @@ def build(dest,previous=None):
         replace_once('if(versions){\n    const remove=make("button","");',
                      'const uninstallFooter=document.getElementById("sidebar-uninstall");\n  if(versions&&uninstallFooter){\n    const remove=make("button","");')
         replace_once('versions.before(remove);','uninstallFooter.append(remove);')
+        # The card title uses the same persistent collapse action as the arrow.
+        replace_once('      header.appendChild(button);', '      header.appendChild(button);\n      var heading = header.querySelector("h2");\n      if (heading) {\n        heading.tabIndex = 0;\n        heading.classList.add("card-title-toggle");\n        heading.setAttribute("role","button");\n        heading.setAttribute("aria-controls",body.id);\n        heading.setAttribute("aria-expanded",button.getAttribute("aria-expanded"));\n        heading.addEventListener("click",function(){if(!button.disabled)button.click();});\n        heading.addEventListener("keydown",function(event){if(event.key==="Enter"||event.key===" "){event.preventDefault();if(!button.disabled)button.click();}});\n        button.addEventListener("click",function(){heading.setAttribute("aria-expanded",button.getAttribute("aria-expanded"));});\n      }')
         shell.write_text(js+'\n'+(ROOT / 'core/history.js').read_text()+(core / 'modules/Settings/preferences.js').read_text()+(core / 'modules/Settings/components.js').read_text()+(core / 'modules/Settings/releases.js').read_text()+(core / 'modules/Settings/user_backups.js').read_text()+'\n'+(ROOT/'core/printer_selection.js').read_text())
         css = core / 'web/app.css'
         style=css.read_text()
@@ -271,7 +273,7 @@ def build(dest,previous=None):
                             '.sidebar-bottom {flex-shrink:0}\n'
                             '.sidebar-uninstall {margin-top:auto;flex-shrink:0}\n'
                             '.sidebar-uninstall .manager-uninstall {cursor:pointer;justify-content:center;text-align:center;width:fit-content;max-width:100%;margin-inline:auto}')
-        css.write_text(style+'\n'+(core/'modules/Settings/components.css').read_text()+'\n'+(ROOT/'core/server_mode.css').read_text()+'\n'+(ROOT/'core/printer_selection.css').read_text())
+        css.write_text(style+'\n'+(core/'modules/Settings/components.css').read_text()+'\n'+(ROOT/'core/server_mode.css').read_text()+'\n'+(ROOT/'core/printer_selection.css').read_text()+'\n'+(ROOT/'core/rdp.css').read_text())
         server = core / 'api_server.py'
         api = server.read_text().replace('256 * 1024','2 * 1024 * 1024').replace('import manager_cards','import manager_cards\nimport controls\nimport printer_selection\nimport threading')
         api = api.replace('    def do_POST(self):','''    def do_POST(self):
