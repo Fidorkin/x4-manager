@@ -279,6 +279,12 @@ if __name__=='__main__':
             recover(WORKSPACE,service)
         else:
             preflight(WORKSPACE,service,HERE.parent)
+            # Even on the current layout, the candidate can require new exact
+            # maintenance permissions. Use the same verified helper upgrade as
+            # layout migration before replacing the application.
+            from clean import privileged
+            privileged('check-helper')
+            privileged('upgrade-helper')
             print(activate(WORKSPACE,service))
     finally:
         os.close(fd)
