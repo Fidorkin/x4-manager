@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.46.0-dev",
+    "date": "2026-12-20",
+    "notes": {
+      "ru": "Быстрая локальная загрузка, фоновый каталог, общий индикатор активности и версия выбора принтера.",
+      "en": "Fast local loading, background catalog, global activity indicator and printer selection version."
+    }
+  },
+  {
     "version": "0.45.4-dev",
     "date": "2026-12-20",
     "notes": {
