@@ -79,7 +79,7 @@ def prepare_sources(app):
         registry.write(core / 'languages' / (k+'.json'),v)
 
 
-def build(dest,previous=None):
+def build(dest,previous=None,include_online_engine=False):
     if dest.exists() or dest.is_symlink():
         raise FileExistsError(str(dest))
     with tempfile.TemporaryDirectory(dir=str(dest.parent)) as work:
@@ -92,7 +92,11 @@ def build(dest,previous=None):
         for name in ('identities.json','portable.py','runtime_paths.py','render_interface.py'):
             shutil.copy2(str(ROOT / 'core' / name),str(core / name))
         for name in ('api','installer','uninstaller','updater'):
-            shutil.copytree(str(ROOT / name),str(app / name),ignore=shutil.ignore_patterns('__pycache__','build.py','package.py','layout_runtime.py'))
+            patterns=['__pycache__','build.py','package.py','layout_runtime.py']
+            if name=='installer' and not include_online_engine:
+                # Online engine is in development; the published 0.47.0 kit remains unchanged.
+                patterns.extend(('online_update','check_print_state.py'))
+            shutil.copytree(str(ROOT / name),str(app / name),ignore=shutil.ignore_patterns(*patterns))
 
         # Ship a standalone provisioner, independent of imports from the writable app.
         startup=core/'home_install.py'

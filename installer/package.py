@@ -34,14 +34,14 @@ def pack(folder,dest,identity,version):
                 sha256=hashlib.sha256(path.read_bytes()).hexdigest(),status='development')
 
 
-def package(dest):
+def package(dest,include_online_engine=False):
     if dest.exists():
         raise FileExistsError(str(dest))
     with tempfile.TemporaryDirectory(dir=str(dest.parent)) as work:
         stage = Path(work)/'dist'
         stage.mkdir()
         app = Path(work)/'app'
-        build(app)
+        build(app,include_online_engine=include_online_engine)
         rows=[]
         factory={}
         mods,items,paths,issues=p.scan(app)
