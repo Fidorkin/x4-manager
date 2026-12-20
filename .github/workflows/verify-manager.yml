@@ -1,0 +1,43 @@
+name: Verify Manager package
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'core/**'
+      - 'api/**'
+      - 'installer/**'
+      - 'tests/**'
+      - '.github/workflows/verify-manager.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m unittest discover -s tests -p 'test_rdp_diagnostics.py'
+      - run: node tests/uninstall_dialog.mjs
+      - run: node tests/printer_selection_ui.mjs core/printer_selection.js
+      - run: python installer/package.py /tmp/x4-dist
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          from installer.build import VERSION
+          with ZipFile('/tmp/x4-dist/x4.manager-'+VERSION+'.zip') as z:
+              assert z.read('api/rdp_diagnostics.py') == Path('api/rdp_diagnostics.py').read_bytes()
+              assert b"('adm', 'xrdp')" in z.read('api/rdp_diagnostics.py')
+              assert b'actions.append(confirm,phase,cancel)' in z.read('core/web/app.js')
+              assert b'printer-model-required' in z.read('core/web/app.js')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-manager-packages
+          path: /tmp/x4-dist
