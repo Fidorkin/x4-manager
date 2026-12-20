@@ -33,6 +33,7 @@
         return;
       }
       setPreference(key, JSON.stringify(selected));
+      var progress=typeof x4BeginOperation==="function"?x4BeginOperation(downloadButton,activeLanguage==="ru"?"Сбор диагностических данных…":"Collecting diagnostics…",activeLanguage==="ru"?"Выполняется…":"Working…"):null;
       downloadButton.disabled = true;
       status.textContent = labels.downloadInProgress;
       var bundle = {
@@ -68,6 +69,7 @@
           }));
       }
       Promise.all(tasks).then(function () {
+        progress?.set(activeLanguage==="ru"?"Формирование и сохранение файла…":"Preparing and saving the file…");
         var blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
         var objectUrl = URL.createObjectURL(blob);
         var link = document.createElement("a");
@@ -82,6 +84,7 @@
       }).catch(function () {
         status.textContent = labels.downloadFailure;
       }).finally(function () {
+        progress?.finish();
         downloadButton.disabled = false;
       });
     });

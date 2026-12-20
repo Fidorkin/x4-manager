@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.2-dev",
+    "date": "2026-12-20",
+    "notes": {
+      "ru": "Совместимость с обновлённым ядром 0.21.0-dev; функционал RDP без изменений.",
+      "en": "Compatibility with updated core 0.21.0-dev; RDP functionality unchanged."
+    }
+  },
+  {
     "version": "0.6.1-dev",
     "date": "2026-12-20",
     "notes": {

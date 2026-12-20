@@ -12,7 +12,7 @@
   actions.className="x4-backup-actions";
   list.className="x4-backup-list";
   plan.className="x4-backup-plan";
-  let busy=false, languageChanged=false;
+  let busy=false, languageChanged=false,progress=null;
   const local=(node,ru,en)=>{node.dataset.ru=ru;node.dataset.en=en;node.textContent=label(ru,en);return node;};
   const text=(tag,ru,en)=>local(el(tag),ru,en);
   const control=(ru,en,callback)=>local(button("",callback),ru,en);
@@ -23,6 +23,10 @@
     for(const node of box.querySelectorAll("button,input"))node.disabled=state||node.dataset.unavailable==="true";
   }
   async function send(action,body={}){
+    const stages={list:["Чтение списка копий…","Reading backup list…"],download:["Скачивание ZIP…","Downloading ZIP…"],upload:["Загрузка и проверка ZIP…","Uploading and verifying ZIP…"],create:["Создание и проверка копии…","Creating and verifying backup…"],plan:["Проверка архива и плана…","Verifying archive and plan…"],restore:["Резервирование и восстановление данных…","Backing up and restoring data…"]};
+    const stage=stages[action]?label(...stages[action]):null;
+    if(stage){progress?.set(stage);if(!progress)feedback.textContent=stage;}
+
     const headers={"X-X4-Action":"user-backup-"+action};
     if(action==="upload")headers["X-X4-Confirm"]="import-backup";
     let res;
@@ -34,18 +38,20 @@
     if(res.status===403)throw Error(label("Откройте Manager с компьютера установки.","Use the computer that installed Manager."));
     if(result.error==="backup_plan_changed")throw Error(label("Архив или план изменился. Откройте план заново.","Archive or plan changed. Open the plan again."));
     if(!res.ok)throw Error(label("Операция отменена. Проверьте архив, доступность принтера, свободное место и незавершённые операции.","Operation cancelled. Check the archive, printer, free space and pending operations."));
+    if(!progress&&feedback.textContent===stage)feedback.textContent="";
     return result;
   }
   function button(text,callback){
-    const node=el("button",text);node.type="button";node.onclick=()=>run(callback);return node;
+    const node=el("button",text);node.type="button";node.onclick=()=>run(callback,node);return node;
   }
-  async function run(callback){
+  async function run(callback,button=null){
     if(busy)return;
     busy=true;feedback.textContent="";
+    progress=button&&typeof x4BeginOperation==="function"?x4BeginOperation(button,label("Подготовка…","Preparing…"),label("Выполняется…","Working…")):null;
     box.setAttribute("aria-busy","true");
     disabled(true);
     try{await callback()}catch(error){feedback.textContent=error.message}
-    finally{busy=false;box.removeAttribute("aria-busy");disabled(false);if(languageChanged){languageChanged=false;translate();}}
+    finally{progress?.finish();progress=null;busy=false;box.removeAttribute("aria-busy");disabled(false);if(languageChanged){languageChanged=false;translate();}}
   }
   function consent(){
     return confirm(label("ZIP может содержать личные данные. Передавайте его только по доверенной сети. Архив и HTTP-соединение не зашифрованы. Продолжить?","ZIP may contain private data. Use a trusted network. Neither the archive nor HTTP is encrypted. Continue?"));
@@ -71,7 +77,7 @@
         const saved=await send("upload",archive);
         feedback.textContent=label("Копия сохранена. Данные не заменены.","Backup saved. No data replaced.");
         await refresh();await openPlan(saved.name);
-      });
+      },upload);
     };
     const upload=control("Загрузить ZIP с устройства","Upload ZIP from device",()=>{});
     upload.onclick=()=>{if(!busy)file.click();};

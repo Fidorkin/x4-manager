@@ -7,7 +7,7 @@
  box.append(summary,controls,status,rows);
  panel.append(box);
  const tr=(ru,en)=>document.documentElement.lang==="ru"?ru:en;
- let busy=false;
+ let busy=false,progress=null,currentStage="";
  let mode=null;
  let catalog=null;
  let selectedExtension="";
@@ -16,22 +16,25 @@
  let error=null;
  const refreshErrors=new Set(["selection_changed","catalog_changed","catalog_unavailable","invalid_catalog","invalid_destination",
    "invalid_size","server_disabled","updates_disabled","developer_access_required"]);
+ const stageText={check:["Проверка каталога и версии…","Checking catalog and version…"],download:["Скачивание ZIP…","Downloading ZIP…"],verify:["Проверка ZIP…","Verifying ZIP…"],unpack:["Распаковка ZIP…","Unpacking ZIP…"],backup:["Резервирование данных и расширения…","Backing up data and extension…"],configure:["Установка расширения…","Installing extension…"]};
+ function stage(id){const pair=stageText[id];if(!pair)return;currentStage=tr(...pair);progress?.set(currentStage);if(!progress)status.textContent=currentStage;}
  async function call(action,data={}){
    let response;
    try{
-     response=await fetch("/api/components",{method:"POST",headers:{"X-X4-Action":action,"Content-Type":"application/json"},body:JSON.stringify(data)});
+     response=await fetch("/api/components",{method:"POST",headers:{"X-X4-Action":action,"Content-Type":"application/json","Accept":action==="release-apply"?"application/x-ndjson":"application/json"},body:JSON.stringify(data)});
    }catch{
      throw Error("manager_unreachable");
    }
    let result;
-   try{result=await response.json()}
+   try{result=action==="release-apply"&&typeof x4ReadProgress==="function"?await x4ReadProgress(response,stage):await response.json()}
    catch{throw Error("invalid_response")}
-   if(!response.ok)throw Error(result?.error||"invalid_response");
+   if(!response.ok||result?.error||result?.ok===false)throw Error(result?.error||"invalid_response");
    return result;
  }
- async function run(work){
+ async function run(work,button=null,initial=tr("Проверка…","Checking…")){
    if(busy)return;
    busy=true;
+   currentStage=initial;progress=button&&typeof x4BeginOperation==="function"?x4BeginOperation(button,initial,tr("Выполняется…","Working…")):null;
    error=null;
    modeSaved=false;
    render();
@@ -40,14 +43,14 @@
      error=e.message;
      if(refreshErrors.has(error))needsRefresh=true;
    }
-   finally{busy=false;render()}
+   finally{progress?.finish();progress=null;busy=false;render()}
  }
  function render(){
    summary.textContent=tr("Режим работы и версии расширений","Mode and extension versions");
    if(!box.open)return;
    controls.inert=rows.inert=busy;
    if(busy){
-     status.textContent=tr("Проверка…","Checking…");
+     status.textContent=progress?"":currentStage;return;
    }else if(error){
      const errors={
        manager_unreachable:tr("Не удалось связаться с менеджером.","Could not reach Manager."),
@@ -81,7 +84,7 @@
      if(error){
        const retry=node("button",tr("Повторить загрузку","Retry loading"));
        retry.type="button";
-       retry.onclick=loadMode;
+       retry.onclick=()=>loadMode(retry);
        controls.replaceChildren(retry);
      }else{
        controls.replaceChildren();
@@ -108,7 +111,7 @@
      mode=result.mode;
      catalog={data:result,checkedAt:new Date()};
      needsRefresh=false;
-   });
+   },load,tr("Загрузка каталога версий…","Loading release catalog…"));
    controls.replaceChildren(select,load);
    rows.replaceChildren();
    if(!catalog)return;
@@ -153,7 +156,7 @@
          run(async()=>{
            await call("release-apply",{id:item.id,version:item.version,installed:item.installed,path:item.path,mode:data.mode,revision:data.revision,sha256:item.sha256,confirm:true});
            location.reload();
-         });
+         },apply,tr("Проверка каталога и версии…","Checking catalog and version…"));
        };
        row.append(apply);
      }
@@ -162,12 +165,12 @@
      rows.append(row);
    }
  }
- function loadMode(){
+ function loadMode(button=null){
    return run(async()=>{
      const state=await call("list");
      if(mode!==state.mode)catalog=null;
      mode=state.mode;
-   });
+   },button,tr("Чтение режима работы…","Reading operation mode…"));
  }
  render();
  box.ontoggle=()=>{

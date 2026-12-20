@@ -56,8 +56,10 @@
     content.replaceChildren();
     feedback.textContent="";
     try{
+      feedback.textContent=label("Загрузка списка компонентов…","Loading components…");
       const {rows,factory,problems=[]}=await (await send("list")).json();
       if(generation!==renderGeneration||!box.open)return;
+      feedback.textContent="";
       if(problems.length){
         const t=messages();
         const section=el("section","");
@@ -91,10 +93,11 @@
           feedback.textContent=label("Введите название без слешей и точки в конце.","Enter a name without slashes or a trailing dot.");
           return;
         }
+        const progress=typeof x4BeginOperation==="function"?x4BeginOperation(submit,label("Создание модуля…","Creating module…"),label("Выполняется…","Working…")):null;
         submit.disabled=true;
         try{await send("create-module",title);reloadPanel()}
         catch(err){feedback.textContent=err.message}
-        finally{submit.disabled=false}
+        finally{progress?.finish();submit.disabled=false}
       };
       function factoryButton(parent,destination,title,destinationId){
         const button=el("button",title);
@@ -106,13 +109,14 @@
           picker.onchange=async()=>{
             const file=picker.files[0];
             if(!file||!confirm(title+" · "+file.name+" → "+destination+"?"))return;
-            button.disabled=true;
+            const progress=typeof x4BeginOperation==="function"?x4BeginOperation(button,label("Проверка и установка ZIP…","Verifying and installing ZIP…"),label("Выполняется…","Working…")):null;
+        button.disabled=true;
             try{await send("factory",destination,file,undefined,undefined,destinationId);reloadPanel()}
             catch(err){
               if(err.code==="selection_changed")await render();
               feedback.textContent=err.message;
             }
-            finally{button.disabled=false}
+            finally{progress?.finish();button.disabled=false}
           };
           picker.click();
         };
@@ -149,6 +153,7 @@
           actions.append(btn);
           async function run(file){
             const prompt=action==="data-undo"?label("Восстановить предыдущее содержимое папки данных, даже если она была пустой","Restore the previous data folder, even if it was empty"):action==="data-import"?label("Заменить все данные расширения из выбранного архива","Replace all extension data from this archive"):action==="data-export"?label("Скачать личные данные расширения, которые могут содержать пароли","Download private extension data that may include passwords"):btn.textContent;
+            const progress=typeof x4BeginOperation==="function"?x4BeginOperation(btn,label("Проверка операции…","Checking operation…"),label("Выполняется…","Working…")):null;
             btn.disabled=true;
             try{
               const check=["disable","trash","purge"].includes(action)?await (await send("impact",row.path)).json():null;
@@ -164,6 +169,7 @@
               if(action!=="export"&&!confirm(details.filter(Boolean).join("\n\n")))return;
               const destination=select?.value||undefined;
               const targetId=action==="restore"?modules.find(m=>m.path===destination)?.id:undefined;
+              progress?.set(label("Выполнение: ","Running: ")+prompt);
               const response=await send(action,row.path,file,destination,check?.token,targetId);
               if(action==="export"||action==="data-export"){
                 const a=el("a","");
@@ -173,7 +179,7 @@
                 setTimeout(()=>URL.revokeObjectURL(a.href),1000);
               }else reloadPanel();
             }catch(err){feedback.textContent=err.message}
-            finally{btn.disabled=false}
+            finally{progress?.finish();btn.disabled=false}
           }
           btn.onclick=()=>{
             if(action!=="install"&&action!=="data-import")return run();
@@ -218,10 +224,11 @@
           move.type="button";
           move.onclick=async()=>{
             if(!confirm(row.path+" → "+choose.value+"?"))return;
-            move.disabled=true;
+            const progress=typeof x4BeginOperation==="function"?x4BeginOperation(move,label("Перенос расширения…","Moving extension…"),label("Выполняется…","Working…")):null;
+        move.disabled=true;
             try{await send("move",row.path,null,choose.value,undefined,targets.find(m=>m.path===choose.value)?.id,row.id);reloadPanel()}
             catch(err){feedback.textContent=err.message}
-            finally{move.disabled=false}
+            finally{progress?.finish();move.disabled=false}
           };
           actions.append(choose,move);
         }

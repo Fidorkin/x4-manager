@@ -3,7 +3,7 @@
   "fields": [
     "storage"
   ],
-  "version": "0.2.7-dev",
+  "version": "0.2.8-dev",
   "core": "0.1.2-dev",
   "schema": 1
 }

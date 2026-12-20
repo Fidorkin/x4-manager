@@ -4,7 +4,9 @@
     var model = document.getElementById("report-model")?.value;
     var url = "/api/report" + (model ? "?model=" + encodeURIComponent(model) : "");
     status.textContent = labels.reportLoading;
-    document.getElementById("run-report").disabled = true;
+    var reportButton=document.getElementById("run-report");
+    var progress=typeof x4BeginOperation==="function"?x4BeginOperation(reportButton,labels.reportLoading,activeLanguage==="ru"?"Выполняется…":"Working…"):null;
+    reportButton.disabled=true;
     fetch(url, { cache: "no-store", headers: { "Accept": "application/json" } })
       .then(function (response) {
         if (!response.ok) throw new Error("status");
@@ -122,7 +124,8 @@
         status.textContent = labels.reportError;
       })
       .finally(function () {
-        document.getElementById("run-report").disabled = false;
+        progress?.finish();
+        reportButton.disabled=false;
       });
   }
 

@@ -271,10 +271,12 @@ def preserve_languages(target,stage,rollback):
             p.write(stage/'languages'/(code+'.json'),labels)
 
 
-def install(app,package,destination,update=False,rollback=False,expected=None):
+def install(app,package,destination,update=False,rollback=False,expected=None,progress=None):
     with tempfile.TemporaryDirectory(dir=str(p.storage(app,'temp')),prefix='x4-') as tmp:
         stage = Path(tmp)
+        if progress: progress('unpack')
         unpack(package,stage)
+        if progress: progress('verify')
         obj = p.metadata(stage,'extension')
         uid = obj['id']
         info = p.read(p.release_file(app,'build_info.json'))
@@ -287,6 +289,7 @@ def install(app,package,destination,update=False,rollback=False,expected=None):
         if (stage/'data').exists():
             shutil.rmtree(str(stage/'data'))
         if not update:
+            if progress: progress('configure')
             parent,kind,module = folder_for(app,destination)
             if kind!='module':
                 raise ValueError('Choose a module')
@@ -327,6 +330,7 @@ def install(app,package,destination,update=False,rollback=False,expected=None):
             raise ValueError('Use a backup for local restore')
         before=directory_state(target)
         idle()
+        if progress: progress('backup')
         data=target/'data'
         if data.exists():
             shutil.copytree(str(p.child(target,'data')),str(stage/'data'))
@@ -349,8 +353,10 @@ def install(app,package,destination,update=False,rollback=False,expected=None):
             if issues or paths.get(uid)!=target or not any(x['permanent_id']==uid for x in active.values()):
                 raise SelectionChanged('Updated extension is no longer active')
             require_unchanged(target,before)
+            if progress: progress('configure')
             exchange(target,stage)
             try:
+                if progress: progress('verify')
                 _,active,_,errors=p.scan(app)
                 if errors or not any(x['permanent_id']==uid for x in active.values()):
                     raise ValueError('Post-install check failed')

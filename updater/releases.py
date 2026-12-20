@@ -23,7 +23,7 @@ def permitted(status, mode, authorized=False, bench=False):
     return status == 'blocked' and mode == 'developer' and bench
 
 
-def apply(app, target, package, release, mode='standard', authorized=False, bench=False):
+def apply(app, target, package, release, mode='standard', authorized=False, bench=False, progress=None):
     if not permitted(release['status'],mode,authorized,bench):
         raise PermissionError('Release unavailable')
     if not re.fullmatch('[a-f0-9]{64}',release['sha256']):
@@ -44,4 +44,7 @@ def apply(app, target, package, release, mode='standard', authorized=False, benc
             manifest = json.loads(src.read('extension.json'))
             if (manifest['version'],manifest['id']) != (release['version'],release['id']):
                 raise ValueError('Unexpected manifest')
-        c.install(app,copy,target,True,expected=release['sha256'])
+        if progress:
+            c.install(app,copy,target,True,expected=release['sha256'],progress=progress)
+        else:
+            c.install(app,copy,target,True,expected=release['sha256'])

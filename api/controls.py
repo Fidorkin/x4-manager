@@ -164,6 +164,25 @@ def handle(handler,guard,lock):
             elif command=='release-mode':
                 result=catalog.choose(APP,body.get('mode'),lock)
             else:
+                if handler.headers.get("Accept")==operation_progress.MIME:
+                    def update(progress):
+                        try:
+                            return catalog.update(APP,body,lock,progress=progress)
+                        except catalog.CatalogError as error:
+                            return {'error':str(error)}
+                        except c.SelectionChanged:
+                            return {'error':'selection_changed'}
+                        except http.client.HTTPException:
+                            return {'error':'catalog_unavailable'}
+                        except FileExistsError:
+                            return {'error':'name_occupied'}
+                        except (RuntimeError,ConnectionError,TimeoutError,KeyError):
+                            return {'error':'printer_or_component_unavailable'}
+                        except PermissionError:
+                            return {'error':'installation_client_only'}
+                        except p.ERRORS+(zipfile.BadZipFile,c.zlib.error,EOFError):
+                            return {'error':'invalid_component'}
+                    return operation_progress.respond(handler,update)
                 result=catalog.update(APP,body,lock)
             return handler._send_json(200,result)
         if command not in ('list','impact','factory','create-module','move','disable','enable','detach','detach-module','trash','restore','discard','purge','rollback','export','data-export','data-import','data-undo','install') or not 0<length<=c.LIMIT:

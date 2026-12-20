@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.15.0",
+    "date": "2026-12-20",
+    "notes": {
+      "ru": "Единая индикация операции: полоса в кнопке и текущий реальный этап справа.",
+      "en": "Shared operation indicator: in-button progress bar and current real stage beside it."
+    }
+  },
+  {
     "version": "0.14.1",
     "date": "2026-12-18",
     "notes": {

@@ -24,7 +24,7 @@
     const label=(ru,en)=>activeLanguage==="ru"?ru:en;
     const labels={expand:["Расширение","Expansion"],clean:["Очистка","Cleanup"],diagnose:["Диагностика","Diagnostics"]};
     const el=(tag,text="",className="")=>{const e=document.createElement(tag);e.textContent=text;e.className=className;return e;};
-    let active="expand",busy=false,checked=null,selected=new Set(),opened=false,feedback="",results=[];
+    let active="expand",busy=false,stage="",checked=null,selected=new Set(),opened=false,feedback="",results=[];
     const request=async(action,body={})=>{
       const response=await fetch("/api/components",{method:"POST",headers:{"X-X4-Action":action,"Content-Type":"application/json"},body:JSON.stringify(body)});
       const value=await response.json();
@@ -45,7 +45,7 @@
       bundled:label("Используется встроенный проверенный каталог.","Using the built-in verified catalog.")
     }[status]||"");
     async function check(){
-      if(busy)return;busy=true;checked=null;selected.clear();opened=false;results=[];feedback="";render();
+      if(busy)return;busy=true;stage="check";checked=null;selected.clear();opened=false;results=[];feedback="";render();
       try{
         if(active==="clean")checked=await request("emmc-check");
         else checked=await request(active==="expand"?"emmc-expansion-check":"emmc-diagnose");
@@ -56,7 +56,7 @@
       if(busy||!checked?.can_expand||!checked.plan?.plan_id)return;
       if(!window.confirm(label("Подтверждаю, что есть полная резервная копия eMMC на другом носителе. Расширить накопитель? Не выключайте принтер во время операции.","I have a complete eMMC backup on another device. Expand the storage? Do not power off the printer during the operation.")))return;
       const planId=checked.plan.plan_id;
-      busy=true;feedback="";checked=null;render();
+      busy=true;stage="expand";feedback="";checked=null;render();
       try{
         const answer=await request("emmc-expand",{confirm:true,backup_confirmed:true,plan_id:planId});
         if(answer.status!=="complete"){
@@ -71,10 +71,11 @@
       if(busy||!checked?.can_delete||!selected.size)return;
       if(!window.confirm(label("Удалить выбранные файлы безвозвратно?","Permanently delete selected files?")))return;
       const selection=Object.fromEntries(checked.files.filter(x=>selected.has(x.path)).map(x=>[x.path,x.identity]));
-      busy=true;feedback="";results=[];render();
+      busy=true;stage="remove";feedback="";results=[];render();
       try{
         const answer=await request("emmc-delete",{confirm:true,revision:checked.revision,selection});
         results=answer.results;
+        stage="verify";render();
         checked=await request("emmc-check");
         if(typeof refreshSystem==="function")refreshSystem();
       }catch{checked=null;feedback=label("Удаление не подтверждено. Проверьте состояние повторно.","Deletion not confirmed. Check status again.");}
@@ -84,7 +85,13 @@
       tabs.forEach(b=>{b.textContent=label(...labels[b.dataset.emmcTab]);b.setAttribute("aria-selected",String(b.dataset.emmcTab===active));b.disabled=busy;});
       panel.replaceChildren();
       const actions=el("div","","emmc-actions");
-      const checkButton=btn(label("Проверить состояние","Check status"),check);checkButton.disabled=busy;actions.append(checkButton);
+      const checkButton=btn(busy?label("Выполняется…","Working…"):label("Проверить состояние","Check status"),check);checkButton.disabled=busy;actions.append(checkButton);
+      if(busy){
+        checkButton.className="secondary-button x4-operation-button busy";
+        checkButton.setAttribute("aria-busy","true");
+        const stages={check:label("Проверка накопителя…","Checking storage…"),expand:label("Расширение накопителя и проверка результата…","Expanding storage and verifying result…"),remove:label("Удаление выбранных файлов…","Removing selected files…"),verify:label("Проверка результата…","Verifying result…")};
+        const phase=el("span",stages[stage]||stages.check,"x4-operation-stage");phase.setAttribute("role","status");actions.append(phase);
+      }
       if(active==="expand"&&checked?.can_expand){
         const expandButton=btn(label("Расширить","Expand"),expand);
         expandButton.disabled=busy;actions.append(expandButton);
@@ -94,7 +101,6 @@
         removeButton.classList.add("emmc-delete");removeButton.disabled=busy||!selected.size;actions.append(removeButton);
       }
       panel.append(actions);
-      if(busy)panel.append(el("p",label("Выполняется…","Working…"),"emmc-result"));
       if(feedback)panel.append(el("p",feedback,"emmc-result emmc-error"));
       if(checked){
         panel.append(el("p",new Date(checked.checked_at).toLocaleString(activeLanguage==="ru"?"ru-RU":"en-US"),"emmc-result"));

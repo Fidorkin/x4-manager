@@ -154,7 +154,8 @@ def download_workspace(app):
         os.close(fd)
 
 
-def update(app,body,lock):
+def update(app,body,lock,progress=None):
+    if progress: progress("check")
     uid,version=body['id'],body['version']
     mode=settings(app)
 
@@ -187,7 +188,9 @@ def update(app,body,lock):
     c.space(app,row['size']*3)
     with download_workspace(app) as tmp:
         package=tmp/(uid+'-'+version+'.zip')
+        if progress: progress('download')
         data=request('github.com',validate(row),row['size'],redirect=True)
+        if progress: progress('verify')
         if len(data)!=row['size']:
             raise CatalogError('invalid_size')
         package.write_bytes(data)
@@ -203,5 +206,8 @@ def update(app,body,lock):
                 raise CatalogError('catalog_changed')
             if target_state()!=original:
                 raise CatalogError('catalog_changed')
-            releases.apply(app,original[0],package,row,mode,authorized=mode=='developer')
+            if progress:
+                releases.apply(app,original[0],package,row,mode,authorized=mode=='developer',progress=progress)
+            else:
+                releases.apply(app,original[0],package,row,mode,authorized=mode=='developer')
     return {'ok':True}

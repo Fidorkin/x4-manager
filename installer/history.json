@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.45.0-dev",
+    "date": "2026-12-20",
+    "notes": {
+      "ru": "Общий прогресс в карточках, единое окно удаления, обновление страницы при остановке Manager и автоматическая авторизация чистой установки.",
+      "en": "Shared card progress, unified removal dialog, reload when Manager stops and automatic clean-install authorization."
+    }
+  },
+  {
     "version": "0.44.1-dev",
     "date": "2026-12-20",
     "notes": {
