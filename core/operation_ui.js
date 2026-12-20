@@ -58,8 +58,19 @@ async function x4ReadProgress(response,onStage) {
     const url=typeof args[0]==="string"?args[0]:args[0]?.url;
     if(!url||!(/^(?:\/api\/|https?:\/\/)/.test(url)))return original(...args);
     pending++;paint();
-    try{return await original(...args);}
-    finally{pending--;paint();}
+    try{
+      const response=await original(...args);
+      // Track body decoding as well as the response headers.
+      for(const method of ["json","text","blob","arrayBuffer","formData"]){
+        if(typeof response[method]!=="function")continue;
+        const read=response[method].bind(response);
+        response[method]=async (...params)=>{
+          pending++;paint();
+          try{return await read(...params);}finally{pending--;paint();}
+        };
+      }
+      return response;
+    }finally{pending--;paint();}
   };
   const start=()=>{
     paint();
