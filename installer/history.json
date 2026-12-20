@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.45.3-dev",
+    "date": "2026-12-20",
+    "notes": {
+      "ru": "Убраны лишние пояснения RDP; сообщение о необходимости ONLINE размещено справа от кнопки установки.",
+      "en": "Removed redundant RDP text; ONLINE requirement displayed beside the Install button."
+    }
+  },
+  {
     "version": "0.45.2-dev",
     "date": "2026-12-20",
     "notes": {

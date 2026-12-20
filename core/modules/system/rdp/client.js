@@ -13,6 +13,9 @@
           const remove=make("button",label("Удалить","Remove"));
           const repositories=make("button",label("Исправить","Repair"));
           for(const button of [install,remove,repositories]){button.type="button";button.className="secondary-button";}
+          const onlineHint=make("span",label("Включите ONLINE для загрузки пакетов.","Enable ONLINE to download packages."));
+          onlineHint.className="rdp-stage";
+          onlineHint.setAttribute("role","status");
           const stage=make("span","");
           stage.className="rdp-stage";
           stage.setAttribute("role","status");
@@ -33,7 +36,7 @@
             start_service:label("Запуск службы XRDP…","Starting XRDP service…"),
             verify:label("Проверка результата…","Verifying result…")
           };
-          controls.append(check,fix,install,remove,repositories,stage);
+          controls.append(check,fix,install,onlineHint,remove,repositories,stage);
           section.replaceChildren(controls,result);
           const render=()=>{
             check.disabled=rdp.busy;
@@ -45,6 +48,7 @@
             fix.disabled=fix.hidden;
             install.hidden=rdp.busy||rdp.report?.package!=="absent"&&rdp.report?.can_install!==true;
             install.disabled=rdp.busy||rdp.report?.can_install!==true;
+            onlineHint.hidden=rdp.busy||rdp.failed||install.hidden||rdp.report?.blocked_reason!=="offline";
             remove.hidden=remove.disabled=rdp.busy||rdp.report?.can_remove!==true;
             fix.textContent=rdp.retry?label("Исправить повторно","Retry repair"):label("Исправить","Repair");
             stage.hidden=!rdp.busy;
@@ -66,18 +70,14 @@
             if(data.repositories==="legacy"){
               result.append(make("p",label("Заводские репозитории Debian 10 Buster больше недоступны.","Factory Debian 10 Buster repositories are no longer available.")),
                             make("p",label("Переключение Debian 10 на архивные репозитории archive.debian.org.","Switch Debian 10 to archive.debian.org repositories.")));
-            }else if(data.repositories==="archive"){
-              result.append(make("p",label("Используются архивные репозитории Debian 10.","Debian 10 archive repositories are configured.")));
             }
             const reasons={helper:label("Необходимо обновить системный помощник вместе с Manager.","Update the system helper with Manager."),
               model:label("Не подтверждена модель принтера.","Printer model not confirmed."),
               busy_or_unavailable:label("Принтер занят или состояние печати не подтверждено.","Printer busy or print state unknown."),
-              offline:label("Включите ONLINE для загрузки пакетов.","Enable ONLINE to download packages."),
               repository_format:label("Неизвестный формат настроек APT. Автоматическое исправление недоступно.","Unsupported APT configuration. Automatic repair unavailable."),
               repositories:label("Сначала исправьте репозитории Debian 10.","Repair Debian 10 repositories first.")};
             if(data.blocked_reason&&reasons[data.blocked_reason])result.append(make("p",reasons[data.blocked_reason]));
             if(data.package==="absent"){
-              if(data.debian_removal_mask===true)result.append(make("p",label("Штатная блокировка Debian после удаления XRDP. При повторной установке она обрабатывается самим пакетом.","Normal Debian mask after XRDP removal. The package handles it during reinstallation.")));
               if(!data.can_install&&!data.blocked_reason){
                 const why=data.port_listening===true?
                   label("Порт 3389 занят.","Port 3389 is in use."):
@@ -91,7 +91,6 @@
                 result.append(make("p",label("Установка недоступна. ","Installation unavailable. ")+why));
                 if(data.unit)result.append(make("p",label("Состояние службы: ","Service state: ")+data.unit));
               }
-              result.append(make("p",label("Установка XRDP и Xorg из системных репозиториев. Используйте локальную сеть или VPN; правило брандмауэра не добавляется.","Installs XRDP and Xorg from system repositories. Use LAN or VPN; no firewall rule is added.")));
               return;
             }
             const list=make("dl","");list.className="data-list";
