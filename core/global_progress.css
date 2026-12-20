@@ -1,4 +1,0 @@
-.brand-row {position:relative}
-.x4-global-progress {position:absolute;left:8px;right:8px;bottom:2px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
-.x4-global-progress[hidden] {display:none}
-.x4-global-progress::after {content:"";position:absolute;inset:0 auto 0 0;width:var(--x4-progress,0%);background:var(--accent)}
