@@ -24,10 +24,11 @@ function setup(responses, success=true, hanging=false){
     location:{reload(){reloads++;}}});
   remove.onclick();
   const dialog=page.children[0],head=dialog.children[0],body=dialog.children[1],options=body.children[0],
-    feedback=body.children[1],actions=body.children[2],cancel=actions.children[0],confirm=actions.children[1];
+    feedback=body.children[1],actions=body.children[2],confirm=actions.children[0],cancel=actions.children[2];
   return {dialog,head,body,options,feedback,confirm,cancel,requests,probes,reloads:()=>reloads,remove};
 }
 let test=setup([true,false,false]);
+assert.equal(test.body.children[2].children[1].className,'x4-operation-stage');
 assert.equal(test.dialog.className,'version-dialog uninstall-dialog');
 assert.equal(test.head.className,'version-dialog-head');
 assert.equal(test.body.className,'version-dialog-body');
