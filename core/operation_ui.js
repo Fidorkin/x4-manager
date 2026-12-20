@@ -50,7 +50,7 @@ async function x4ReadProgress(response,onStage) {
       bar=document.createElement("span");bar.className="x4-global-progress";
       bar.setAttribute("role","progressbar");brand.append(bar);
     }
-    const active=pending>0||!!document.querySelector(".x4-operation-button.busy,.rdp-check.busy");
+    const active=pending>0||document.documentElement.classList.contains("x4-catalog-pending")||!!document.querySelector(".x4-operation-button.busy,.rdp-check.busy");
     bar.hidden=!active;
     bar.setAttribute("aria-label",document.documentElement.lang==="ru"?"Выполняется операция":"Operation in progress");
   }
@@ -63,7 +63,7 @@ async function x4ReadProgress(response,onStage) {
   };
   const start=()=>{
     paint();
-    new MutationObserver(paint).observe(document.body,{subtree:true,attributes:true,attributeFilter:["class"]});
+    new MutationObserver(paint).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:["class"]});
   };
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
 })();
