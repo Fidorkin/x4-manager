@@ -4,8 +4,11 @@
 .uninstall-dialog .uninstall-options label {display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.45;cursor:pointer}
 .uninstall-dialog .uninstall-options input {width:18px;height:18px;flex-shrink:0;margin:0;accent-color:var(--accent)}
 .uninstall-dialog .uninstall-options span {min-width:0;overflow-wrap:anywhere}
-.uninstall-dialog .uninstall-actions {display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.uninstall-dialog .uninstall-actions {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px}
 .uninstall-dialog .uninstall-confirm {border-color:#b91c1c;background:#b91c1c;color:#fff}
 .uninstall-dialog .uninstall-confirm:hover:not(:disabled) {border-color:#991b1b;background:#991b1b;color:#fff}
 .uninstall-dialog .uninstall-feedback {margin:0;color:var(--muted);overflow-wrap:anywhere}
 .uninstall-dialog .uninstall-feedback[hidden] {display:none}
+
+.uninstall-dialog .uninstall-actions .x4-operation-stage {grid-column:2;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+.uninstall-dialog .uninstall-actions > button:last-child {grid-column:3}
