@@ -42,7 +42,7 @@ jobs:
           name: verified-manager-packages
           path: /tmp/x4-dist
       - name: Publish verified 0.46.0-dev kit
-        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && github.event.head_commit.message == 'Release verified 0.46.0-dev'
         run: |
           set -eu
           git config user.name 'X4 Manager release'
