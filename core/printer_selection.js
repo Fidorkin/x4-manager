@@ -58,6 +58,8 @@
     for(const option of model.options) if(option.value==="other")option.textContent=label("Другая","Other");
     const selected=selectedModel(state?.selected), detected=selectedModel(state?.detected);
     title.textContent=selected||label("Выбрать принтер","Select printer");
+    title.classList.toggle("printer-model-required",!selected);
+    heading.classList.toggle("printer-model-required",!selected);
     const other=state?.selected?.model==="other";
     title.classList.toggle("printer-model-match",Boolean(selected&&!failed&&state?.status==="match"));
     title.classList.toggle("printer-model-warning",Boolean(selected&&!other&&(failed||state?.status!=="match")));
