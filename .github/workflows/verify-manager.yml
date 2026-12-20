@@ -36,13 +36,16 @@ jobs:
               assert b"('adm', 'xrdp')" in z.read('api/rdp_diagnostics.py')
               assert b'actions.append(confirm,phase,cancel)' in z.read('core/web/app.js')
               assert b'printer-model-required' in z.read('core/web/app.js')
+              assert b'--x4-progress' in z.read('core/web/app.js')
+              assert b'height:6px' in z.read('core/web/app.css')
+              assert b'x4-global-slide' not in z.read('core/web/app.css')
           PY
       - uses: actions/upload-artifact@v4
         with:
           name: verified-manager-packages
           path: /tmp/x4-dist
-      - name: Publish verified 0.46.0-dev kit
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && github.event.head_commit.message == 'Release verified 0.46.0-dev'
+      - name: Publish verified 0.46.1-dev kit
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && github.event.head_commit.message == 'Release verified 0.46.1-dev'
         run: |
           set -eu
           git config user.name 'X4 Manager release'
@@ -51,7 +54,7 @@ jobs:
           from pathlib import Path
           from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
           from installer.build import VERSION
-          assert VERSION == '0.46.0-dev'
+          assert VERSION == '0.46.1-dev'
           dest = Path('artifacts/x4-manager-test-kit-'+VERSION+'.zip')
           with ZipFile(dest,'x') as out:
               for file in sorted(Path('/tmp/x4-dist').iterdir()):
@@ -59,21 +62,21 @@ jobs:
                   entry.external_attr = 0o100644 << 16
                   out.writestr(entry,file.read_bytes(),compress_type=ZIP_DEFLATED)
           PY
-          KIT=artifacts/x4-manager-test-kit-0.46.0-dev.zip
+          KIT=artifacts/x4-manager-test-kit-0.46.1-dev.zip
           SHA=$(sha256sum "$KIT" | cut -d' ' -f1)
           git add "$KIT"
-          git commit -m 'Publish verified 0.46.0-dev kit'
+          git commit -m 'Publish verified 0.46.1-dev kit'
           PIN=$(git rev-parse HEAD)
           python - "$PIN" "$SHA" <<'PY'
           import sys
           from pathlib import Path
           p=Path('install.sh')
           s=p.read_text()
-          s=s.replace('0.45.4','0.46.0').replace('882d2cf509ea56828ad369f1eb549df6f9b0689d',sys.argv[1]).replace('2d6dbd775f7fd25b680c4b049a6f11ee92293c4e3619bf964562558413c55bf5',sys.argv[2])
+          s=s.replace('0.46.0','0.46.1').replace('0ae1e39df61724d1d272b6bcee34af6f73a276db',sys.argv[1]).replace('a064ca0874c831a9112929196d9dc23800fd1dbf8c74028b0e549c2cc2c7b5cb',sys.argv[2])
           assert sys.argv[1] in s and s.count(sys.argv[2])==2
           p.write_text(s)
           PY
           bash -n install.sh
           git add install.sh
-          git commit -m 'Pin verified 0.46.0-dev installer'
+          git commit -m 'Pin verified 0.46.1-dev installer'
           git push origin HEAD:main
