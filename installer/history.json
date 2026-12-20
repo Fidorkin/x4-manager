@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.43.1-dev",
+    "date": "2026-12-20",
+    "notes": {
+      "ru": "Исправление диагностики заводского armbian.list с правами 664; сам файл не изменяется.",
+      "en": "Fix factory mode-664 armbian.list detection without modifying the file."
+    }
+  },
+  {
     "version": "0.43.0-dev",
     "date": "2026-12-20",
     "notes": {

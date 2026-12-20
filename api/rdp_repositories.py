@@ -20,9 +20,13 @@ LINE = re.compile(r'^(\s*deb(?:-src)?\s+)(\[[^\]\n]+\]\s+)?(https?://[^\s]+)(\s+
 ENV = {'PATH':'/usr/sbin:/usr/bin:/sbin:/bin','LC_ALL':'C','HOME':'/root','DEBIAN_FRONTEND':'noninteractive'}
 
 
-def trusted(path, directory=False, owner=0):
+def trusted(path, directory=False, owner=0, armbian_read_only=False):
     info=path.lstat()
-    if (path.resolve()!=path or info.st_uid!=owner or info.st_mode&0o022
+    # Known factory exception: root:root 0664 armbian.list is only read to
+    # establish that it is unrelated. It is never included in the repair plan.
+    group_write_allowed = (armbian_read_only and not directory and
+                           info.st_gid==owner and stat.S_IMODE(info.st_mode)==0o664)
+    if (path.resolve()!=path or info.st_uid!=owner or (info.st_mode&0o022 and not group_write_allowed)
             or not (stat.S_ISDIR(info.st_mode) if directory else stat.S_ISREG(info.st_mode))
             or (not directory and (info.st_nlink!=1 or info.st_size>262144))):
         raise ValueError('Unsafe APT configuration')
@@ -76,7 +80,8 @@ def plan(root=APT, owner=0):
                 files.append(file)
     changes={}; entries=[]
     for file in files:
-        info=trusted(file,False,owner)
+        factory_armbian=file==parts/'armbian.list'
+        info=trusted(file,False,owner,armbian_read_only=factory_armbian)
         raw=file.read_bytes()
         source=raw.decode('utf-8')
         if file.suffix=='.sources':
@@ -84,6 +89,13 @@ def plan(root=APT, owner=0):
                 raise ValueError('Unsupported deb822 Buster configuration')
             continue
         updated,changed,archive=transform(source)
+        if factory_armbian and info.st_mode&0o022:
+            # Relaxed metadata is never sufficient for an entry we would
+            # copy into privileged APT or write back, even for this filename.
+            active=[line for line in source.splitlines() if not line.lstrip().startswith('#')]
+            if changed or archive or any(host in line for line in active for host in tuple(OLD)+tuple(ARCHIVES)):
+                raise ValueError('Unsafe Debian entry in writable Armbian source')
+            continue
         entries.extend(archive)
         if changed:
             changes[file]=(raw,updated.encode('utf-8'),stat.S_IMODE(info.st_mode),info.st_gid)
