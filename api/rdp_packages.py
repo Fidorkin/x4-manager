@@ -11,8 +11,9 @@ def allowed(report, action):
     if report.get('debian') not in ('10','11','12'):
         return False
     if action=='install':
-        return (report.get('package')=='absent' and report.get('unit')=='not-found'
-                and report.get('port_listening') is False)
+        return (report.get('package')=='absent' and report.get('port_listening') is False
+                and (report.get('unit')=='not-found' or
+                     (report.get('unit')=='masked' and report.get('debian_removal_mask') is True)))
     return action=='remove' and report.get('package')=='installed'
 
 
@@ -85,8 +86,11 @@ def apply(action, idle, progress=None):
     if progress: progress('apt_plan')
     validate_plan(run(args[:1]+['-s']+args[1:],30),action)
     idle()
-    if not allowed(diag.inspect(),action):
+    checked=diag.inspect()
+    if not allowed(checked,action):
         raise RuntimeError('XRDP status changed')
+    if action=='install' and report.get('unit')!=checked.get('unit'):
+        raise RuntimeError('XRDP service state changed')
     # No apt update, repository edits, autoremove, purge or forced options.
     command_line=args[:1]+['-y']+args[1:]
     if progress:
@@ -99,3 +103,6 @@ def apply(action, idle, progress=None):
     expected='installed' if action=='install' else 'absent'
     if diag.package_state()!=expected:
         raise RuntimeError('XRDP package change not verified')
+    if action=='install' and checked.get('debian_removal_mask') is True:
+        if diag.inspect().get('unit') not in ('loaded','not-found'):
+            raise RuntimeError('XRDP Debian mask was not cleared by the package')

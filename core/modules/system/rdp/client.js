@@ -77,11 +77,14 @@
               repositories:label("Сначала исправьте репозитории Debian 10.","Repair Debian 10 repositories first.")};
             if(data.blocked_reason&&reasons[data.blocked_reason])result.append(make("p",reasons[data.blocked_reason]));
             if(data.package==="absent"){
+              if(data.debian_removal_mask===true)result.append(make("p",label("Штатная блокировка Debian после удаления XRDP. При повторной установке она обрабатывается самим пакетом.","Normal Debian mask after XRDP removal. The package handles it during reinstallation.")));
               if(!data.can_install&&!data.blocked_reason){
                 const why=data.port_listening===true?
                   label("Порт 3389 занят.","Port 3389 is in use."):
                   data.port_listening!==false?
                     label("Не удалось проверить порт 3389.","Could not verify port 3389."):
+                    data.unit==="masked"?
+                      label("Служба XRDP заблокирована; штатная маска удаления Debian не подтверждена.","XRDP is masked; a normal Debian removal mask could not be verified."):
                     data.unit!=="not-found"?
                       label("После удаления осталась служба XRDP или её состояние не определено.","The XRDP service remains after removal or its state is unknown."):
                       label("Установка недоступна для этой системы.","Installation unavailable for this system.");

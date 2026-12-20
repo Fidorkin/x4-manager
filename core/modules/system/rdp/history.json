@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.1-dev",
+    "date": "2026-12-20",
+    "notes": {
+      "ru": "Повторная установка XRDP после штатной маски Debian: проверка rc, защищённого маркера и ссылки; без ручного снятия маски.",
+      "en": "XRDP reinstallation after Debian removal mask: validate rc, protected marker and link; no manual unmask."
+    }
+  },
+  {
     "version": "0.6.0-dev",
     "date": "2026-12-20",
     "notes": {
