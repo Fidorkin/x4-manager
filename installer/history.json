@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.45.4-dev",
+    "date": "2026-12-20",
+    "notes": {
+      "ru": "Раскладка удаления, индикатор выбора принтера и проверка актуальной диагностики RDP в архиве.",
+      "en": "Removal layout, printer selection indicator and verification of current RDP diagnostics in the archive."
+    }
+  },
+  {
     "version": "0.45.3-dev",
     "date": "2026-12-20",
     "notes": {
