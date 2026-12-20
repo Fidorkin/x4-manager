@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.5-dev",
+    "date": "2026-12-20",
+    "notes": {
+      "ru": "Этапы XRDP передаются общему индикатору.",
+      "en": "Report XRDP stages to global progress."
+    }
+  },
+  {
     "version": "0.6.4-dev",
     "date": "2026-12-20",
     "notes": {

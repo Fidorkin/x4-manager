@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.9-dev",
+    "date": "2026-12-20",
+    "notes": {
+      "ru": "Общий индикатор при операциях eMMC.",
+      "en": "Track foreground eMMC operations."
+    }
+  },
+  {
     "version": "0.2.8-dev",
     "date": "2026-12-20",
     "notes": {

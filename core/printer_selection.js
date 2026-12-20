@@ -84,8 +84,9 @@
   title.onclick=()=>{open();if(failed)check();};
   maker.onchange=()=>{fillModels();paint();};
   model.onchange=paint;
-  async function check(save) {
+  async function check(save,foreground=true) {
     if(pending)return;
+    const task=foreground&&typeof x4StartProgress==="function"?x4StartProgress():null;
     const ticket=++sequence;pending=true;paint();
     try{
       const response=await fetch("/api/printer-model",save?{method:"POST",headers:{"Content-Type":"application/json","X-X4-Action":"confirm-printer"},body:JSON.stringify(save)}:{cache:"no-store"});
@@ -97,14 +98,14 @@
       else if(!state.selected){open();}
       else if(opened)fill({manufacturer:maker.value,model:model.value});
     }catch(error){failed=true;if(!state?.selected&&!opened)open();}
-    finally{if(ticket===sequence){pending=false;paint();}}
+    finally{task?.finish();if(ticket===sequence){pending=false;paint();}}
   }
   confirm.onclick=()=>{
     if(pending||!maker.value||!model.value)return;
     check({manufacturer:maker.value,model:model.value,confirm:true});
   };
   new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)check();});
-  window.addEventListener("pageshow",event=>{if(event.persisted)check();});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)check(null,false);});
+  window.addEventListener("pageshow",event=>{if(event.persisted)check(null,false);});
   check();
 })();

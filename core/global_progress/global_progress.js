@@ -1,50 +1,41 @@
-;(() => {
-  if(typeof window==="undefined"||typeof document==="undefined"||!window.fetch)return;
-  const original=window.fetch.bind(window);
-  let pending=0,started=0,finished=0,stages=0,level=0,timer;
-  function paint(){
+// One handle per foreground operation. Polling never acquires a handle.
+const x4StartProgress=(()=>{
+  let active=0,steps=0,hideTimer;
+  function paint(value){
     const brand=document.querySelector(".brand-row");
     if(!brand)return;
     let bar=brand.querySelector(".x4-global-progress");
     if(!bar){
-      bar=document.createElement("span");bar.className="x4-global-progress";
-      bar.setAttribute("role","progressbar");bar.hidden=true;brand.append(bar);
+      bar=document.createElement("span");
+      bar.className="x4-global-progress";
+      bar.setAttribute("role","progressbar");
+      brand.append(bar);
     }
-    const active=pending>0||document.documentElement.classList.contains("x4-catalog-pending")||!!document.querySelector(".x4-operation-button.busy,.rdp-check.busy");
-    if(active){
-      clearTimeout(timer);
-      bar.hidden=false;
-      level=Math.max(level,Math.min(92,8+84*(finished+stages)/(Math.max(started,finished)+stages+1)));
-      bar.style.setProperty("--x4-progress",level+"%");
-    }else if(!bar.hidden){
-      bar.style.setProperty("--x4-progress","100%");
-      clearTimeout(timer);
-      timer=setTimeout(()=>{bar.hidden=true;level=started=finished=stages=0;bar.style.setProperty("--x4-progress","0%");},250);
-    }
+    bar.hidden=value===0;
     bar.setAttribute("aria-label",document.documentElement.lang==="ru"?"Выполняется операция":"Operation in progress");
+    bar.setAttribute("aria-valuenow",String(value));
+    bar.style.setProperty("--x4-progress",value+"%");
   }
-  window.fetch=async (...args)=>{
-    const url=typeof args[0]==="string"?args[0]:args[0]?.url;
-    if(!url||!(/^(?:\/api\/|https?:\/\/)/.test(url)))return original(...args);
-    pending++;started++;paint();
-    try{
-      const response=await original(...args);
-      // Track body decoding as well as the response headers.
-      for(const method of ["json","text","blob","arrayBuffer","formData"]){
-        if(typeof response[method]!=="function")continue;
-        const read=response[method].bind(response);
-        response[method]=async (...params)=>{
-          pending++;started++;paint();
-          try{return await read(...params);}finally{pending--;finished++;paint();}
-        };
+  function advance(){
+    steps++;
+    paint(8+88*steps/(steps+3));
+  }
+  return ()=>{
+    if(active++===0){
+      clearTimeout(hideTimer);
+      steps=0;
+      paint(8);
+    }
+    let done=false;
+    return {
+      step(){if(!done)advance();},
+      finish(){
+        if(done)return;
+        done=true;
+        if(--active){advance();return;}
+        paint(100);
+        hideTimer=setTimeout(()=>paint(0),220);
       }
-      return response;
-    }finally{pending--;finished++;paint();}
+    };
   };
-  document.addEventListener("x4-progress-stage",()=>{stages++;paint();});
-  const start=()=>{
-    paint();
-    new MutationObserver(paint).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:["class"]});
-  };
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
 })();

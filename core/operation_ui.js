@@ -1,6 +1,7 @@
 // Shared progress UI for explicit asynchronous actions; no simulated percentages.
 function x4BeginOperation(button, stage, busyLabel) {
   if(!button||typeof document==="undefined")return {set(){},finish(){}};
+  const task=typeof x4StartProgress==="function"?x4StartProgress():null;
   const text=button.textContent,wasDisabled=button.disabled;
   const phase=document.createElement("span");
   phase.className="x4-operation-stage";
@@ -11,8 +12,8 @@ function x4BeginOperation(button, stage, busyLabel) {
   button.textContent=busyLabel;
   button.after(phase);
   return {
-    set(value){phase.textContent=value;document.dispatchEvent(new Event("x4-progress-stage"));},
-    finish(){phase.remove();button.classList.remove("x4-operation-button","busy");button.removeAttribute("aria-busy");button.textContent=text;button.disabled=wasDisabled;}
+    set(value){if(phase.textContent!==value)task?.step();phase.textContent=value;},
+    finish(){task?.finish();phase.remove();button.classList.remove("x4-operation-button","busy");button.removeAttribute("aria-busy");button.textContent=text;button.disabled=wasDisabled;}
   };
 }
 async function x4ReadProgress(response,onStage) {
@@ -21,7 +22,7 @@ async function x4ReadProgress(response,onStage) {
   let buffer="",outcome,complete=false;
   const line=value=>{
     if(!value)return;const event=JSON.parse(value);
-    if(typeof event.stage==="string"){onStage(event.stage);document.dispatchEvent(new Event("x4-progress-stage"));}
+    if(typeof event.stage==="string"){onStage(event.stage);}
     if(Object.prototype.hasOwnProperty.call(event,"result")){complete=true;outcome=event.result;}
   };
   try{

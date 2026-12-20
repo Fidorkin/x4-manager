@@ -57,6 +57,7 @@ assert.deepEqual(calls.slice(-3),['rdp-check','rdp-repositories','rdp-check']);
 const phaseSection=make('div'),received=[];
 let releaseOperation;
 let reads=0;
+let steps=0,ends=0;
 const phaseFetch=async(url,params)=>{
   const action=params.headers['X-X4-Action'];
   if(action==='rdp-check')return {ok:true,json:async()=>({package:'absent',can_install:true})};
@@ -74,7 +75,7 @@ const phaseFetch=async(url,params)=>{
   })}};
 };
 vm.runInNewContext(fs.readFileSync(new URL('../core/modules/system/rdp/client.js',import.meta.url),'utf8'),
-  {make,section:phaseSection,card:{},id:'system-rdp',label:ru=>ru,fetch:phaseFetch,TextDecoder});
+  {make,section:phaseSection,card:{},id:'system-rdp',label:ru=>ru,fetch:phaseFetch,TextDecoder,x4StartProgress:()=>({step(){steps++},finish(){ends++}})});
 const [phaseCheck,,phaseInstall,,,,phaseStatus]=phaseSection.children[0].children;
 await phaseCheck.onclick();
 const phasePending=phaseInstall.onclick();
@@ -83,6 +84,7 @@ assert.equal(phaseStatus.hidden,false);
 assert.equal(phaseStatus.textContent,'Проверка состояния…');
 releaseOperation();
 await phasePending;
+assert.ok(steps>=4);assert.equal(ends,2);
 assert.ok(received.includes('Распаковка пакетов…'));
 assert.ok(received.includes('Установка и настройка пакетов…'));
 assert.ok(received.includes('Проверка результата…'));

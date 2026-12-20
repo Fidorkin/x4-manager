@@ -46,17 +46,19 @@
     }[status]||"");
     async function check(){
       if(busy)return;busy=true;stage="check";checked=null;selected.clear();opened=false;results=[];feedback="";render();
+      const task=typeof x4StartProgress==="function"?x4StartProgress():null;
       try{
         if(active==="clean")checked=await request("emmc-check");
         else checked=await request(active==="expand"?"emmc-expansion-check":"emmc-diagnose");
       }catch{feedback=label("Проверка не выполнена.","Check failed.");}
-      finally{busy=false;render();}
+      finally{task?.finish();busy=false;render();}
     }
     async function expand(){
       if(busy||!checked?.can_expand||!checked.plan?.plan_id)return;
       if(!window.confirm(label("Подтверждаю, что есть полная резервная копия eMMC на другом носителе. Расширить накопитель? Не выключайте принтер во время операции.","I have a complete eMMC backup on another device. Expand the storage? Do not power off the printer during the operation.")))return;
       const planId=checked.plan.plan_id;
       busy=true;stage="expand";feedback="";checked=null;render();
+      const task=typeof x4StartProgress==="function"?x4StartProgress():null;
       try{
         const answer=await request("emmc-expand",{confirm:true,backup_confirmed:true,plan_id:planId});
         if(answer.status!=="complete"){
@@ -65,21 +67,22 @@
           if(typeof refreshSystem==="function")refreshSystem();
         }
       }catch{feedback=label("Результат не подтверждён. Повторите проверку состояния.","Result not verified. Check status again.");}
-      finally{busy=false;render();}
+      finally{task?.finish();busy=false;render();}
     }
     async function remove(){
       if(busy||!checked?.can_delete||!selected.size)return;
       if(!window.confirm(label("Удалить выбранные файлы безвозвратно?","Permanently delete selected files?")))return;
       const selection=Object.fromEntries(checked.files.filter(x=>selected.has(x.path)).map(x=>[x.path,x.identity]));
       busy=true;stage="remove";feedback="";results=[];render();
+      const task=typeof x4StartProgress==="function"?x4StartProgress():null;
       try{
         const answer=await request("emmc-delete",{confirm:true,revision:checked.revision,selection});
         results=answer.results;
-        stage="verify";render();
+        task?.step();stage="verify";render();
         checked=await request("emmc-check");
         if(typeof refreshSystem==="function")refreshSystem();
       }catch{checked=null;feedback=label("Удаление не подтверждено. Проверьте состояние повторно.","Deletion not confirmed. Check status again.");}
-      finally{selected.clear();opened=false;busy=false;render();}
+      finally{selected.clear();opened=false;task?.finish();busy=false;render();}
     }
     function render(){
       tabs.forEach(b=>{b.textContent=label(...labels[b.dataset.emmcTab]);b.setAttribute("aria-selected",String(b.dataset.emmcTab===active));b.disabled=busy;});

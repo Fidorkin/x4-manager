@@ -126,7 +126,11 @@
             const update=line=>{
               if(!line)return;
               const data=JSON.parse(line);
-              if(Object.prototype.hasOwnProperty.call(stages,data.stage)){rdp.stage=action==="rdp-check"&&rdp.operation?"verify":data.stage;rdp.render();}
+              if(Object.prototype.hasOwnProperty.call(stages,data.stage)){
+                const next=action==="rdp-check"&&rdp.operation?"verify":data.stage;
+                if(next!==rdp.stage)rdp.progress?.step();
+                rdp.stage=next;rdp.render();
+              }
               if(Object.prototype.hasOwnProperty.call(data,"result")){complete=true;outcome=data.result;}
             };
             try{
@@ -145,6 +149,7 @@
           const run=async(operation)=>{
             if(rdp.busy||(operation&&rdp.report?.["can_"+operation]!==true))return;
             const repair=operation==="repair";
+            rdp.progress=typeof x4StartProgress==="function"?x4StartProgress():null;
             rdp.operation=operation;
             rdp.operationFailed=false;rdp.failureReason=null;
             rdp.stage="check";rdp.busy=true;rdp.report=null;rdp.failed=false;rdp.render();
@@ -158,6 +163,7 @@
                 rdp.operationFailed=true;
                 try{const outcome=await request("rdp-"+operation,{confirm:true});rdp.operationFailed=outcome.ok!==true;rdp.failureReason=outcome.reason;}catch{}
               }
+              if(operation&&rdp.stage!=="verify")rdp.progress?.step();
               rdp.stage=operation?"verify":"check";rdp.render();
               rdp.report=await request("rdp-check",{});
               const current=rdp.report;
@@ -166,7 +172,7 @@
                 rdp.retry=!(current.service==="active"&&current.port_listening===true&&current.log==="present");
               }
             }catch{rdp.failed=true;}
-            finally{rdp.busy=false;rdp.operation=null;rdp.stage=null;rdp.render();}
+            finally{rdp.progress?.finish();rdp.progress=null;rdp.busy=false;rdp.operation=null;rdp.stage=null;rdp.render();}
           };
           check.onclick=()=>run(false);
           fix.onclick=()=>run("repair");

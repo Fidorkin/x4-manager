@@ -18,7 +18,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.46.2-dev'
+VERSION = '0.46.3-dev'
 
 
 def unpack(raw):
@@ -160,7 +160,7 @@ def build(dest,previous=None):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.22.2-dev',api_version='0.29.0-dev',
+        info.update(installer_version=VERSION, core_version='0.22.3-dev',api_version='0.29.0-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
@@ -235,6 +235,7 @@ def build(dest,previous=None):
         js=js[:start]+"""  modeButton.onclick=async()=>{
     if(modePending||serverMode===null)return;
     const enabled=!serverMode;
+    const task=x4StartProgress();
     modePending=true;
     modeEpoch++;
     paintMode();
@@ -248,17 +249,18 @@ def build(dest,previous=None):
     }finally{
       modePending=false;
       paintMode();
-      sync();
+      task.finish();
+      sync(null,false);
     }
   };
 """+js[end:]
         replace_once('async function sync(id){\n    if(busy)return;\n    busy=true;',
-                     'async function sync(id){\n    if(busy||modePending){if(!id)syncAgain=true;return;}\n    syncAgain=false;\n    busy=true;\n    const epoch=modeEpoch;')
+                     'async function sync(id,foreground=true){\n    if(busy||modePending){if(!id)syncAgain=true;return;}\n    syncAgain=false;\n    busy=true;\n    const epoch=modeEpoch;\n    const task=foreground?x4StartProgress():null;')
         replace_once('const result=await response.json();\n      // Rebuild',
-                     'const result=await response.json();\n      if(epoch!==modeEpoch||modePending){syncAgain=true;return;}\n      if(typeof result.server_enabled!=="boolean")throw Error("Invalid server mode");\n      serverMode=result.server_enabled;\n      paintMode();\n      // Rebuild')
+                     'const result=await response.json();\n      task?.step();\n      if(epoch!==modeEpoch||modePending){syncAgain=true;return;}\n      if(typeof result.server_enabled!=="boolean")throw Error("Invalid server mode");\n      serverMode=result.server_enabled;\n      paintMode();\n      // Rebuild')
         replace_once('      serverMode=result.server_enabled!==false;\n      paintMode();\n','')
         replace_once('}finally{busy=false;}\n  }\n  document.querySelectorAll("[data-language]")',
-                     '}finally{busy=false;if(syncAgain&&!modePending)sync();}\n  }\n  document.querySelectorAll("[data-language]")')
+                     '}finally{task?.finish();busy=false;if(syncAgain&&!modePending)sync(null,false);}\n  }\n  document.querySelectorAll("[data-language]")')
         replace_once('if(versions){\n    const remove=make("button","");',
                      'const uninstallFooter=document.getElementById("sidebar-uninstall");\n  if(versions&&uninstallFooter){\n    const remove=make("button","");')
         replace_once('versions.before(remove);','uninstallFooter.append(remove);')
@@ -269,7 +271,11 @@ def build(dest,previous=None):
         # The card title uses the same persistent collapse action as the arrow.
         replace_once('      header.appendChild(button);', '      header.appendChild(button);\n      var heading = header.querySelector("h2");\n      if (heading) {\n        heading.tabIndex = 0;\n        heading.classList.add("card-title-toggle");\n        heading.setAttribute("role","button");\n        heading.setAttribute("aria-controls",body.id);\n        heading.setAttribute("aria-expanded",button.getAttribute("aria-expanded"));\n        heading.addEventListener("click",function(){if(!button.disabled)button.click();});\n        heading.addEventListener("keydown",function(event){if(event.key==="Enter"||event.key===" "){event.preventDefault();if(!button.disabled)button.click();}});\n        button.addEventListener("click",function(){heading.setAttribute("aria-expanded",button.getAttribute("aria-expanded"));});\n      }')
         js=js.replace('for(const card of cards.values())card.style.display="none";', '// Render local cards immediately; sync updates their data.')
-        js=js.replace('      state=result;', '      state=result;\n      document.documentElement.classList.toggle("x4-catalog-pending",Boolean(result.catalog_pending));\n      if(result.catalog_pending)setTimeout(()=>{if(!document.hidden)sync();},1000);')
+        js=js.replace('      state=result;', '      state=result;\n      if(result.catalog_pending)setTimeout(()=>{if(!document.hidden)sync(null,false);},1000);')
+        replace_once('sync();},60000);','sync(null,false);},60000);')
+        replace_once('function refreshSystem() {','function refreshSystem(foreground=true) {\n    const task=foreground?x4StartProgress():null;')
+        replace_once('setConnection(false);\n      });','setConnection(false);\n      }).finally(()=>task?.finish());')
+        replace_once('window.setInterval(refreshSystem, 30000);','window.setInterval(()=>refreshSystem(false), 30000);')
         shell.write_text((ROOT/'core/global_progress/global_progress.js').read_text()+'\n'+(ROOT/'core/operation_ui.js').read_text()+'\n'+js+'\n'+(ROOT / 'core/history.js').read_text()+(core / 'modules/Settings/preferences.js').read_text()+(core / 'modules/Settings/components.js').read_text()+(core / 'modules/Settings/releases.js').read_text()+(core / 'modules/Settings/user_backups.js').read_text()+'\n'+(ROOT/'core/printer_selection.js').read_text())
         css = core / 'web/app.css'
         style=css.read_text()

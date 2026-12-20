@@ -33,7 +33,8 @@
       const selection=()=>selected.reduce((sum,[mask,box])=>sum+(box.checked?mask:0),0);
       let pending=false,scheduled=false;
       const phase=make("span","");phase.className="x4-operation-stage";phase.setAttribute("role","status");phase.hidden=true;
-      const setPhase=text=>{phase.textContent=text;};
+      let task;
+      const setPhase=text=>{task?.step();phase.textContent=text;};
       // The service schedules its own removal with a four-second timer.
       // Wait until it is unreachable before reloading the same address.
       const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -66,6 +67,7 @@
       confirm.onclick=async()=>{
         if(pending||scheduled||!selection())return;
         const mask=selection();pending=true;
+        task=typeof x4StartProgress==="function"?x4StartProgress():null;
         confirm.disabled=true;options.disabled=true;close.disabled=true;cancel.disabled=true;
         confirm.className="secondary-button uninstall-confirm x4-operation-button busy";confirm.setAttribute("aria-busy","true");confirm.textContent=label("Выполняется…","Working…");
         phase.hidden=false;setPhase(label("Подготовка удаления…","Preparing removal…"));
@@ -85,7 +87,7 @@
           result.hidden=false;result.textContent=maintenanceError(error);
           options.disabled=false;
         }finally{
-          pending=false;close.disabled=false;cancel.disabled=false;
+          task?.finish();pending=false;close.disabled=false;cancel.disabled=false;
           confirm.className="secondary-button uninstall-confirm";confirm.setAttribute("aria-busy","false");confirm.textContent=label("Удалить выбранное","Remove selected");phase.hidden=true;
           confirm.disabled=scheduled||!selection();
           cancel.focus();

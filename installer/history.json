@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.46.3-dev",
+    "date": "2026-12-20",
+    "notes": {
+      "ru": "Общий индикатор учитывает этапы операций и пропускает фоновые запросы.",
+      "en": "Track foreground milestones and ignore polling."
+    }
+  },
+  {
     "version": "0.46.2-dev",
     "date": "2026-12-20",
     "notes": {

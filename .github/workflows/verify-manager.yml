@@ -23,6 +23,7 @@ jobs:
         with:
           node-version: '22'
       - run: python -m unittest discover -s tests -p 'test_rdp_diagnostics.py'
+      - run: node tests/operation_ui.mjs && node tests/rdp_ui.mjs
       - run: node tests/uninstall_dialog.mjs
       - run: node tests/printer_selection_ui.mjs core/printer_selection.js
       - run: python installer/package.py /tmp/x4-dist
@@ -44,8 +45,8 @@ jobs:
         with:
           name: verified-manager-packages
           path: /tmp/x4-dist
-      - name: Publish verified 0.46.2-dev kit
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && github.event.head_commit.message == 'Release verified 0.46.2-dev'
+      - name: Publish verified 0.46.3-dev kit
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && github.event.head_commit.message == 'Release verified 0.46.3-dev'
         run: |
           set -eu
           git config user.name 'X4 Manager release'
@@ -54,7 +55,7 @@ jobs:
           from pathlib import Path
           from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
           from installer.build import VERSION
-          assert VERSION == '0.46.2-dev'
+          assert VERSION == '0.46.3-dev'
           dest = Path('artifacts/x4-manager-test-kit-'+VERSION+'.zip')
           with ZipFile(dest,'x') as out:
               for file in sorted(Path('/tmp/x4-dist').iterdir()):
@@ -62,21 +63,21 @@ jobs:
                   entry.external_attr = 0o100644 << 16
                   out.writestr(entry,file.read_bytes(),compress_type=ZIP_DEFLATED)
           PY
-          KIT=artifacts/x4-manager-test-kit-0.46.2-dev.zip
+          KIT=artifacts/x4-manager-test-kit-0.46.3-dev.zip
           SHA=$(sha256sum "$KIT" | cut -d' ' -f1)
           git add "$KIT"
-          git commit -m 'Publish verified 0.46.2-dev kit'
+          git commit -m 'Publish verified 0.46.3-dev kit'
           PIN=$(git rev-parse HEAD)
           python - "$PIN" "$SHA" <<'PY'
           import sys
           from pathlib import Path
           p=Path('install.sh')
           s=p.read_text()
-          s=s.replace('0.46.1','0.46.2').replace('c3f62b9a376893bb0cf117741012d3034d5f7938',sys.argv[1]).replace('3e4b6d4bb483825ad937bc4d2148ffbba57c15b09e5c03ba08bab363dc66a56a',sys.argv[2])
+          s=s.replace('0.46.2','0.46.3').replace('abfb22404597b58fc285be70879e8b4a994a1823',sys.argv[1]).replace('9b0d4d9e314a4b1d5c4df881085672e9d54d6a198578ede7608b92b0006c451c',sys.argv[2])
           assert sys.argv[1] in s and s.count(sys.argv[2])==2
           p.write_text(s)
           PY
           bash -n install.sh
           git add install.sh
-          git commit -m 'Pin verified 0.46.2-dev installer'
+          git commit -m 'Pin verified 0.46.3-dev installer'
           git push origin HEAD:main
