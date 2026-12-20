@@ -18,7 +18,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.45.4-dev'
+VERSION = '0.46.0-dev'
 
 
 def unpack(raw):
@@ -160,7 +160,7 @@ def build(dest,previous=None):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.21.1-dev',api_version='0.28.1-dev',
+        info.update(installer_version=VERSION, core_version='0.22.0-dev',api_version='0.29.0-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
@@ -268,6 +268,7 @@ def build(dest,previous=None):
         js=js[:start]+(ROOT/'core/uninstall_dialog.js').read_text().rstrip()+js[end:]
         # The card title uses the same persistent collapse action as the arrow.
         replace_once('      header.appendChild(button);', '      header.appendChild(button);\n      var heading = header.querySelector("h2");\n      if (heading) {\n        heading.tabIndex = 0;\n        heading.classList.add("card-title-toggle");\n        heading.setAttribute("role","button");\n        heading.setAttribute("aria-controls",body.id);\n        heading.setAttribute("aria-expanded",button.getAttribute("aria-expanded"));\n        heading.addEventListener("click",function(){if(!button.disabled)button.click();});\n        heading.addEventListener("keydown",function(event){if(event.key==="Enter"||event.key===" "){event.preventDefault();if(!button.disabled)button.click();}});\n        button.addEventListener("click",function(){heading.setAttribute("aria-expanded",button.getAttribute("aria-expanded"));});\n      }')
+        js=js.replace('for(const card of cards.values())card.style.display="none";', '// Render local cards immediately; sync updates their data.')
         shell.write_text((ROOT/'core/operation_ui.js').read_text()+'\n'+js+'\n'+(ROOT / 'core/history.js').read_text()+(core / 'modules/Settings/preferences.js').read_text()+(core / 'modules/Settings/components.js').read_text()+(core / 'modules/Settings/releases.js').read_text()+(core / 'modules/Settings/user_backups.js').read_text()+'\n'+(ROOT/'core/printer_selection.js').read_text())
         css = core / 'web/app.css'
         style=css.read_text()
@@ -315,6 +316,10 @@ def installed_state(path):
         source = source.replace('            if install:\n                raise PermissionError("server_disabled")\n','')
         start = source.index('        if install:\n            key = install')
         source = source[:start]+source[source.index('        return dict(state, online=True',start):]
+        # Never hold the rendering lock while contacting the remote catalog.
+        start=source.index('def sync(')
+        end=source.index('\ndef service(',start)
+        source=source[:start]+(ROOT/'core/catalog_background.py').read_text()+'\n'+source[end:]
         source = source[:source.index('def install_runtime(')]+source[source.index('BUILTIN_HASHES = {'):source.index('\nRELEASE_DESIGN = ')]
         source = source[:source.index('MAINTENANCE_HELPER = ')]+source[source.index('MAINTENANCE_BIN = '):]
         source = source[:source.index('def configure_maintenance(')]+source[source.index('def maintenance_challenge('):]
