@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.45.1-dev",
+    "date": "2026-12-20",
+    "notes": {
+      "ru": "Чистая установка допускает проверенные резервные копии APT после ремонта RDP; явное удаление резервных копий очищает только распознанные файлы, без изменения системных репозиториев.",
+      "en": "Clean install accepts validated RDP APT backups; explicit backup removal clears only recognized files without touching system repositories."
+    }
+  },
+  {
     "version": "0.45.0-dev",
     "date": "2026-12-20",
     "notes": {

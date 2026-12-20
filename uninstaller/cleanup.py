@@ -223,6 +223,65 @@ def validate_emmc_backups(strict=False,owner=None):
     return result
 
 
+def validate_rdp_backups(owner=None):
+    """Recognize only private APT source backups created by RDP maintenance.
+
+    A failed or interrupted repair can leave a partial backup. Preserve it
+    during installation; never follow links or read it as configuration.
+    """
+    owner=os.geteuid() if owner is None else owner
+    root=LEDGER.parent/'rdp-apt-backups'
+    if not root.exists() and not root.is_symlink():
+        return None
+    def directory(path):
+        item=path.lstat()
+        if path.resolve()!=path or not stat.S_ISDIR(item.st_mode) or item.st_uid!=owner or item.st_mode&0o077:
+            raise ValueError('Unsafe RDP APT backup directory: '+str(path))
+    directory(root.parent)
+    directory(root)
+    folders=[]
+    for folder in sorted(root.iterdir()):
+        if not re.fullmatch(r'apt-[a-z0-9_]{8}',folder.name):
+            raise ValueError('Unexpected RDP APT backup directory: '+str(folder))
+        directory(folder)
+        files=list(folder.iterdir())
+        for file in files:
+            item=file.lstat()
+            if (not re.fullmatch(r'(?:[0-9]+\.list|manifest\.json|\.x4-rdp-[a-z0-9_]{8})',file.name)
+                    or not stat.S_ISREG(item.st_mode) or item.st_uid!=owner
+                    or item.st_nlink!=1 or item.st_mode&0o077):
+                raise ValueError('Unexpected RDP APT backup file: '+str(file))
+        folders.append((folder,files))
+    return root,folders
+
+
+def validate_retained_backups(owner=None):
+    """A fresh install may coexist with known, retained recovery backups only."""
+    emmc=validate_emmc_backups(owner=owner)
+    rdp=validate_rdp_backups(owner=owner)
+    directory=LEDGER.parent
+    if not directory.exists():
+        return False
+    known={folder.name for folder,_ in emmc}
+    if rdp is not None:
+        known.add(rdp[0].name)
+    for entry in directory.iterdir():
+        if entry.name not in known:
+            raise ValueError('Unexpected integration directory content: '+str(entry))
+    return bool(known)
+
+
+def remove_manager_system_backups():
+    """Only explicit backup removal clears validated eMMC and RDP backups."""
+    emmc=validate_emmc_backups()
+    rdp=validate_rdp_backups()
+    for folder,files in emmc+(rdp[1] if rdp else []):
+        for file in files:
+            file.unlink()
+        folder.rmdir()
+    if rdp:
+        rdp[0].rmdir()
+
 def remove_emmc_backups():
     """Only explicit backup removal clears root-owned expansion journals."""
     for folder,children in validate_emmc_backups():
@@ -256,7 +315,7 @@ def cleanup_locked(mask):
             if path.name.startswith("x4-manager-test-install-kit-"):
                 remove(path)
     if mask & 4:
-        remove_emmc_backups()
+        remove_manager_system_backups()
         runtime_cleanup("snapshots" if mask & 1 else "backups")
         for path in ROOT.glob(".app-backup.*"):
             remove(path)

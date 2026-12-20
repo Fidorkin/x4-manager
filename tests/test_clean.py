@@ -79,6 +79,31 @@ class Clean(unittest.TestCase):
         self.assertFalse(self.root.exists())
         self.assertFalse(any(Path(f).exists() for f in self.fs.values()))
 
+    def test_full_manager_removal_keeps_rdp_and_apt(self):
+        with patch.object(provision,'service_ready'):
+            self.invoke()
+        # Simulate the APT archive switch's private original-source backup.
+        backup=u.LEDGER.parent/'rdp-apt-backups'/'apt-abcd1234'
+        backup.parent.mkdir(mode=0o700)
+        backup.mkdir(mode=0o700)
+        original=backup/'0.list'
+        original.write_text('deb http://deb.debian.org/debian buster main')
+        original.chmod(0o600)
+        # Live XRDP and APT artifacts remain outside the Manager workspace.
+        live=self.base/'xrdp-supported-system-files'
+        live.mkdir()
+        sources=live/'sources.list'
+        sources.write_text('deb https://archive.debian.org/debian buster main')
+        service=live/'xrdp.service'
+        service.write_text('xrdp')
+        with patch.object(u,'remove',side_effect=lambda path:clean.shutil.rmtree(str(path))):
+            u.cleanup(7)
+        self.assertFalse(backup.parent.exists())
+        self.assertFalse(self.root.exists())
+        self.assertEqual(sources.read_text(),'deb https://archive.debian.org/debian buster main')
+        self.assertEqual(service.read_text(),'xrdp')
+        self.assertFalse(any('xrdp' in ' '.join(args) or 'apt-get' in args or '3389' in args for args in self.commands))
+
     def test_removal_keeps_user_links(self):
         with patch.object(provision,'service_ready'):
             self.invoke()

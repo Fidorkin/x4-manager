@@ -54,7 +54,7 @@ def check_system(u):
             raise FileExistsError(str(directory))
         # The unprivileged preflight cannot list root-private backups.
         # The privileged install repeats this check before writing anything.
-        if os.geteuid()==0 and not u.validate_emmc_backups(strict=True):
+        if os.geteuid()==0 and not u.validate_retained_backups():
             raise FileExistsError(str(directory))
     state=u.run('systemctl','show','-p','LoadState','--value',u.UNIT,
                 stdout=subprocess.PIPE,text=True,timeout=10).stdout.strip()
