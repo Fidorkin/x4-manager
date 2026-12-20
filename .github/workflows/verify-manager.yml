@@ -10,7 +10,7 @@ on:
       - '.github/workflows/verify-manager.yml'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -41,3 +41,39 @@ jobs:
         with:
           name: verified-manager-packages
           path: /tmp/x4-dist
+      - name: Publish verified 0.45.4-dev kit
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -eu
+          git config user.name 'X4 Manager release'
+          git config user.email '122464107+Fidorkin@users.noreply.github.com'
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+          from installer.build import VERSION
+          assert VERSION == '0.45.4-dev'
+          dest = Path('artifacts/x4-manager-test-kit-'+VERSION+'.zip')
+          with ZipFile(dest,'x') as out:
+              for file in sorted(Path('/tmp/x4-dist').iterdir()):
+                  entry = ZipInfo(file.name)
+                  entry.external_attr = 0o100644 << 16
+                  out.writestr(entry,file.read_bytes(),compress_type=ZIP_DEFLATED)
+          PY
+          KIT=artifacts/x4-manager-test-kit-0.45.4-dev.zip
+          SHA=$(sha256sum "$KIT" | cut -d' ' -f1)
+          git add "$KIT"
+          git commit -m 'Publish verified 0.45.4-dev kit'
+          PIN=$(git rev-parse HEAD)
+          python - "$PIN" "$SHA" <<'PY'
+          import sys
+          from pathlib import Path
+          p=Path('install.sh')
+          s=p.read_text()
+          s=s.replace('0.45.3','0.45.4').replace('1b241e3e90b36460755d8a0d95bcc632f6ffb99d',sys.argv[1]).replace('7a633c9d869e15ff92d77b2cf6f90a5cf2691b8b390b2cff8eb49a49a26b5696',sys.argv[2])
+          assert sys.argv[1] in s and s.count(sys.argv[2])==2
+          p.write_text(s)
+          PY
+          bash -n install.sh
+          git add install.sh
+          git commit -m 'Pin verified 0.45.4-dev installer'
+          git push origin HEAD:main
