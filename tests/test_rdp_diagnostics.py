@@ -49,7 +49,7 @@ with patch.object(r,'inspect',return_value={'can_repair':False}) as inspect:
     assert h.status==400 and not inspect.called
     h=Handler(b'{}')
     controls.handle(h,lambda h:None,threading.RLock())
-    assert h.status==200 and h.result=={'can_repair':False}
+    assert h.status==200 and h.result=={'can_repair':False,'can_install':False,'can_remove':False}
     with patch.object(controls,'active',return_value=({},{})):
         h=Handler(b'{}')
         controls.handle(h,lambda h:None,threading.RLock())
@@ -60,7 +60,7 @@ with patch.object(controls.rdp_actions,'handle',return_value={'ok':True}) as ope
         h.headers['X-X4-Action']='rdp-repair'
         controls.handle(h,lambda h:None,threading.RLock())
         assert h.status==status
-    operation.assert_called_once_with(runtime_paths.APP,True)
+    operation.assert_called_once_with(runtime_paths.APP,'rdp-repair')
 page=m.web_asset(m.ROOT/'web/app.js')
 assert b'rdp-check' in page and b'card.x4RdpCheck' in page
 Path('../rendered.js').write_bytes(page)

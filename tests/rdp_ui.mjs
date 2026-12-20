@@ -25,3 +25,17 @@ assert.equal(fix.textContent,'Исправить повторно');
 await fix.onclick();
 assert.equal(fix.hidden,true);
 assert.deepEqual(calls,['rdp-check','rdp-repair','rdp-check','rdp-repair','rdp-check']);
+
+const absent={package:'absent',can_install:true,can_remove:false};
+const installed={package:'installed',can_remove:true,can_repair:true,service:'failed'};
+responses.push(absent,{ok:true},installed,{ok:true},absent);
+const install=section.children[0].children[2],remove=section.children[0].children[3];
+await check.onclick();
+assert.equal(install.hidden,false);
+assert.equal(remove.hidden,true);
+await install.onclick();
+assert.equal(install.hidden,true);
+assert.equal(remove.hidden,false);
+await remove.onclick();
+assert.equal(install.hidden,false);
+assert.deepEqual(calls.slice(-5),['rdp-check','rdp-install','rdp-check','rdp-remove','rdp-check']);

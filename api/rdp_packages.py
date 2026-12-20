@@ -1,0 +1,75 @@
+"""Fixed XRDP package maintenance; never run caller-supplied commands."""
+import subprocess
+import rdp_diagnostics as diag
+
+ENV = {'PATH':'/usr/sbin:/usr/bin:/sbin:/bin','LC_ALL':'C',
+       'DEBIAN_FRONTEND':'noninteractive','HOME':'/root'}
+
+
+def allowed(report, action):
+    if report.get('debian') not in ('10','11','12'):
+        return False
+    if action=='install':
+        return (report.get('package')=='absent' and report.get('unit')=='not-found'
+                and report.get('port_listening') is False)
+    return action=='remove' and report.get('package')=='installed'
+
+
+def command(action):
+    base=['/usr/bin/apt-get','-o','APT::Get::AutomaticRemove=false',
+          '-o','Acquire::Retries=0','-o','Acquire::http::Timeout=15',
+          '-o','Acquire::https::Timeout=15']
+    if action=='install':
+        return base+['--no-install-recommends','--no-upgrade','--no-remove','install','xrdp','xorgxrdp']
+    if action=='remove':
+        return base+['remove','xrdp']
+    raise ValueError('Unknown package action')
+
+
+def validate_plan(plan, action):
+    changes=[]
+    for line in plan.splitlines():
+        words=line.split()
+        if not words or words[0] not in ('Inst','Remv','Conf','Purg'):
+            continue
+        if len(words)<2:
+            raise RuntimeError('Invalid APT plan')
+        verb,name=words[:2]
+        name=name.split(':',1)[0]
+        if action=='install':
+            # A bracketed previous version means an installed package would change.
+            if verb not in ('Inst','Conf') or (verb=='Inst' and (len(words)<3 or words[2].startswith('['))):
+                raise RuntimeError('APT would change an existing package')
+            if verb=='Inst':
+                changes.append(name)
+            elif name not in changes:
+                raise RuntimeError('APT would configure an existing package')
+        elif verb!='Remv' or name!='xrdp':
+            raise RuntimeError('APT would change another package')
+        else:
+            changes.append(name)
+    if 'xrdp' not in changes:
+        raise RuntimeError('APT did not plan the requested change')
+
+
+def run(args, timeout):
+    return subprocess.run(args,cwd='/',env=ENV,stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                          encoding='utf-8',errors='replace',timeout=timeout,check=True).stdout
+
+
+def apply(action, idle):
+    args=command(action)
+    idle()
+    report=diag.inspect()
+    if not allowed(report,action):
+        raise RuntimeError('XRDP package action unavailable')
+    validate_plan(run(args[:1]+['-s']+args[1:],30),action)
+    idle()
+    if not allowed(diag.inspect(),action):
+        raise RuntimeError('XRDP status changed')
+    # No apt update, repository edits, autoremove, purge or forced options.
+    run(args[:1]+['-y']+args[1:],480)
+    expected='installed' if action=='install' else 'absent'
+    if diag.package_state()!=expected:
+        raise RuntimeError('XRDP package change not verified')

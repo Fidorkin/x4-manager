@@ -10,22 +10,36 @@
           result.setAttribute("aria-live","polite");
           const fix=make("button","");
           fix.type="button";fix.className="secondary-button";
-          controls.append(check,fix);
+          const install=make("button",label("Установить","Install"));
+          const remove=make("button",label("Удалить","Remove"));
+          for(const button of [install,remove]){button.type="button";button.className="secondary-button";}
+          controls.style.flexWrap="wrap";
+          controls.append(check,fix,install,remove);
           section.replaceChildren(controls,result);
           const render=()=>{
             check.disabled=rdp.busy;
             fix.hidden=rdp.busy||rdp.report?.can_repair!==true;
             fix.disabled=fix.hidden;
+            install.hidden=install.disabled=rdp.busy||rdp.report?.can_install!==true;
+            remove.hidden=remove.disabled=rdp.busy||rdp.report?.can_remove!==true;
             fix.textContent=rdp.retry?label("Исправить повторно","Retry repair"):label("Исправить","Repair");
             result.replaceChildren();
             if(rdp.busy){
-              result.append(make("p",label("Проверка…","Checking…")));return;
+              result.append(make("p",rdp.operation?label("Выполняется операция XRDP…","XRDP operation in progress…"):label("Проверка…","Checking…")));return;
             }
             if(rdp.failed){
               result.append(make("p",label("Проверка не выполнена.","Check failed.")));return;
             }
             const data=rdp.report;
             if(!data)return;
+            const packageStatus=({absent:label("Не установлен","Not installed"),installed:data.service==="active"&&data.port_listening===true?label("Работает","Running"):label("Установлен, требуется проверка","Installed, check needed"),partial:label("Неполная установка","Incomplete installation"),unknown:label("Нет данных","Unknown")})[data.package];
+            if(packageStatus)result.append(make("p","XRDP: "+packageStatus));
+            if(rdp.operationFailed)result.append(make("p",label("Операция не подтверждена. Проверьте состояние и доступность пакетов Debian.","Operation not verified. Check status and Debian package availability.")));
+            if(data.package==="absent"){
+              if(!data.can_install)result.append(make("p",label("Установка недоступна: проверьте ONLINE, модель, состояние печати, порт и помощник.","Installation unavailable: check ONLINE, model, print state, port and helper.")));
+              result.append(make("p",label("Установка XRDP и Xorg из системных репозиториев. Используйте локальную сеть или VPN; правило брандмауэра не добавляется.","Installs XRDP and Xorg from system repositories. Use LAN or VPN; no firewall rule is added.")));
+              return;
+            }
             const list=make("dl","");list.className="data-list";
             const unknown=label("Нет данных","Unknown");
             const rows=[
@@ -55,8 +69,11 @@
             if(!response.ok)throw Error("request_failed");
             return response.json();
           };
-          const run=async(repair)=>{
-            if(rdp.busy||(repair&&rdp.report?.can_repair!==true))return;
+          const run=async(operation)=>{
+            if(rdp.busy||(operation&&rdp.report?.["can_"+operation]!==true))return;
+            const repair=operation==="repair";
+            rdp.operation=operation;
+            rdp.operationFailed=false;
             rdp.busy=true;rdp.report=null;rdp.failed=false;rdp.render();
             try{
               if(repair){
@@ -64,15 +81,21 @@
                 try{rdp.retry=(await request("rdp-repair",{confirm:true})).ok!==true;}
                 catch{ /* Recheck even if the response was lost. */ }
               }
+              if(operation&& !repair){
+                rdp.operationFailed=true;
+                try{rdp.operationFailed=(await request("rdp-"+operation,{confirm:true})).ok!==true;}catch{}
+              }
               rdp.report=await request("rdp-check",{});
               const current=rdp.report;
               if(repair||rdp.retry){
                 rdp.retry=!(current.service==="active"&&current.port_listening===true&&current.log==="present");
               }
             }catch{rdp.failed=true;}
-            finally{rdp.busy=false;rdp.render();}
+            finally{rdp.busy=false;rdp.operation=null;rdp.render();}
           };
           check.onclick=()=>run(false);
-          fix.onclick=()=>run(true);
+          fix.onclick=()=>run("repair");
+          install.onclick=()=>run("install");
+          remove.onclick=()=>run("remove");
           render();
         }

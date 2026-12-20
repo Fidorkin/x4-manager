@@ -18,7 +18,8 @@ def output(*args):
         result = subprocess.run((path, *args[1:]), cwd='/', stdin=subprocess.DEVNULL,
                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                 timeout=3, encoding='utf-8', errors='replace')
-        return result.stdout.strip() if result.returncode == 0 else None
+        return result.stdout.strip() if (result.returncode == 0 or
+                (args[:2] == ('systemctl','show') and 'LoadState=not-found' in result.stdout.splitlines())) else None
     except (OSError, subprocess.SubprocessError):
         return None
 
@@ -39,6 +40,26 @@ def log_state(path=LOG):
         return None
 
 
+def package_state():
+    try:
+        result = subprocess.run(['/usr/bin/dpkg-query','-W','-f=${db:Status-Abbrev}','xrdp'],
+                                cwd='/',env={'PATH':'/usr/bin:/bin','LC_ALL':'C'},
+                                stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+                                timeout=3,encoding='utf-8',errors='replace')
+        if result.returncode == 1 and 'no packages found matching xrdp' in result.stderr:
+            return 'absent'
+        if result.returncode != 0:
+            return 'unknown'
+        status=result.stdout.strip()
+        if status=='ii':
+            return 'installed'
+        if status in ('rc','un','pn'):
+            return 'absent'
+        return 'partial'
+    except (OSError,subprocess.SubprocessError):
+        return 'unknown'
+
+
 def inspect():
     version = debian_version()
     mount_info = output('findmnt', '-n', '-o', 'SOURCE,TARGET', '-T', '/var/log')
@@ -55,7 +76,7 @@ def inspect():
     log = log_state()
     listeners = output('ss', '-H', '-ltn', 'sport = :3389')
     listening = None if listeners is None else bool(listeners)
-    data = dict(debian=version, log_mount=mount or None, user=user or None,
+    data = dict(package=package_state(), unit=unit.get('LoadState'), debian=version, log_mount=mount or None, user=user or None,
                 group=group or None, log=log, service=active, port_listening=listening)
     # This is a match to the historical fault pattern, NOT authorization to repair.
     data['known_pattern'] = (version == '10' and mount == '/dev/zram1'

@@ -120,12 +120,12 @@ def handle(handler,guard,lock):
         p.require_no_user_restore(APP)
         command = handler.headers.get('X-X4-Action','')
         length = int(handler.headers.get('Content-Length','0'))
-        if command in ('rdp-check','rdp-repair'):
+        if command in ('rdp-check','rdp-repair','rdp-install','rdp-remove'):
             from manager_cards import STATE
             if not 0 < length <= 128:
                 raise ValueError('Invalid request')
             body=json.loads(handler.rfile.read(length))
-            repair=command=='rdp-repair'
+            repair=command!='rdp-check'
             if (not isinstance(body,dict) or
                     (set(body)!={'confirm'} or body['confirm'] is not True if repair else bool(body))):
                 raise ValueError('Invalid request')
@@ -135,7 +135,7 @@ def handle(handler,guard,lock):
                 if ('system-rdp' not in active(APP)[1]
                         or 'system-rdp' not in p.read(STATE)['catalog']):
                     raise ValueError('RDP extension unavailable')
-                result = rdp_actions.handle(APP,repair)
+                result = rdp_actions.handle(APP,command)
             return handler._send_json(200, result)
         if command in emmc_actions.ACTIONS:
             if not 0<length<=8192:
