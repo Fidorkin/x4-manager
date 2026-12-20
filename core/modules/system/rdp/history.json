@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.3-dev",
+    "date": "2026-12-20",
+    "notes": {
+      "ru": "Диагностика признаёт штатные права Debian 10 xrdp:adm 0640 и прежний вариант восстановления xrdp:xrdp 0640. Права и работающая служба не изменяются.",
+      "en": "Diagnostics accepts Debian 10 default xrdp:adm 0640 and previous repair variant xrdp:xrdp 0640. No permission or running service changes."
+    }
+  },
+  {
     "version": "0.6.2-dev",
     "date": "2026-12-20",
     "notes": {

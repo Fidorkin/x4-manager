@@ -31,8 +31,15 @@ def log_state(path=LOG):
         if not stat.S_ISREG(info.st_mode):
             return 'invalid'
         uid = pwd.getpwnam('xrdp').pw_uid
-        gid = grp.getgrnam('xrdp').gr_gid
-        if info.st_uid != uid or info.st_gid != gid or stat.S_IMODE(info.st_mode) != 0o640:
+        # Debian 10's package postinst creates xrdp:adm 0640.
+        # Our older zram log repair creates xrdp:xrdp 0640. Both are valid.
+        groups = set()
+        for name in ('adm', 'xrdp'):
+            try:
+                groups.add(grp.getgrnam(name).gr_gid)
+            except KeyError:
+                continue
+        if info.st_uid != uid or info.st_gid not in groups or stat.S_IMODE(info.st_mode) != 0o640:
             return 'unexpected_permissions'
         return 'present'
     except FileNotFoundError:
