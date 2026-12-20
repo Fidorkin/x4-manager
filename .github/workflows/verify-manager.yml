@@ -41,8 +41,8 @@ jobs:
         with:
           name: verified-manager-packages
           path: /tmp/x4-dist
-      - name: Publish verified 0.45.4-dev kit
-        if: github.ref == 'refs/heads/main'
+      - name: Publish verified 0.46.0-dev kit
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
         run: |
           set -eu
           git config user.name 'X4 Manager release'
@@ -51,7 +51,7 @@ jobs:
           from pathlib import Path
           from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
           from installer.build import VERSION
-          assert VERSION == '0.45.4-dev'
+          assert VERSION == '0.46.0-dev'
           dest = Path('artifacts/x4-manager-test-kit-'+VERSION+'.zip')
           with ZipFile(dest,'x') as out:
               for file in sorted(Path('/tmp/x4-dist').iterdir()):
@@ -59,21 +59,21 @@ jobs:
                   entry.external_attr = 0o100644 << 16
                   out.writestr(entry,file.read_bytes(),compress_type=ZIP_DEFLATED)
           PY
-          KIT=artifacts/x4-manager-test-kit-0.45.4-dev.zip
+          KIT=artifacts/x4-manager-test-kit-0.46.0-dev.zip
           SHA=$(sha256sum "$KIT" | cut -d' ' -f1)
           git add "$KIT"
-          git commit -m 'Publish verified 0.45.4-dev kit'
+          git commit -m 'Publish verified 0.46.0-dev kit'
           PIN=$(git rev-parse HEAD)
           python - "$PIN" "$SHA" <<'PY'
           import sys
           from pathlib import Path
           p=Path('install.sh')
           s=p.read_text()
-          s=s.replace('0.45.3','0.45.4').replace('1b241e3e90b36460755d8a0d95bcc632f6ffb99d',sys.argv[1]).replace('7a633c9d869e15ff92d77b2cf6f90a5cf2691b8b390b2cff8eb49a49a26b5696',sys.argv[2])
+          s=s.replace('0.45.4','0.46.0').replace('882d2cf509ea56828ad369f1eb549df6f9b0689d',sys.argv[1]).replace('2d6dbd775f7fd25b680c4b049a6f11ee92293c4e3619bf964562558413c55bf5',sys.argv[2])
           assert sys.argv[1] in s and s.count(sys.argv[2])==2
           p.write_text(s)
           PY
           bash -n install.sh
           git add install.sh
-          git commit -m 'Pin verified 0.45.4-dev installer'
+          git commit -m 'Pin verified 0.46.0-dev installer'
           git push origin HEAD:main
