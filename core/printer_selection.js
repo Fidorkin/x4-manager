@@ -13,7 +13,7 @@
   top.insertBefore(title,actions);
   top.classList.add("has-printer-model");
   const picker = node("article","card printer-model-picker"); picker.id="printer-model-picker"; picker.hidden=true;
-  const header=node("div","card-header"), heading=node("h2"); header.append(heading);
+  const header=node("div","card-header"), heading=node("h2"); header.append(heading,node("span","card-version","v0.1.0"));
   const body=node("div","card-body");
   const status=node("p","printer-model-status"); status.setAttribute("role","status");
   const form=node("div","printer-model-form");
