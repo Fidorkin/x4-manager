@@ -15,3 +15,8 @@
 .printer-model-status { color:var(--muted); font-size:12px; }
 .phone-layout .printer-model-title { font-size:12px; line-height:1.15; }
 .phone-layout .printer-model-form { grid-template-columns:minmax(0,1fr); }
+
+.printer-model-required {color:#b45309!important;animation:printer-model-attention 1.6s ease-in-out infinite}
+:root[data-theme="dark"] .printer-model-required {color:#fbbf24!important}
+@keyframes printer-model-attention {0%,100% {opacity:1} 50% {opacity:.55}}
+@media (prefers-reduced-motion:reduce) {.printer-model-required {animation:none}}
