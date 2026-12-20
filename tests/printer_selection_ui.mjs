@@ -29,9 +29,11 @@ runInNewContext(code,{document,location,fetch,window:{addEventListener:(k,fn)=>h
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 await tick();
 const header=elements.find(e=>e.className==="printer-model-title"), picker=elements.find(e=>e.id==="printer-model-picker"), maker=elements.find(e=>e.id==="printer-manufacturer"), model=elements.find(e=>e.id==="printer-model"), confirm=elements.find(e=>e.className==="secondary-button");
+assert.equal(header['printer-model-required'],true);
+assert.equal(picker.children[0].children[0]['printer-model-required'],true);
 assert.equal(confirm.type,"button");assert.ok(!elements.some(e=>e.tagName==="FORM"));
 assert.equal(location.hash,"#home");assert.equal(picker.hidden,false);assert.equal(maker.value,"artillery");assert.equal(model.value,"x4-pro");
-confirm.onclick();await tick();assert.equal(picker.hidden,true);assert.equal(header.textContent,"Artillery X4 Pro");assert.equal(diagnostic.value,"x4-pro");assert.equal(header["printer-model-warning"],false);assert.equal(header["printer-model-match"],true);
+confirm.onclick();await tick();assert.equal(picker.hidden,true);assert.equal(header.textContent,"Artillery X4 Pro");assert.equal(header["printer-model-required"],false);assert.equal(picker.children[0].children[0]["printer-model-required"],false);assert.equal(diagnostic.value,"x4-pro");assert.equal(header["printer-model-warning"],false);assert.equal(header["printer-model-match"],true);
 detected={manufacturer:"artillery",model:"x4-plus"};z=400;handlers.visibilitychange();await tick();assert.equal(header["printer-model-warning"],true);assert.equal(header.textContent,"Artillery X4 Pro");assert.equal(picker.hidden,true);assert.equal(diagnostic.value,"");
 location.hash="#system";header.onclick();assert.equal(location.hash,"#home");assert.equal(picker.hidden,false);model.value="x4-plus";confirm.onclick();await tick();assert.equal(header["printer-model-warning"],false);
 detected=null;z=null;handlers.visibilitychange();await tick();assert.equal(header["printer-model-warning"],true);assert.equal(header.textContent,"Artillery X4 Plus");
