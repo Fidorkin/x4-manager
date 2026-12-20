@@ -17,7 +17,7 @@ class Distribution(unittest.TestCase):
                 package(root/name)
             self.assertEqual((root/'a/SHA256SUMS').read_bytes(),(root/'b/SHA256SUMS').read_bytes())
             rows=p.read(root/'a/catalog.json')
-            self.assertEqual(len(rows),21)
+            self.assertEqual(len(rows),22)
             for row in rows:
                 with zipfile.ZipFile(str(root/'a'/row['filename'])) as z:
                     self.assertIsNone(z.testzip())
@@ -40,7 +40,7 @@ class Distribution(unittest.TestCase):
             previous=root.parent/'previous.json'
             rows=p.read(root/'catalog.json')
             p.write(previous,rows)
-            self.assertEqual(verify(root,[previous]),21)
+            self.assertEqual(verify(root,[previous]),22)
             rows[-1]['sha256']='1'*64
             p.write(previous,rows)
             with self.assertRaisesRegex(ValueError,'without version bump'):
@@ -98,7 +98,7 @@ class Distribution(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work,patch('installer.package.build',with_icon):
             root=Path(work)/'dist'
             package(root)
-            self.assertEqual(verify(root),21)
+            self.assertEqual(verify(root),22)
             with zipfile.ZipFile(next(root.glob('x4.module.system-*.zip'))) as z:
                 self.assertEqual(z.read('icon.svg'),b'<svg/>')
                 self.assertFalse(any(f.startswith('Klipper/') for f in z.namelist()))

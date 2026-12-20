@@ -18,7 +18,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.46.3-dev'
+VERSION = '0.47.0-dev'
 
 
 def unpack(raw):
@@ -160,7 +160,7 @@ def build(dest,previous=None):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.22.3-dev',api_version='0.29.0-dev',
+        info.update(installer_version=VERSION, core_version='0.23.0-dev',api_version='0.30.0-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
@@ -186,6 +186,9 @@ def build(dest,previous=None):
         <div class="side-divider uninstall-divider"></div>
       </div>
     </aside>''',1)
+        page_source=page_source.replace('</div>\n          <article class="module-card-editor"', '<!--module:settings--></div>\n          <article class="module-card-editor"',1)
+        if "<!--module:settings-->" not in page_source:
+            raise ValueError("Missing Settings catalog anchor")
         page.write_text(page_source)
         shell = core / 'web/app.js'
         js = re.sub('var translations = .*;', 'var translations = /*core-labels*/;',shell.read_text(),count=1)
@@ -276,7 +279,8 @@ def build(dest,previous=None):
         replace_once('function refreshSystem() {','function refreshSystem(foreground=true) {\n    const task=foreground?x4StartProgress():null;')
         replace_once('setConnection(false);\n      });','setConnection(false);\n      }).finally(()=>task?.finish());')
         replace_once('window.setInterval(refreshSystem, 30000);','window.setInterval(()=>refreshSystem(false), 30000);')
-        shell.write_text((ROOT/'core/global_progress/global_progress.js').read_text()+'\n'+(ROOT/'core/operation_ui.js').read_text()+'\n'+js+'\n'+(ROOT / 'core/history.js').read_text()+(core / 'modules/Settings/preferences.js').read_text()+(core / 'modules/Settings/components.js').read_text()+(core / 'modules/Settings/releases.js').read_text()+(core / 'modules/Settings/user_backups.js').read_text()+'\n'+(ROOT/'core/printer_selection.js').read_text())
+        js=js.replace('!state.catalog[id] && !id.startsWith("local-")','!state.catalog[id] && !id.startsWith("local-") && selected.local_only!==true')
+        shell.write_text((ROOT/'core/global_progress/global_progress.js').read_text()+'\n'+(ROOT/'core/operation_ui.js').read_text()+'\n'+js+'\n'+(ROOT / 'core/history.js').read_text()+(core / 'modules/Settings/preferences.js').read_text()+(core / 'modules/Settings/components.js').read_text()+(core / 'modules/Settings/releases.js').read_text()+(core / 'modules/Settings/user_backups.js').read_text()+'\n'+(ROOT/'core/printer_selection.js').read_text()+'\n/*standalone-extensions*/')
         css = core / 'web/app.css'
         style=css.read_text()
         style=style.replace('.sidebar-bottom .language-divider { margin: 8px 2px; }',
@@ -287,13 +291,15 @@ def build(dest,previous=None):
                             '.sidebar-uninstall .manager-uninstall {cursor:pointer;justify-content:center;text-align:center;width:fit-content;max-width:100%;margin-inline:auto}')
         css.write_text(style+'\n'+(core/'modules/Settings/components.css').read_text()+'\n'+(ROOT/'core/server_mode.css').read_text()+'\n'+(ROOT/'core/printer_selection.css').read_text()+'\n'+(ROOT/'core/rdp.css').read_text()+'\n'+(ROOT/'core/uninstall_dialog.css').read_text()+'\n'+(ROOT/'core/operation_ui.css').read_text()+'\n'+(ROOT/'core/css/global_progress.css').read_text())
         server = core / 'api_server.py'
-        api = server.read_text().replace('256 * 1024','2 * 1024 * 1024').replace('import manager_cards','import manager_cards\nimport controls\nimport printer_selection\nimport threading')
+        api = server.read_text().replace('256 * 1024','2 * 1024 * 1024').replace('import manager_cards','import manager_cards\nimport controls\nimport printer_selection\nimport file_catalog\nimport threading')
         api = api.replace('    def do_POST(self):','''    def do_POST(self):
         if self.path == '/api/printer-model':
             return printer_selection.handle(self,manager_cards.LOCK,save=True)
         if self.path == '/api/components':
             return controls.handle(self,manager_cards.check_uninstall_client,manager_cards.LOCK)''')
         api = api.replace('    def do_GET(self) -> None:',"""    def do_GET(self) -> None:
+        if urlsplit(self.path).path == '/api/file-catalog':
+            return file_catalog.handle(self,urlsplit(self.path).query)
         if self.path == '/api/printer-model':
             return printer_selection.handle(self,manager_cards.LOCK)
 """,1)
@@ -337,6 +343,7 @@ def installed_state(path):
                         and any(isinstance(target,ast.Name) and target.id=='BUILTIN_HASHES'
                                 for target in node.targets))
         previous_hashes=ast.literal_eval(assignment.value)
+        previous_hashes['settings-file-catalog']={'card.html':None,'init.js':None,'css/file_catalog.css':None}
         _,items,paths,issues=registry.scan(app)
         if issues:
             raise ValueError('invalid factory tree')

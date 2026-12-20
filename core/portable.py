@@ -427,12 +427,15 @@ def snapshot(app, hashes, *, problems=None, initialize=True, exclude=None, locat
             parts[key] = {}
             for name,digest in hashes.get(key,{}).items():
                 file = paths[item['permanent_id']] / name
-                if file.is_symlink() or not file.is_file() or file.stat().st_size > 262144:
+                if any(parent.is_symlink() for parent in [file]+list(file.parents)[:len(Path(name).parts)]) or not file.is_file() or file.stat().st_size > 262144:
                     raise ValueError(name)
                 raw = file.read_bytes()
                 if hashlib.sha256(raw).hexdigest() != digest:
                     raise ValueError(name)
                 parts[key][name] = raw.decode()
+            # Only verified factory standalone renderers may bypass the remote release gate.
+            if 'local_only' in item:
+                item['local_only'] = bool(item['local_only'] is True and 'init.js' in parts[key])
         except ERRORS:
             report(problems,app,file,'badRenderer')
             errors.append(key)

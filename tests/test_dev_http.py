@@ -62,12 +62,12 @@ st,blob=call('POST','/api/components','export',data=target)
 assert st==200 and blob[:2]==b'PK'
 with patch.object(controls.c,'idle'):
     assert call('POST','/api/components','install',data=blob,extra={'X-X4-Module':b'core/modules/system'.hex()})[0]==200
-    assert len(m.sync()['items'])==13
+    assert len(m.sync()['items'])==14
     assert call('POST','/api/components','trash',data=target)[0]==200
-    assert len(m.sync()['items'])==12
+    assert len(m.sync()['items'])==13
     token=next((m.STATE.parent/'trash').iterdir()).name
     assert call('POST','/api/components','restore',data=json.dumps({'path':token,'confirm':True}))[0]==200
-    assert len(m.sync()['items'])==13
+    assert len(m.sync()['items'])==14
     def op(command,**fields):
         return call('POST','/api/components',command,data=json.dumps(dict(fields,confirm=True)))[0]
     assert op('create-module',path='Tools')==200
@@ -107,7 +107,7 @@ with patch.object(controls.c,'idle'):
     assert op('create-module',path='Мастерская')==200
     assert bundled('extension.klipper','core/modules/мастерская')==200
     assert bundled('extension.klipper','core/modules/system')==409
-    assert len(m.sync()['items'])==2
+    assert len(m.sync()['items'])==3
     assert call('GET','/')[1].count(b'data-order-id="system-klipper"')==1
     path='core/modules/мастерская/klipper'
     assert op('trash',path=path)==200
@@ -152,7 +152,7 @@ with patch.object(controls.c,'idle'):
     assert len([r for r in rows if r['id']=='x4.module.system'])==2
     assert op('detach-module',path='core/modules/Copy')==200
     assert op('detach-module',path='core/modules/Copy')==400
-    assert len(m.sync()['items'])==3 and not m.sync()['issues']
+    assert len(m.sync()['items'])==4 and not m.sync()['issues']
     path='core/modules/system/klipper'
     archive=next((root.parent/'dist').glob('x4.extension.klipper-*.zip'))
     c=controls.c
@@ -247,12 +247,12 @@ with patch.object(controls.c,'idle'):
     assert next(x['missing'] for x in rows if x['path']=='core/modules/Copy/klipper')==['x4.extension.klipper']
     assert next(x['missing'] for x in rows if x['path']=='core/modules/мастерская/Датчик')==[data['id']]
     assert op('enable',path='core/modules/system')==200
-    assert len(m.sync()['items'])==4
+    assert len(m.sync()['items'])==5
     assert op('trash',path=path,impact=preview(path)['token'])==200
-    assert len(m.sync()['items'])==1
+    assert len(m.sync()['items'])==2
     token=next((root/'trash').iterdir()).name
     assert op('restore',path=token)==200
-    assert len(m.sync()['items'])==4
+    assert len(m.sync()['items'])==5
     file=root/path/'card.html'
     original=file.read_bytes()
     file.write_text('modified private content')

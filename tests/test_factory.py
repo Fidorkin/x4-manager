@@ -35,7 +35,7 @@ class Factory(unittest.TestCase):
         return c.action(self.app,'factory',target,next(self.dist.glob('x4.'+identity+'-*.zip')))
 
     def test_fill_core(self):
-        self.assertEqual(len(p.scan(self.app)[1]),1)
+        self.assertEqual(len(p.scan(self.app)[1]),2)
         for key in ('system','equipment','development'):
             self.install('module.'+key)
         for key in p.read(p.release_file(self.app,'factory.json')).values():
@@ -43,12 +43,12 @@ class Factory(unittest.TestCase):
                 self.install(key['id'][3:],'core/modules/equipment')
         modules,items,_,issues=p.scan(self.app)
         self.assertEqual(len(modules),5)
-        self.assertEqual(len(items),12)
+        self.assertEqual(len(items),13)
         self.assertFalse(issues)
         self.assertEqual(items['system-klipper']['module'],'equipment')
         subprocess.check_call([sys.executable,'-B','-c',"""import runtime_paths,manager_cards as m
 assert m.sync()['issues']==[]
-assert len(m.sync()['items'])==12
+assert len(m.sync()['items'])==13
 assert m.web_asset(m.ROOT/'web/index.html').count(b'data-order-id="system-klipper"')==1
 """],cwd=str(self.app/'core'))
 
@@ -68,7 +68,7 @@ assert m.web_asset(m.ROOT/'web/index.html').count(b'data-order-id="system-klippe
         subprocess.check_call([sys.executable,'-B','installer/stage.py',str(other),'--from-tree',str(self.app)],cwd=str(self.kit))
         self.assertEqual(p.scan(other)[2]['x4.extension.klipper'],other/card)
         self.assertEqual((other/card/'data/user').read_text(),'kept')
-        self.assertEqual(len(p.scan(other)[1]),2)
+        self.assertEqual(len(p.scan(other)[1]),3)
 
     def test_disabled_and_trashed_ids(self):
         module=self.install('module.system')

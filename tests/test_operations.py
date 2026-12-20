@@ -93,9 +93,9 @@ class Operations(unittest.TestCase):
         self.assertTrue(p.metadata(self.app/new,'extension')['id'].startswith('local.'))
         self.assertFalse((self.app/new/'data/value').exists())
         self.run_op('disable',new)
-        self.assertEqual(len(p.scan(self.app)[1]),12)
-        self.run_op('enable',new)
         self.assertEqual(len(p.scan(self.app)[1]),13)
+        self.run_op('enable',new)
+        self.assertEqual(len(p.scan(self.app)[1]),14)
         self.run_op('purge',new)
         self.assertFalse((self.app/new).exists())
         with zipfile.ZipFile(str(self.zip),'w') as archive:
@@ -237,15 +237,15 @@ class Operations(unittest.TestCase):
         dest='core/modules/equipment/Copy'
         shutil.copytree(str(self.src),str(self.app/dest))
         self.run_op('detach',dest)
-        self.assertEqual(len(p.scan(self.app)[1]),13)
+        self.assertEqual(len(p.scan(self.app)[1]),14)
         manifest=self.app/dest/'extension.json'
         obj=p.read(manifest)
         obj['requires']=['x4.extension.klipper']
         p.write(manifest,obj)
         self.run_op('disable',self.rel)
-        self.assertEqual(len(p.scan(self.app)[1]),11)
+        self.assertEqual(len(p.scan(self.app)[1]),12)
         self.run_op('enable',self.rel)
-        self.assertEqual(len(p.scan(self.app)[1]),13)
+        self.assertEqual(len(p.scan(self.app)[1]),14)
 
     def test_module_detach(self):
         import shutil

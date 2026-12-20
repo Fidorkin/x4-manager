@@ -10,5 +10,6 @@
   "x4.extension.linux": "system-linux",
   "x4.extension.sensors": "equipment-sensors",
   "x4.extension.screen": "equipment-screen",
-  "x4.extension.emmc": "equipment-emmc"
+  "x4.extension.emmc": "equipment-emmc",
+  "x4.extension.file-catalog": "settings-file-catalog"
 }

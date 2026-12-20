@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.16.0",
+    "date": "2026-12-20",
+    "notes": {
+      "ru": "Добавлена карточка каталога файлов менеджера.",
+      "en": "Added the manager file catalog card."
+    }
+  },
+  {
     "version": "0.15.0",
     "date": "2026-12-20",
     "notes": {

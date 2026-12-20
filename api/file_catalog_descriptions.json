@@ -1,0 +1,787 @@
+{
+  "names": {
+    "app": {
+      "ru": "Рабочая папка приложения",
+      "en": "Application directory"
+    },
+    "core": {
+      "ru": "Ядро менеджера и интерфейс",
+      "en": "Manager core and interface"
+    },
+    "api": {
+      "ru": "Локальный API и операции",
+      "en": "Local API and operations"
+    },
+    "adapter": {
+      "ru": "Адаптеры Linux и моделей принтера",
+      "en": "Linux and printer model adapters"
+    },
+    "installer": {
+      "ru": "Установка, проверка и активация",
+      "en": "Installation, verification and activation"
+    },
+    "updater": {
+      "ru": "Обновления, пакеты и резервное копирование",
+      "en": "Updates, packages and backups"
+    },
+    "uninstaller": {
+      "ru": "Удаление менеджера и его служебных связей",
+      "en": "Manager and service link removal"
+    },
+    "printer_data": {
+      "ru": "Диагностика принтера",
+      "en": "Printer diagnostics"
+    },
+    "data": {
+      "ru": "Локальные данные менеджера",
+      "en": "Local Manager data"
+    },
+    "logs": {
+      "ru": "Журналы работы",
+      "en": "Runtime logs"
+    },
+    "temp": {
+      "ru": "Временные файлы",
+      "en": "Temporary files"
+    },
+    "trash": {
+      "ru": "Корзина компонентов",
+      "en": "Component trash"
+    },
+    "backups": {
+      "ru": "Резервные копии",
+      "en": "Backups"
+    },
+    "download": {
+      "ru": "Загруженные пакеты",
+      "en": "Downloaded packages"
+    },
+    "components": {
+      "ru": "Копии компонентов",
+      "en": "Component copies"
+    },
+    "user": {
+      "ru": "Пользовательские резервные копии",
+      "en": "User backups"
+    },
+    "modules": {
+      "ru": "Модули и расширения интерфейса",
+      "en": "Interface modules and extensions"
+    },
+    "Home": {
+      "ru": "Закреплённая главная страница",
+      "en": "Fixed home page"
+    },
+    "Settings": {
+      "ru": "Настройки менеджера",
+      "en": "Manager settings"
+    },
+    "development": {
+      "ru": "Помощь в разработке",
+      "en": "Development help"
+    },
+    "equipment": {
+      "ru": "Оборудование принтера",
+      "en": "Printer hardware"
+    },
+    "system": {
+      "ru": "Система принтера",
+      "en": "Printer system"
+    },
+    "printer": {
+      "ru": "Сведения о выбранном принтере",
+      "en": "Selected printer information"
+    },
+    "file_catalog": {
+      "ru": "Каталог файлов менеджера",
+      "en": "Manager file catalog"
+    },
+    "emmc": {
+      "ru": "Диагностика и обслуживание eMMC",
+      "en": "eMMC diagnostics and maintenance"
+    },
+    "screen": {
+      "ru": "Данные экрана",
+      "en": "Screen information"
+    },
+    "sensors": {
+      "ru": "Данные датчиков",
+      "en": "Sensor information"
+    },
+    "linux": {
+      "ru": "Данные Linux и его адаптеры",
+      "en": "Linux information and adapters"
+    },
+    "python": {
+      "ru": "Сведения о Python",
+      "en": "Python information"
+    },
+    "klipper": {
+      "ru": "Сведения о Klipper",
+      "en": "Klipper information"
+    },
+    "fluidd": {
+      "ru": "Сведения о Fluidd",
+      "en": "Fluidd information"
+    },
+    "firmware": {
+      "ru": "Сведения о прошивке",
+      "en": "Firmware information"
+    },
+    "rdp": {
+      "ru": "Удалённый рабочий стол",
+      "en": "Remote desktop"
+    },
+    "diagnostics": {
+      "ru": "Системная диагностика",
+      "en": "System diagnostics"
+    },
+    "diagnostic_export": {
+      "ru": "Подготовка диагностического отчёта",
+      "en": "Diagnostic report preparation"
+    },
+    "languages": {
+      "ru": "Переводы компонента",
+      "en": "Component translations"
+    },
+    "css": {
+      "ru": "Таблицы стилей",
+      "en": "Stylesheets"
+    },
+    "web": {
+      "ru": "Собранный веб-интерфейс",
+      "en": "Built web interface"
+    },
+    "nginx": {
+      "ru": "Конфигурация веб-прокси",
+      "en": "Web proxy configuration"
+    },
+    "systemd": {
+      "ru": "Шаблоны системных служб",
+      "en": "System service templates"
+    },
+    "printer_profiles": {
+      "ru": "Профили поддерживаемых принтеров",
+      "en": "Supported printer profiles"
+    },
+    "printers": {
+      "ru": "Адаптеры принтеров",
+      "en": "Printer adapters"
+    },
+    "Artillery": {
+      "ru": "Адаптеры Artillery",
+      "en": "Artillery adapters"
+    },
+    "Debian": {
+      "ru": "Адаптер семейства Debian",
+      "en": "Debian-family adapter"
+    },
+    "X4_PRO": {
+      "ru": "Адаптер X4 Pro",
+      "en": "X4 Pro adapter"
+    },
+    "X4_PLUS": {
+      "ru": "Адаптер X4 Plus",
+      "en": "X4 Plus adapter"
+    },
+    "__pycache__": {
+      "ru": "Кэш байт-кода Python",
+      "en": "Python bytecode cache"
+    },
+    "__init__.py": {
+      "ru": "Инициализация пакета Python",
+      "en": "Python package initialization"
+    },
+    ".defaults.json": {
+      "ru": "Заводские значения расширения",
+      "en": "Factory extension defaults"
+    },
+    "extension.json": {
+      "ru": "Идентификатор, версия и свойства расширения",
+      "en": "Extension identity, version and properties"
+    },
+    "module.json": {
+      "ru": "Идентификатор и версия модуля",
+      "en": "Module identity and version"
+    },
+    "history.json": {
+      "ru": "История версий компонента",
+      "en": "Component version history"
+    },
+    "en.json": {
+      "ru": "Английский перевод",
+      "en": "English translation"
+    },
+    "ru.json": {
+      "ru": "Русский перевод",
+      "en": "Russian translation"
+    },
+    "card.html": {
+      "ru": "HTML-шаблон карточки",
+      "en": "Card HTML template"
+    },
+    "client.js": {
+      "ru": "Клиентская логика карточки",
+      "en": "Card client logic"
+    },
+    "init.js": {
+      "ru": "Инициализация интерактивного каталога",
+      "en": "Interactive catalog initialization"
+    },
+    "file_catalog.css": {
+      "ru": "Стили дерева файлов",
+      "en": "File tree styles"
+    },
+    "file_catalog.py": {
+      "ru": "Безопасное перечисление файлов и папок",
+      "en": "Safe file and directory enumeration"
+    },
+    "file_catalog_descriptions.json": {
+      "ru": "Двуязычный словарь назначений файлов",
+      "en": "Bilingual file purpose dictionary"
+    },
+    "style.css": {
+      "ru": "Стили расширения",
+      "en": "Extension styles"
+    },
+    "index.html": {
+      "ru": "Основной HTML-интерфейс",
+      "en": "Main HTML interface"
+    },
+    "app.js": {
+      "ru": "Собранная клиентская логика",
+      "en": "Built client logic"
+    },
+    "app.css": {
+      "ru": "Собранные стили интерфейса",
+      "en": "Built interface styles"
+    },
+    "identities.json": {
+      "ru": "Сопоставление постоянных ID компонентов",
+      "en": "Component persistent ID mapping"
+    },
+    "manager-cards.json": {
+      "ru": "Локальное состояние каталога расширений",
+      "en": "Local extension catalog state"
+    },
+    ".server-mode": {
+      "ru": "Режим соединения с сервером",
+      "en": "Server connection mode"
+    },
+    ".uninstall-client": {
+      "ru": "Настройки авторизации удаления",
+      "en": "Removal authorization settings"
+    },
+    ".split_runtime": {
+      "ru": "Маркер схемы размещения приложения",
+      "en": "Application layout marker"
+    },
+    ".x4-switch.json": {
+      "ru": "Журнал переключения рабочей версии",
+      "en": "Runtime switch journal"
+    },
+    "build_info.json": {
+      "ru": "Версии компонентов установленной сборки",
+      "en": "Installed build component versions"
+    },
+    "factory.json": {
+      "ru": "Список заводских пакетов и контрольных сумм",
+      "en": "Factory packages and checksums"
+    },
+    "runtime_files.json": {
+      "ru": "Контрольные суммы файлов API и адаптеров",
+      "en": "API and adapter checksums"
+    },
+    "service_files.json": {
+      "ru": "Контрольные суммы служебных файлов",
+      "en": "Service file checksums"
+    },
+    "printer_data_files.json": {
+      "ru": "Контрольные суммы диагностических файлов",
+      "en": "Diagnostic file checksums"
+    },
+    "manifest.json": {
+      "ru": "Манифест адаптеров",
+      "en": "Adapter manifest"
+    },
+    "README.md": {
+      "ru": "Справка по компоненту",
+      "en": "Component documentation"
+    },
+    "start_HTTP_server.py": {
+      "ru": "Точка запуска локального HTTP-сервера",
+      "en": "Local HTTP server entry point"
+    },
+    "routes.py": {
+      "ru": "Маршрутизация запросов локального API",
+      "en": "Local API request routing"
+    },
+    "api_server.py": {
+      "ru": "Совместимый вход в локальный API",
+      "en": "Compatibility entry point for the local API"
+    },
+    "manager_cards.py": {
+      "ru": "Управление состоянием и каталогом карточек",
+      "en": "Card state and catalog management"
+    },
+    "controls.py": {
+      "ru": "Локальное управление компонентами",
+      "en": "Local component management"
+    },
+    "printer_selection.py": {
+      "ru": "Определение и выбор модели принтера",
+      "en": "Printer model selection"
+    },
+    "artillery.json": {
+      "ru": "Определения профилей Artillery",
+      "en": "Artillery profile definitions"
+    },
+    "operation_progress.py": {
+      "ru": "Этапы выполнения локальных операций",
+      "en": "Local operation progress"
+    },
+    "user_backups.py": {
+      "ru": "Работа с пользовательскими резервными копиями",
+      "en": "User backup handling"
+    },
+    "emmc_actions.py": {
+      "ru": "Локальные операции обслуживания eMMC",
+      "en": "Local eMMC maintenance operations"
+    },
+    "emmc_baseline.json": {
+      "ru": "Исходная политика разрешённых путей eMMC",
+      "en": "Baseline approved eMMC paths"
+    },
+    "emmc_cleanup.py": {
+      "ru": "Проверка и подготовка очистки eMMC",
+      "en": "eMMC cleanup checks and preparation"
+    },
+    "emmc_diagnostics.py": {
+      "ru": "Диагностика накопителя eMMC",
+      "en": "eMMC diagnostics"
+    },
+    "emmc_executor.py": {
+      "ru": "Выполнение очистки eMMC",
+      "en": "eMMC cleanup execution"
+    },
+    "emmc_expansion.py": {
+      "ru": "Планирование расширения раздела eMMC",
+      "en": "eMMC partition expansion planning"
+    },
+    "emmc_expand_executor.py": {
+      "ru": "Выполнение расширения eMMC",
+      "en": "eMMC expansion execution"
+    },
+    "emmc_privileged.py": {
+      "ru": "Интерфейс привилегированных операций eMMC",
+      "en": "Privileged eMMC operations interface"
+    },
+    "emmc_trust.py": {
+      "ru": "Ключи проверки политики eMMC",
+      "en": "eMMC policy verification keys"
+    },
+    "emmc_catalog.py": {
+      "ru": "Проверка каталога правил eMMC",
+      "en": "eMMC policy catalog verification"
+    },
+    "rdp_actions.py": {
+      "ru": "Обработка операций удалённого рабочего стола",
+      "en": "Remote desktop action handling"
+    },
+    "rdp_diagnostics.py": {
+      "ru": "Проверка состояния RDP",
+      "en": "RDP diagnostics"
+    },
+    "rdp_packages.py": {
+      "ru": "Пакеты для RDP",
+      "en": "RDP package management"
+    },
+    "rdp_repair.py": {
+      "ru": "Восстановление RDP",
+      "en": "RDP repair"
+    },
+    "rdp_repositories.py": {
+      "ru": "Репозитории пакетов RDP",
+      "en": "RDP package repositories"
+    },
+    "adapter_registry.py": {
+      "ru": "Реестр адаптеров",
+      "en": "Adapter registry"
+    },
+    "adapter_runtime.py": {
+      "ru": "Выбор и запуск адаптеров",
+      "en": "Adapter selection and runtime"
+    },
+    "debian_family.json": {
+      "ru": "Описание адаптера Debian",
+      "en": "Debian adapter descriptor"
+    },
+    "debian_family.py": {
+      "ru": "Логика адаптера Debian",
+      "en": "Debian adapter logic"
+    },
+    "x4_plus.json": {
+      "ru": "Описание адаптера X4 Plus",
+      "en": "X4 Plus adapter descriptor"
+    },
+    "x4_plus.py": {
+      "ru": "Логика адаптера X4 Plus",
+      "en": "X4 Plus adapter logic"
+    },
+    "x4_pro.json": {
+      "ru": "Описание адаптера X4 Pro",
+      "en": "X4 Pro adapter descriptor"
+    },
+    "x4_pro.py": {
+      "ru": "Логика адаптера X4 Pro",
+      "en": "X4 Pro adapter logic"
+    },
+    "portable.py": {
+      "ru": "Обнаружение компонентов, переводы и пути",
+      "en": "Component discovery, translations and paths"
+    },
+    "render_interface.py": {
+      "ru": "Формирование веб-интерфейса из компонентов",
+      "en": "Interface rendering from components"
+    },
+    "runtime_paths.py": {
+      "ru": "Определение путей установленной схемы",
+      "en": "Installed layout path resolution"
+    },
+    "host_report.py": {
+      "ru": "Сбор диагностических данных Linux",
+      "en": "Linux diagnostic reporting"
+    },
+    "console_progress.py": {
+      "ru": "Индикация выполнения в консоли",
+      "en": "Console operation progress"
+    },
+    "core_package_validator.py": {
+      "ru": "Проверка базового пакета ядра",
+      "en": "Base core package validation"
+    },
+    "home_install.py": {
+      "ru": "Установщик базового ядра",
+      "en": "Base core installer"
+    },
+    "nginx_activation.py": {
+      "ru": "Активация прокси Nginx",
+      "en": "Nginx proxy activation"
+    },
+    "nginx_preflight.py": {
+      "ru": "Предварительная проверка Nginx",
+      "en": "Nginx preflight"
+    },
+    "service_activation.py": {
+      "ru": "Активация системной службы",
+      "en": "System service activation"
+    },
+    "service_unit.py": {
+      "ru": "Проверка шаблона системной службы",
+      "en": "System service template validation"
+    },
+    "printer_stack_recovery.py": {
+      "ru": "Совместимый вход в восстановление ПО принтера",
+      "en": "Compatibility entry point for printer software recovery"
+    },
+    "printer_data.py": {
+      "ru": "Сбор данных принтера",
+      "en": "Printer data collection"
+    },
+    "printer_stack.py": {
+      "ru": "Проверка заводского ПО принтера",
+      "en": "Factory printer software inspection"
+    },
+    "printer_recovery.py": {
+      "ru": "Восстановление заводского ПО принтера",
+      "en": "Factory printer software recovery"
+    },
+    "components.js": {
+      "ru": "Управление расширениями и корзиной",
+      "en": "Extension and trash management"
+    },
+    "components.css": {
+      "ru": "Стили управления компонентами",
+      "en": "Component management styles"
+    },
+    "ordering.js": {
+      "ru": "Порядок модулей и карточек",
+      "en": "Module and card ordering"
+    },
+    "preferences.js": {
+      "ru": "Импорт и экспорт настроек интерфейса",
+      "en": "Interface preference import and export"
+    },
+    "releases.js": {
+      "ru": "Просмотр доступных выпусков компонентов",
+      "en": "Component release browser"
+    },
+    "user_backups.js": {
+      "ru": "Интерфейс резервного копирования данных",
+      "en": "Data backup interface"
+    },
+    "x4-manager.conf": {
+      "ru": "Конфигурация Nginx менеджера",
+      "en": "Manager Nginx configuration"
+    },
+    "x4-manager.service": {
+      "ru": "Шаблон службы менеджера",
+      "en": "Manager service unit template"
+    },
+    "installer.json": {
+      "ru": "ID и версия установщика",
+      "en": "Installer ID and version"
+    },
+    "updater.json": {
+      "ru": "ID и версия обновления",
+      "en": "Updater ID and version"
+    },
+    "uninstaller.json": {
+      "ru": "ID и версия удаления",
+      "en": "Uninstaller ID and version"
+    },
+    "activate.py": {
+      "ru": "Активация и переключение версии",
+      "en": "Version activation and switching"
+    },
+    "clean.py": {
+      "ru": "Чистая установка",
+      "en": "Clean installation"
+    },
+    "bundle_validator.py": {
+      "ru": "Проверка комплекта установки",
+      "en": "Installation bundle validation"
+    },
+    "compatibility.py": {
+      "ru": "Проверка совместимости",
+      "en": "Compatibility checks"
+    },
+    "compatibility_matrix.json": {
+      "ru": "Матрица совместимости",
+      "en": "Compatibility matrix"
+    },
+    "install_preflight.py": {
+      "ru": "Предварительная проверка установки",
+      "en": "Installation preflight"
+    },
+    "installer_cli.py": {
+      "ru": "Консольный интерфейс установки",
+      "en": "Installer CLI"
+    },
+    "installer_decision.py": {
+      "ru": "Выбор допустимого сценария установки",
+      "en": "Installation scenario selection"
+    },
+    "installer_lifecycle.py": {
+      "ru": "Жизненный цикл установки",
+      "en": "Installation lifecycle"
+    },
+    "installer_plan.py": {
+      "ru": "План установки",
+      "en": "Installation plan"
+    },
+    "kit_paths.py": {
+      "ru": "Пути комплекта установки",
+      "en": "Installation kit paths"
+    },
+    "legacy_context.py": {
+      "ru": "Совместимость старых средств установки",
+      "en": "Legacy installer compatibility"
+    },
+    "manager_backup.py": {
+      "ru": "Резервирование менеджера",
+      "en": "Manager backup"
+    },
+    "manager_installer_cli.py": {
+      "ru": "Консольный запуск установки менеджера",
+      "en": "Manager installer CLI"
+    },
+    "migrate.py": {
+      "ru": "Перенос компонентов и данных",
+      "en": "Component and data migration"
+    },
+    "normalize_names.py": {
+      "ru": "Нормализация имён файлов установки",
+      "en": "Installation filename normalization"
+    },
+    "ownership_manifest.py": {
+      "ru": "Описание файлов, принадлежащих менеджеру",
+      "en": "Manager-owned file manifest"
+    },
+    "ownership_manifest_writer.py": {
+      "ru": "Запись манифеста владения",
+      "en": "Ownership manifest writer"
+    },
+    "place_runtime.py": {
+      "ru": "Размещение файлов рабочей схемы",
+      "en": "Runtime layout placement"
+    },
+    "provision.py": {
+      "ru": "Подготовка служб и прав менеджера",
+      "en": "Manager service and permission provisioning"
+    },
+    "stage.py": {
+      "ru": "Подготовка новой рабочей версии",
+      "en": "New runtime staging"
+    },
+    "switch_runtime.py": {
+      "ru": "Переключение рабочей версии",
+      "en": "Runtime version switch"
+    },
+    "template.py": {
+      "ru": "Создание шаблонов компонентов",
+      "en": "Component template creation"
+    },
+    "terminal_menu.py": {
+      "ru": "Текстовое меню установки",
+      "en": "Terminal installation menu"
+    },
+    "test_install_cli.py": {
+      "ru": "Интерфейс тестовой установки",
+      "en": "Test installer interface"
+    },
+    "test_install_confirmation.py": {
+      "ru": "Подтверждение тестовой установки",
+      "en": "Test installation confirmation"
+    },
+    "test_install_executor.py": {
+      "ru": "Выполнение тестовой установки",
+      "en": "Test installation execution"
+    },
+    "verify.py": {
+      "ru": "Проверка комплекта установки",
+      "en": "Installation kit verification"
+    },
+    "verify_archive.py": {
+      "ru": "Проверка архивов и контрольных сумм",
+      "en": "Archive and checksum verification"
+    },
+    "cleanup.py": {
+      "ru": "Очистка файлов при удалении менеджера",
+      "en": "Manager removal cleanup"
+    },
+    "remove_runtime.py": {
+      "ru": "Удаление рабочей схемы менеджера",
+      "en": "Manager runtime removal"
+    },
+    "system_links.py": {
+      "ru": "Удаление системных связей менеджера",
+      "en": "Manager system link removal"
+    },
+    "uninstall.py": {
+      "ru": "Точка входа удаления менеджера",
+      "en": "Manager uninstaller entry point"
+    },
+    "archive_io.py": {
+      "ru": "Обработка архивов компонентов",
+      "en": "Component archive handling"
+    },
+    "catalog.py": {
+      "ru": "Каталог версий компонентов",
+      "en": "Component version catalog"
+    },
+    "components.py": {
+      "ru": "Операции с файлами компонентов",
+      "en": "Component file operations"
+    },
+    "file_io.py": {
+      "ru": "Файловые операции обновления",
+      "en": "Updater file operations"
+    },
+    "releases.py": {
+      "ru": "Работа с выпусками компонентов",
+      "en": "Component releases"
+    },
+    "user_backup.py": {
+      "ru": "Создание архивов пользовательских данных",
+      "en": "User data backup creation"
+    },
+    "user_restore.py": {
+      "ru": "Восстановление пользовательских данных",
+      "en": "User data restore"
+    },
+    "Link": {
+      "ru": "Ссылки на системные файлы менеджера",
+      "en": "Links to Manager system files"
+    },
+    "printer_selection.json": {
+      "ru": "Сохранённый выбор модели принтера",
+      "en": "Saved printer model selection"
+    },
+    "emmc-cleanup-catalog.json": {
+      "ru": "Последняя принятая политика очистки eMMC",
+      "en": "Last accepted eMMC cleanup policy"
+    },
+    "app-backup": {
+      "ru": "Резервная копия приложения",
+      "en": "Application backup"
+    },
+    "SHA256SUMS": {
+      "ru": "Контрольные суммы комплекта",
+      "en": "Kit checksums"
+    }
+  },
+  "paths": {},
+  "types": {
+    "directory": {
+      "ru": "Папка; индивидуальное описание не задано",
+      "en": "Directory; no specific description assigned"
+    },
+    "file": {
+      "ru": "Файл; индивидуальное описание не задано",
+      "en": "File; no specific description assigned"
+    },
+    "link": {
+      "ru": "Символическая ссылка (без перехода)",
+      "en": "Symbolic link (not followed)"
+    },
+    "special": {
+      "ru": "Специальный объект файловой системы",
+      "en": "Special filesystem entry"
+    },
+    ".py": {
+      "ru": "Скрипт Python",
+      "en": "Python script"
+    },
+    ".js": {
+      "ru": "Код JavaScript",
+      "en": "JavaScript source"
+    },
+    ".json": {
+      "ru": "Данные JSON",
+      "en": "JSON data"
+    },
+    ".css": {
+      "ru": "Таблица стилей",
+      "en": "Stylesheet"
+    },
+    ".html": {
+      "ru": "Шаблон HTML",
+      "en": "HTML template"
+    },
+    ".zip": {
+      "ru": "Архив ZIP",
+      "en": "ZIP archive"
+    },
+    ".log": {
+      "ru": "Файл журнала",
+      "en": "Log file"
+    },
+    ".pyc": {
+      "ru": "Кэш байт-кода Python",
+      "en": "Python bytecode cache"
+    },
+    ".md": {
+      "ru": "Документ Markdown",
+      "en": "Markdown document"
+    },
+    ".txt": {
+      "ru": "Текстовый файл",
+      "en": "Text file"
+    },
+    ".sha256": {
+      "ru": "Контрольная сумма SHA-256",
+      "en": "SHA-256 checksum"
+    }
+  }
+}

@@ -8,7 +8,7 @@ from portable import FIXED, STANDARD, language, languages, snapshot
 
 
 def render(asset, hashes):
-    if asset.name not in ('index.html','app.js'):
+    if asset.name not in ('index.html','app.js','app.css'):
         return asset.read_bytes()
     app = asset.parents[2]
     mods, items, parts, errors = snapshot(app, hashes)
@@ -31,12 +31,14 @@ def render(asset, hashes):
         a = source.index('<section class="page" data-view="system"')
         b = source.index('<section class="page" data-view="settings"')
         source = source[:a] + '\n'.join(sections) + source[b:]
-        for key in pages + ['home']:
+        for key in pages + ['home','settings']:
             cards = []
             for code,item in items.items():
                 if item['module'] == key:
                     cards.append(parts[code].get('card.html') or ('<article class="card" data-order-id="'+code+'"><div class="card-header"><h2></h2></div><div class="card-body"></div></article>'))
             source = source.replace('<!--module:'+key+'-->', '\n'.join(cards))
+    elif asset.name == 'app.css':
+        source += '\n'+'\n'.join(files[name] for files in parts.values() for name in files if name.startswith('css/') and name.endswith('.css'))
     else:
         pinned = {'x4-manager-module-order': [key for key in pages if mods[key]['pinned']]}
         for key in pages + ['home']:
@@ -48,6 +50,9 @@ def render(asset, hashes):
         source = source.replace('["home", "development", "system", "equipment"]',views).replace('["home", "system", "equipment", "development"]',views)
         source = re.sub(r'var moduleVersions = \{[^}]*\}',lambda _: 'var moduleVersions = '+json.dumps({k:m['version'] for k,m in mods.items()}),source)
         source = re.sub(r'/\*extension:([a-z0-9-]+)\*/',lambda m:parts.get(m[1],{}).get('client.js',''),source)
+        standalone = [files['init.js'].replace('/*component-locales*/',json.dumps(items[code]['locales']))
+                      for code,files in parts.items() if 'init.js' in files]
+        source = source.replace('/*standalone-extensions*/','\n'.join(standalone))
         source = source.replace('/*extension-locales*/',json.dumps({k:v['locales'] for k,v in items.items()}))
         favorites={lang:mods['settings']['locales'][lang] for lang in languages(app)} if 'settings' in mods else {}
         source=source.replace('/*favorite-labels*/null',json.dumps(favorites)).replace('/*dependency-labels*/null',json.dumps(favorites))
