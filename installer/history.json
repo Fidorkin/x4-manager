@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.46.1-dev",
+    "date": "2026-12-20",
+    "notes": {
+      "ru": "Отдельный индикатор ядра: полоса 6 пикселей, заполнение по этапам без процентов.",
+      "en": "Separate core progress controller: six-pixel stage-based fill without percentage text."
+    }
+  },
+  {
     "version": "0.46.0-dev",
     "date": "2026-12-20",
     "notes": {
