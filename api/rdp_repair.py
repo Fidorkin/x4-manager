@@ -58,10 +58,12 @@ def systemctl(*args):
                    env={'PATH':'/usr/sbin:/usr/bin:/sbin:/bin','LC_ALL':'C'})
 
 
-def repair(idle, directory=DIRECTORY, owner=0):
+def repair(idle, directory=DIRECTORY, owner=0, progress=None):
+    if progress: progress("check")
     idle()
     if not eligible(diag.inspect(), directory, owner):
         raise RuntimeError('XRDP conditions changed')
+    if progress: progress('repair_config')
     directory.mkdir(mode=0o755, exist_ok=True)
     state = config_state(directory, owner)
     if state == 'blocked':
@@ -82,8 +84,10 @@ def repair(idle, directory=DIRECTORY, owner=0):
         if config_state(directory, owner) != 'installed' or not diag.inspect()['known_pattern']:
             raise RuntimeError('Recheck XRDP')
         idle()
+        if progress: progress('start_service')
         systemctl('start','xrdp.service')
         time.sleep(3)
+        if progress: progress('verify')
         report = diag.inspect()
         if not (report['service']=='active' and report['port_listening'] is True
                 and report['log']=='present'):

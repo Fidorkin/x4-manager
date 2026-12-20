@@ -18,6 +18,7 @@ import catalog
 import user_backups
 import emmc_actions
 import rdp_actions
+import operation_progress
 import http.client
 
 
@@ -135,6 +136,8 @@ def handle(handler,guard,lock):
                 if ('system-rdp' not in active(APP)[1]
                         or 'system-rdp' not in p.read(STATE)['catalog']):
                     raise ValueError('RDP extension unavailable')
+                if handler.headers.get("Accept")==operation_progress.MIME:
+                    return operation_progress.respond(handler,lambda progress: rdp_actions.handle(APP,command,progress))
                 result = rdp_actions.handle(APP,command)
             return handler._send_json(200, result)
         if command in emmc_actions.ACTIONS:

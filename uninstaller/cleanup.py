@@ -302,11 +302,11 @@ def device_maintenance(action):
             sys.modules[name]=module
             exec(compile(source,name+'.py','exec'),module.__dict__)
         if action=='rdp-log-fix':
-            sys.modules['rdp_repair'].repair(idle)
+            sys.modules['rdp_repair'].repair(idle,progress=sys.modules['operation_progress'].announce)
         elif action=='rdp-repositories':
-            sys.modules['rdp_repositories'].repair(idle)
+            sys.modules['rdp_repositories'].repair(idle,progress=sys.modules['operation_progress'].announce)
         elif action in ('rdp-install','rdp-remove'):
-            sys.modules['rdp_packages'].apply(action.split('-')[1],idle)
+            sys.modules['rdp_packages'].apply(action.split('-')[1],idle,progress=sys.modules['operation_progress'].announce)
         elif action=='emmc-cleanup':
             sys.modules['emmc_privileged'].main(idle)
         elif action=='emmc-policy-check':

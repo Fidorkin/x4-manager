@@ -8,6 +8,7 @@ import rdp_diagnostics
 import rdp_repair
 import rdp_packages
 import rdp_repositories
+import operation_progress
 import portable
 from runtime_paths import UNINSTALLER
 
@@ -32,9 +33,10 @@ def readiness(app):
         return "busy_or_unavailable"
 
 
-def handle(app, action):
+def handle(app, action, progress=None):
     # Boolean compatibility for previous internal callers.
     action = ('rdp-repair' if action else 'rdp-check') if isinstance(action,bool) else action
+    if progress: progress("check")
     report = rdp_diagnostics.inspect()
     reason = readiness(app)
     authorized = reason is None
@@ -56,9 +58,11 @@ def handle(app, action):
     if report.get(flag) is not True:
         raise RuntimeError('Action no longer available')
     try:
-        result = subprocess.run(['/usr/bin/sudo','-n',str(HELPER),command],
-                                cwd='/', stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                stderr=subprocess.DEVNULL, timeout=timeout)
-        return {'ok':result.returncode == 0, 'reason': None if result.returncode==0 else ('archive_verification' if action=='rdp-repositories' else 'apt_or_service')}
+        args = ['/usr/bin/sudo','-n',str(HELPER),command]
+        if progress:
+            code = operation_progress.consume(args,timeout,lambda line: operation_progress.helper_stage(line,progress),stderr=subprocess.DEVNULL)
+        else:
+            code = subprocess.run(args,cwd='/',stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=timeout).returncode
+        return {'ok':code == 0, 'reason': None if code==0 else ('archive_verification' if action=='rdp-repositories' else 'apt_or_service')}
     except (OSError,subprocess.SubprocessError):
         return {'ok':False}

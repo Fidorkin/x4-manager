@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.44.0-dev",
+    "date": "2026-12-20",
+    "notes": {
+      "ru": "Текущий фактический этап операции RDP справа от кнопки; поток фиксированных статусов от системного помощника.",
+      "en": "Actual RDP operation stage beside the busy button; fixed stage stream from the system helper."
+    }
+  },
+  {
     "version": "0.43.1-dev",
     "date": "2026-12-20",
     "notes": {

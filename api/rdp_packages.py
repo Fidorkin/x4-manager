@@ -1,6 +1,7 @@
 """Fixed XRDP package maintenance; never run caller-supplied commands."""
 import subprocess
 import rdp_diagnostics as diag
+import operation_progress
 
 ENV = {'PATH':'/usr/sbin:/usr/bin:/sbin:/bin','LC_ALL':'C',
        'DEBIAN_FRONTEND':'noninteractive','HOME':'/root'}
@@ -58,7 +59,20 @@ def run(args, timeout):
                           encoding='utf-8',errors='replace',timeout=timeout,check=True).stdout
 
 
-def apply(action, idle):
+def apt_stage(line, progress):
+    # LC_ALL=C; these messages are emitted by APT/dpkg during real work.
+    if line.startswith(('Get:', 'dlstatus:')):
+        progress('download')
+    elif line.startswith(('Preparing to unpack ', 'Unpacking ')):
+        progress('unpack')
+    elif line.startswith(('Setting up ', 'Processing triggers for ')):
+        progress('configure')
+    elif line.startswith('Removing '):
+        progress('remove')
+
+
+def apply(action, idle, progress=None):
+    if progress: progress('check')
     args=command(action)
     idle()
     report=diag.inspect()
@@ -68,12 +82,20 @@ def apply(action, idle):
             raise RuntimeError("Repair Debian repositories first")
     if not allowed(report,action):
         raise RuntimeError('XRDP package action unavailable')
+    if progress: progress('apt_plan')
     validate_plan(run(args[:1]+['-s']+args[1:],30),action)
     idle()
     if not allowed(diag.inspect(),action):
         raise RuntimeError('XRDP status changed')
     # No apt update, repository edits, autoremove, purge or forced options.
-    run(args[:1]+['-y']+args[1:],480)
+    command_line=args[:1]+['-y']+args[1:]
+    if progress:
+        progress('apt_apply' if action=='install' else 'remove')
+        if operation_progress.consume(command_line,480,lambda line: apt_stage(line,progress),env=ENV):
+            raise RuntimeError('APT package action failed')
+        progress('verify')
+    else:
+        run(command_line,480)
     expected='installed' if action=='install' else 'absent'
     if diag.package_state()!=expected:
         raise RuntimeError('XRDP package change not verified')

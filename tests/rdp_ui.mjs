@@ -47,8 +47,52 @@ assert.match(check.className,/busy/);
 await pending;
 assert.equal(check.disabled,false);
 assert.equal(repositories.hidden,false);
-assert.equal(install.hidden,true);
+assert.equal(install.hidden,false);assert.equal(install.disabled,true);
 await repositories.onclick();
 assert.equal(repositories.hidden,true);
 assert.equal(install.hidden,false);
 assert.deepEqual(calls.slice(-3),['rdp-check','rdp-repositories','rdp-check']);
+
+// Live stream reports only real received phase messages, including split chunks.
+const phaseSection=make('div'),received=[];
+let releaseOperation;
+let reads=0;
+const phaseFetch=async(url,params)=>{
+  const action=params.headers['X-X4-Action'];
+  if(action==='rdp-check')return {ok:true,json:async()=>({package:'absent',can_install:true})};
+  assert.equal(action,'rdp-install');
+  assert.equal(params.headers.Accept,'application/x-ndjson');
+  const chunks=['{"stage":"down','load"}\n{"stage":"unpack"}\n','{"stage":"configure"}\n','{"stage":"verify"}\n','{"result":{"ok":true}}\n'];
+  return {ok:true,headers:{get:()=>'application/x-ndjson'},body:{getReader:()=>({
+    async read(){
+      if(reads===0)await new Promise(r=>releaseOperation=r);
+      const msg=chunks[reads++];
+      if(msg===undefined)return {done:true};
+      if(reads>1)received.push(phaseSection.children[0].children[5].textContent);
+      return {value:new TextEncoder().encode(msg),done:false};
+    },releaseLock(){}
+  })}};
+};
+vm.runInNewContext(fs.readFileSync(new URL('../core/modules/system/rdp/client.js',import.meta.url),'utf8'),
+  {make,section:phaseSection,card:{},id:'system-rdp',label:ru=>ru,fetch:phaseFetch,TextDecoder});
+const [phaseCheck,,phaseInstall,,,phaseStatus]=phaseSection.children[0].children;
+await phaseCheck.onclick();
+const phasePending=phaseInstall.onclick();
+await new Promise(resolve=>setImmediate(resolve));
+assert.equal(phaseStatus.hidden,false);
+assert.equal(phaseStatus.textContent,'Проверка состояния…');
+releaseOperation();
+await phasePending;
+assert.ok(received.includes('Распаковка пакетов…'));
+assert.ok(received.includes('Установка и настройка пакетов…'));
+assert.ok(received.includes('Проверка результата…'));
+assert.equal(phaseStatus.hidden,true);
+
+// After removal an absent package must always have a visible Install control,
+// even when an actual safety condition prevents it from being used.
+responses.push({package:'installed',can_remove:true},{ok:true},{package:'absent',unit:'loaded',port_listening:false,can_install:false});
+await check.onclick();
+await remove.onclick();
+assert.equal(install.hidden,false);
+assert.equal(install.disabled,true);
+assert.ok(section.children[1].children.some(node=>node.textContent.includes('Установка недоступна')));

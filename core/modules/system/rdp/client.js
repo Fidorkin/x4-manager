@@ -13,7 +13,27 @@
           const remove=make("button",label("Удалить","Remove"));
           const repositories=make("button",label("Исправить","Repair"));
           for(const button of [install,remove,repositories]){button.type="button";button.className="secondary-button";}
-          controls.append(check,fix,install,remove,repositories);
+          const stage=make("span","");
+          stage.className="rdp-stage";
+          stage.setAttribute("role","status");
+          stage.setAttribute("aria-live","polite");
+          const stages={
+            check:label("Проверка состояния…","Checking status…"),
+            backup:label("Создание резервной копии…","Creating backup…"),
+            archive_download_verify:label("Скачивание и проверка индексов APT…","Downloading and verifying APT indices…"),
+            archive_verify:label("Проверка доступности пакетов…","Checking package availability…"),
+            switch_repositories:label("Переключение репозиториев…","Switching repositories…"),
+            apt_plan:label("Проверка плана APT…","Checking APT plan…"),
+            apt_apply:label("Загрузка и установка пакетов…","Downloading and installing packages…"),
+            download:label("Скачивание пакетов…","Downloading packages…"),
+            unpack:label("Распаковка пакетов…","Unpacking packages…"),
+            configure:label("Установка и настройка пакетов…","Installing and configuring packages…"),
+            remove:label("Удаление XRDP…","Removing XRDP…"),
+            repair_config:label("Исправление конфигурации XRDP…","Repairing XRDP configuration…"),
+            start_service:label("Запуск службы XRDP…","Starting XRDP service…"),
+            verify:label("Проверка результата…","Verifying result…")
+          };
+          controls.append(check,fix,install,remove,repositories,stage);
           section.replaceChildren(controls,result);
           const render=()=>{
             check.disabled=rdp.busy;
@@ -23,9 +43,12 @@
             repositories.hidden=repositories.disabled=rdp.busy||rdp.report?.can_repositories!==true;
             fix.hidden=rdp.busy||rdp.report?.can_repair!==true;
             fix.disabled=fix.hidden;
-            install.hidden=install.disabled=rdp.busy||rdp.report?.can_install!==true;
+            install.hidden=rdp.busy||rdp.report?.package!=="absent"&&rdp.report?.can_install!==true;
+            install.disabled=rdp.busy||rdp.report?.can_install!==true;
             remove.hidden=remove.disabled=rdp.busy||rdp.report?.can_remove!==true;
             fix.textContent=rdp.retry?label("Исправить повторно","Retry repair"):label("Исправить","Repair");
+            stage.hidden=!rdp.busy;
+            stage.textContent=rdp.busy?(stages[rdp.stage]||stages.check):"";
             result.replaceChildren();
             if(rdp.busy){
               return;
@@ -54,7 +77,17 @@
               repositories:label("Сначала исправьте репозитории Debian 10.","Repair Debian 10 repositories first.")};
             if(data.blocked_reason&&reasons[data.blocked_reason])result.append(make("p",reasons[data.blocked_reason]));
             if(data.package==="absent"){
-              if(!data.can_install&&!data.blocked_reason)result.append(make("p",label("Установка недоступна: проверьте порт и состояние службы XRDP.","Installation unavailable: check XRDP port and service state.")));
+              if(!data.can_install&&!data.blocked_reason){
+                const why=data.port_listening===true?
+                  label("Порт 3389 занят.","Port 3389 is in use."):
+                  data.port_listening!==false?
+                    label("Не удалось проверить порт 3389.","Could not verify port 3389."):
+                    data.unit!=="not-found"?
+                      label("После удаления осталась служба XRDP или её состояние не определено.","The XRDP service remains after removal or its state is unknown."):
+                      label("Установка недоступна для этой системы.","Installation unavailable for this system.");
+                result.append(make("p",label("Установка недоступна. ","Installation unavailable. ")+why));
+                if(data.unit)result.append(make("p",label("Состояние службы: ","Service state: ")+data.unit));
+              }
               result.append(make("p",label("Установка XRDP и Xorg из системных репозиториев. Используйте локальную сеть или VPN; правило брандмауэра не добавляется.","Installs XRDP and Xorg from system repositories. Use LAN or VPN; no firewall rule is added.")));
               return;
             }
@@ -83,16 +116,36 @@
           };
           rdp.render=render;
           const request=async(action,body)=>{
-            const response=await fetch("/api/components",{method:"POST",headers:{"X-X4-Action":action,"Content-Type":"application/json"},body:JSON.stringify(body)});
+            const response=await fetch("/api/components",{method:"POST",headers:{"X-X4-Action":action,"Content-Type":"application/json","Accept":"application/x-ndjson"},body:JSON.stringify(body)});
             if(!response.ok)throw Error("request_failed");
-            return response.json();
+            if(!response.headers?.get("Content-Type")?.includes("application/x-ndjson")||!response.body)return response.json();
+            const reader=response.body.getReader(),decoder=new TextDecoder();
+            let pending="",outcome,complete=false;
+            const update=line=>{
+              if(!line)return;
+              const data=JSON.parse(line);
+              if(Object.prototype.hasOwnProperty.call(stages,data.stage)){rdp.stage=action==="rdp-check"&&rdp.operation?"verify":data.stage;rdp.render();}
+              if(Object.prototype.hasOwnProperty.call(data,"result")){complete=true;outcome=data.result;}
+            };
+            try{
+              for(;;){
+                const {value,done}=await reader.read();
+                pending+=decoder.decode(value,{stream:!done});
+                const lines=pending.split("\n");pending=lines.pop();
+                for(const line of lines)update(line);
+                if(pending.length>65536)throw Error("invalid_progress");
+                if(done){update(pending);break;}
+              }
+              if(!complete)throw Error("incomplete_progress");
+              return outcome;
+            }finally{reader.releaseLock();}
           };
           const run=async(operation)=>{
             if(rdp.busy||(operation&&rdp.report?.["can_"+operation]!==true))return;
             const repair=operation==="repair";
             rdp.operation=operation;
             rdp.operationFailed=false;rdp.failureReason=null;
-            rdp.busy=true;rdp.report=null;rdp.failed=false;rdp.render();
+            rdp.stage="check";rdp.busy=true;rdp.report=null;rdp.failed=false;rdp.render();
             try{
               if(repair){
                 rdp.retry=true;
@@ -103,13 +156,15 @@
                 rdp.operationFailed=true;
                 try{const outcome=await request("rdp-"+operation,{confirm:true});rdp.operationFailed=outcome.ok!==true;rdp.failureReason=outcome.reason;}catch{}
               }
+              rdp.stage=operation?"verify":"check";rdp.render();
               rdp.report=await request("rdp-check",{});
               const current=rdp.report;
+              if(!current||current.ok===false)throw Error("check_failed");
               if(repair||rdp.retry){
                 rdp.retry=!(current.service==="active"&&current.port_listening===true&&current.log==="present");
               }
             }catch{rdp.failed=true;}
-            finally{rdp.busy=false;rdp.operation=null;rdp.render();}
+            finally{rdp.busy=false;rdp.operation=null;rdp.stage=null;rdp.render();}
           };
           check.onclick=()=>run(false);
           fix.onclick=()=>run("repair");

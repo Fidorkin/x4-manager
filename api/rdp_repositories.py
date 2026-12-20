@@ -135,7 +135,7 @@ def run(args,timeout):
     return result.stdout
 
 
-def refresh(entries,root):
+def refresh(entries,root,progress=None):
     # APT checks only the verified official archive sources, never rewrites or
     # updates third-party repositories. Keep other repositories' indices.
     with tempfile.TemporaryDirectory(prefix='.x4-rdp-',dir=str(root)) as tmp:
@@ -152,14 +152,17 @@ def refresh(entries,root):
                  '-o','Acquire::https::Verify-Peer=true','-o','Acquire::https::Verify-Host=true',
                  '-o','Acquire::Check-Date=true','-o','Acquire::Check-Valid-Until=true',
                  '-o','Dir::Cache::pkgcache=','-o','Dir::Cache::srcpkgcache=']
+        if progress: progress('archive_download_verify')
         run(['/usr/bin/apt-get',*options,'update'],360)
+        if progress: progress('archive_verify')
         policy=run(['/usr/bin/apt-cache',*options,'policy','xrdp','xorgxrdp'],30)
         candidates=re.findall(r'^\s*Candidate:\s*(\S+)',policy,re.M)
         if len(candidates)!=2 or '(none)' in candidates:
             raise RuntimeError('XRDP packages unavailable in archives')
 
 
-def repair(idle,root=APT,backups=BACKUPS,owner=0):
+def repair(idle,root=APT,backups=BACKUPS,owner=0,progress=None):
+    if progress: progress("check")
     if debian_version()!='10': raise RuntimeError('Unsupported Debian release')
     idle()
     changes,entries=plan(root,owner)
@@ -167,6 +170,7 @@ def repair(idle,root=APT,backups=BACKUPS,owner=0):
     trusted(backups.parent,True,owner)
     backups.mkdir(mode=0o700,exist_ok=True)
     trusted(backups,True,owner)
+    if progress: progress("backup")
     saved=Path(tempfile.mkdtemp(prefix='apt-',dir=str(backups)))
     # Durable original files and mapping remain even if the operation is interrupted.
     manifest=[]
@@ -176,9 +180,13 @@ def repair(idle,root=APT,backups=BACKUPS,owner=0):
         manifest.append(dict(path=str(path),backup=name,mode=mode,gid=gid))
     atomic(saved/'manifest.json',json.dumps(manifest).encode(),0o600,os.getgid())
     # No live source changes before signed metadata and package candidates are verified.
-    refresh(entries,root)
+    if progress:
+        refresh(entries,root,progress)
+    else:
+        refresh(entries,root)
     idle()
     if plan(root,owner)!=(changes,entries): raise RuntimeError('APT sources changed during verification')
+    if progress: progress("switch_repositories")
     written=[]
     try:
         for path,(old,new,mode,gid) in changes.items():
@@ -186,6 +194,7 @@ def repair(idle,root=APT,backups=BACKUPS,owner=0):
             if path.read_bytes()!=old: raise RuntimeError('APT source changed')
             written.append(path)
             atomic(path,new,mode,gid)
+        if progress: progress("verify")
         if plan(root,owner)[0]: raise RuntimeError('Archive switch not verified')
     except BaseException:
         for path in reversed(written):
