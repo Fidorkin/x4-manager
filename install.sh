@@ -1,25 +1,25 @@
 #!/bin/bash
-# X4 Manager 0.43.0-dev: download and verify the pinned kit, then run one action.
+# X4 Manager 0.43.1-dev: download and verify the pinned kit, then run one action.
 set -eu
 ACTION=${1:-install}
 case "$ACTION" in
   install|check|check-layout|upgrade-layout|activate|recover|prepare) ;;
   *) echo "Usage: bash install.sh [install|check|check-layout|upgrade-layout|activate|recover|prepare]" >&2; exit 2 ;;
 esac
-KIT=x4-manager-test-kit-0.43.0-dev.zip
-BASE="$HOME/x4-manager-test-0.43.0-dev"
-WORK=$(mktemp -d "$HOME/.x4-test-0.43.0.XXXXXX")
+KIT=x4-manager-test-kit-0.43.1-dev.zip
+BASE="$HOME/x4-manager-test-0.43.1-dev"
+WORK=$(mktemp -d "$HOME/.x4-test-0.43.1.XXXXXX")
 trap 'rm -rf -- "$WORK"' EXIT
 if [ ! -e "$BASE" ] && [ ! -L "$BASE" ]; then
   cd "$WORK"
   if [ -f "$HOME/$KIT" ]; then
     cp -- "$HOME/$KIT" "$KIT"
   else
-    curl -4 -fSL --connect-timeout 10 --max-time 120 'https://raw.githubusercontent.com/Fidorkin/x4-manager/77c083391eb5d42e319dc54e3d840822a81a6c73/artifacts/x4-manager-test-kit-0.43.0-dev.zip' -o "$KIT"
+    curl -4 -fSL --connect-timeout 10 --max-time 120 'https://raw.githubusercontent.com/Fidorkin/x4-manager/60f77bea418f348a9a586117d47c432ee87c558f/artifacts/x4-manager-test-kit-0.43.1-dev.zip' -o "$KIT"
   fi
-  printf '%s  %s\n' '799a28a8c2c7a2aaff0f8bfb19b3eb9c6c1430d667f3659012da1218fdb55d81' "$KIT" | sha256sum -c -
+  printf '%s  %s\n' 'db41b0bbe3682e8fff88f41d27ed35e4dcd64778a19d232a9224f1ded5467403' "$KIT" | sha256sum -c -
   python3 -B -m zipfile -e "$KIT" bundle
-  python3 -B -m zipfile -e bundle/x4.manager-0.43.0-dev.zip bundle/app
+  python3 -B -m zipfile -e bundle/x4.manager-0.43.1-dev.zip bundle/app
   cp -- "$KIT" bundle/
   mv -T --no-clobber -- bundle "$BASE"
   test ! -e bundle
@@ -27,11 +27,11 @@ fi
 test -d "$BASE"
 test ! -L "$BASE"
 cd "$BASE"
-printf '%s  %s\n' '799a28a8c2c7a2aaff0f8bfb19b3eb9c6c1430d667f3659012da1218fdb55d81' "$KIT" | sha256sum -c -
+printf '%s  %s\n' 'db41b0bbe3682e8fff88f41d27ed35e4dcd64778a19d232a9224f1ded5467403' "$KIT" | sha256sum -c -
 python3 -B - <<'PY'
 from pathlib import Path
 from zipfile import ZipFile
-with ZipFile("x4-manager-test-kit-0.43.0-dev.zip") as source:
+with ZipFile("x4-manager-test-kit-0.43.1-dev.zip") as source:
     for member in source.infolist():
         if Path(member.filename).read_bytes() != source.read(member):
             raise SystemExit("Kit file differs from the verified archive: " + member.filename)
@@ -43,7 +43,7 @@ from zipfile import ZipFile
 root = Path("app")
 if root.is_symlink() or any(path.is_symlink() for path in root.rglob("*")):
     raise SystemExit("Unexpected link in the extracted kit")
-with ZipFile("x4.manager-0.43.0-dev.zip") as source:
+with ZipFile("x4.manager-0.43.1-dev.zip") as source:
     names = {member.filename for member in source.infolist() if not member.is_dir()}
     if {path.relative_to(root).as_posix() for path in root.rglob("*") if path.is_file()} != names:
         raise SystemExit("Unexpected file list in the extracted kit")
