@@ -89,7 +89,7 @@
           cancel.focus();
         }
       };
-      actions.append(cancel,confirm,phase);
+      actions.append(confirm,phase,cancel);
       body.append(options,result,actions);
       dialog.append(head,body);
       dialog.addEventListener("cancel",event=>{if(pending)event.preventDefault();});
