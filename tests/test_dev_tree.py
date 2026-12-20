@@ -76,7 +76,7 @@ assert b'emmc-delete' in js and b'data-emmc-tab="clean"' in html
         for code,item in r.scan(self.app)[1].items():
             self.assertEqual(item['history'][0]['version'],item['version'])
             if code in ('equipment-emmc','system-diagnostics','system-rdp'):
-                self.assertEqual(item['history'][0]['date'],'2026-12-19')
+                self.assertEqual(item['history'][0]['date'],'2026-12-20' if code=='system-rdp' else '2026-12-19')
                 self.assertNotEqual(item['history'][0].get('dateKind'),'migration')
                 self.assertEqual(item['history'][-1]['date'],'2026-12-14')
             else:
