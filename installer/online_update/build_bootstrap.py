@@ -4,7 +4,7 @@ import zipfile
 
 ROOT=Path(__file__).resolve().parents[2]
 SOURCES=('check_print_state.py','online_update/__init__.py','online_update/manifest.py',
-         'online_update/transport.py','online_update/local_inventory.py','online_update/candidate.py',
+         'online_update/transport.py','online_update/overrides.py','online_update/local_inventory.py','online_update/candidate.py',
          'online_update/operation_state.py','online_update/bootstrap_entry.py')
 
 

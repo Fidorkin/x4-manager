@@ -43,7 +43,7 @@ def reuse(row, inventory, candidate, guard):
     # Copy, never hardlink. Do not allow live edits after verification to enter the candidate.
     for name,value in row['files'].items():
         guard()
-        source=inventory.path(row,name)
+        source=inventory.source(row,name,guard)
         if source is None or source.is_symlink() or not source.is_file():
             raise ValueError('local_component_changed')
         dest=target_path(row,candidate,name)

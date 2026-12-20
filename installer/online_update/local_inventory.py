@@ -124,12 +124,19 @@ class Inventory:
         relative=(folder/Path(name)).relative_to(self.root)
         return safe_path(self.root,relative)
 
+    def source(self,row,name,guard=None):
+        path=self.path(row,name)
+        if path is None:return None
+        checksum=row['files'][name]
+        if file_hash(path,row['unpacked_size'],guard)==checksum:return path
+        from .overrides import factory_path
+        return factory_path(self.app,row['id'],name,path,checksum)
+
     def matches(self,row,guard=None):
         if not self.exists:return False
         for name,checksum in row['files'].items():
             if guard:guard()
-            path=self.path(row,name)
-            if path is None or file_hash(path,row['unpacked_size'],guard)!=checksum:return False
+            if self.source(row,name,guard) is None:return False
         return True
 
 

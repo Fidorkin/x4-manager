@@ -23,7 +23,7 @@ jobs:
         with:
           node-version: '22'
       - run: python -m unittest discover -s tests -p 'test_rdp_diagnostics.py'
-      - run: python -m unittest discover -s tests -p 'test_online_update_foundation.py'
+      - run: python -m unittest discover -s tests -p 'test_online_update*.py'
       - run: node tests/operation_ui.mjs && node tests/rdp_ui.mjs
       - run: node tests/uninstall_dialog.mjs
       - run: node tests/printer_selection_ui.mjs core/printer_selection.js
