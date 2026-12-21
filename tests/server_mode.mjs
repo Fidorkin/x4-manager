@@ -2,13 +2,19 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {runInNewContext} from "node:vm";
 const source=readFileSync(process.argv[2],"utf8");
-const first=source.slice(source.indexOf("  let state, busy=false, serverMode="),source.indexOf("  for(const card of cards.values())"));
-const second=source.slice(source.indexOf("  async function sync(id){"),source.indexOf('  document.querySelectorAll("[data-language]")',source.indexOf("  async function sync(id){")));
+const section=(start,end)=>{
+  const a=source.indexOf(start),b=source.indexOf(end,a);
+  assert.ok(a>=0&&b>a,`Missing test anchors: ${start}, ${end}`);
+  return source.slice(a,b);
+};
+const first=section("  let state, busy=false, serverMode=","  // Render local cards immediately;");
+const second=section("  async function sync(id,foreground=true){",'  document.querySelectorAll("[data-language]")');
 const gets=[], posts=[];
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject}};
 const element=()=>({dataset:{},style:{},setAttribute(key,value){this[key]=value},removeAttribute(key){delete this[key]},replaceChildren(){},append(){}});
 const messages=[];
-const ctx={make:element,label:(ru,en)=>en,notify:msg=>messages.push(msg),cards:new Map(),controls:element(),
+let tasks=0;
+const ctx={x4StartProgress:()=>{tasks++;let active=true;return {step(){},finish(){assert.equal(active,true);active=false;tasks--}}},make:element,label:(ru,en)=>en,notify:msg=>messages.push(msg),cards:new Map(),controls:element(),
   document:{getElementById:()=>null,dispatchEvent(){}},CustomEvent:class{},paint(){},location:{reload(){throw Error("unexpected reload")}},
   fetch:()=>{const d=deferred();gets.push(d);return d.promise},
   post:(action,body)=>{assert.equal(action,"server-mode");const d=deferred();posts.push({...d,enabled:body.enabled});return d.promise}};
@@ -55,3 +61,4 @@ answer(4,false);await tick();
 assert.equal(button.textContent,"OFFLINE");
 assert.equal(button.disabled,false);
 assert.ok(messages.some(x=>x.includes("Could not change")));
+assert.equal(tasks,0,"All foreground progress tasks finished");

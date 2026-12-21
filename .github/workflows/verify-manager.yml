@@ -24,8 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: python -m unittest discover -s tests -p 'test_rdp_diagnostics.py'
-      - run: python -m unittest discover -s tests -p 'test_online_update*.py'
+      - name: Run all Manager tests
+        run: python -B -m unittest discover -s tests
       - run: node tests/operation_ui.mjs && node tests/rdp_ui.mjs
       - run: node tests/online_update_ui.mjs
       - run: node tests/uninstall_dialog.mjs
@@ -48,7 +48,11 @@ jobs:
       - name: Validate published online release
         if: hashFiles('releases/current.json') != ''
         run: |
-          python -m installer.online_update.release_builder /tmp/x4-dist /tmp/x4-ci-release
+          if test -f releases/previous.json; then
+            python -m installer.online_update.release_builder /tmp/x4-dist /tmp/x4-ci-release --previous releases/previous.json
+          else
+            python -m installer.online_update.release_builder /tmp/x4-dist /tmp/x4-ci-release
+          fi
           python - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile

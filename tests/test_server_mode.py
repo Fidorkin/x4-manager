@@ -48,6 +48,16 @@ def call(method='GET',enabled=None,origin=None,path='/api/manager-cards',action=
     conn.request(method,path,body=body,headers={'Origin':origin or 'http://127.0.0.1:'+str(port),'X-X4-Action':action})
     result=conn.getresponse();data=json.loads(result.read());conn.close()
     return result.status,data
+def wait_idle():
+    # Wait on the worker, not a blocking GET or arbitrary request count.
+    from time import monotonic,sleep
+    deadline=monotonic()+3
+    while monotonic()<deadline:
+        with m.LOCK:
+            if not m._catalog_pending:return
+        sleep(.01)
+    raise AssertionError('catalog worker did not finish')
+
 with patch.object(m,'service',return_value='inactive'),patch.object(m,'fetch',side_effect=OSError('offline fixture')) as remote:
     assert not server_online(m.STATE.parent)
     assert call()[1]['server_enabled'] is False
@@ -62,6 +72,7 @@ with patch.object(m,'service',return_value='inactive'),patch.object(m,'fetch',si
         before=remote.call_count
         status,body=call()
         assert status==200 and body['server_enabled'] is enabled and body['online'] is False,(status,body)
+        wait_idle()
         assert remote.call_count==before+int(enabled)
         if not enabled:
             with patch.object(catalog,'request') as downloads:
@@ -70,17 +81,42 @@ with patch.object(m,'service',return_value='inactive'),patch.object(m,'fetch',si
                 else: raise AssertionError('offline catalog loaded')
                 downloads.assert_not_called()
     assert state_file(m.STATE.parent,'.server-mode').read_text()=='offline'
-    # A successful recent fetch must not suppress a new fetch when re-enabled.
+    # A slow response from an old mode must not overwrite the catalog or delay
+    # a fresh check when the user has selected ONLINE again.
+    from threading import Event
     current=m.installed_state(m.STATE)
-    remote.side_effect=None
-    remote.return_value=dict(core=m.CORE,revision=current['revision'],catalog=current['catalog'])
+    original_revision=current['revision']
+    entered=Event();release=Event()
+    def old_fetch():
+        entered.set()
+        if not release.wait(5):raise OSError('fixture timeout')
+        return dict(core=m.CORE,revision=original_revision+1,catalog=current['catalog'])
+    remote.side_effect=old_fetch
     assert call('POST',True)[0]==200
-    assert call()[1]['online'] is True
+    status,body=call()
+    assert status==200 and body['catalog_pending'] is True and body['online'] is False
+    assert entered.wait(2)
     assert call('POST',False)[0]==200
     before=remote.call_count
     assert call()[1]['online'] is False
     assert remote.call_count==before
     assert call('POST',True)[0]==200
+    assert call()[1]['catalog_pending'] is True
+    release.set();wait_idle()
+    assert m.installed_state(m.STATE)['revision']==original_revision
+    remote.side_effect=None
+    remote.return_value=dict(core=m.CORE,revision=original_revision,catalog=current['catalog'])
+    assert call()[1]['catalog_pending'] is True
+    wait_idle()
+    assert call()[1]['online'] is True
+    assert remote.call_count==before+1
+    assert call('POST',False)[0]==200
+    before=remote.call_count
+    assert call()[1]['online'] is False
+    assert remote.call_count==before
+    assert call('POST',True)[0]==200
+    assert call()[1]['catalog_pending'] is True
+    wait_idle()
     assert call()[1]['online'] is True and remote.call_count==before+1
     assert call('POST',False)[0]==200
 http.shutdown()
@@ -95,6 +131,10 @@ with patch.object(m,'fetch') as remote:
 m.portable.set_online(m.STATE.parent,True)
 with patch.object(m,'fetch',side_effect=OSError('fixture')) as remote:
     assert m.sync()['server_enabled'] is True
+    from time import monotonic,sleep
+    deadline=monotonic()+3
+    while m._catalog_pending and monotonic()<deadline:sleep(.01)
+    assert not m._catalog_pending
     remote.assert_called_once()
 """
                 subprocess.run([sys.executable,'-B','-c',restart],cwd=str(app/'core'),check=True)

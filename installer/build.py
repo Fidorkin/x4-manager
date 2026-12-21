@@ -18,7 +18,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.48.0-dev'
+VERSION = '0.48.1-dev'
 
 
 def unpack(raw):
@@ -86,6 +86,8 @@ def build(dest,previous=None,include_online_engine=True):
         app = Path(work) / 'app'
         bootstrap(app)
         core = app / 'core'
+        from legacy_factory import snapshot as legacy_snapshot
+        legacy_reference=legacy_snapshot(app/'modules')
         shutil.rmtree(str(app / 'modules'))
         for name in ('core/modules','core/languages'):
             shutil.copytree(str(ROOT / name),str(app / name))
@@ -103,6 +105,9 @@ def build(dest,previous=None,include_online_engine=True):
                 # An explicit minimal build can omit the online engine.
                 patterns.extend(('online_update','check_print_state.py'))
             shutil.copytree(str(ROOT / name),str(app / name),ignore=shutil.ignore_patterns(*patterns))
+
+        # Pin the known old factory assets from the verified original bootstrap.
+        registry.write(app/'installer/legacy_factory.json',legacy_reference)
 
         # Ship a standalone provisioner, independent of imports from the writable app.
         startup=core/'home_install.py'
@@ -184,7 +189,7 @@ def build(dest,previous=None,include_online_engine=True):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.24.0-dev',api_version='0.31.0-dev',
+        info.update(installer_version=VERSION, core_version='0.24.1-dev',api_version='0.31.1-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)

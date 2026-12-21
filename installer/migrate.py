@@ -13,6 +13,7 @@ sys.path.insert(0,str(UPDATER))
 import portable as p
 from components import files,space
 from normalize_names import normalize_legacy_names
+from legacy_factory import verified_reference, translated
 
 
 def copy(source,target):
@@ -235,6 +236,8 @@ def legacy(previous,app):
     ids = {v:k for k,v in p.read(app/'core/identities.json').items()}
     _,_,paths,_ = p.scan(app)
     used = set()
+    reference_file=app/'installer/legacy_factory.json'
+    reference=p.read(reference_file) if reference_file.is_file() else {}
     for module in p.module_root(previous).iterdir():
         if not module.is_dir() or module.name.startswith('.'):
             continue
@@ -262,19 +265,30 @@ def legacy(previous,app):
                 p.write(dest/'history.json',[{'version':old['version']}])
                 continue
             dest = paths[ids[key]]
-            if p.read(dest/'extension.json')['version']!=old['version']:
-                raise ValueError('Legacy release differs from the kit: '+key)
+            incoming=p.read(dest/'extension.json')
+            upgrade=incoming['version']!=old['version']
+            known,disabled=verified_reference(folder,old,incoming,reference) if upgrade else (None,False)
             if dest.parent!=target:
                 if (target/dest.name).exists():
                     raise ValueError('Destination occupied')
                 dest.rename(target/dest.name)
                 dest = target/dest.name
             for lang in p.child(folder,'locales').glob('*.json'):
-                p.write(dest/'languages'/lang.name,p.read(lang))
+                out=dest/'languages'/lang.name
+                value=p.read(lang)
+                if upgrade:
+                    value=translated(value,known['locales'].get(lang.name,{}),p.read(out) if out.is_file() else {})
+                p.write(out,value)
+            if upgrade and disabled:
+                p.write(dest/'extension.json',dict(incoming,disabled=True))
             if (folder/'data').exists():
-                (dest/'data').rmdir()
+                if (dest/'data').exists():
+                    (dest/'data').rmdir()
                 copy(folder/'data',dest/'data')
             for custom in folder.iterdir():
+                if upgrade and custom.name in known['assets']:
+                    # Verified old factory assets are superseded by the new kit.
+                    continue
                 if custom.name not in ('locales','data','extension.json','.defaults.json'):
                     if (dest/custom.name).is_file():
                         if (dest/custom.name).read_bytes()!=custom.read_bytes():

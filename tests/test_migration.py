@@ -153,6 +153,59 @@ class Migration(unittest.TestCase):
         self.assertTrue((rebuilt/'core/api_server.py').is_file())
         self.assertEqual((rebuilt/'core/modules/equipment/klipper/data/sample').read_text(),'123')
 
+    def test_legacy_version_upgrade_preserves_only_user_changes(self):
+        old,kit,new=[self.root/x for x in ('legacy','kit','new')]
+        bootstrap(old)
+        build(kit)
+        folder=old/'modules/development/development-diagnostic-export'
+        moved=old/'modules/equipment'/folder.name
+        folder.rename(moved)
+        local=p.read(moved/'locales/ru.json')
+        local['title']='Мои данные'
+        local['custom_label']='Личная строка'
+        p.write(moved/'locales/ru.json',local)
+        p.write(moved/'locales/lv.json',{'title':'Mani dati'})
+        meta=p.read(moved/'extension.json')
+        p.write(moved/'extension.json',dict(meta,disabled=True))
+        (moved/'data').mkdir()
+        (moved/'data/me').write_text('private')
+        (moved/'note.txt').write_text('custom')
+        before=(moved/'client.js').read_bytes()
+        factory=kit/'core/modules/development/diagnostic_export'
+        build(new,old)
+        dest=new/'core/modules/equipment/diagnostic_export'
+        self.assertEqual(p.read(dest/'extension.json'),dict(p.read(factory/'extension.json'),disabled=True))
+        self.assertEqual((dest/'client.js').read_bytes(),(factory/'client.js').read_bytes())
+        self.assertNotEqual(before,(dest/'client.js').read_bytes())
+        self.assertEqual((moved/'client.js').read_bytes(),before)
+        self.assertEqual(p.read(dest/'languages/ru.json')['title'],'Мои данные')
+        self.assertEqual(p.read(dest/'languages/ru.json')['custom_label'],'Личная строка')
+        self.assertEqual(p.read(dest/'languages/en.json'),p.read(factory/'languages/en.json'))
+        self.assertEqual(p.read(dest/'languages/lv.json'),{'title':'Mani dati'})
+        self.assertEqual((dest/'data/me').read_text(),'private')
+        self.assertEqual((dest/'note.txt').read_text(),'custom')
+        self.assertFalse((new/'core/modules/development/diagnostic_export').exists())
+
+    def test_legacy_version_upgrade_rejects_modified_factory_and_unknown_release(self):
+        old=self.root/'legacy'
+        bootstrap(old)
+        folder=old/'modules/development/development-diagnostic-export'
+        script=folder/'client.js'
+        original=script.read_bytes()
+        script.write_bytes(original+b'\n// local modified executable\n')
+        with self.assertRaisesRegex(ValueError,'Review modified files'):
+            build(self.root/'tampered',old)
+        self.assertFalse((self.root/'tampered').exists())
+        self.assertTrue(script.read_bytes().endswith(b'// local modified executable\n'))
+        script.write_bytes(original)
+        manifest=folder/'extension.json'
+        meta=p.read(manifest)
+        p.write(manifest,dict(meta,version='9.0.0'))
+        with self.assertRaisesRegex(ValueError,'Legacy release differs'):
+            build(self.root/'future',old)
+        self.assertFalse((self.root/'future').exists())
+        self.assertEqual(p.read(manifest)['version'],'9.0.0')
+
     def test_cleanup(self):
         for owned in (True,False):
             root = self.root/str(owned)

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.48.1-dev",
+    "date": "2026-12-21",
+    "notes": {
+      "ru": "Безопасная миграция проверенного старого комплекта, исправление ONLINE/OFFLINE и пяти отложенных ошибок.",
+      "en": "Verified legacy kit migration, ONLINE/OFFLINE fix and five deferred errors."
+    }
+  },
+  {
     "version": "0.48.0-dev",
     "date": "2026-12-21",
     "notes": {

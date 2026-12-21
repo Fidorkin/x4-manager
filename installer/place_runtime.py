@@ -1,4 +1,7 @@
 """Place versioned runtime directories beside app on clean installations."""
+import sys
+from kit_paths import CORE, UPDATER
+sys.path[:0]=[str(CORE),str(UPDATER)]
 
 LEGACY = ('api','adapter')
 DIAGNOSTIC_LAYOUT = LEGACY + ('printer_data',)

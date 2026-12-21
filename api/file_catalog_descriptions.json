@@ -584,6 +584,14 @@
       "ru": "Пути комплекта установки",
       "en": "Installation kit paths"
     },
+    "legacy_factory.py": {
+      "ru": "Проверка старых заводских файлов перед переносом",
+      "en": "Verify legacy factory files before migration"
+    },
+    "legacy_factory.json": {
+      "ru": "Контрольные суммы и переводы исходного старого комплекта",
+      "en": "Pinned checksums and translations of the original legacy kit"
+    },
     "legacy_context.py": {
       "ru": "Совместимость старых средств установки",
       "en": "Legacy installer compatibility"
