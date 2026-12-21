@@ -793,6 +793,30 @@
     "api/file_catalog": {
       "ru": "Чтение дерева файлов и словарь описаний",
       "en": "Read-only file tree and description dictionary"
+    },
+    "api/http_server": {
+      "ru": "HTTP-маршруты и обработка запросов",
+      "en": "HTTP routes and request handling"
+    },
+    "api/card_management": {
+      "ru": "Синхронизация карточек, состояние и авторизация",
+      "en": "Card synchronization, state and authorization"
+    },
+    "api/emmc/cleanup": {
+      "ru": "Поиск и безопасное удаление разрешённых файлов eMMC",
+      "en": "Scan and safely remove allowed eMMC files"
+    },
+    "api/emmc/expansion": {
+      "ru": "Планирование и выполнение расширения eMMC",
+      "en": "eMMC expansion planning and execution"
+    },
+    "api/emmc/policy": {
+      "ru": "Доверенные ключи и подписанный базовый список очистки",
+      "en": "Trusted keys and signed baseline cleanup policy"
+    },
+    "api/rdp/packages": {
+      "ru": "Управление пакетами XRDP и репозиториями APT",
+      "en": "XRDP packages and APT repository management"
     }
   },
   "types": {

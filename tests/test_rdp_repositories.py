@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch, Mock
 import sys
 sys.path[:0]=[str(Path(__file__).resolve().parents[1]/name) for name in ('api','updater')]
-from rdp import rdp_repositories as r
+from rdp.packages import rdp_repositories as r
 
 FACTORY='deb http://deb.debian.org/debian buster main contrib non-free\ndeb http://deb.debian.org/debian buster-updates main\ndeb http://deb.debian.org/debian buster-backports main\ndeb http://security.debian.org buster/updates main\n'
 THIRD='deb http://apt.armbian.com buster main\n# deb http://deb.debian.org/debian buster main\n'

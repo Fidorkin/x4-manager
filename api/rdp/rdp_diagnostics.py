@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import pwd
 import grp
-from emmc.emmc_cleanup import debian_version
+from emmc.cleanup.emmc_cleanup import debian_version
 
 LOG = Path('/var/log/xrdp.log')
 

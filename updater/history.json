@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.20.2-dev",
+    "date": "2026-12-21",
+    "notes": {
+      "ru": "Обновлён импорт политики очистки eMMC.",
+      "en": "Update eMMC cleanup policy import."
+    }
+  },
+  {
     "version": "0.20.1-dev",
     "date": "2026-12-21",
     "notes": {

@@ -175,10 +175,12 @@ def set_online(app,enabled):
 
 
 def cards_source(app):
-    if (app/'.split_runtime').is_file():
-        return child(app.parent,'api')/'manager_cards.py'
-    if (app/'api/manager_cards.py').is_file():
-        return child(app,'api')/'manager_cards.py'
+    api = app.parent/'api' if (app/'.split_runtime').is_file() else app/'api'
+    current = api/'card_management'
+    if current.exists() or current.is_symlink():
+        return child(child(api.parent,'api'),'card_management')/'manager_cards.py'
+    if (app/'.split_runtime').is_file() or (api/'manager_cards.py').is_file():
+        return child(api.parent,'api')/'manager_cards.py'
     return child(app,'core')/'manager_cards.py'
 
 

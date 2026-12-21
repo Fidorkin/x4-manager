@@ -106,4 +106,4 @@ class Interruptions(unittest.TestCase):
         for path, content in kept.items():
             self.assertEqual(path.read_bytes(),content)
         self.assertEqual(extra.read_text(),'local')
-        self.assertFalse((f.root/'api/routes.py').exists())
+        self.assertFalse((f.root/'api/http_server/routes.py').exists())

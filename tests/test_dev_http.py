@@ -20,7 +20,7 @@ class Web(unittest.TestCase):
                 kit.extractall(app)
             subprocess.check_call([sys.executable,'-c',r'''
 import api_server as server
-import manager_cards as m
+from card_management import manager_cards as m
 from component_controls import controls
 import json
 from http.client import HTTPConnection

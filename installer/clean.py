@@ -30,7 +30,7 @@ def check(root,source):
         raise ValueError('An unpacked development package is required')
     c.space(root.parent,sum(f.stat().st_size for f in c.files(source)))
     for file in ('printer_data/printer_data.py','printer_data/printer_stack.py','updater/printer_recovery.py',
-                 'api/start_HTTP_server.py','api/routes.py','adapter/adapter_runtime.py',
+                 'api/start_HTTP_server.py','api/http_server/routes.py','adapter/adapter_runtime.py',
                  'installer/legacy_context.py','installer/installer_decision.py',
                  'installer/compatibility.py','installer/manager_installer_cli.py',
                  'adapter/adapter_registry.py','core/runtime_paths.py','core/api_server.py','core/render_interface.py',

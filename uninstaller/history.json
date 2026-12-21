@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.20.2-dev",
+    "date": "2026-12-21",
+    "notes": {
+      "ru": "Обновлён встроенный защищённый помощник из вложенных пакетов API.",
+      "en": "Updated isolated helper embedded from nested API packages."
+    }
+  },
+  {
     "version": "0.20.1-dev",
     "date": "2026-12-21",
     "notes": {

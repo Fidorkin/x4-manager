@@ -4,7 +4,7 @@ import sys
 import unittest
 BASE=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(BASE/'api'))
-from emmc import emmc_expansion as e
+from emmc.expansion import emmc_expansion as e
 
 
 class Expansion(unittest.TestCase):

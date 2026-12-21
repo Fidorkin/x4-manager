@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.48.5-dev",
+    "date": "2026-12-21",
+    "notes": {
+      "ru": "Завершено распределение локального API по папкам; сохранена миграция старых установок.",
+      "en": "Complete local API organization and preserve legacy migration."
+    }
+  },
+  {
     "version": "0.48.4-dev",
     "date": "2026-12-21",
     "notes": {

@@ -17,7 +17,7 @@ class RDPDiagnostics(unittest.TestCase):
 import io, json, threading
 from pathlib import Path
 from unittest.mock import patch
-import runtime_paths, manager_cards as m
+import runtime_paths; from card_management import manager_cards as m
 from rdp import rdp_diagnostics as r
 from component_controls import controls
 properties='LoadState=loaded\\nUser=xrdp\\nGroup=xrdp\\nActiveState=failed'

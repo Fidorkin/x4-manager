@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 from emmc.emmc_diagnostics import inspect, SECTOR
-from emmc.emmc_expansion import (plan, run_readonly, validate_table, executable, device_node,
+from emmc.expansion.emmc_expansion import (plan, run_readonly, validate_table, executable, device_node,
                             filesystem_size, dryrun_size, PlanError)
 
 STATE=Path('/var/lib/x4-manager-local')

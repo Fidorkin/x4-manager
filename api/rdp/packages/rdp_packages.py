@@ -78,7 +78,7 @@ def apply(action, idle, progress=None):
     idle()
     report=diag.inspect()
     if action=="install":
-        from rdp import rdp_repositories
+        from rdp.packages import rdp_repositories
         if rdp_repositories.status(report.get("debian")) in ("legacy","unsupported"):
             raise RuntimeError("Repair Debian repositories first")
     if not allowed(report,action):

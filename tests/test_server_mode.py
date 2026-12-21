@@ -36,7 +36,7 @@ import json
 from threading import Thread
 from http.client import HTTPConnection
 from unittest.mock import patch
-import runtime_paths, api_server as server, manager_cards as m, catalog
+import runtime_paths, api_server as server, catalog; from card_management import manager_cards as m
 from portable import server_online, state_file
 
 http=server.ThreadingHTTPServer(('127.0.0.1',0),server.ManagerAPIHandler)
@@ -123,7 +123,7 @@ http.shutdown()
 """
                 subprocess.run([sys.executable,'-B','-c',script],cwd=str(app/'core'),check=True)
                 restart=r"""
-import runtime_paths,manager_cards as m
+import runtime_paths; from card_management import manager_cards as m
 from unittest.mock import patch
 with patch.object(m,'fetch') as remote:
     assert m.sync()['server_enabled'] is False
@@ -139,5 +139,5 @@ with patch.object(m,'fetch',side_effect=OSError('fixture')) as remote:
 """
                 subprocess.run([sys.executable,'-B','-c',restart],cwd=str(app/'core'),check=True)
                 subprocess.run([sys.executable,'-B','-c',
-                                'import runtime_paths,manager_cards as m;assert m.server_enabled()'],
+                                'import runtime_paths; from card_management import manager_cards as m;assert m.server_enabled()'],
                                cwd=str(app/'core'),check=True)

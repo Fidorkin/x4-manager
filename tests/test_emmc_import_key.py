@@ -16,7 +16,7 @@ class ImportKey(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             folder=Path(work)
             trust=folder/'trust.py'
-            trust.write_bytes((BASE/'api/emmc/emmc_trust.py').read_bytes())
+            trust.write_bytes((BASE/'api/emmc/policy/emmc_trust.py').read_bytes())
             key=subprocess.run(['openssl','genpkey','-algorithm','RSA','-pkeyopt','rsa_keygen_bits:2048'],
                                stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True).stdout
             pem=subprocess.run(['openssl','pkey','-pubout'],input=key,stdout=subprocess.PIPE,check=True).stdout

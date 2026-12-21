@@ -7,7 +7,14 @@ from printer_profiles.catalog import profiles, valid
 from printer_profiles.detection import detect, read_z
 
 def selection_file(app):
-    return p.storage(app, "data") / "printer_profiles.printer_selection.json"
+    data = p.storage(app, "data")
+    # 0.48.4 used the qualified filename inadvertently. If it exists it
+    # contains the last confirmed choice; keep using it without overwriting
+    # or deleting the older file. New installs use the original filename.
+    qualified = data / "printer_profiles.printer_selection.json"
+    if qualified.exists() or qualified.is_symlink():
+        return qualified
+    return data / "printer_selection.json"
 
 def state(app, entries=None):
     entries = profiles() if entries is None else entries

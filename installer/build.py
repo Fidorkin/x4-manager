@@ -18,7 +18,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.48.4-dev'
+VERSION = '0.48.5-dev'
 
 
 def unpack(raw):
@@ -150,7 +150,7 @@ def build(dest,previous=None,include_online_engine=True):
         script=script.replace('HELPER_TEXT = None','HELPER_TEXT = '+repr(helper))
         # A public key is part of the verified build, never read from a
         # writable installed file when granting privileges.
-        trust_tree=ast.parse((app/'api/emmc/emmc_trust.py').read_text())
+        trust_tree=ast.parse((app/'api/emmc/policy/emmc_trust.py').read_text())
         trust=next(ast.literal_eval(node.value) for node in trust_tree.body
                    if isinstance(node,ast.Assign) and isinstance(node.targets[0],ast.Name)
                    and node.targets[0].id=='TRUSTED_KEYS')
@@ -171,7 +171,7 @@ def build(dest,previous=None,include_online_engine=True):
                 or baseline_key in remote_keys):
             raise ValueError('Invalid eMMC trust key scope')
         verifier=runpy.run_path(str(app/'updater/emmc_catalog.py'))
-        baseline=verifier['verify']((app/'api/emmc/emmc_baseline.json').read_bytes(),trust)
+        baseline=verifier['verify']((app/'api/emmc/policy/emmc_baseline.json').read_bytes(),trust)
         if (baseline['key_id']!=baseline_key or baseline['revision']!=0
                 or len(baseline['rules'])!=len(verifier['SAFE_PATHS'])
                 or any(verifier['allowed_files'](baseline,version,model)!=verifier['SAFE_PATHS']
@@ -186,7 +186,7 @@ def build(dest,previous=None,include_online_engine=True):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.24.4-dev',api_version='0.31.2-dev',
+        info.update(installer_version=VERSION, core_version='0.24.5-dev',api_version='0.31.3-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)

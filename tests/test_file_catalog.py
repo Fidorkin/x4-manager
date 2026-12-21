@@ -20,7 +20,7 @@ class FileCatalog(unittest.TestCase):
             with zipfile.ZipFile(next(dist.glob('x4.manager-*.zip'))) as kit:
                 kit.extractall(root)
             code=r"""
-import runtime_paths,manager_cards as m,api_server as server
+import runtime_paths; from card_management import manager_cards as m; import api_server as server
 from file_catalog.file_catalog import directory
 from threading import Thread
 from pathlib import Path

@@ -8,12 +8,12 @@ import re
 
 MODULES = (
     ('updater', 'emmc_catalog'),
-    ('api/emmc', 'emmc_cleanup'), ('api/emmc', 'emmc_executor'),
-    ('api/emmc', 'emmc_trust'), ('api/emmc', 'emmc_diagnostics'),
-    ('api/emmc', 'emmc_expansion'), ('api/emmc', 'emmc_expand_executor'),
+    ('api/emmc/cleanup', 'emmc_cleanup'), ('api/emmc/cleanup', 'emmc_executor'),
+    ('api/emmc/policy', 'emmc_trust'), ('api/emmc', 'emmc_diagnostics'),
+    ('api/emmc/expansion', 'emmc_expansion'), ('api/emmc/expansion', 'emmc_expand_executor'),
     ('api/emmc', 'emmc_privileged'), ('api/operations', 'operation_progress'),
     ('api/rdp', 'rdp_diagnostics'), ('api/rdp', 'rdp_repair'),
-    ('api/rdp', 'rdp_packages'), ('api/rdp', 'rdp_repositories'),
+    ('api/rdp/packages', 'rdp_packages'), ('api/rdp/packages', 'rdp_repositories'),
 )
 
 
@@ -24,7 +24,7 @@ def sources(app):
         for directory, module in MODULES:
             if not directory.startswith('api/'):
                 continue
-            group = directory.split('/')[-1]
+            group = re.escape(directory[len('api/'):].replace('/', '.'))
             source = re.sub(r'(?m)^(\s*)from ' + group + r'\.' + module + r' import ',
                             r'\1from ' + module + ' import ', source)
             source = re.sub(r'(?m)^(\s*)from ' + group + ' import ' + module + r'(?=\s|$)',

@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 BASE=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(BASE/'api'),str(BASE/'updater')]
-from emmc import emmc_cleanup as c
+from emmc.cleanup import emmc_cleanup as c
 
 
 class ScanTest(unittest.TestCase):

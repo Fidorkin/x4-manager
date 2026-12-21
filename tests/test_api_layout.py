@@ -24,12 +24,20 @@ class Layout(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             app = Path(work) / 'app'
             build(app)
-            expected = {'start_HTTP_server.py', 'routes.py', 'manager_cards.py',
+            expected = {'start_HTTP_server.py', 'http_server', 'card_management',
                         'emmc', 'rdp', 'printer_profiles', 'file_catalog',
                         'operations', 'component_controls', 'backup_operations',
                         'update_recovery'}
             self.assertEqual({p.name for p in (app/'api').iterdir()}, expected)
             self.assertFalse((app/'api/printer_profiles/artillery.json').exists())
+            for name in ('http_server/routes.py','card_management/manager_cards.py',
+                         'emmc/cleanup/emmc_cleanup.py','emmc/cleanup/emmc_executor.py',
+                         'emmc/expansion/emmc_expansion.py','emmc/expansion/emmc_expand_executor.py',
+                         'emmc/policy/emmc_trust.py','emmc/policy/emmc_baseline.json',
+                         'rdp/packages/rdp_packages.py','rdp/packages/rdp_repositories.py'):
+                self.assertTrue((app/'api'/name).is_file(),name)
+            self.assertEqual({p.name for p in (app/'api/emmc').glob('*.py')},
+                             {'__init__.py','emmc_actions.py','emmc_diagnostics.py','emmc_privileged.py'})
             code = """
 import runtime_paths
 from printer_profiles import printer_selection as m
@@ -92,3 +100,34 @@ class PreviousLayout(unittest.TestCase):
         self.assertFalse((root/'api/printer_selection.py').exists())
         self.assertTrue((backup/'api/printer_selection.py').exists())
         self.assertEqual(json.loads((root/'data/printer_selection.json').read_text())['model'],'x4-pro')
+        self.assert_selection(root,'x4-pro')
+
+    def assert_selection(self, root, model):
+        script = "import runtime_paths; from printer_profiles import printer_selection as m; assert m.state(m.APP)['selected']['model']=="+repr(model)
+        subprocess.run([sys.executable,'-I','-B','-c','import sys; sys.path.insert(0,sys.argv[1]);'+script,
+                        str(root/'app/core')],check=True)
+
+    def test_update_from_grouped_api(self):
+        root=self.work/'previous_grouped';root.mkdir()
+        app=root/'app';app.mkdir()
+        with zipfile.ZipFile(ROOT/'artifacts/x4-manager-test-kit-0.48.4-dev.zip') as kit:
+            with zipfile.ZipFile(io.BytesIO(kit.read('x4.manager-0.48.4-dev.zip'))) as old:
+                old.extractall(app)
+        split(app)
+        self.assertTrue((root/'api/routes.py').is_file())
+        selection=root/'data/printer_profiles.printer_selection.json'
+        (root/'data/printer_selection.json').write_text('{"manufacturer":"artillery","model":"x4-pro"}')
+        selection.write_text('{"manufacturer":"artillery","model":"x4-plus"}')
+        candidate=root/'download/candidate'
+        tasks=assemble(self.catalog,Inventory(root),candidate,lambda:True,lambda:None,self.download)
+        self.assertEqual({task['id'] for task in tasks if task['download']},
+                         {'x4.core','x4.api','x4.installer','x4.updater','x4.uninstaller'})
+        from test_online_update_activation import FakeService
+        from installer.online_update.activation import activate
+        backup=activate(root,candidate,self.catalog,FakeService(root),lambda:True,lambda:None,lambda *a:None)
+        self.assertTrue((root/'api/http_server/routes.py').is_file())
+        self.assertTrue((root/'api/card_management/manager_cards.py').is_file())
+        self.assertFalse((root/'api/routes.py').exists())
+        self.assertTrue((backup/'api/routes.py').is_file())
+        self.assertEqual(json.loads(selection.read_text())['model'],'x4-plus')
+        self.assert_selection(root,'x4-plus')

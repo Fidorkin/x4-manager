@@ -4,8 +4,8 @@ from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch, Mock
 sys.path[:0]=[str(Path(__file__).resolve().parents[1]/name) for name in ('api','updater')]
-from rdp import rdp_packages as r
-from rdp import rdp_repositories as repositories
+from rdp.packages import rdp_packages as r
+from rdp.packages import rdp_repositories as repositories
 
 class Packages(TestCase):
     def test_plans(self):

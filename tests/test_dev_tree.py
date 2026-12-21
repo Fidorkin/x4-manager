@@ -36,7 +36,7 @@ class DevTree(unittest.TestCase):
         self.assertFalse(issues)
         self.assertEqual(items['system-klipper']['module'],r.alias(uid))
         self.assertEqual((paths['x4.extension.klipper'] / 'data/preferences').read_text(),'kept')
-        code = """import runtime_paths,manager_cards as m
+        code = """import runtime_paths; from card_management import manager_cards as m
 assert len(m.sync()['items'])==14
 for name in ['index.html','app.js']:
  data=m.web_asset(m.ROOT/'web'/name)
@@ -48,7 +48,7 @@ for name in ['index.html','app.js']:
         subprocess.check_call(['node','--check',str(self.app/'app.js')])
 
     def test_emmc_real_renderer(self):
-        code = """import runtime_paths,manager_cards as m, pathlib,portable
+        code = """import runtime_paths; from card_management import manager_cards as m; import pathlib,portable
 root=pathlib.Path.cwd().parent
 assert not portable.snapshot(root,m.BUILTIN_HASHES)[3]
 js=m.render_interface.render(pathlib.Path('web/app.js').absolute(),m.BUILTIN_HASHES)

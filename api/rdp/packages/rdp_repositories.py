@@ -6,7 +6,7 @@ import re
 import stat
 import tempfile
 import subprocess
-from emmc.emmc_cleanup import debian_version
+from emmc.cleanup.emmc_cleanup import debian_version
 
 APT = Path('/etc/apt')
 BACKUPS = Path('/var/lib/x4-manager-local/rdp-apt-backups')

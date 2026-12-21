@@ -141,7 +141,7 @@ class Bootstrap(unittest.TestCase):
         script="""import sys
 from pathlib import Path
 app=Path(sys.argv[1]);sys.path[:0]=[str(app/x) for x in ('core','api','updater','installer')]
-import manager_cards as m
+from card_management import manager_cards as m
 page=m.web_asset(app/'core/web/index.html')
 assert b'data-order-id="settings-update-recovery"' in page.split(b'data-view="settings"')[1]
 assert b'data-update-check' in page

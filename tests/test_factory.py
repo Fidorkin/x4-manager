@@ -46,7 +46,7 @@ class Factory(unittest.TestCase):
         self.assertEqual(len(items),14)
         self.assertFalse(issues)
         self.assertEqual(items['system-klipper']['module'],'equipment')
-        subprocess.check_call([sys.executable,'-B','-c',"""import runtime_paths,manager_cards as m
+        subprocess.check_call([sys.executable,'-B','-c',"""import runtime_paths; from card_management import manager_cards as m
 assert m.sync()['issues']==[]
 assert len(m.sync()['items'])==14
 assert m.web_asset(m.ROOT/'web/index.html').count(b'data-order-id="system-klipper"')==1

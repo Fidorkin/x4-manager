@@ -134,7 +134,7 @@ class Clean(unittest.TestCase):
         self.assertEqual(set(mods),{'home','settings'})
         self.assertEqual(set(items),{'home-printer','settings-file-catalog','settings-update-recovery'})
         self.assertFalse(issues)
-        subprocess.check_call([sys.executable,'-B','-c',"""import runtime_paths,manager_cards as m,subprocess
+        subprocess.check_call([sys.executable,'-B','-c',"""import runtime_paths; from card_management import manager_cards as m; import subprocess
 assert len(m.sync()['items'])==3
 subprocess.run(['node','--check'],input=m.web_asset(m.ROOT/'web/app.js'),check=True)
 """],cwd=str(self.root/'app/core'))

@@ -75,7 +75,7 @@ def validate_registry(slot,guard):
     script='''import sys, pathlib, ast
 root=pathlib.Path(sys.argv[1]);sys.path.insert(0,str(root/'app/core'))
 import portable as p
-source=(root/'api/manager_cards.py').read_text(encoding='utf8')
+source=(root/'api/card_management/manager_cards.py').read_text(encoding='utf8')
 for stmt in ast.parse(source).body:
  if isinstance(stmt,ast.Assign) and isinstance(stmt.targets[0],ast.Name) and stmt.targets[0].id=='BUILTIN_HASHES':
   hashes=ast.literal_eval(stmt.value);break

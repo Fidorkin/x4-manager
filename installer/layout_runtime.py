@@ -44,13 +44,13 @@ def build_runtime(app):
                 position = updated.index('\n',position)+1 if position>=0 else 0
                 updated = updated[:position]+'import runtime_paths\n'+updated[position:]
             path.write_text(updated)
-    (core/'manager_cards.py').rename(api/'manager_cards.py')
-    (core/'api_server.py').rename(api/'routes.py')
-    server = api/'routes.py'
-    server.write_text(server.read_text().replace('Path(__file__).with_name("build_info.json")',
+    (core/'manager_cards.py').rename(api/'card_management/manager_cards.py')
+    (core/'api_server.py').rename(api/'http_server/routes.py')
+    server = api/'http_server/routes.py'
+    server.write_text(server.read_text().replace('import manager_cards\n','from card_management import manager_cards\n').replace('Path(__file__).with_name("build_info.json")',
                                                 'manager_cards.portable.release_file(manager_cards.ROOT.parent, "build_info.json")')
                       .replace('Path(__file__).with_name("web")','manager_cards.ROOT / "web"'))
-    cards = api/'manager_cards.py'
+    cards = api/'card_management/manager_cards.py'
     cards.write_text(cards.read_text().replace('ROOT = Path(__file__).resolve().parent',
                                                'from runtime_paths import CORE as ROOT'))
     source=cards.read_text()
@@ -68,7 +68,7 @@ def build_runtime(app):
                           'except (OSError,ValueError,TypeError,KeyError):\n        raise PermissionError("uninstall_client_missing")')
     cards.write_text(source)
     # Older launchers and diagnostics import api_server from the core directory.
-    (core/'api_server.py').write_text('import runtime_paths\nfrom routes import *\n'
+    (core/'api_server.py').write_text('import runtime_paths\nfrom http_server.routes import *\n'
                                      'if __name__ == "__main__":\n    raise SystemExit(main())\n')
     # Diagnostic collection has its own runtime directory; recovery remains opt-in.
     diagnostic = app/'printer_data'

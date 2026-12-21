@@ -6,9 +6,9 @@ import stat
 import subprocess
 
 from emmc_catalog import refresh, verify, LIMIT, PolicyError
-from emmc.emmc_cleanup import scan, debian_version
-from emmc.emmc_executor import validate_selection
-from emmc.emmc_trust import TRUSTED_KEYS
+from emmc.cleanup.emmc_cleanup import scan, debian_version
+from emmc.cleanup.emmc_executor import validate_selection
+from emmc.policy.emmc_trust import TRUSTED_KEYS
 from printer_profiles import printer_selection
 from emmc import emmc_diagnostics
 import portable as p
