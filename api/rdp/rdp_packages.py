@@ -1,7 +1,7 @@
 """Fixed XRDP package maintenance; never run caller-supplied commands."""
 import subprocess
-import rdp_diagnostics as diag
-import operation_progress
+from rdp import rdp_diagnostics as diag
+from operations import operation_progress
 
 ENV = {'PATH':'/usr/sbin:/usr/bin:/sbin:/bin','LC_ALL':'C',
        'DEBIAN_FRONTEND':'noninteractive','HOME':'/root'}
@@ -78,7 +78,7 @@ def apply(action, idle, progress=None):
     idle()
     report=diag.inspect()
     if action=="install":
-        import rdp_repositories
+        from rdp import rdp_repositories
         if rdp_repositories.status(report.get("debian")) in ("legacy","unsupported"):
             raise RuntimeError("Repair Debian repositories first")
     if not allowed(report,action):

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.48.4-dev",
+    "date": "2026-12-21",
+    "notes": {
+      "ru": "Модульная структура API и обновлённая сборка защищённого помощника.",
+      "en": "Modular API structure and updated isolated helper build."
+    }
+  },
+  {
     "version": "0.48.3-dev",
     "date": "2026-12-21",
     "notes": {

@@ -21,7 +21,7 @@ class Web(unittest.TestCase):
             subprocess.check_call([sys.executable,'-c',r'''
 import api_server as server
 import manager_cards as m
-import controls
+from component_controls import controls
 import json
 from http.client import HTTPConnection
 from threading import Thread

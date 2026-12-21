@@ -13,9 +13,9 @@ import sys
 import syslog
 
 from emmc_catalog import strict_json, LIMIT
-from emmc_cleanup import debian_version
-from emmc_executor import run_signed, CleanupError
-from emmc_trust import TRUSTED_KEYS
+from emmc.emmc_cleanup import debian_version
+from emmc.emmc_executor import run_signed, CleanupError
+from emmc.emmc_trust import TRUSTED_KEYS
 
 STATE = Path('/var/lib/x4-manager-local')
 RECEIPT = 'emmc-revision.json'
@@ -107,8 +107,8 @@ def expansion_check(idle):
         raise CleanupError('unsupported_os')
     model()
     idle()
-    from emmc_expansion import plan, PlanError
-    from emmc_expand_executor import check_proposal
+    from emmc.emmc_expansion import plan, PlanError
+    from emmc.emmc_expand_executor import check_proposal
     report=plan()
     if report.get('plan_status')=='verified_plan' and report.get('plan'):
         try:
@@ -126,7 +126,7 @@ def expansion_apply(idle):
     raw=sys.stdin.buffer.read(4097)
     if len(raw)>4096:
         raise CleanupError('invalid_request')
-    from emmc_expand_executor import execute
+    from emmc.emmc_expand_executor import execute
     print(json.dumps(execute(strict_json(raw),idle),ensure_ascii=False))
 
 def policy_check():

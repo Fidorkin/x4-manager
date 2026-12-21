@@ -4,7 +4,7 @@
 
 ## Первый этап изменения структуры
 
-Имена новых файлов и папок состоят из слов с разделителем `_`. Например, `api/start_HTTP_server.py` запускает локальный сервер, `installer/verify_archive.py` проверяет ZIP, а `core/render_interface.py` формирует HTML и JavaScript из обнаруженных модулей. При чистой установке `start_HTTP_server.py` переносится в `/home/mks/x4-manager/api/`. Для уже установленных Manager при переключении остаётся запасная точка входа внутри `app/api/`. В новой установке `api/routes.py`, `api/controls.py` и `api/manager_cards.py` находятся рядом с запуском в корневой папке `api/`. В `app/core/api_server.py` оставлена точка входа для старого запуска.
+Имена новых файлов и папок состоят из слов с разделителем `_`. Например, `api/start_HTTP_server.py` запускает локальный сервер, `installer/verify_archive.py` проверяет ZIP, а `core/render_interface.py` формирует HTML и JavaScript из обнаруженных модулей. При чистой установке `start_HTTP_server.py` переносится в `/home/mks/x4-manager/api/`. Для уже установленных Manager при переключении остаётся запасная точка входа внутри `app/api/`. В новой установке `api/routes.py`, `api/component_controls/controls.py` и `api/manager_cards.py` находятся рядом с запуском в корневой папке `api/`. В `app/core/api_server.py` оставлена точка входа для старого запуска.
 
 Встроенные адаптеры находятся в `adapter/linux/Debian/`, `adapter/printers/Artillery/X4_PRO/` и `adapter/printers/Artillery/X4_PLUS/`. Комплект ZIP содержит api и adapter рядом с core. Чистая установка выносит эти два каталога на уровень app. На старых установках с прежним системным помощником они остаются внутри app до чистой установки.
 
@@ -77,7 +77,7 @@ python3 -B /tmp/x4-preview/api/start_HTTP_server.py --port 8088
 | core/portable.py | Поиск папок, чтение локальных переводов и проверка файлов компонентов |
 | core/render_interface.py | Формирование меню, HTML и JavaScript из обнаруженных компонентов |
 | core/identities.json | Соответствие постоянных ID старым ключам каталога, раскладки и карточек |
-| api/controls.py | Локальный API и ежечасная очистка |
+| api/component_controls/controls.py | Локальный API и ежечасная очистка |
 | core/modules/system/klipper | Пример самостоятельной карточки. Можно сменить имя папки и перенести в другой модуль |
 | module.json, extension.json | ID компонента, версия, необязательный disabled. В requires указаны ID необходимых компонентов |
 | history.json | Список версий. Поля version, date, notes с переводами |
@@ -348,3 +348,27 @@ python3 installer/verify_archive.py /tmp/x4-dist
 ### Local file catalog (0.47.0-dev)
 
 In Settings, the built-in read-only extension `x4.extension.file-catalog` (0.1.0) is present even in a core-only installation. The extension folder `core/modules/Settings/file_catalog/` owns its template, independent tree controller, translations, stylesheet in `css/`, ID and history. The renderer only executes hash-pinned factory assets. The installed API exposes GET `/api/file-catalog?path=...` with the same-origin `X-X4-Catalog: 1` header; it uses the resolved installation root in either runtime layout. Directory enumeration is lazy, does not read listed file contents and does not follow symbolic links (including the links to system files). The API dictionary contains bilingual descriptions; unknown files are labeled by type rather than given an invented purpose. The catalog does not contact the update server, and has no edit, delete, or write route. Future editing needs a separate authorized operation with independent validation and backups.
+
+## Модульная структура локального API (0.48.4-dev)
+
+HTTP-маршруты и формат данных не меняются. Корень `api/` содержит вход
+`start_HTTP_server.py`, маршрутизатор `routes.py` и центральный
+`manager_cards.py` (согласование карточек). Остальные функции сгруппированы:
+
+| Папка | Назначение |
+|---|---|
+| printer_profiles/ | Загрузка профилей (catalog.py), локальное определение (detection.py), подтверждение и сохранение (printer_selection.py) |
+| printer_profiles/profiles/Artillery/ | manufacturer.json и отдельные JSON в models/ для X4 Pro/Plus; прежние ID и правила высоты Z |
+| emmc/ | Диагностика, очистка, расширение, проверка доверия и привилегированные операции eMMC |
+| rdp/ | Проверка, установка, удаление, восстановление XRDP и репозитории |
+| component_controls/ | Операции с модулями и расширениями |
+| operations/ | Общая индикация стадии операций |
+| backup_operations/ | API пользовательских резервных копий |
+| file_catalog/ | Безопасное чтение дерева файлов и двуязычные описания |
+| update_recovery/ | Сгенерированный API установщика и общая проверка печати |
+
+При обновлении целиком заменяется проверенная папка API; старая структура
+остаётся в транзакционном снимке. Пользовательский выбор принтера хранится
+по-прежнему в data/printer_selection.json. Для root-помощника сборщик
+installer/embedded_maintenance.py встраивает только фиксированные исходники;
+он не импортирует исполняемый код из доступного mks дерева.

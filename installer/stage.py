@@ -38,7 +38,7 @@ def stage(destination,previous=None):
                  'installer/legacy_context.py','installer/installer_decision.py',
                  'installer/compatibility.py','installer/manager_installer_cli.py',
                  'adapter/adapter_registry.py','core/runtime_paths.py','core/api_server.py','api/manager_cards.py',
-                     'core/portable.py','api/controls.py','core/render_interface.py'):
+                     'core/portable.py','api/component_controls/controls.py','core/render_interface.py'):
             compile((target/path).read_text(),path,'exec')
         if not (target/'core/web/app.css').is_file():
             raise ValueError('Missing stylesheet')

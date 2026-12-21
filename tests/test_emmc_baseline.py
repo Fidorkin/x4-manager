@@ -9,12 +9,12 @@ import unittest
 BASE=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(BASE/'api'),str(BASE/'updater')]
 import emmc_catalog as c
-import emmc_trust as t
+from emmc import emmc_trust as t
 
 
 class Baseline(unittest.TestCase):
     def setUp(self):
-        self.raw=(BASE/'api/emmc_baseline.json').read_bytes()
+        self.raw=(BASE/'api/emmc/emmc_baseline.json').read_bytes()
 
     def no_network(self):
         self.fail('unexpected network request')

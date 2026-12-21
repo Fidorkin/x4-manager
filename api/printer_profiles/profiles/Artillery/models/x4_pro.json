@@ -1,0 +1,7 @@
+{
+  "id": "x4-pro",
+  "name": "Sidewinder X4 Pro",
+  "z_max": {
+    "lte": 300
+  }
+}

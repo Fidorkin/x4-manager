@@ -148,7 +148,7 @@ class UserBackup(unittest.TestCase):
     def test_browser_backup_actions_and_stale_plan(self):
         import user_restore as r
         sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'api'))
-        import user_backups as web
+        from backup_operations import user_backups as web
         split(self.app)
         shared=p.storage(self.app,'data')/'shared'
         shared.write_text('saved')
@@ -178,7 +178,7 @@ class UserBackup(unittest.TestCase):
         import io
         from unittest.mock import Mock
         sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'api'))
-        import user_backups as web
+        from backup_operations import user_backups as web
         split(self.app)
         (self.root/'data/example').write_text('source')
         original=Path(b.create(self.app)['path'])

@@ -3,12 +3,12 @@ import stat
 import subprocess
 from pathlib import Path
 import components
-import printer_selection
-import rdp_diagnostics
-import rdp_repair
-import rdp_packages
-import rdp_repositories
-import operation_progress
+from printer_profiles import printer_selection
+from rdp import rdp_diagnostics
+from rdp import rdp_repair
+from rdp import rdp_packages
+from rdp import rdp_repositories
+from operations import operation_progress
 import portable
 from runtime_paths import UNINSTALLER
 

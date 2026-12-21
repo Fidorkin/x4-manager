@@ -18,7 +18,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.48.3-dev'
+VERSION = '0.48.4-dev'
 
 
 def unpack(raw):
@@ -100,7 +100,7 @@ def build(dest,previous=None,include_online_engine=True):
             registry.write(identities,value)
         elif experimental_card.exists():shutil.rmtree(str(experimental_card))
         for name in ('api','installer','uninstaller','updater'):
-            patterns=['__pycache__','build.py','package.py','layout_runtime.py']
+            patterns=['__pycache__','build.py','package.py','layout_runtime.py','embedded_maintenance.py']
             if name=='installer' and not include_online_engine:
                 # An explicit minimal build can omit the online engine.
                 patterns.extend(('online_update','check_print_state.py'))
@@ -132,11 +132,8 @@ def build(dest,previous=None,include_online_engine=True):
             removal=build_integration.removal_source(removal)
             (app/'uninstaller/remove_runtime.py').write_text(removal)
         helper=helper.replace('RUNTIME_SOURCE = None','RUNTIME_SOURCE = '+repr(removal))
-        emmc_sources=[(name,(app/path/(name+'.py')).read_text()) for path,name in (
-            ('updater','emmc_catalog'),('api','emmc_cleanup'),('api','emmc_executor'),
-            ('api','emmc_trust'),('api','emmc_diagnostics'),('api','emmc_expansion'),
-            ('api','emmc_expand_executor'),('api','emmc_privileged'),
-            ('api','operation_progress'),('api','rdp_diagnostics'),('api','rdp_repair'),('api','rdp_packages'),('api','rdp_repositories'))]
+        from embedded_maintenance import sources as maintenance_sources
+        emmc_sources=maintenance_sources(app)
         helper=helper.replace('EMMC_SOURCES = None','EMMC_SOURCES = '+repr(emmc_sources))
         if include_online_engine:
             from online_update import build_integration
@@ -153,7 +150,7 @@ def build(dest,previous=None,include_online_engine=True):
         script=script.replace('HELPER_TEXT = None','HELPER_TEXT = '+repr(helper))
         # A public key is part of the verified build, never read from a
         # writable installed file when granting privileges.
-        trust_tree=ast.parse((app/'api/emmc_trust.py').read_text())
+        trust_tree=ast.parse((app/'api/emmc/emmc_trust.py').read_text())
         trust=next(ast.literal_eval(node.value) for node in trust_tree.body
                    if isinstance(node,ast.Assign) and isinstance(node.targets[0],ast.Name)
                    and node.targets[0].id=='TRUSTED_KEYS')
@@ -174,7 +171,7 @@ def build(dest,previous=None,include_online_engine=True):
                 or baseline_key in remote_keys):
             raise ValueError('Invalid eMMC trust key scope')
         verifier=runpy.run_path(str(app/'updater/emmc_catalog.py'))
-        baseline=verifier['verify']((app/'api/emmc_baseline.json').read_bytes(),trust)
+        baseline=verifier['verify']((app/'api/emmc/emmc_baseline.json').read_bytes(),trust)
         if (baseline['key_id']!=baseline_key or baseline['revision']!=0
                 or len(baseline['rules'])!=len(verifier['SAFE_PATHS'])
                 or any(verifier['allowed_files'](baseline,version,model)!=verifier['SAFE_PATHS']
@@ -189,7 +186,7 @@ def build(dest,previous=None,include_online_engine=True):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.24.3-dev',api_version='0.31.1-dev',
+        info.update(installer_version=VERSION, core_version='0.24.4-dev',api_version='0.31.2-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
@@ -320,7 +317,7 @@ def build(dest,previous=None,include_online_engine=True):
                             '.sidebar-uninstall .manager-uninstall {cursor:pointer;justify-content:center;text-align:center;width:fit-content;max-width:100%;margin-inline:auto}')
         css.write_text(style+'\n'+(core/'modules/Settings/components.css').read_text()+'\n'+(ROOT/'core/server_mode.css').read_text()+'\n'+(ROOT/'core/printer_selection.css').read_text()+'\n'+(ROOT/'core/rdp.css').read_text()+'\n'+(ROOT/'core/uninstall_dialog.css').read_text()+'\n'+(ROOT/'core/operation_ui.css').read_text()+'\n'+(ROOT/'core/css/global_progress.css').read_text())
         server = core / 'api_server.py'
-        api = server.read_text().replace('256 * 1024','2 * 1024 * 1024').replace('import manager_cards','import manager_cards\nimport controls\nimport printer_selection\nimport file_catalog\nimport threading')
+        api = server.read_text().replace('256 * 1024','2 * 1024 * 1024').replace('import manager_cards','import manager_cards\nfrom component_controls import controls\nfrom printer_profiles import printer_selection\nfrom file_catalog import file_catalog\nimport threading')
         api = api.replace('    def do_POST(self):','''    def do_POST(self):
         if self.path == '/api/printer-model':
             return printer_selection.handle(self,manager_cards.LOCK,save=True)

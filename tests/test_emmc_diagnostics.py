@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'api'))
-import emmc_diagnostics as d
+from emmc import emmc_diagnostics as d
 
 
 class Diagnosis(unittest.TestCase):

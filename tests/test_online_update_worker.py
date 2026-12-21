@@ -203,7 +203,7 @@ class API(unittest.TestCase):
         cls.api=importlib.util.module_from_spec(spec)
         import installer.check_print_state as ps
         with patch.dict(sys.modules,{'runtime_paths':types.SimpleNamespace(ROOT=Path('/not-in-use')),
-                                     'online_print_state':ps}):
+                                     'update_recovery.online_print_state':ps}):
             spec.loader.exec_module(cls.api)
 
     def setUp(self):

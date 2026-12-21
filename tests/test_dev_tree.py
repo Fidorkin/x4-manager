@@ -20,8 +20,8 @@ class DevTree(unittest.TestCase):
         self.src = self.mods / 'system/klipper'
 
     def test_rdp_diagnostics_packaged_source(self):
-        source = Path(__file__).resolve().parents[1] / 'api/rdp_diagnostics.py'
-        self.assertEqual((self.app / 'api/rdp_diagnostics.py').read_bytes(), source.read_bytes())
+        source = Path(__file__).resolve().parents[1] / 'api/rdp/rdp_diagnostics.py'
+        self.assertEqual((self.app / 'api/rdp/rdp_diagnostics.py').read_bytes(), source.read_bytes())
 
     def test_move(self):
         self.assertEqual(len(r.scan(self.app)[1]),14)

@@ -1,60 +1,13 @@
-"""Read-only local Klipper detection; persist only the user's Manager selection."""
-import http.client
+"""Persist only the user's confirmed Manager selection and serve its HTTP API."""
 import json
-import math
-from pathlib import Path
 import fcntl
 import portable as p
 from runtime_paths import APP
-
-PROFILE_DIR = Path(__file__).with_name("printer_profiles")
-MAX_RESPONSE = 2 * 1024 * 1024
-
-def profiles():
-    entries = [p.read(path) for path in sorted(PROFILE_DIR.glob("*.json"))]
-    for entry in entries:
-        entry["models"].append({"id":"other","name":"Other model"})
-    entries.append({"manufacturer":{"id":"other","name":"Other"},"models":[{"id":"other","name":"Other model"}]})
-    return entries
-
-def detect(z, entries):
-    if type(z) not in (int, float) or z <= 0 or z > 1e9 or not math.isfinite(z):
-        return None
-    matches = []
-    for profile in entries:
-        for model in profile["models"]:
-            rule = model.get("z_max")
-            if not rule:
-                continue
-            if (("gt" not in rule or z > rule["gt"]) and
-                ("lte" not in rule or z <= rule["lte"])):
-                matches.append({"manufacturer": profile["manufacturer"]["id"], "model": model["id"]})
-    return matches[0] if len(matches) == 1 else None
-
-def read_z():
-    conn = http.client.HTTPConnection("127.0.0.1", 7125, timeout=2)
-    try:
-        conn.request("GET", "/printer/objects/query?configfile=settings", headers={"Accept": "application/json"})
-        response = conn.getresponse()
-        if response.status != 200:
-            return None
-        raw = response.read(MAX_RESPONSE + 1)
-        if len(raw) > MAX_RESPONSE:
-            return None
-        z = json.loads(raw)["result"]["status"]["configfile"]["settings"]["stepper_z"]["position_max"]
-        return z if type(z) in (int, float) and 0 < z <= 1e9 and math.isfinite(z) else None
-    except (OSError, ValueError, TypeError, KeyError, http.client.HTTPException):
-        return None
-    finally:
-        conn.close()
-
-def valid(selection, entries):
-    return isinstance(selection, dict) and any(
-        selection == {"manufacturer": profile["manufacturer"]["id"], "model": model["id"]}
-        for profile in entries for model in profile["models"])
+from printer_profiles.catalog import profiles, valid
+from printer_profiles.detection import detect, read_z
 
 def selection_file(app):
-    return p.storage(app, "data") / "printer_selection.json"
+    return p.storage(app, "data") / "printer_profiles.printer_selection.json"
 
 def state(app, entries=None):
     entries = profiles() if entries is None else entries

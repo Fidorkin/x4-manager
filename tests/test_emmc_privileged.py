@@ -6,8 +6,8 @@ import unittest
 from pathlib import Path
 BASE=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(BASE/'api'),str(BASE/'updater')]
-import emmc_privileged as p
-from emmc_executor import CleanupError
+from emmc import emmc_privileged as p
+from emmc.emmc_executor import CleanupError
 
 
 class RevisionTest(unittest.TestCase):

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.20.1-dev",
+    "date": "2026-12-21",
+    "notes": {
+      "ru": "Встроенные модули обслуживания собираются из новых папок API.",
+      "en": "Embedded maintenance modules are built from the reorganized API."
+    }
+  },
+  {
     "version": "0.20.0-dev",
     "date": "2026-12-21",
     "notes": {

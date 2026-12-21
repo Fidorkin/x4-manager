@@ -11,7 +11,7 @@ import re
 import stat
 import subprocess
 
-from emmc_diagnostics import inspect, BLOCK, PART, SECTOR
+from emmc.emmc_diagnostics import inspect, BLOCK, PART, SECTOR
 
 MIN_GROW_BYTES=10*1024*1024
 TOOLS={

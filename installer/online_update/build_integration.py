@@ -63,9 +63,9 @@ from api_server import LOOPBACK, validate_listen_address""")
 
 
 def api_source(app,source):
-    (app/'api/online_updates.py').write_text((HERE/'http_api.py').read_text())
-    (app/'api/online_print_state.py').write_text((ROOT/'installer/check_print_state.py').read_text())
-    source=replace_once(source,'import manager_cards\n','import manager_cards\nimport online_updates\n')
+    (app/'api/update_recovery/online_updates.py').write_text((HERE/'http_api.py').read_text())
+    (app/'api/update_recovery/online_print_state.py').write_text((ROOT/'installer/check_print_state.py').read_text())
+    source=replace_once(source,'import manager_cards\n','import manager_cards\nfrom update_recovery import online_updates\n')
     source=replace_once(source,'    def do_GET(self) -> None:\n', '''    def do_GET(self) -> None:
         if urlsplit(self.path).path.startswith('/api/installer/'):
             return online_updates.get(self)
@@ -101,7 +101,7 @@ def removal_source(source):
 
 def describe_sources(app):
     import json
-    path=app/'api/file_catalog_descriptions.json'
+    path=app/'api/file_catalog/file_catalog_descriptions.json'
     data=json.loads(path.read_text())
     descriptions={
         'online_update':('Независимый движок установки и обновлений','Independent installation and update engine'),

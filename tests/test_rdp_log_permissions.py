@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'api'),str(ROOT/'updater')]
-import rdp_diagnostics as r
+from rdp import rdp_diagnostics as r
 
 class LogPermissions(unittest.TestCase):
     def classify(self,uid=110,gid=4,mode=stat.S_IFREG|0o640,groups=None):

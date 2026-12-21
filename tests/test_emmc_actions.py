@@ -14,7 +14,8 @@ class ApiTest(unittest.TestCase):
             app=Path(tmp)/'app'
             build(app)
             code="""
-import runtime_paths, emmc_actions as a
+import runtime_paths
+from emmc import emmc_actions as a
 from unittest.mock import patch
 model='x4-pro'
 policy={'revision':2,'rules':[]}

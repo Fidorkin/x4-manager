@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.20.1-dev",
+    "date": "2026-12-21",
+    "notes": {
+      "ru": "Обновлены пути к модулю доверия eMMC.",
+      "en": "Updated eMMC trust module imports."
+    }
+  },
+  {
     "version": "0.20.0-dev",
     "date": "2026-12-20",
     "notes": {

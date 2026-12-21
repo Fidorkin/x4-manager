@@ -9,7 +9,7 @@ from installer import provision
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'api'), str(ROOT/'updater')]
-import rdp_repair as r
+from rdp import rdp_repair as r
 
 
 class Repair(unittest.TestCase):

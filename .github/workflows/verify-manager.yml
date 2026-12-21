@@ -37,8 +37,8 @@ jobs:
           from zipfile import ZipFile
           from installer.build import VERSION
           with ZipFile('/tmp/x4-dist/x4.manager-'+VERSION+'.zip') as z:
-              assert z.read('api/rdp_diagnostics.py') == Path('api/rdp_diagnostics.py').read_bytes()
-              assert b"('adm', 'xrdp')" in z.read('api/rdp_diagnostics.py')
+              assert z.read('api/rdp/rdp_diagnostics.py') == Path('api/rdp/rdp_diagnostics.py').read_bytes()
+              assert b"('adm', 'xrdp')" in z.read('api/rdp/rdp_diagnostics.py')
               assert b'actions.append(confirm,phase,cancel)' in z.read('core/web/app.js')
               assert b'printer-model-required' in z.read('core/web/app.js')
               assert b'--x4-progress' in z.read('core/web/app.js')

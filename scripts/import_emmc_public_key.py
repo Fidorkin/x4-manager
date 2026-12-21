@@ -12,7 +12,7 @@ import os
 ROOT=Path(__file__).resolve().parents[1]
 
 
-def install_public(manifest_path,trust_path=ROOT/'api/emmc_trust.py'):
+def install_public(manifest_path,trust_path=ROOT/'api/emmc/emmc_trust.py'):
     with Path(manifest_path).open('rb') as fd:
         raw=fd.read(16385)
     if len(raw)>16384:

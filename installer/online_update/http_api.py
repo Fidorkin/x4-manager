@@ -7,7 +7,7 @@ import subprocess
 from urllib.parse import urlsplit
 
 from runtime_paths import ROOT
-from online_print_state import print_state
+from update_recovery.online_print_state import print_state
 
 HELPER='/usr/local/sbin/x4-manager-maintenance'
 UNIT='x4-manager-online-update.service'

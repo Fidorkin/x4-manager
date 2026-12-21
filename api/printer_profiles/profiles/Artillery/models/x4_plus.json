@@ -1,0 +1,7 @@
+{
+  "id": "x4-plus",
+  "name": "Sidewinder X4 Plus",
+  "z_max": {
+    "gt": 300
+  }
+}

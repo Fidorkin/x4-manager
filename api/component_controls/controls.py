@@ -15,10 +15,10 @@ from runtime_paths import APP, UPDATER
 sys.path.insert(0,str(UPDATER))
 import components as c
 import catalog
-import user_backups
-import emmc_actions
-import rdp_actions
-import operation_progress
+from backup_operations import user_backups
+from emmc import emmc_actions
+from rdp import rdp_actions
+from operations import operation_progress
 import http.client
 
 

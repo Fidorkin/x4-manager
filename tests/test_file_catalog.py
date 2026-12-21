@@ -21,7 +21,7 @@ class FileCatalog(unittest.TestCase):
                 kit.extractall(root)
             code=r"""
 import runtime_paths,manager_cards as m,api_server as server
-from file_catalog import directory
+from file_catalog.file_catalog import directory
 from threading import Thread
 from pathlib import Path
 from http.client import HTTPConnection
@@ -65,7 +65,7 @@ try:
     names={x['name'] for x in directory(root,'data')['entries']}
     assert {'hidden name #%.txt','.hidden'} <= names
     # Describe the same core file in split or unsplit layout.
-    from file_catalog import describe,descriptions
+    from file_catalog.file_catalog import describe,descriptions
     assert describe('app/core/web/app.js','file',descriptions())==describe('core/web/app.js','file',descriptions())
 finally:
     http.shutdown()

@@ -6,11 +6,11 @@ import stat
 import subprocess
 
 from emmc_catalog import refresh, verify, LIMIT, PolicyError
-from emmc_cleanup import scan, debian_version
-from emmc_executor import validate_selection
-from emmc_trust import TRUSTED_KEYS
-import printer_selection
-import emmc_diagnostics
+from emmc.emmc_cleanup import scan, debian_version
+from emmc.emmc_executor import validate_selection
+from emmc.emmc_trust import TRUSTED_KEYS
+from printer_profiles import printer_selection
+from emmc import emmc_diagnostics
 import portable as p
 
 ACTIONS = ('emmc-catalog-sync','emmc-check', 'emmc-delete', 'emmc-diagnose', 'emmc-expansion-check', 'emmc-expand')

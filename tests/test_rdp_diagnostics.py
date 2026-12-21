@@ -17,7 +17,9 @@ class RDPDiagnostics(unittest.TestCase):
 import io, json, threading
 from pathlib import Path
 from unittest.mock import patch
-import runtime_paths, rdp_diagnostics as r, controls, manager_cards as m
+import runtime_paths, manager_cards as m
+from rdp import rdp_diagnostics as r
+from component_controls import controls
 properties='LoadState=loaded\\nUser=xrdp\\nGroup=xrdp\\nActiveState=failed'
 with patch.object(r,'debian_version',return_value='10'), patch.object(r,'log_state',return_value='missing'):
     for mount,props,port,expected in [

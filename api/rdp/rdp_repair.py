@@ -5,7 +5,7 @@ import stat
 import subprocess
 import tempfile
 import time
-import rdp_diagnostics as diag
+from rdp import rdp_diagnostics as diag
 
 DIRECTORY = Path('/etc/systemd/system/xrdp.service.d')
 NAME = '20-xrdp-log.conf'

@@ -6,8 +6,8 @@ import tempfile
 import unittest
 BASE=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(BASE/'api'))
-import emmc_expand_executor as x
-import emmc_expansion as e
+from emmc import emmc_expand_executor as x
+from emmc import emmc_expansion as e
 import test_emmc_expansion as fixture_module
 
 

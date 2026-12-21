@@ -168,7 +168,7 @@ def refresh(app, trusted_keys):
     """Use the existing X4 transport; no caller-supplied host or URL."""
     import catalog
     import components
-    import emmc_trust
+    from emmc import emmc_trust
     path = components.p.storage(app, 'data')/'emmc-cleanup-catalog.json'
     baseline_path=Path(emmc_trust.__file__).with_name('emmc_baseline.json')
     if baseline_path.is_symlink():

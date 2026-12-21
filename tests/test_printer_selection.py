@@ -22,7 +22,8 @@ import json
 from threading import Thread
 from http.client import HTTPConnection
 from unittest.mock import patch
-import runtime_paths, api_server, printer_selection as model
+import runtime_paths, api_server
+from printer_profiles import printer_selection as model
 profiles=model.profiles()
 assert model.detect(300,profiles)['model']=='x4-pro'
 assert model.detect(300.01,profiles)['model']=='x4-plus'
@@ -59,4 +60,4 @@ with patch.object(model,'read_z',return_value=260) as z:
 http.shutdown()
 """
                 subprocess.run([sys.executable,'-B','-c',script],cwd=str(app/'core'),check=True)
-                subprocess.run([sys.executable,'-B','-c',"import runtime_paths,printer_selection as m;assert m.state(m.APP)['selected']['model']=='x4-pro'"],cwd=str(app/'core'),check=True)
+                subprocess.run([sys.executable,'-B','-c',"import runtime_paths;from printer_profiles import printer_selection as m;assert m.state(m.APP)['selected']['model']=='x4-pro'"],cwd=str(app/'core'),check=True)

@@ -332,10 +332,6 @@
       "ru": "Определение и выбор модели принтера",
       "en": "Printer model selection"
     },
-    "artillery.json": {
-      "ru": "Определения профилей Artillery",
-      "en": "Artillery profile definitions"
-    },
     "operation_progress.py": {
       "ru": "Этапы выполнения локальных операций",
       "en": "Local operation progress"
@@ -729,7 +725,76 @@
       "en": "Kit checksums"
     }
   },
-  "paths": {},
+  "paths": {
+    "api/printer_profiles": {
+      "ru": "Профили, определение и сохранение выбранной модели принтера",
+      "en": "Printer profiles, detection and confirmed selection"
+    },
+    "api/printer_profiles/profiles": {
+      "ru": "Каталог производителей и моделей",
+      "en": "Manufacturer and model catalog"
+    },
+    "api/printer_profiles/profiles/Artillery": {
+      "ru": "Профили принтеров Artillery",
+      "en": "Artillery printer profiles"
+    },
+    "api/printer_profiles/profiles/Artillery/manufacturer.json": {
+      "ru": "Идентификатор и название производителя",
+      "en": "Manufacturer ID and name"
+    },
+    "api/printer_profiles/profiles/Artillery/models": {
+      "ru": "Отдельные профили моделей Artillery",
+      "en": "Individual Artillery model profiles"
+    },
+    "api/printer_profiles/profiles/Artillery/models/x4_pro.json": {
+      "ru": "Профиль X4 Pro, правило определения по высоте Z",
+      "en": "X4 Pro profile and Z-height detection rule"
+    },
+    "api/printer_profiles/profiles/Artillery/models/x4_plus.json": {
+      "ru": "Профиль X4 Plus, правило определения по высоте Z",
+      "en": "X4 Plus profile and Z-height detection rule"
+    },
+    "api/printer_profiles/catalog.py": {
+      "ru": "Загрузка профилей производителей и проверка выбора",
+      "en": "Load manufacturer profiles and validate selection"
+    },
+    "api/printer_profiles/detection.py": {
+      "ru": "Получение высоты Z из Moonraker и определение модели",
+      "en": "Read Z height from Moonraker and detect model"
+    },
+    "api/printer_profiles/printer_selection.py": {
+      "ru": "Подтверждение, сохранение выбора и HTTP API",
+      "en": "Confirm and save selection; HTTP API"
+    },
+    "api/emmc": {
+      "ru": "Диагностика, очистка и расширение eMMC",
+      "en": "eMMC diagnostics, cleanup and expansion"
+    },
+    "api/rdp": {
+      "ru": "Диагностика, установка и восстановление XRDP",
+      "en": "XRDP diagnostics, installation and recovery"
+    },
+    "api/component_controls": {
+      "ru": "Управление модулями и расширениями",
+      "en": "Module and extension controls"
+    },
+    "api/operations": {
+      "ru": "Состояние и прогресс операций",
+      "en": "Operation state and progress"
+    },
+    "api/backup_operations": {
+      "ru": "Пользовательские резервные копии",
+      "en": "User backups"
+    },
+    "api/update_recovery": {
+      "ru": "API обновления и восстановления, проверка печати",
+      "en": "Update and recovery API, print guard"
+    },
+    "api/file_catalog": {
+      "ru": "Чтение дерева файлов и словарь описаний",
+      "en": "Read-only file tree and description dictionary"
+    }
+  },
   "types": {
     "directory": {
       "ru": "Папка; индивидуальное описание не задано",
