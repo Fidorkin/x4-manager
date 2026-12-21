@@ -1,0 +1,622 @@
+{
+  "components": [
+    {
+      "files": {
+        "__init__.py": "8ca989d3ff93a10d330076d1d6dbda81cc3300c636d6027b57115ec8c2043b05",
+        "adapter_registry.py": "bae72f576955d8439c756077a1313a62b8a1cd9f3f7baf220928798f81b83162",
+        "adapter_runtime.py": "d158229bec86445c104a263c5db5237f749abac48e4e200247d352a34a290971",
+        "linux/Debian/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "linux/Debian/debian_family.json": "cfd313df10720a81f87828e0ca4576863cd28bdfae7644a6a8241ad2c02da594",
+        "linux/Debian/debian_family.py": "9a27d06d1f1ba9eb020e8c724ddd73b84a50984dce52c29080ecfa468a5f745d",
+        "linux/__init__.py": "4299a9fe490371394037ed1b1ce6f519b609996e5aa13948a6594b5416649665",
+        "manifest.json": "f4a62a9e0ee31806ade1342da93d23db29b53e21bbf3aea4d547f132f07e1ad5",
+        "printers/Artillery/X4_PLUS/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "printers/Artillery/X4_PLUS/x4_plus.json": "90a3ba3361777ffa5762cc0ffa319cb0dff4e5f7ae4526c6b11bd89524f4a7c8",
+        "printers/Artillery/X4_PLUS/x4_plus.py": "0aaf90fc0500452ca4a57cebfc84404d0565ceee56e08dbdf4c7631ece264e0c",
+        "printers/Artillery/X4_PRO/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "printers/Artillery/X4_PRO/x4_pro.json": "1376c9d6ae22da1513b6da81acf08660bba7a939bc5c526c5112c24885f1257e",
+        "printers/Artillery/X4_PRO/x4_pro.py": "6dcb585c351c0c42dea612532b92a127de0e0eb20f507964cab71d2e7059ddcd",
+        "printers/Artillery/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "printers/__init__.py": "f7cf056135056ebd2d0e0bd9b12c605c50bd81609802aaaa68834bdd32e86967"
+      },
+      "id": "x4.adapter",
+      "requires": {
+        "x4.core": "0.24.0-dev"
+      },
+      "root": "adapter",
+      "sha256": "66c888595082743c0f47f80dcd6d7fdc81c80bbb4a250c62c3e7738fbc48a3a8",
+      "size": 10283,
+      "unpacked_size": 27374,
+      "version": "0.48.0-dev"
+    },
+    {
+      "files": {
+        "controls.py": "3e0b3de16171e5f509fe8a7cf563ecc616b319e88bde05d19d0af0bc8d8b242d",
+        "emmc_actions.py": "e55bfc0092641df0cb924f37c0b1ef9fb7a41c15b3e10e446d5f4e69c2bd76e5",
+        "emmc_baseline.json": "720b69bde0bf8d4e09fa8fcd8be5659299b6bf5fd7003ee28acbde4ae9410d7a",
+        "emmc_cleanup.py": "ccc077fd56892431d38f1808b9e6783c8aca961a1d20f086b9f73fef815d0105",
+        "emmc_diagnostics.py": "877d6d8efacdc4a17bcd2dcff5cfec7d5926aa9e21574fa9b0f625dce78e2fd4",
+        "emmc_executor.py": "562af8c16789bee4035d0160e4f3284310fd19311506f1e41a2d0c1cdd16b3e8",
+        "emmc_expand_executor.py": "fa326c64e7b2e5baf3f21d1f15e83cf67f458a21179943a2a2802d237a3e9dd0",
+        "emmc_expansion.py": "2e12a578cd5d1a3332c10df09d07a95010c1738e609053e1987939f9e9391009",
+        "emmc_privileged.py": "bd32f29f8765d75f28e742397e04bf387a5d8424ad9d1968d599478cca545160",
+        "emmc_trust.py": "2fe0915f3ac9939740f26e943b96bf1e8b693b1a504d33c12029d569e0d963ed",
+        "file_catalog.py": "2f54173948a1e95afec2027f4283dc98f4a6f80174cc39cae5b7133e13f2f3d3",
+        "file_catalog_descriptions.json": "4944fdba7ad82315ef0b87062680b91a7c420926f4f160e6111751a342a407f8",
+        "manager_cards.py": "a3c4a1ac6d7ad2d698f6b8ea2e0fdbe666fd696a55f36cd655921f5d774e931e",
+        "online_print_state.py": "f690e08071c982847bd8ed91a91ef8feadcbbbb51f0a9327c52a7c7f2a78ff69",
+        "online_updates.py": "fd8421df5f66e163f6dbf697df3ad457bc9f11e68b47bec2343767e0e14a7a7f",
+        "operation_progress.py": "13c51c1ebacf649e53e681802bfd4b8999135fb3c9bddc8f242dba8e75b7836d",
+        "printer_profiles/artillery.json": "8d752af4e9a299b4ea1275f55de62655580f6374ce2beaf874c5380f412d7239",
+        "printer_selection.py": "222d6e6de539d85e746d5ccb20e2cb1677e649d774224b1da1dc0c4a5d07f39e",
+        "rdp_actions.py": "b81508c0713317f29f382186ff030b2fa0fe83197e9d8c4ac7623df83759d194",
+        "rdp_diagnostics.py": "95e0b8e13976b21b6a67094b9aa8a95e06e940dbfc9939d26e72022d236623c3",
+        "rdp_packages.py": "f8de78797739f1af0936322688d0f5d6cc69bb80876e68ee31e50b61f00e7194",
+        "rdp_repair.py": "4b4e7db1b8de8765c40337343b30b628f02c87e290cb3dbd5b4ff1b88143455c",
+        "rdp_repositories.py": "091ffd26cd6edb1ce881f0ccd291f3fbd5bb3363ed40cf0f3b5c364c0b20098d",
+        "routes.py": "033f28bfd0e88c2516f5a2765c3412116c51f19cbee99e059cafe5f5760f7771",
+        "start_HTTP_server.py": "ffa9d2a801102fe2ebe0614ee8372e074f51079738ae800597c74b14e46f0c9d",
+        "user_backups.py": "5e9a02febe3266df1681a0d1d523f603ebf6f2cc3d707fbd4dc72d66afdf72bd"
+      },
+      "id": "x4.api",
+      "requires": {
+        "x4.core": "0.24.0-dev"
+      },
+      "root": "api",
+      "sha256": "62e6eb2382724e03da39f76c31e1cf57aefb292023e8a2b329e67a92d3574a29",
+      "size": 60561,
+      "unpacked_size": 178906,
+      "version": "0.31.0-dev"
+    },
+    {
+      "files": {
+        "core/README.md": "dd013dbc787bc7befbd35fe4dec4aef3034bb1138c1c669676a1496b950558a4",
+        "core/api_server.py": "fe20bfce4c1b7d9bdad6f8154e485c1dcf7b6231250b61166a5aa5013a114908",
+        "core/console_progress.py": "271a28c1957d0afe11f598d55bb9b85242231e23ec95aa86e3d8c1d55873d864",
+        "core/core_package_validator.py": "c8aa446f445ab4e227148e66d337e5515ae1f9a677432eed59d8967b7bfcc42a",
+        "core/home_install.py": "d1f9ba2a1d161765729c486dd1dce4b1333afc8c368c0762fd2e920c689eb2c7",
+        "core/host_report.py": "3d9921cbef0c3e337516e9b241de98548f7cda77c9d8d25c08199603e3f30685",
+        "core/identities.json": "115b846f13a00c74c839a6557cff0c99adb5c1d7260bf4a1887160ca66f9b725",
+        "core/languages/en.json": "c34b9298ffd70e2d4c2e0368350263714532ad9b35cb5b4932fab34c8854bbb8",
+        "core/languages/ru.json": "b254e0334ded5dfbb2bee96cabd62d33cb958372a4c1afe9fc6f00cb9b447eac",
+        "core/nginx/x4-manager.conf": "ebb6844f2fcf84656fef4f505f21d488823828554edc8c8ea74ea6fe7f241d62",
+        "core/nginx_activation.py": "e26e0f8fbdd84dc79678a06c7bf427b82f64fdd5cd7b24051f80d9d016abd868",
+        "core/nginx_preflight.py": "a96c871668d0a53dbdc675e387904f89ef1fa7336bbd3091e0b9d0d4953db181",
+        "core/online_manager_cards_seed.json": "2d43c899fe13315030b8c2192be52c1e2793b8a98896dd059d69a0dc2bc63a43",
+        "core/portable.py": "cd2fb2ff96f253ed154ed920a20e95586ab5a66ef2ab5cc42714f830afbcb8d9",
+        "core/printer_data_files.json": "b7a34168a1d0ad842f14cd433ac5cb649a5e3ca20fe263bc13300487b3f4cee5",
+        "core/printer_stack_recovery.py": "0e6145aa82f0deb5079135c5f815d86025a4faafc077d39f8306f4ccbd857e2e",
+        "core/render_interface.py": "373fd9c962d8f3e89645cf3912dc69477fa1ee594bf61ef25a6818a18e355162",
+        "core/runtime_files.json": "920f208c17809de5bb0a33e62b0d6c0fb8b6d4f714673fcca2f18214a1356a58",
+        "core/runtime_paths.py": "c4c84aa694f3d78b99722fcbce46ab590eff331ddfe70f95c2e3e9a09959a71f",
+        "core/service_activation.py": "492e124a00c805336af423554c2e7b0aae826bd5c683781118a0eaf9118b85d1",
+        "core/service_files.json": "90607657e4544da11ba06a15e8409090f5c3534ac006423788ff9f9464222a9e",
+        "core/service_unit.py": "4a12089bc3aeaf931d4a7f3322fcdc3896f30c3cb7d9d7df5c11315a3b897385",
+        "core/systemd/x4-manager.service": "591ea2e4365eacf5e8e00fb0b693c705ce7748c397e6543babb0db2b3d8767fd",
+        "core/web/app.css": "e01dbf11b9aef6e6be85b97e3b4b696ded809ccc4f03760ab1e1d3478f3d5140",
+        "core/web/app.js": "b212d1145c69e0ed3686eae4bc5f150fa15031428f587385ad267ad23a1105a2",
+        "core/web/index.html": "570c3a20ec64a941150b3d9e305477aa9029e1884ebf0eb45eea14c5708506ab"
+      },
+      "id": "x4.core",
+      "requires": {},
+      "root": "core",
+      "sha256": "38c317a5b6552d82c505101a67f90c16731d49d8acde70b923973eb670780172",
+      "size": 104663,
+      "unpacked_size": 353449,
+      "version": "0.24.0-dev"
+    },
+    {
+      "files": {
+        ".defaults.json": "aea8be1551ca2e1e604aba0e499a15ddcf557f2c646908228f989a09f1baeada",
+        "card.html": "055472e085808e4272860f30758147fb4a2401418296dc064f7922b7a9634e4d",
+        "client.js": "4c72fe310af68a5ca6faad47072f0d0ab7178220908161fd4b39f21813a681ec",
+        "extension.json": "a0408610d2c3f32e5c6fa7b37bce9289aef135c72fbc24f7b240d327be553727",
+        "history.json": "69b402f8fac80d93c686302ab32f2c7bba28e1bafe87c9f14b38fd2cb4b01ecf",
+        "languages/en.json": "ef883b1100f59015a982a7d9b07d675efd4f461d96e9e70f239e646755cdf98c",
+        "languages/ru.json": "5859077aaaa06f905a220156f3285c780830a9128f8f9fdef04e2470f6a58863"
+      },
+      "id": "x4.extension.diagnostic-export",
+      "requires": {
+        "x4.core": "0.24.0-dev",
+        "x4.module.development": "0.1.1"
+      },
+      "root": "core/modules/development/diagnostic_export",
+      "sha256": "e83f05da5a3b080211b76d644b4b751c6d29b94b210106a3cbae0c141910b3f7",
+      "size": 6321,
+      "unpacked_size": 17776,
+      "version": "0.1.14-dev"
+    },
+    {
+      "files": {
+        ".defaults.json": "1c3aee5f3441b77899c530dc19bb073e4f1f5083f2376b51b3becb1956227a2b",
+        "card.html": "eee7fabcd5a937bbe1378530f413aa74584cda8b0134edf10b0eb38a7a20e041",
+        "client.js": "5d2b15534a7c94c67759c581c5b518265ef7bd5a1803fd89eddbf0cd1790d478",
+        "extension.json": "89fd2deb66f8be5ba58fa60602d7c0e42c52f2a58296e1cd8d02eadc3bd18e56",
+        "history.json": "6f64fc2bd8c1c9ac164c20c3b0ef8ccb8cd4f2538d63416ff9726fbc4f182d01",
+        "languages/en.json": "17995183db55df439121a0c7210686c2a30c01db24246de62c41d00806d4183c",
+        "languages/ru.json": "e64f29bf461b1fbbd713bc5779a2acbc25c24f652f32cca58872acbadb25d48e"
+      },
+      "id": "x4.extension.diagnostics",
+      "requires": {
+        "x4.core": "0.24.0-dev",
+        "x4.module.system": "0.1.2"
+      },
+      "root": "core/modules/system/diagnostics",
+      "sha256": "3ffe166bcb5a74058dd4bf350290f114a1dde2ac2b89dd6319a98319e541a052",
+      "size": 10544,
+      "unpacked_size": 36428,
+      "version": "0.2.2-dev"
+    },
+    {
+      "files": {
+        ".defaults.json": "82c2f7dc69263f0c8d4f8225abf7cc1be442d7ce94b4c47b2b06c261608ee60d",
+        "card.html": "1e9134b908f85799729f58a10239adea0bb41f75fc021a9559eb26f4dcc54a96",
+        "client.js": "8ac07bd11f7db9cb399af548e078132a8d1a85f856d36bbf706a1f0417338fbf",
+        "extension.json": "6815b81995ede9d9fc2135c12808dc1be556606c3ce38ba6a323d8a290fc186d",
+        "history.json": "acc3ad52d2f423d0c7902430de9aec2e9b02b9ac6673e08c616ff6472679a03a",
+        "languages/en.json": "d7f56c1fca3ab0db7e53c54e13a5c2f819967ca4ec42f22415b2008d521678a9",
+        "languages/ru.json": "83de7148248c3c0f6358fe3556c842e9350d771d45dc3a9313eeb07005038519",
+        "style.css": "aaabb26fe84a08d7fb3fe656e620bf138293598c3d00677508fb4be9b10f9b49"
+      },
+      "id": "x4.extension.emmc",
+      "requires": {
+        "x4.core": "0.24.0-dev",
+        "x4.module.equipment": "0.1.3"
+      },
+      "root": "core/modules/equipment/emmc",
+      "sha256": "f1f885a0d16b802c512f4ba91306589a755250382e9f78f64e73353f2167a15c",
+      "size": 8604,
+      "unpacked_size": 22758,
+      "version": "0.2.9-dev"
+    },
+    {
+      "files": {
+        "card.html": "0225f0c6d4f8031775d714898a2c48e84fc793561eda7818ae9436e5273cd1e0",
+        "css/file_catalog.css": "140c5b8dc5968829b1bc572a34a9156e7d7b5b0aad0f32b4dc19aaeabba15c60",
+        "extension.json": "53ffb34a67d84fef732b0355e82cf6d0436e9c855d5522159fa9f65c2d64fbd4",
+        "history.json": "74fe902dc9c76837aece349b9a64fa5c3e95138fd2671d7f75644fbb6cb3051b",
+        "init.js": "353c24d6ac693f865360b0d30eaada0ffd6e2b9e80eef42433e546ee99ae01ae",
+        "languages/en.json": "2d53963a458ebd7f3cc3f630baed597b29d3dd6ebd4896a51e7d5faef4503db2",
+        "languages/ru.json": "336378d5b57426e2da7b5adee94ea8b429c19c36a7459c9c3ed32b80204c28ad"
+      },
+      "id": "x4.extension.file-catalog",
+      "requires": {
+        "x4.core": "0.24.0-dev",
+        "x4.module.settings": "0.17.0"
+      },
+      "root": "core/modules/Settings/file_catalog",
+      "sha256": "433e1c7faa6caf6082e6d6edbc5bfc6e070a00ebd624a2ce04459253a458a5d9",
+      "size": 3973,
+      "unpacked_size": 8108,
+      "version": "0.1.0"
+    },
+    {
+      "files": {
+        ".defaults.json": "88a99118bee16e483eaef8f1040df3c797bbb8b045b5a2a93ea450ebf1617b3d",
+        "card.html": "d73f60c6dd6125259367e6dfa9a43839edcdc0465d4400639581909cf78f6043",
+        "extension.json": "3ffa47d150e69862bd58ed2dc99e2e9090baf3cc7548c503c24d45e113adf796",
+        "history.json": "ae4008436a67f911128bbc116b506090ea503c229c2b3a02104dbd61e8404fac",
+        "languages/en.json": "b895989d3759cda0a3683e7e10281e7de399b01b85fbec88886e896c686c751b",
+        "languages/ru.json": "1d8f44a25eb4bbdda86af1e4ca476f9e1cc71eb3ca2c0f6ab9d0327103845c62"
+      },
+      "id": "x4.extension.firmware",
+      "requires": {
+        "x4.core": "0.24.0-dev",
+        "x4.module.system": "0.1.2"
+      },
+      "root": "core/modules/system/firmware",
+      "sha256": "5b248a0624faf8c575c2696612b50504f2cfc80d20ba6411cfda0ae850ff3f98",
+      "size": 1542,
+      "unpacked_size": 1822,
+      "version": "0.1.13-dev"
+    },
+    {
+      "files": {
+        ".defaults.json": "7f0cdb55f8af4ef634606bc73e7de6d9b07915c6e41a398d892c8038872fedef",
+        "card.html": "d088f1802b74be373a6d8699b2b3b4912afc22004b4015b5a60b6024b5f56436",
+        "extension.json": "efdba9a00f4643bf8c469f27dd505092db1bfc045351c8b38f8ad0a3a688d0bf",
+        "history.json": "ae4008436a67f911128bbc116b506090ea503c229c2b3a02104dbd61e8404fac",
+        "languages/en.json": "48adeee1f0be9408a2dbb77350eb55f3574a4b8bbba91c8a6cac844abe06aed5",
+        "languages/ru.json": "1acf95f67a3d76befa96832c88984c7f6a69362d811f782b929c63724e1d3852"
+      },
+      "id": "x4.extension.fluidd",
+      "requires": {
+        "x4.core": "0.24.0-dev",
+        "x4.module.system": "0.1.2"
+      },
+      "root": "core/modules/system/fluidd",
+      "sha256": "d48f34fd545689ae948fedda3255f7767f5bda93a39ea37bc78f63c33a678699",
+      "size": 1532,
+      "unpacked_size": 1541,
+      "version": "0.1.13-dev"
+    },
+    {
+      "files": {
+        ".defaults.json": "bc2ae0a1e00985364be31e970b38a80cb9ffcb45543e5b88a947b9a9767c6fdd",
+        "card.html": "19ffe68601736d370459df85d62dd63a24be176ce364398f21e693734151ae85",
+        "extension.json": "03a67a4da7e15f63be6d8ddac020c4278639fe8faf9b25ba40950b60fa71beee",
+        "history.json": "ae4008436a67f911128bbc116b506090ea503c229c2b3a02104dbd61e8404fac",
+        "languages/en.json": "46fe3026b183b6c6ab3a2e02352f56bfa5132e1da3c4ec18bfd53801fb959440",
+        "languages/ru.json": "1b6a0b6b36611d68faa351c27269fc4bfd2a5756910f5cb46c79f33ecce582ae"
+      },
+      "id": "x4.extension.klipper",
+      "requires": {
+        "x4.core": "0.24.0-dev",
+        "x4.module.system": "0.1.2"
+      },
+      "root": "core/modules/system/klipper",
+      "sha256": "daf2c7d2edc183ec1dd70aed1a390421c30cf17ea7dbf32b068e794d97e4b816",
+      "size": 1587,
+      "unpacked_size": 1686,
+      "version": "0.1.13-dev"
+    },
+    {
+      "files": {
+        ".defaults.json": "6f1dc15442a20e1821a9bbe9d3ee8cc5c0be300863e8865f068850ce6bddfb63",
+        "card.html": "f34051667fa12385abe1ef1967f7ee9ec89b5cebf76d0eeda8ef2d4c250cbaa0",
+        "client.js": "e12969b9e5dd4453365f2706282e8c8d09146a42b9ad02daca2e85e25d6d4ab4",
+        "extension.json": "be9ca5278dcfd9879e2695b8ab204be658eb3361c71962b1a304dcb49c5006d7",
+        "history.json": "ae4008436a67f911128bbc116b506090ea503c229c2b3a02104dbd61e8404fac",
+        "languages/en.json": "5cc621be0b8c49260dd4799b08739554f304ba6a4178ff756e0744d94daacbb2",
+        "languages/ru.json": "dd77f314635df678c6557e58b26441a70c92052b19b69ad1746a4fed7ef170ee"
+      },
+      "id": "x4.extension.linux",
+      "requires": {
+        "x4.core": "0.24.0-dev",
+        "x4.module.system": "0.1.2"
+      },
+      "root": "core/modules/system/linux",
+      "sha256": "0945728c16f745c4e86bad75c88ccd2746dee4ee701037a89bbd6442e1fea9c6",
+      "size": 2100,
+      "unpacked_size": 3635,
+      "version": "0.1.13-dev"
+    },
+    {
+      "files": {
+        ".defaults.json": "37387579cb68275c8654f83c90e5c295de08044b6f0eed08474e07c430ab6c11",
+        "card.html": "3234268993cfd0589f3edf9a491614884a010e1d939c0dd473556fa139f63d64",
+        "client.js": "fd3f3f3b562a5cad7ea694d0fbad97ffe78a8a9efc5762ff958ce20ae972337c",
+        "extension.json": "226832cb2f556e25743d74dab6415b0068ce9e908d0363b918644718dafb5d14",
+        "history.json": "ae4008436a67f911128bbc116b506090ea503c229c2b3a02104dbd61e8404fac",
+        "languages/en.json": "da5c4336fa6e09819746d76bff806b7ff6ceab2ec48aeb044aac80bd9e2cd8cb",
+        "languages/ru.json": "cb0aeb4fa39226bab7c10fdca653bb033d305d3e5cf594f9e11f590757e51280"
+      },
+      "id": "x4.extension.printer",
+      "requires": {
+        "x4.core": "0.24.0-dev",
+        "x4.module.home": "0.1.2"
+      },
+      "root": "core/modules/Home/printer",
+      "sha256": "feaa7581f7d5a12d31dfd887cd29ebfeaf599d5aeeaede271c6017caa58bea2f",
+      "size": 2192,
+      "unpacked_size": 3355,
+      "version": "0.1.13-dev"
+    },
+    {
+      "files": {
+        ".defaults.json": "0264e1c0c448fbd67b0d50f64a7aa22a531e5ac75dc650bc552a4f6b3ccdfbab",
+        "card.html": "e1ddb96bd9ddba43f5f5b6dc6cb668bf7d723e441e9e74bbd163c9c5b405e541",
+        "client.js": "f7bf1bb61826c40685803d621a33b4ed5cc628527c56106c3e9d0708ee084726",
+        "extension.json": "529aceafbff779768aa6590ad464a3b6d158aa71ebc77d9bedce56ddc3d60cdf",
+        "history.json": "ae4008436a67f911128bbc116b506090ea503c229c2b3a02104dbd61e8404fac",
+        "languages/en.json": "bf6286fc7073b4502ba768133cc2448b1c1feb11e118f22ca7d38aaf70e3b6e9",
+        "languages/ru.json": "ac6cf394a3879c015119b6efdd1646019f3935f24b46d2ac50eb11ad7c3b5460"
+      },
+      "id": "x4.extension.python",
+      "requires": {
+        "x4.core": "0.24.0-dev",
+        "x4.module.system": "0.1.2"
+      },
+      "root": "core/modules/system/python",
+      "sha256": "3a48aa0a0d82c86b4c9d024c118240c447f397d67e515dc25d4ea62efa4138dd",
+      "size": 1832,
+      "unpacked_size": 2020,
+      "version": "0.1.13-dev"
+    },
+    {
+      "files": {
+        ".defaults.json": "d473bd9327b28ce51316c5646f4b241bbf9046d323d5cfcafdd1c4699b6b24ec",
+        "client.js": "0b6f1f7cf0ed3a4942cb17e18417bbabe8f9c29b410e01e11f902bfb7e5178e5",
+        "extension.json": "c081997329efd220590bd4f1ce6419f6b4fa4ea3f4add87f28c4dd8ceb36ac5c",
+        "history.json": "6e6f9ced13c5d57c4fbdf253c1f53fa480f0484ec33779d26de27df1e68a2042",
+        "languages/en.json": "e893175981bca4c517766eb565441b729befdeddc5decabc8021d13beed11f2f",
+        "languages/ru.json": "95e1b23f997e4895a47d047326e0ab8bbfdc527e5850a45ae81cc2c86d85714f"
+      },
+      "id": "x4.extension.rdp",
+      "requires": {
+        "x4.core": "0.24.0-dev",
+        "x4.module.system": "0.1.2"
+      },
+      "root": "core/modules/system/rdp",
+      "sha256": "f79a9792ff6d77476cdb62ad5844a86b9ff90e6eab834eda1e125fb59ccbfb6f",
+      "size": 7619,
+      "unpacked_size": 21422,
+      "version": "0.6.5-dev"
+    },
+    {
+      "files": {
+        ".defaults.json": "8515b96e255df43a45f25a26c6c6260749e5dc86f19399011f461d01d5209921",
+        "card.html": "144d10e4a4b0982006649b6d8d8fe64442691524b804a0a6017524f8af696b84",
+        "extension.json": "84c5007038f23ede5315b92007b36865d79cc78cb6ac5c4b210d4e87524a4c4e",
+        "history.json": "ae4008436a67f911128bbc116b506090ea503c229c2b3a02104dbd61e8404fac",
+        "languages/en.json": "a5d251a9a35b2e0c530157ba058eb879d66ba3cb8c7a66130f52a000a3e79b9b",
+        "languages/ru.json": "97b819eb318c46b2a6282f34ec7d2f63d6c6c908cb16a557e67011eccbd5ca40"
+      },
+      "id": "x4.extension.screen",
+      "requires": {
+        "x4.core": "0.24.0-dev",
+        "x4.module.equipment": "0.1.3"
+      },
+      "root": "core/modules/equipment/screen",
+      "sha256": "71787931cac04179f972d7e36262efa20733dd46c7146f6fbad6b7ef40ea1124",
+      "size": 1659,
+      "unpacked_size": 2080,
+      "version": "0.1.13-dev"
+    },
+    {
+      "files": {
+        ".defaults.json": "acb199c599927514113276f97ebeb6042e54c9d8462c707bedc2cc0cf80df039",
+        "card.html": "561f3bd3fb6981c7f3b443a3bc9a496780f5919848f48ca98d38c586654427bc",
+        "extension.json": "68ab5468b85e060f3a8a967ade5ba2684b23ca201e7345d159b0445a4c564194",
+        "history.json": "ae4008436a67f911128bbc116b506090ea503c229c2b3a02104dbd61e8404fac",
+        "languages/en.json": "8063309cd37fcd063e7d3dfc4593158c09ee43fa5ec877b5b187a9ba9cffe976",
+        "languages/ru.json": "d4dd8b7a727c359546b11b9fa2c578be10aa302b16a9715593f11241524fa7e6"
+      },
+      "id": "x4.extension.sensors",
+      "requires": {
+        "x4.core": "0.24.0-dev",
+        "x4.module.equipment": "0.1.3"
+      },
+      "root": "core/modules/equipment/sensors",
+      "sha256": "43053d826a0e0e22607c8199b48853cfdc6fd762833c97ed0ae3a4188fc13f63",
+      "size": 1879,
+      "unpacked_size": 3301,
+      "version": "0.1.13-dev"
+    },
+    {
+      "files": {
+        "card.html": "2d9038a20455e82e2df81ff6afe6c1696abac92af69bfca03c2a1dae693263f4",
+        "css/update_recovery.css": "74b7bac406f74f63a5f7bbd9ae06122c7551b39892cb769434cf7ef6e06d2384",
+        "extension.json": "3944f627483cf80050e5e589e3c804c0fd9cfa6a243da3531210581df8259730",
+        "history.json": "201488935a59d1492377a36fc58456bedeb71359459f51068e4bb4ab5eda04fe",
+        "init.js": "78635ec9188ddc71d3eeb5259ef3c8c8de0e4c6b2cb9a384fb5038f3234c0a16",
+        "languages/en.json": "d902a93d2017009bdb06e5595338debd38f2d300adc504092fd052d96d1abbd3",
+        "languages/ru.json": "f8d21e3d08cb9c2d7f72064e8dc0883cd0517fc3b1f58667bf4b8d02c8a7e26b"
+      },
+      "id": "x4.extension.update-recovery",
+      "requires": {
+        "x4.core": "0.24.0-dev",
+        "x4.module.settings": "0.17.0"
+      },
+      "root": "core/modules/Settings/update_recovery",
+      "sha256": "542463ad619218c008b8062e1bc1df2ff152d362759c1b76df2a81293902e237",
+      "size": 6416,
+      "unpacked_size": 15611,
+      "version": "0.1.0"
+    },
+    {
+      "files": {
+        "activate.py": "4dfa3051de295706e545310b6c717f4c2b0e3605e06dfab0f3dff7dc9bd76882",
+        "build_info.json": "941525e9f2b7279b3e6d7d03601c83a4e829248b862eeb8b34f379fb7d1ee3eb",
+        "bundle_validator.py": "e75eeb29b9b6cbe39bd4e54ec2f267ae0452406580c7d6ea3add0bae5deea416",
+        "check_print_state.py": "f690e08071c982847bd8ed91a91ef8feadcbbbb51f0a9327c52a7c7f2a78ff69",
+        "clean.py": "82ae0455edb68afc7a2e83101c506163c881bc0e5de8f6d644113ebb7188e495",
+        "compatibility.py": "77f8725a3fff722adf9e4f143aed5dc00a53ed8b69aefa85a4d645ea4407b5a7",
+        "compatibility_matrix.json": "7a55ce3549d44c94ee12b708cbeccfd6b9363c9b2f56b0a35a4025367df04a16",
+        "factory.json": "061d1ceada97a527f83a4cc253a0ebda2dfa85c28e13b378ca15bb1ab7bcd9fb",
+        "history.json": "3d82b43f399aebf8d5a32ae75bd419899ecbfeffa538e3fd7dec13f8aaddc185",
+        "install_preflight.py": "333070d3e28b1dbc1da1d4fe46978a1099afe4440f8f434114879df7fd76ba42",
+        "installer.json": "92b62649b8246bbe19163a5dd6ddc7ff70b499cc8e5747151ceed5d969b07a2a",
+        "installer_cli.py": "fb55b5a9515bb0446da427fbe72ef740bb93964c12c03388b4fa06f10bc4aa72",
+        "installer_decision.py": "e72a9fca58e21b61b7d68933d7161ff834524ddbd4378410a4108ba5f9f53cb0",
+        "installer_lifecycle.py": "67c59d3298de7455f5a8ba7f742e5b77ec3f7ff4f13972a9ecbabd07d2574fe1",
+        "installer_plan.py": "d540e66a28d8cf0a90a7476a08a07f14f01a2fed5d8ad3c2df5a029427cdc0db",
+        "kit_paths.py": "4530715b6760502e73319c1575c4f06f219a5a4eec6b538908590f8a3e37a82f",
+        "languages/en.json": "ec30cce41604058486b7643ab4dccf0c7d51fed1ddb5af6bece9651b84d88823",
+        "languages/ru.json": "908618ab4250cabbd41b651c0a61e53533b82a263df1ce329537d5072dd36883",
+        "legacy_context.py": "31feeb31816eb76d1cf7ee2220f4a316fe76728c95f9d5fcb7d99371b0bc3058",
+        "manager_backup.py": "93087cfbb94e61a06827470821e6715133d65581612c871a1ff7809da121e44f",
+        "manager_installer_cli.py": "563765e9be0dc7e92de26ef076f124664901af20b2cf3f491d5b6d2e9f089303",
+        "migrate.py": "1bbafe6a2b8bf328c38906d5d0e87592239aa09a7abf41fea11018afc9d16fc1",
+        "normalize_names.py": "6256059c34303ad4e271d7477cf465de468744d2d62bdb8bddd2dcee98383ecd",
+        "online_update/__init__.py": "237eb7692b97c20983b8074568d28430b1b256da5063ced84af055824388e134",
+        "online_update/activation.py": "4f4aa2c10dccc09ad2e0a84b7bf1243876fbf1ed29516f4c6a049e0fcf8a243f",
+        "online_update/backup_rotation.py": "6fc13bc3b700cc50e19eda39ed0f40997eed9aba1d1e66b4071b0c10f1fa57eb",
+        "online_update/bootstrap_entry.py": "2011cf17bea39369456419f49c9a4e1a69cf751de17828802c35953408badde8",
+        "online_update/build_bootstrap.py": "64c0f1c45ab5972234fd656575b30d30ce9671a2c298330928daa9e48197148a",
+        "online_update/build_integration.py": "0ef99381867c3526fb5b311004ff64bd038487b95a149127c436876a85ff58b4",
+        "online_update/build_worker.py": "4be80adb8d8b77acb1ec9738ad31c9f2dd757e24f913255efe32994ca8001e6e",
+        "online_update/candidate.py": "6734a2c7f9babca908f453111ad36f79b416abbc4648a30147035d1176ceb0a1",
+        "online_update/fs_ops.py": "44ace7405654974538273021d94bf3e5b6d7f30bb0c4a7ca87e570f0b30da1fd",
+        "online_update/http_api.py": "fd8421df5f66e163f6dbf697df3ad457bc9f11e68b47bec2343767e0e14a7a7f",
+        "online_update/initial_install.py": "21a59b3545d3c75fe7b611decf0ec6d5bce407eafd5e0199a5d8f306e1bd54d4",
+        "online_update/local_inventory.py": "1ff724577ee27589aa02a417839c64d29d285b1238472513b9bc42c1754f80ff",
+        "online_update/manifest.py": "04be663f593f6ab0d17ee27827a3cbf9678dbae21634ed827d3c8211b2499ea9",
+        "online_update/operation_state.py": "1f66e37961dc25e89773df669efeeada5827748243ce7f7bdce4a45885630e4c",
+        "online_update/overrides.py": "520728876d0d454e1b82dd1e8a38b3ff044c92ba151d14c8aeb0f5ed678df325",
+        "online_update/prepare_entry.py": "40f11a1c87f1417415d4411cc27ffef8bd64d3e7de8e3035ee2f3e1f928e818f",
+        "online_update/preserve.py": "f20c80baa2db44d0082f4665e9b58c47cdcad7ccb4d6783370a55e0e69c5c5eb",
+        "online_update/release_builder.py": "aa0995c27118051a8e324c48e2225383430bdc0a0988f2a3b35b57c1c3a16157",
+        "online_update/root_bridge.py": "9319879a2f3544875c676f0d81bf8a4e02e88c82e5ff2f1af5db5f85631f556f",
+        "online_update/service_control.py": "b6e70dbb35a667fc443bbcfeeeaee482f15ad514c25d0f59c79fcf39e43f9868",
+        "online_update/transport.py": "c1c693b62d5d2c325340d03fabb4b73a17f4a3b6d6cdb6ca2b64e10f6ffc1afd",
+        "online_update/worker.py": "a0b0773f990ccb7c3cca1d1123af5f94c61bdeb1f7d941f172093675dd929e9c",
+        "ownership_manifest.py": "4fca521549bd49f1f7de69ba5cf44633e52b929e025c21d033394a9b8a0e288d",
+        "ownership_manifest_writer.py": "4e18fcc0feded87606456cf5c42b287ebed5fb9e777713074485f194f2fe91f0",
+        "place_runtime.py": "b7d794768fd109e8bd1b6823598f2d0703b2003ad0cf4f6048096e2e92b72548",
+        "provision.py": "076eb1e18b04fa6a361e6fe98aa267b26108d8884d4556e05b398dc647e8f348",
+        "stage.py": "85bda41e965a52696f6863f1c4b24076b72783457b8ab2300dbd7d5551aa46b7",
+        "switch_runtime.py": "53806f0f82356d1e91cb1a5afe45e203cc61a8c9f218e783b65a485861a3e3ec",
+        "template.py": "f69bfc4b3727e9341429dd34a383ab72e2e98485615a69ca67e2f8d04730a7f2",
+        "terminal_menu.py": "676087f5881c04df39969304ec592a3d81bc3697797069c2cf9a8a4a13096045",
+        "test_install_cli.py": "f2dc70a6e4669000ec2b0ca4e6f6a5cccf50b6bc04ce16c12547f71d27c34262",
+        "test_install_confirmation.py": "7e8ebbf1d740170dcbc50317036e7b92f53d2b4fa3a5b13d397ea4068dbf7581",
+        "test_install_executor.py": "70a72beb71940c6a533501bad376d448b124c031dc62f5d5daad04e01b67833b",
+        "verify.py": "8979855218f894881e3a1bcf5d1719f8c00bd9cd348275d00f92fe15509d76d2",
+        "verify_archive.py": "2f1afc6d43f3dc7eb83d226ebd1164dc0a2b4c2370375deda92200b86bd24dc3"
+      },
+      "id": "x4.installer",
+      "requires": {},
+      "root": "installer",
+      "sha256": "b696f086549a7ed5652a6ceb6ccf6e276e55b669b2871f9d774893b6c16ac700",
+      "size": 207953,
+      "unpacked_size": 655353,
+      "version": "0.48.0-dev"
+    },
+    {
+      "files": {
+        "history.json": "4cf85445d5092751e00815a01a067ac25456de1f1f1ddc74b64c4122d5aa4eb6",
+        "languages/en.json": "cacd35d7a11cd598f79e38bb49262b91ffefe1663fd67a2736a5252c4111119f",
+        "languages/ru.json": "3851aba1102825152277294966c5b42bc282595933a08c45559db304cf67dc0b",
+        "module.json": "7f5cb214b6fe4886ca49c9dfe80c427d2fdffb8bbd0be682ff092c780b250226"
+      },
+      "id": "x4.module.development",
+      "requires": {
+        "x4.core": "0.24.0-dev"
+      },
+      "root": "core/modules/development",
+      "sha256": "e0771cae8a191c8c03416089d7f089e702e534595e236c7ab532a66dabb8db0a",
+      "size": 636,
+      "unpacked_size": 203,
+      "version": "0.1.1"
+    },
+    {
+      "files": {
+        "history.json": "df205e24a92ec3fba42ef1530d4e1e66f396d15d5227546e5b89db1bd60f6e67",
+        "languages/en.json": "b4b6d34035c79f475bf38144ecf2d2bad5d620378754bf0a7aef06e610d44b56",
+        "languages/ru.json": "4a24aa37efcf21b8e49cac057b587a6e08efa60647f7e4506a5705bbb97480a8",
+        "module.json": "2ab7804d95718dd554105807d4d57295018b251a8fd6f1813ab75099f5b04ef4"
+      },
+      "id": "x4.module.equipment",
+      "requires": {
+        "x4.core": "0.24.0-dev"
+      },
+      "root": "core/modules/equipment",
+      "sha256": "9469cec6e2c5c5d33e181d4df5f15cccbecd23d95aa8eea13ebb74f5d3f41277",
+      "size": 620,
+      "unpacked_size": 182,
+      "version": "0.1.3"
+    },
+    {
+      "files": {
+        "history.json": "5c19fe4bc75ba593d81a42bb8f7e0a9793ed6a117d0c3e920a49341a6a645719",
+        "languages/en.json": "a088322ae4846110ceb6442c2a1b05e001edec7ba02de0f28f8f7872ebc98920",
+        "languages/ru.json": "bd6f9d0ce550ddcaf0cdc87145c7ad2840af688539395694b57d6420846f6ffe",
+        "module.json": "a14808a59a9db1db31c277bc1f4b40f416042b9f33f9d2b9b5d4bdf4bf0022c8"
+      },
+      "id": "x4.module.home",
+      "requires": {
+        "x4.core": "0.24.0-dev"
+      },
+      "root": "core/modules/Home",
+      "sha256": "608eca4f0033a69c6ef1dfd115580037a4b297cf467de486236b8b88e757c473",
+      "size": 597,
+      "unpacked_size": 162,
+      "version": "0.1.2"
+    },
+    {
+      "files": {
+        "components.css": "d70c1f9613154763e3481862a87c9041a709423cae3c3563b89325caf19f7303",
+        "components.js": "ed44a61e9a8206b95b2a01cde532b6332dfe0cfe56cb3f93ec3498f8741d50cd",
+        "history.json": "71fb266383f1207a300c388896e03067c4f741bb886c3ff206428ac0e4444a5f",
+        "languages/en.json": "bd5d2de0bb7983400441c95f17364fdc600e95f1c6caae983d0d6fb51aaf0914",
+        "languages/ru.json": "3e08b1d50237b95f8980ff9dec87c8e7abc650d1d0a39037dffcab805ee772d3",
+        "module.json": "62c0e84cf6f7c6c6bf664808a2082f3b6953c2af3d7ddb0be17956a55afe3645",
+        "ordering.js": "46e7cecd5963b06b9163ef1ae47e96bd78b9b6f530f470e3f44da6c97f0ebeec",
+        "preferences.js": "be1a9c6843c276a217952459ea8124c11a98e174b8052ad880d1f8a9277ac2f6",
+        "releases.js": "aed6cc1ea235132100b0f0f20b16d445534cdb65691f95e62dcbd4f2985ea64f",
+        "user_backups.js": "ec834f6103025fc7e5320f054c24d24d54fdb0f0bd3448b206f7b5275798ec54"
+      },
+      "id": "x4.module.settings",
+      "requires": {
+        "x4.core": "0.24.0-dev"
+      },
+      "root": "core/modules/Settings",
+      "sha256": "d0aa64ba30d6067a20cd20fa6ffde7a59987316538af1d08d2817e7ee7014994",
+      "size": 28547,
+      "unpacked_size": 82707,
+      "version": "0.17.0"
+    },
+    {
+      "files": {
+        "history.json": "5c19fe4bc75ba593d81a42bb8f7e0a9793ed6a117d0c3e920a49341a6a645719",
+        "languages/en.json": "3042978eaaa02a78892f8658aa5e2cab701bf9a5eaab352805d33fba2c472680",
+        "languages/ru.json": "c24e418b5950dc8b6c1bb68fef13387d93b7fefc663b231c3bba727d76a5078b",
+        "module.json": "51f3fac8ebd031a04f93b437de560390ccf212de4a9d7dce74354191e20f68c2"
+      },
+      "id": "x4.module.system",
+      "requires": {
+        "x4.core": "0.24.0-dev"
+      },
+      "root": "core/modules/system",
+      "sha256": "37a98910f8492a51d0cf9e0bee5a60a64bfc2949614dad9f94a3024c4e7505c7",
+      "size": 602,
+      "unpacked_size": 166,
+      "version": "0.1.2"
+    },
+    {
+      "files": {
+        "printer_data.py": "f04305936e2b81b6c9bb822a696003780109bff48895b1f1b1ed079f915f3771",
+        "printer_stack.py": "dfd6ecb5f368e5d38317fab8610edee934b9f0ac4d77a22d9581ac4d953f3e74"
+      },
+      "id": "x4.printer-data",
+      "requires": {
+        "x4.core": "0.24.0-dev"
+      },
+      "root": "printer_data",
+      "sha256": "c2d7c446a93131cf28bcae9fe192b57065cc6b3f6e42bd2db2820f9013b110ff",
+      "size": 3210,
+      "unpacked_size": 8663,
+      "version": "0.48.0-dev"
+    },
+    {
+      "files": {
+        "cleanup.py": "659a53c0709cea0f685f40e91b9ef551b5c6e6cd563b71e255462423de5c125d",
+        "history.json": "be376a8320812df48581175e451e6eb0b47efa40b563539b3cfd943509521fe7",
+        "languages/en.json": "36716adbe7b846176ca4605ad1da331ac6ded24edee65c4eccc3adb8e83c2287",
+        "languages/ru.json": "a792aef64152d78dcb82219f2a540cbe9cd151b96edf8f6a695a6f646854d602",
+        "remove_runtime.py": "5c1f8252ad2c41debe7826d5a4ccf582e775c76668e0de1167b291e20ddfa28f",
+        "system_links.py": "7e77874296c09528ac116e0a8e92dfaadaaddde233bcf40332ae2d69c80d9395",
+        "uninstall.py": "3192e6ac11f8290bce9ba5cbe9e13eb478794be83a708cebe38695f68aba1bf3",
+        "uninstaller.json": "e9618dd54abc6d60982dfff05cda078f94f192ba21ccabaa77c6152456e9dcac"
+      },
+      "id": "x4.uninstaller",
+      "requires": {
+        "x4.core": "0.24.0-dev"
+      },
+      "root": "uninstaller",
+      "sha256": "4d95a8880436428e9cd43a593afd9088ef63ea3535f97ac58570b33af19b2b28",
+      "size": 76799,
+      "unpacked_size": 219732,
+      "version": "0.20.0-dev"
+    },
+    {
+      "files": {
+        "archive_io.py": "85f3c19cb0d6d575cb7df661f0fe36874a67a7d6233d58e71b975d4de1db7800",
+        "catalog.py": "db6967af5159f0613d1e00d1461ac13643ef60b3a54c51c94b35b963aebfa546",
+        "components.py": "ba94dd211667c02489585ba3d5f6472adb1e21d26c57ca1bed7618481d6cef2f",
+        "emmc_catalog.py": "2e6d4c824e844f9fd762147c2a472e499066b862a0713b5a691d7b81ffeb3af1",
+        "file_io.py": "5700543db291d198ee9ab2cbb9ee2be35ee58d0a8964bc653791cbe68f7612a7",
+        "history.json": "3474fe31e4dc60bd975b87cf42f2d0dd8da96745dae93b304bc44d9bdfcf2820",
+        "languages/en.json": "f7641d0e626b1f924efa829bfe16711e430893d5cfdf5ef826d5afd1e3e93e60",
+        "languages/ru.json": "a82cb88743d7e0355fe12add2ce247e89095a7f2f6077c9d1660510a40b315c4",
+        "printer_recovery.py": "03e0a1a09ff512d0005e82afd6e94140da3a4e961a3878476de1cf7cc957d3c3",
+        "releases.py": "869bd066a428b74d3037922da4b68e6475db724000d1d4ebebcfacab70a69959",
+        "updater.json": "0ada0ae07d855ea6abe64dfe3969dfed5f0a68405519f35f7bc754a5b58e5982",
+        "user_backup.py": "7a1955ff103fdf66a43a7d49308009067054e151da7caf1174c5426cab13949b",
+        "user_restore.py": "14224034d99ee7da59294aec2c4f9cb8136f2c854aa674801c3f8847889d1298"
+      },
+      "id": "x4.updater",
+      "requires": {
+        "x4.core": "0.24.0-dev"
+      },
+      "root": "updater",
+      "sha256": "346d1ea3f9ae18ea54858c89c4251b3f22f4ae2889ffc8dee7325852d6c228eb",
+      "size": 38232,
+      "unpacked_size": 130357,
+      "version": "0.20.0-dev"
+    }
+  ],
+  "release": "0.48.0-dev",
+  "schema": 1
+}

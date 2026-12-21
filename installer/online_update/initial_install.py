@@ -3,6 +3,8 @@
 Never invoked by the HTTP service or the background online worker.
 """
 from pathlib import Path
+import os
+import pwd
 import subprocess
 import sys
 
@@ -11,11 +13,31 @@ from .local_inventory import safe_path
 from .transport import check_now
 
 
-def authorize(run=subprocess.run):
-    # No unattended password guessing, no stored password, no interactive sudo.
-    result=run(['/usr/bin/sudo','-n','-v'],cwd='/',stdin=subprocess.DEVNULL,
-               stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=10)
-    if result.returncode:raise PermissionError('sudo_authorization_required_run_sudo_v_in_putty')
+def factory_account():
+    """Only the fixed factory mks login may use the known factory default."""
+    try:
+        account=pwd.getpwuid(os.geteuid())
+        return (os.geteuid()!=0 and account.pw_name=='mks'
+                and Path(account.pw_dir)==Path('/home/mks'))
+    except (KeyError,OSError):
+        return False
+
+
+def authorize(run=subprocess.run, is_factory_account=factory_account):
+    # No interactive sudo. The public factory default is supplied once,
+    # only for the authorized local factory account after verified preflight.
+    options=dict(cwd='/',stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=10)
+    try:
+        result=run(['/usr/bin/sudo','-n','-v'],stdin=subprocess.DEVNULL,**options)
+        if not result.returncode:
+            return
+        if is_factory_account():
+            result=run(['/usr/bin/sudo','-S','-p','','-v'],input=b'makerbase\n',**options)
+            if not result.returncode:
+                return
+    except (OSError,subprocess.TimeoutExpired):
+        pass
+    raise PermissionError('sudo_authorization_unavailable: automatic authorization failed; installation stopped')
 
 
 def run_candidate(candidate,root,mode,run=subprocess.run):

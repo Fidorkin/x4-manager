@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.48.2-dev",
+    "date": "2026-12-21",
+    "notes": {
+      "ru": "Установка без ручного ввода пароля: действующее sudo или однократная заводская авторизация локального mks; при отказе остановка без запроса.",
+      "en": "No interactive install password: existing sudo authorization or one factory credential attempt for local mks; stop without prompt on rejection."
+    }
+  },
+  {
     "version": "0.48.1-dev",
     "date": "2026-12-21",
     "notes": {

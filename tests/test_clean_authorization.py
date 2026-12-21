@@ -14,23 +14,46 @@ from installer.online_update.build_bootstrap import build,launcher
 
 class CleanAuthorization(unittest.TestCase):
     def test_authentication_paths(self):
-        for result in (0,1,77):
-            with self.subTest(result=result):
+        for factory,results,success in (
+            (True,[0],True),(True,[1,0],True),(True,[1,1],False),
+            (False,[1],False),(False,[0],True),
+        ):
+            with self.subTest(factory=factory,results=results):
                 calls=[]
+                pending=iter(results)
                 def sudo(command,**kwargs):
                     calls.append((command,kwargs))
-                    return SimpleNamespace(returncode=result)
-                if result:
-                    with self.assertRaisesRegex(PermissionError,'sudo_authorization_required_run_sudo_v_in_putty'):
-                        initial_install.authorize(sudo)
+                    return SimpleNamespace(returncode=next(pending))
+                if success:
+                    initial_install.authorize(sudo,lambda:factory)
                 else:
-                    initial_install.authorize(sudo)
-                self.assertEqual(len(calls),1)
+                    with self.assertRaisesRegex(PermissionError,'sudo_authorization_unavailable'):
+                        initial_install.authorize(sudo,lambda:factory)
+                self.assertEqual(len(calls),len(results))
                 command,options=calls[0]
                 self.assertEqual(command,['/usr/bin/sudo','-n','-v'])
                 self.assertEqual(options['stdin'],subprocess.DEVNULL)
-                self.assertEqual(options['cwd'],'/')
-                self.assertEqual(options['timeout'],10)
+                for command,options in calls:
+                    self.assertEqual(options['cwd'],'/')
+                    self.assertEqual(options['timeout'],10)
+                    self.assertEqual(options['stdout'],subprocess.DEVNULL)
+                    self.assertEqual(options['stderr'],subprocess.DEVNULL)
+                if len(calls)==2:
+                    command,options=calls[1]
+                    self.assertEqual(command,['/usr/bin/sudo','-S','-p','','-v'])
+                    self.assertEqual(options['input'],b'makerbase\n')
+                    self.assertNotIn('stdin',options)
+                    self.assertNotIn('makerbase',command)
+
+    def test_timeout_does_not_prompt_or_retry(self):
+        calls=[]
+        def sudo(command,**kwargs):
+            calls.append(command)
+            if len(calls)==1:return SimpleNamespace(returncode=1)
+            raise subprocess.TimeoutExpired(command,kwargs['timeout'])
+        with self.assertRaisesRegex(PermissionError,'sudo_authorization_unavailable'):
+            initial_install.authorize(sudo,lambda:True)
+        self.assertEqual(len(calls),2)
 
     def test_published_launcher_verifies_embedded_bootstrap(self):
         root=Path(__file__).resolve().parents[1]

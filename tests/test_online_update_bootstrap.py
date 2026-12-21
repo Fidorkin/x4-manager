@@ -91,9 +91,19 @@ class Bootstrap(unittest.TestCase):
     def test_sudo_without_authorization_fails_without_prompt(self):
         calls=[]
         def run(args,**kw):calls.append(args);return types.SimpleNamespace(returncode=1)
-        with self.assertRaisesRegex(PermissionError,'sudo_authorization_required'):
-            initial_install.authorize(run)
+        with self.assertRaisesRegex(PermissionError,'sudo_authorization_unavailable'):
+            initial_install.authorize(run,lambda:False)
         self.assertEqual(calls,[['/usr/bin/sudo','-n','-v']])
+
+    def test_factory_authorization_rejection_prevents_install(self):
+        root=self.work/'fresh';candidate=self.fresh();calls=[]
+        def deny():
+            raise PermissionError('sudo_authorization_unavailable')
+        with self.assertRaisesRegex(PermissionError,'sudo_authorization_unavailable'):
+            initial_install.provision(candidate,root,self.catalog,Inventory(root),lambda:None,
+                                      run=lambda *a:calls.append(a[-1]),auth=deny)
+        self.assertEqual(calls,['check'])
+        self.assertFalse(root.exists())
 
     def test_launcher_is_reproducible_and_shell_valid(self):
         one=self.work/'one.pyz';two=self.work/'two.pyz';script=self.work/'install.sh';other=self.work/'other.sh'
