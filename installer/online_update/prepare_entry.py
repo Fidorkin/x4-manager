@@ -9,16 +9,19 @@ from . import manifest as m
 from .candidate import assemble
 from .local_inventory import Inventory
 from .transport import fetch_package, require_online, Offline
-from .operation_state import State
+from .operation_state import State, atomic_json
+from .local_inventory import plan
+from .initial_install import provision
 from .activation import activate
 from .service_control import Service
+from .backup_rotation import rotate
 
 
 def main():
     root,metadata,destination=(Path(arg) for arg in sys.argv[1:4])
     seed=Path(sys.argv[4]) if sys.argv[4] else None
     action=sys.argv[5] if len(sys.argv)>5 else 'prepare'
-    if action not in ('prepare','update','repair'):raise ValueError('invalid_action')
+    if action not in ('prepare','update','repair','install'):raise ValueError('invalid_action')
     catalog=m.parse(metadata.read_bytes());inventory=Inventory(root)
     online=lambda:server_online(root)
     monitor=PrintMonitor();state=State(root) if inventory.exists else None
@@ -35,9 +38,28 @@ def main():
         guard.fresh()
         assemble(catalog,inventory,destination,online,guard,download,progress)
         progress('prepared')
-        if action!='prepare':
+        if action=='install':
+            # This action is only issued by the independent PuTTY bootstrap.
+            # No privileged provisioning is exposed through API/worker actions.
+            provision(destination,root,catalog,inventory,guard)
+            if inventory.exists:
+                guard.fresh()
+                slot=activate(root,destination,catalog,Service(guard),online,guard,progress)
+                try:rotate(slot,online,guard)
+                except (OSError,ValueError,TypeError,PrintBlocked,Offline):pass
+            else:
+                state=State(root)
+            if state:
+                try:
+                    atomic_json(state.folder/'catalog.json',catalog)
+                    state.checked(plan(catalog,Inventory(root)),catalog['release'])
+                    state.update(action,'completed')
+                except (OSError,ValueError,TypeError):print('Installation completed; status could not be saved.',file=sys.stderr)
+        elif action!='prepare':
             if not inventory.exists:raise ValueError('existing_installation_required')
-            activate(root,destination,catalog,Service(guard),online,guard,progress)
+            slot=activate(root,destination,catalog,Service(guard),online,guard,progress)
+            try:rotate(slot,online,guard)
+            except (OSError,ValueError,TypeError,PrintBlocked,Offline):pass
     except BaseException as error:
         if state:
             code=str(error) if isinstance(error,(PrintBlocked,Offline)) else type(error).__name__

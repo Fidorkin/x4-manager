@@ -1,12 +1,14 @@
 """Bootstrap the independent installer without importing the installed Manager.
 
-The development entry point supports read-only checks and verified preparation.
-Activation is deliberately not exposed until transactional migration is integrated.
+Supports clean installation, first migration, checks and verified preparation.
+If the independent worker is installed, an update is delegated to it.
 """
 import argparse
 import json
 from pathlib import Path
 import os
+import pwd
+import stat
 import shutil
 import sys
 import tempfile
@@ -17,7 +19,7 @@ from . import manifest as m
 from .candidate import extract, reuse
 from .local_inventory import Inventory, plan, safe_path
 from .transport import fetch_catalog, fetch_package, require_online, check_now
-from .operation_state import exclusive, State
+from .operation_state import exclusive, State, atomic_json
 
 WORKSPACE=Path('/home/mks/x4-manager')
 
@@ -55,41 +57,97 @@ def load_installer(catalog, inventory, work, online, guard, download=fetch_packa
     return target,seed
 
 
-def main(argv=None):
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action',choices=['check','prepare'],default='check',nargs='?')
-    parser.add_argument('--destination',type=Path,help='A new staging directory for prepare')
-    args=parser.parse_args(argv)
-    if os.geteuid()==0 or Path.home()!=WORKSPACE.parent:
-        parser.error('Run as mks, not root')
-    if args.action=='prepare' and args.destination is None:parser.error('prepare needs --destination')
-    root=WORKSPACE;online=lambda:server_online(root)
+HELPER=Path('/usr/local/sbin/x4-manager-maintenance')
+
+
+def worker_protocol(helper=HELPER,run=subprocess.run):
+    """Only execute a root-owned regular file with no writable parent in this path."""
+    if not helper.exists() and not helper.is_symlink():return False
+    info=helper.lstat()
+    if helper.resolve()!=helper or not stat.S_ISREG(info.st_mode) or info.st_uid!=0 or info.st_mode&0o022:
+        raise PermissionError('untrusted_manager_helper')
+    for folder in helper.parents:
+        meta=folder.stat()
+        if meta.st_uid!=0 or meta.st_mode&0o022:raise PermissionError('untrusted_manager_helper_parent')
+    result=run(['/usr/bin/python3','-I','-B',str(helper),'online-protocol'],cwd='/',
+               stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,timeout=10)
+    if result.returncode:return False
+    if result.stdout.strip()!='1':raise ValueError('unsupported_worker_protocol')
+    return True
+
+
+def launch_worker(action,run=subprocess.run,helper=HELPER):
+    if action not in ('update','recover'):raise ValueError('invalid_worker_action')
+    run(['/usr/bin/sudo','-n',str(helper),'online-run-'+action],check=True,cwd='/',
+        stdin=subprocess.DEVNULL,timeout=25)
+    print('X4 Manager: background installer operation accepted ('+action+')')
+
+
+def execute(root,action,destination=None,fetch=fetch_catalog,load=load_installer,
+            invoke=subprocess.run,probe=worker_protocol,launch=launch_worker,monitor=PrintMonitor):
+    root=Path(root).absolute();online=lambda:server_online(root)
+    journal=root/'.x4-switch.json'
+    if action=='recover':
+        if not probe():raise ValueError('independent_worker_unavailable')
+        monitor()(force=True)
+        launch('recover');return 0
+    if journal.exists() or journal.is_symlink():raise ValueError('pending_switch_recovery_required')
+    if action=='install' and root.exists() and (root/'app').is_dir():
+        require_online(online)
+        # No lock held while launching the separate worker; it acquires the lock itself.
+        monitor()(force=True)
+        if probe():
+            launch('update');return 0
     with exclusive(root):
         require_online(online)
-        catalog=fetch_catalog(online)
-        inventory=Inventory(root)
-        report=plan(catalog,inventory)
+        guard=monitor()
+        def boundary(force=False):
+            require_online(online);guard(force=force)
+        boundary.fresh=lambda:boundary(True)
+        if action!='check':boundary.fresh()
+        catalog=fetch(online)
+        inventory=Inventory(root);report=plan(catalog,inventory)
         if inventory.exists:
-            State(root).checked(report,catalog['release'])
-        if args.action=='check':
+            state=State(root);atomic_json(state.folder/'catalog.json',catalog)
+            state.checked(report,catalog['release'])
+        if action=='check':
             print(json.dumps(dict(release=catalog['release'],components=report),ensure_ascii=False));return 0
-        require_idle()
-        guard=PrintMonitor()
+        boundary.fresh()
         base=root/'download' if inventory.exists else root.parent
         if base.is_symlink() or not base.is_dir() or base.resolve()!=base:
             raise ValueError('unsafe_staging_area')
-        destination=args.destination.absolute()
-        if destination.parent!=base or destination.exists() or destination.is_symlink():
-            raise ValueError('destination_outside_staging_area')
+        if inventory.exists and safe_path(root,'app/.split_runtime').read_text()!='printer_data\nservices\nstate\nstorage\ndownload\n':
+            raise ValueError('unsupported_activation_layout')
         with tempfile.TemporaryDirectory(dir=str(base),prefix='.installer-bootstrap-') as name:
             work=Path(name)
-            verified,seed=load_installer(catalog,inventory,work,online,guard)
-            metadata=work/'catalog.json';metadata.write_text(json.dumps(catalog))
-            # The installer snapshot, not Manager's import path, supplies the engine.
-            subprocess.run([sys.executable,'-I','-B','-c',
-                'import sys; sys.path.insert(0,sys.argv.pop(1)); from installer.online_update.prepare_entry import main; main()',
-                str(verified),str(root),str(metadata),str(destination),str(seed or '')],check=True,cwd=str(work))
-        print('Verified candidate: '+str(destination));return 0
+            if action=='prepare':
+                target=Path(destination).absolute()
+            else:
+                target=base/('candidate-'+work.name[len('.installer-bootstrap-'):])
+            if target.parent!=base or target.exists() or target.is_symlink():
+                raise ValueError('destination_outside_staging_area')
+            try:
+                verified,seed=load(catalog,inventory,work,online,boundary)
+                metadata=work/'catalog.json';atomic_json(metadata,catalog)
+                invoke([sys.executable,'-I','-B','-c',
+                    'import sys; sys.path.insert(0,sys.argv.pop(1)); from installer.online_update.prepare_entry import main; main()',
+                    str(verified),str(root),str(metadata),str(target),str(seed or ''),action],check=True,cwd=str(work))
+            finally:
+                if action=='install' and target.exists() and not target.is_symlink():shutil.rmtree(target)
+        if action=='prepare':print('Verified candidate: '+str(target))
+        else:print('X4 Manager: installation completed')
+        return 0
+
+
+def main(argv=None):
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action',choices=['install','check','prepare','recover'],default='install',nargs='?')
+    parser.add_argument('--destination',type=Path,help='A new staging directory for prepare')
+    args=parser.parse_args(argv)
+    if pwd.getpwuid(os.geteuid()).pw_name!='mks' or Path.home()!=WORKSPACE.parent:
+        parser.error('Run as mks, not root')
+    if (args.action=='prepare')!=(args.destination is not None):parser.error('Only prepare needs --destination')
+    return execute(WORKSPACE,args.action,args.destination)
 
 
 if __name__=='__main__':raise SystemExit(main())

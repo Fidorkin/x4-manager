@@ -72,6 +72,10 @@ def status(root=ROOT,probe=available,busy=worker_state,printer=print_state):
     value=json.loads(read(path,MAX_STATE)) if regular(path) else {'last_check':None,'components':[],'operation':None}
     if not isinstance(value,dict):raise ValueError('invalid_status')
     value=dict(value)
+    try:
+        info=json.loads(read(safe(root,'installer/build_info.json'),MAX_STATE))
+        value['installed_release']=info.get('installer_version')
+    except (OSError,ValueError,TypeError,AttributeError):value['installed_release']=None
     running,result=busy();state=printer();mode=online(root)
     journal=root/'.x4-switch.json'
     pending=journal.exists() or journal.is_symlink()
@@ -142,7 +146,15 @@ def get(handler):
     try:
         path=urlsplit(handler.path)
         if path.query:return handler._send_json(400,{'error':'invalid_query'})
-        if path.path=='/api/installer/status':return handler._send_json(200,status())
+        if path.path=='/api/installer/status':
+            value=status()
+            try:
+                local,port=handler.connection.getsockname()[:2]
+                allowed=json.loads(read(safe(ROOT,'uninstaller/.uninstall-client'),1024))['address']
+                authorized=handler.headers.get('Host')=='{}:{}'.format(local,port) and handler.client_address[0]==allowed
+            except (OSError,ValueError,KeyError,TypeError):authorized=False
+            if not authorized:value.update(can_apply=False,can_recover=False)
+            return handler._send_json(200,value)
         if path.path=='/api/installer/logs':return handler._send_json(200,{'entries':logs()})
         return handler._send_json(404,{'error':'not_found'})
     except (OSError,ValueError,TypeError):return handler._send_json(503,{'error':'installer_state_unavailable'})

@@ -34,7 +34,7 @@ def pack(folder,dest,identity,version):
                 sha256=hashlib.sha256(path.read_bytes()).hexdigest(),status='development')
 
 
-def package(dest,include_online_engine=False):
+def package(dest,include_online_engine=True):
     if dest.exists():
         raise FileExistsError(str(dest))
     with tempfile.TemporaryDirectory(dir=str(dest.parent)) as work:

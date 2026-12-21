@@ -7,6 +7,8 @@ on:
       - 'api/**'
       - 'installer/**'
       - 'tests/**'
+      - 'releases/**'
+      - 'install.sh'
       - '.github/workflows/verify-manager.yml'
   workflow_dispatch:
 permissions:
@@ -25,6 +27,7 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_rdp_diagnostics.py'
       - run: python -m unittest discover -s tests -p 'test_online_update*.py'
       - run: node tests/operation_ui.mjs && node tests/rdp_ui.mjs
+      - run: node tests/online_update_ui.mjs
       - run: node tests/uninstall_dialog.mjs
       - run: node tests/printer_selection_ui.mjs core/printer_selection.js
       - run: python installer/package.py /tmp/x4-dist
@@ -42,6 +45,28 @@ jobs:
               assert b'height:6px' in z.read('core/web/app.css')
               assert b'x4-global-slide' not in z.read('core/web/app.css')
           PY
+      - name: Validate published online release
+        if: hashFiles('releases/current.json') != ''
+        run: |
+          python -m installer.online_update.release_builder /tmp/x4-dist /tmp/x4-ci-release
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          from installer.online_update.manifest import parse, artifact_name, digest
+          release = Path('releases')
+          public = parse((release/'current.json').read_bytes())
+          generated = parse(Path('/tmp/x4-ci-release/current.json').read_bytes())
+          assert public['release'] == generated['release']
+          assert {r['id']: (r['version'],r['files'],r['requires']) for r in public['components']} == {r['id']: (r['version'],r['files'],r['requires']) for r in generated['components']}
+          for row in public['components']:
+              file=release/'packages'/artifact_name(row['id'],row['version'],row['sha256'])
+              raw=file.read_bytes()
+              assert len(raw)==row['size'] and digest(raw)==row['sha256']
+              with ZipFile(file) as archive:
+                  assert len(archive.namelist())==len(row['files'])
+                  assert {name:digest(archive.read(name)) for name in archive.namelist()}==row['files']
+          PY
+          bash -n install.sh
       - uses: actions/upload-artifact@v4
         with:
           name: verified-manager-packages

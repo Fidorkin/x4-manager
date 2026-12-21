@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.17.0",
+    "date": "2026-12-21",
+    "notes": {
+      "ru": "Карточка Обновление и восстановление с локальным API.",
+      "en": "Update and recovery card with local API."
+    }
+  },
+  {
     "version": "0.16.0",
     "date": "2026-12-20",
     "notes": {

@@ -90,7 +90,7 @@ class Release(unittest.TestCase):
         self.downloads.clear();return root
 
     def test_partition_covers_verified_kit(self):
-        self.assertEqual(len(self.rows),25)
+        self.assertEqual(len(self.rows),26)
         self.assertTrue({'x4.core','x4.api','x4.installer','x4.adapter'}<=set(self.rows))
         candidate=self.fresh()
         with zipfile.ZipFile(next(self.dist.glob('x4.manager-*.zip'))) as kit:

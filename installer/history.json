@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.48.0-dev",
+    "date": "2026-12-21",
+    "notes": {
+      "ru": "Единый онлайн-загрузчик, выборочная установка, независимые обновления и безопасный откат.",
+      "en": "Unified online bootstrap, selective installation, independent updates and safe rollback."
+    }
+  },
+  {
     "version": "0.47.0-dev",
     "date": "2026-12-20",
     "notes": {

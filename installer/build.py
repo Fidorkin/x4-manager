@@ -18,7 +18,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.47.0-dev'
+VERSION = '0.48.0-dev'
 
 
 def unpack(raw):
@@ -79,7 +79,7 @@ def prepare_sources(app):
         registry.write(core / 'languages' / (k+'.json'),v)
 
 
-def build(dest,previous=None,include_online_engine=False):
+def build(dest,previous=None,include_online_engine=True):
     if dest.exists() or dest.is_symlink():
         raise FileExistsError(str(dest))
     with tempfile.TemporaryDirectory(dir=str(dest.parent)) as work:
@@ -91,10 +91,16 @@ def build(dest,previous=None,include_online_engine=False):
             shutil.copytree(str(ROOT / name),str(app / name))
         for name in ('identities.json','portable.py','runtime_paths.py','render_interface.py'):
             shutil.copy2(str(ROOT / 'core' / name),str(core / name))
+        experimental_card=core/'modules/Settings/update_recovery'
+        if include_online_engine:
+            identities=core/'identities.json'
+            value=registry.read(identities);value['x4.extension.update-recovery']='settings-update-recovery'
+            registry.write(identities,value)
+        elif experimental_card.exists():shutil.rmtree(str(experimental_card))
         for name in ('api','installer','uninstaller','updater'):
             patterns=['__pycache__','build.py','package.py','layout_runtime.py']
             if name=='installer' and not include_online_engine:
-                # Online engine is in development; the published 0.47.0 kit remains unchanged.
+                # An explicit minimal build can omit the online engine.
                 patterns.extend(('online_update','check_print_state.py'))
             shutil.copytree(str(ROOT / name),str(app / name),ignore=shutil.ignore_patterns(*patterns))
 
@@ -117,6 +123,9 @@ def build(dest,previous=None,include_online_engine=False):
         links=(app/'uninstaller/system_links.py').read_text()
         helper=helper_path.read_text().replace('LINKS_SOURCE = None','LINKS_SOURCE = '+repr(links))
         removal=(app/'uninstaller/remove_runtime.py').read_text()
+        if include_online_engine:
+            removal=build_integration.removal_source(removal)
+            (app/'uninstaller/remove_runtime.py').write_text(removal)
         helper=helper.replace('RUNTIME_SOURCE = None','RUNTIME_SOURCE = '+repr(removal))
         emmc_sources=[(name,(app/path/(name+'.py')).read_text()) for path,name in (
             ('updater','emmc_catalog'),('api','emmc_cleanup'),('api','emmc_executor'),
@@ -131,7 +140,10 @@ def build(dest,previous=None,include_online_engine=False):
         helper_path.write_text(helper)
         provision=app/'installer/provision.py'
         script=provision.read_text()
-        if include_online_engine:script=build_integration.provision_source(script)
+        if include_online_engine:
+            script=build_integration.provision_source(script)
+            clean=app/'installer/clean.py'
+            clean.write_text(build_integration.clean_source(clean.read_text()))
         script=script.replace('SERVICE_TEXT = None','SERVICE_TEXT = '+repr(unit))
         script=script.replace('HELPER_TEXT = None','HELPER_TEXT = '+repr(helper))
         # A public key is part of the verified build, never read from a
@@ -172,7 +184,7 @@ def build(dest,previous=None,include_online_engine=False):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.23.0-dev',api_version='0.30.0-dev',
+        info.update(installer_version=VERSION, core_version='0.24.0-dev',api_version='0.31.0-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
@@ -316,7 +328,9 @@ def build(dest,previous=None,include_online_engine=False):
             return printer_selection.handle(self,manager_cards.LOCK)
 """,1)
         api = api.replace('def main() -> int:', 'def main() -> int:\n    threading.Thread(target=controls.maintenance,daemon=True).start()')
-        if include_online_engine:api=build_integration.api_source(app,api)
+        if include_online_engine:
+            api=build_integration.api_source(app,api)
+            build_integration.describe_sources(app)
         compile(api,str(server),'exec')
         server.write_text(api)
         runtime = core / 'manager_cards.py'
@@ -357,6 +371,7 @@ def installed_state(path):
                                 for target in node.targets))
         previous_hashes=ast.literal_eval(assignment.value)
         previous_hashes['settings-file-catalog']={'card.html':None,'init.js':None,'css/file_catalog.css':None}
+        if include_online_engine:previous_hashes['settings-update-recovery']={'card.html':None,'init.js':None,'css/update_recovery.css':None}
         _,items,paths,issues=registry.scan(app)
         if issues:
             raise ValueError('invalid factory tree')

@@ -1,0 +1,23 @@
+<article class="card card-wide" data-order-id="settings-update-recovery">
+  <div class="card-header">
+    <div><h2>Обновление и восстановление</h2></div>
+    <button class="secondary-button update-check" type="button" data-update-check disabled>Проверить обновления</button>
+  </div>
+  <div class="card-body update-recovery-body" data-update-recovery>
+    <dl class="update-info">
+      <dt data-label="lastCheck"></dt><dd data-value="lastCheck">—</dd>
+      <dt data-label="installed"></dt><dd data-value="installed">—</dd>
+      <dt data-label="available"></dt><dd data-value="available">—</dd>
+      <dt data-label="lastVerify"></dt><dd data-value="lastVerify">—</dd>
+    </dl>
+    <div class="update-state muted" role="status" aria-live="polite" data-update-state></div>
+    <div class="update-actions">
+      <button class="secondary-button" type="button" data-update-action="verify" disabled></button>
+      <button class="secondary-button" type="button" data-update-action="update" hidden disabled></button>
+      <button class="secondary-button" type="button" data-update-action="repair" hidden disabled></button>
+      <button class="secondary-button" type="button" data-update-action="recover" hidden disabled></button>
+    </div>
+    <details class="update-details" data-update-components><summary data-label="components"></summary><div data-component-list></div></details>
+    <details class="update-details" data-update-logs><summary data-label="logs"></summary><div data-log-list></div></details>
+  </div>
+</article>
