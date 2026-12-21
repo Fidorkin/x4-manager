@@ -10,10 +10,10 @@ import unittest
 import zipfile
 
 from installer.build import build
-from installer.place_runtime import split
-from installer.online_update.local_inventory import Inventory, plan
-from installer.online_update.candidate import assemble
-from installer.online_update.manifest import artifact_name
+from installer.installation.place_runtime import split
+from installer.verification.local_inventory import Inventory, plan
+from installer.installation.candidate import assemble
+from installer.verification.manifest import artifact_name
 import test_online_update_foundation as fixtures
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -85,16 +85,16 @@ class PreviousLayout(unittest.TestCase):
         split(app)
         self.assertTrue((root/'api/printer_selection.py').exists())
         (root/'data/printer_selection.json').write_text('{"manufacturer":"artillery","model":"x4-pro"}')
-        candidate=root/'download/candidate'
+        candidate=root/'temp/candidate'
         tasks=assemble(self.catalog,Inventory(root),candidate,lambda:True,lambda:None,self.download)
         self.assertEqual({task['id'] for task in tasks if task['download']},
-                         {'x4.core','x4.api','x4.installer','x4.updater','x4.uninstaller'})
+                         {'x4.core','x4.api','x4.installer','x4.uninstaller'})
         self.assertFalse((candidate/'api/printer_selection.py').exists())
         self.assertTrue((candidate/'api/printer_profiles/printer_selection.py').is_file())
         # Transactional activation must replace the whole API directory, keeping the
         # user's printer choice intact and the previous API available in rollback.
         from test_online_update_activation import FakeService
-        from installer.online_update.activation import activate
+        from installer.recovery.activation import activate
         service=FakeService(root)
         backup=activate(root,candidate,self.catalog,service,lambda:True,lambda:None,lambda *a:None)
         self.assertFalse((root/'api/printer_selection.py').exists())
@@ -118,12 +118,12 @@ class PreviousLayout(unittest.TestCase):
         selection=root/'data/printer_profiles.printer_selection.json'
         (root/'data/printer_selection.json').write_text('{"manufacturer":"artillery","model":"x4-pro"}')
         selection.write_text('{"manufacturer":"artillery","model":"x4-plus"}')
-        candidate=root/'download/candidate'
+        candidate=root/'temp/candidate'
         tasks=assemble(self.catalog,Inventory(root),candidate,lambda:True,lambda:None,self.download)
         self.assertEqual({task['id'] for task in tasks if task['download']},
-                         {'x4.core','x4.api','x4.installer','x4.updater','x4.uninstaller'})
+                         {'x4.core','x4.api','x4.installer','x4.uninstaller'})
         from test_online_update_activation import FakeService
-        from installer.online_update.activation import activate
+        from installer.recovery.activation import activate
         backup=activate(root,candidate,self.catalog,FakeService(root),lambda:True,lambda:None,lambda *a:None)
         self.assertTrue((root/'api/http_server/routes.py').is_file())
         self.assertTrue((root/'api/card_management/manager_cards.py').is_file())

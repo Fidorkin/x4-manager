@@ -12,12 +12,15 @@ import zipfile
 import test_online_update_foundation as fixtures
 import test_online_update_activation as af
 import test_online_update_worker as wf
-from installer.check_print_state import PrintBlocked
-from installer.online_update import bootstrap_entry as boot,initial_install,prepare_entry,backup_rotation
-from installer.online_update.build_bootstrap import build,launcher
-from installer.online_update.fs_ops import identity
-from installer.online_update.local_inventory import Inventory
-from installer.online_update.operation_state import State
+from installer.printer_safety.check_print_state import PrintBlocked
+from installer.bootstrap import bootstrap_entry as boot
+from installer.installation import initial_install
+from installer.installation import prepare_entry
+from installer.backup import backup_rotation
+from installer.build_tools.build_bootstrap import build,launcher
+from installer.recovery.fs_ops import identity
+from installer.verification.local_inventory import Inventory
+from installer.state.operation_state import State
 
 class Bootstrap(unittest.TestCase):
     setUpClass=classmethod(fixtures.Release.setUpClass.__func__)
@@ -52,7 +55,7 @@ class Bootstrap(unittest.TestCase):
             return boot.load_installer(catalog,inventory,work,online,guard,self.download)
         def invoke(args,**kw):
             self.assertEqual(args[-1],'install')
-            self.assertTrue((Path(args[5])/'installer/online_update/initial_install.py').is_file())
+            self.assertTrue((Path(args[5])/'installer/installation/initial_install.py').is_file())
             with patch.object(sys,'argv',['-c']+args[6:]),patch.object(prepare_entry,'fetch_package',self.download), \
                  patch.object(prepare_entry,'PrintMonitor',wf.idle_monitor):
                 def provision(candidate,root,catalog,inventory,guard):
@@ -60,12 +63,13 @@ class Bootstrap(unittest.TestCase):
                     initial_install.provision(candidate,root,catalog,inventory,guard,
                         run=lambda *a:calls.append(a[-1]),auth=lambda:calls.append('auth'))
                     # Simulate the installed split tree without root, systemd or UFW.
-                    root.mkdir()
+                    root.mkdir(exist_ok=True)
                     shutil.copytree(candidate,root/'app')
                     app=root/'app'
-                    for name in ('api','adapter','printer_data','installer','updater','uninstaller','data','logs','temp','trash'):(app/name).rename(root/name)
+                    for name in ('api','adapter','printer_data','installer','uninstaller','data','logs','trash'):(app/name).rename(root/name)
+                    (app/'temp').rmdir()
                     (root/'backups').mkdir();(app/'backups').rename(root/'backups/components')
-                    (root/'download').mkdir();(app/'.server-mode').unlink()
+                    (root/'download').mkdir(exist_ok=True);(app/'.server-mode').unlink()
                     (app/'.split_runtime').write_text(initial_install.MARKER)
                 with patch.object(prepare_entry,'provision',provision):
                     prepare_entry.main()
@@ -140,7 +144,7 @@ class Bootstrap(unittest.TestCase):
         candidate=self.fresh()
         script="""import sys
 from pathlib import Path
-app=Path(sys.argv[1]);sys.path[:0]=[str(app/x) for x in ('core','api','updater','installer')]
+app=Path(sys.argv[1]);sys.path[:0]=[str(app/x) for x in ('core','api','installer/update','installer')]
 from card_management import manager_cards as m
 page=m.web_asset(app/'core/web/index.html')
 assert b'data-order-id="settings-update-recovery"' in page.split(b'data-view="settings"')[1]
@@ -156,7 +160,7 @@ Path(sys.argv[2]).write_bytes(js)
         subprocess.run(['node','--check',str(rendered)],check=True)
 
     def test_explicit_backup_removal_recognizes_online_snapshots_only(self):
-        from installer.online_update.build_integration import removal_source
+        from installer.build_tools.build_integration import removal_source
         source=(Path(__file__).resolve().parents[1]/'uninstaller/remove_runtime.py').read_text()
         ns={'__name__':'remove_test'}
         exec(compile(removal_source(source),'uninstaller','exec'),ns)

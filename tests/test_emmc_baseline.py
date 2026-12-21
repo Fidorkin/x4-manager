@@ -7,7 +7,7 @@ import sys
 import tempfile
 import unittest
 BASE=Path(__file__).resolve().parents[1]
-sys.path[:0]=[str(BASE/'api'),str(BASE/'updater')]
+sys.path[:0]=[str(BASE/'api'),str(BASE/'installer/update')]
 import emmc_catalog as c
 from emmc.policy import emmc_trust as t
 

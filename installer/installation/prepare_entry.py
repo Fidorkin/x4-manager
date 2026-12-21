@@ -1,0 +1,67 @@
+"""Execute only the verified installer snapshot selected by the bootstrap/worker."""
+from pathlib import Path
+import shutil
+import sys
+
+from installer.printer_safety.check_print_state import require_idle, PrintMonitor, PrintBlocked
+from installer.bootstrap.bootstrap_entry import server_online
+from installer.verification import manifest as m
+from installer.installation.candidate import assemble
+from installer.verification.local_inventory import Inventory
+from installer.downloader.transport import fetch_package, require_online, Offline
+from installer.state.operation_state import State, atomic_json
+from installer.verification.local_inventory import plan
+from installer.installation.initial_install import provision
+from installer.recovery.activation import activate
+from installer.system.service_control import Service
+from installer.backup.backup_rotation import rotate
+
+
+def main():
+    root,metadata,destination=(Path(arg) for arg in sys.argv[1:4])
+    seed=Path(sys.argv[4]) if sys.argv[4] else None
+    action=sys.argv[5] if len(sys.argv)>5 else 'prepare'
+    if action not in ('prepare','update','repair','install'):raise ValueError('invalid_action')
+    catalog=m.parse(metadata.read_bytes());inventory=Inventory(root)
+    online=lambda:server_online(root)
+    monitor=PrintMonitor();state=State(root) if inventory.exists else None
+    def guard(force=False):
+        require_online(online);monitor(force=force)
+    guard.fresh=lambda:guard(True)
+    def download(row,path,online,guard):
+        if row['id']=='x4.installer' and seed:
+            guard(force=True);shutil.copyfile(str(seed),str(path));return path
+        return fetch_package(row,path,online,guard)
+    def progress(phase,component=None):
+        if state:state.update(action,phase,component)
+    try:
+        guard.fresh()
+        assemble(catalog,inventory,destination,online,guard,download,progress,download_dir=root/'download')
+        progress('prepared')
+        if action=='install':
+            # This action is only issued by the independent PuTTY bootstrap.
+            # No privileged provisioning is exposed through API/worker actions.
+            provision(destination,root,catalog,inventory,guard)
+            if inventory.exists:
+                guard.fresh()
+                slot=activate(root,destination,catalog,Service(guard),online,guard,progress)
+                try:rotate(slot,online,guard)
+                except (OSError,ValueError,TypeError,PrintBlocked,Offline):pass
+            else:
+                state=State(root)
+            if state:
+                try:
+                    atomic_json(state.folder/'catalog.json',catalog)
+                    state.checked(plan(catalog,Inventory(root)),catalog['release'])
+                    state.update(action,'completed')
+                except (OSError,ValueError,TypeError):print('Installation completed; status could not be saved.',file=sys.stderr)
+        elif action!='prepare':
+            if not inventory.exists:raise ValueError('existing_installation_required')
+            slot=activate(root,destination,catalog,Service(guard),online,guard,progress)
+            try:rotate(slot,online,guard)
+            except (OSError,ValueError,TypeError,PrintBlocked,Offline):pass
+    except BaseException as error:
+        if state:
+            code=str(error) if isinstance(error,(PrintBlocked,Offline)) else type(error).__name__
+            state.update(action,'blocked' if isinstance(error,(PrintBlocked,Offline)) else 'failed',error=code)
+        raise

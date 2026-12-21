@@ -44,9 +44,9 @@ class Switch(unittest.TestCase):
         (new/'new').touch()
 
     def test_relocated_base_installer_imports(self):
-        from place_runtime import split
+        from installer.installation.place_runtime import split
         split(self.app)
-        installer=self.root/'installer'
+        installer=self.root/'installer/legacy'
         for name in ('manager_installer_cli.py','install_preflight.py','installer_decision.py',
                      'installer_lifecycle.py','bundle_validator.py','compatibility.py',
                      'compatibility_matrix.json','ownership_manifest.py','test_install_executor.py'):
@@ -55,7 +55,7 @@ class Switch(unittest.TestCase):
         subprocess.run([sys.executable,'-B','-c',"""
 import runtime_paths, home_install, host_report, manager_installer_cli, installer_decision, installer_lifecycle, compatibility, ownership_manifest, test_install_executor
 from pathlib import Path
-assert Path(manager_installer_cli.__file__).parent==runtime_paths.INSTALLER
+assert Path(manager_installer_cli.__file__).parent==runtime_paths.INSTALLER/'legacy'
 assert compatibility.MATRIX_FILE.is_file()
 assert installer_decision.BUILD_INFO_PATH.is_file()
 assert installer_lifecycle.UNIT_TEMPLATE.is_file() and installer_lifecycle.PROXY_TEMPLATE.is_file()
@@ -63,8 +63,8 @@ assert home_install.SERVICE_UNIT and callable(test_install_executor._rename_dire
 """],cwd=str(self.app/'core'),check=True)
 
     def test_metadata_old_and_new_paths(self):
-        from place_runtime import split
-        from layout_runtime import write_service_manifest
+        from installer.installation.place_runtime import split
+        from installer.build_tools.layout_runtime import write_service_manifest
         first=self.app/'installer/build_info.json'
         legacy=self.app/'core/build_info.json'
         self.assertEqual(p.release_file(self.app,'build_info.json'),first)
@@ -84,9 +84,9 @@ assert home_install.SERVICE_UNIT and callable(test_install_executor._rename_dire
             p.release_file(self.app,'factory.json')
 
     def test_split_runtime_rollback(self):
-        from place_runtime import split
+        from installer.installation.place_runtime import split
         split(self.app)
-        before={name:a.identity(self.root/name) for name in ('app','adapter','api','printer_data','installer','updater','uninstaller','data','logs','temp','trash','backups/components')}
+        before={name:a.identity(self.root/name) for name in ('app','adapter','api','printer_data','installer','uninstaller','data','logs','temp','trash','backups/components')}
         self.service.fail=True
         with self.assertRaises(RuntimeError):
             a.activate(self.root,self.service,self.prepare)
@@ -95,7 +95,7 @@ assert home_install.SERVICE_UNIT and callable(test_install_executor._rename_dire
         self.assertFalse((self.root/a.PENDING).exists())
 
     def test_legacy_split_keeps_diagnostics_inside_app(self):
-        from place_runtime import LEGACY, split, placed
+        from installer.installation.place_runtime import LEGACY, split, placed
         split(self.app,LEGACY)
         old=self.app/'core/printer_data_files.json'
         old.unlink()
@@ -106,7 +106,7 @@ assert home_install.SERVICE_UNIT and callable(test_install_executor._rename_dire
         self.assertFalse((self.root/'printer_data').exists())
 
     def test_diagnostic_changes_prevent_switch(self):
-        from place_runtime import split
+        from installer.installation.place_runtime import split
         split(self.app)
         updated=self.root/'printer_data/printer_data.py'
         original=updated.read_bytes()
@@ -116,19 +116,19 @@ assert home_install.SERVICE_UNIT and callable(test_install_executor._rename_dire
         self.assertEqual(updated.read_bytes(),original+b'\n# local change\n')
 
     def test_previous_diagnostic_layout_keeps_services_inside_app(self):
-        from place_runtime import DIAGNOSTIC_LAYOUT, split, placed
+        from installer.installation.place_runtime import DIAGNOSTIC_LAYOUT, split, placed
         split(self.app,DIAGNOSTIC_LAYOUT)
         (self.app/'core/service_files.json').unlink()
         a.activate(self.root,self.service,self.prepare)
         self.assertEqual(placed(self.app),DIAGNOSTIC_LAYOUT)
-        for name in ('installer','updater','uninstaller'):
+        for name in ('installer','uninstaller'):
             self.assertTrue((self.app/name).is_dir())
             self.assertFalse((self.root/name).exists())
 
     def test_changed_service_file_prevents_switch(self):
-        from place_runtime import split
+        from installer.installation.place_runtime import split
         split(self.app)
-        updated=self.root/'updater/components.py'
+        updated=self.root/'installer/update/components.py'
         original=updated.read_bytes()
         updated.write_bytes(original+b'\n# local change\n')
         with self.assertRaisesRegex(ValueError,'service files'):
@@ -136,7 +136,7 @@ assert home_install.SERVICE_UNIT and callable(test_install_executor._rename_dire
         self.assertEqual(updated.read_bytes(),original+b'\n# local change\n')
 
     def test_previous_service_layout_retains_old_state_paths(self):
-        from place_runtime import DIRECTORIES,split
+        from installer.installation.place_runtime import DIRECTORIES,split
         split(self.app,DIRECTORIES,relocate_state=False)
         p.set_online(self.app,True)
         p.write(p.state_file(self.app,'.uninstall-client'),{'address':'192.168.1.2'})
@@ -147,7 +147,7 @@ assert home_install.SERVICE_UNIT and callable(test_install_executor._rename_dire
         self.assertFalse((self.root/'uninstaller/.uninstall-client').exists())
 
     def test_split_state_survives_switch(self):
-        from place_runtime import split
+        from installer.installation.place_runtime import split
         split(self.app)
         p.write(p.state_file(self.app,'.uninstall-client'),{'address':'192.168.1.7'})
         p.set_online(self.app,True)
@@ -158,7 +158,7 @@ assert home_install.SERVICE_UNIT and callable(test_install_executor._rename_dire
         self.assertFalse((self.app/'.uninstall-client').exists())
 
     def test_server_state_link_is_not_followed(self):
-        from place_runtime import split
+        from installer.installation.place_runtime import split
         split(self.app)
         path=p.state_file(self.app,'.server-mode')
         path.unlink()
@@ -171,7 +171,7 @@ assert home_install.SERVICE_UNIT and callable(test_install_executor._rename_dire
         self.assertEqual(target.read_text(),'online')
 
     def test_split_storage_survives_switch(self):
-        from place_runtime import split
+        from installer.installation.place_runtime import split
         split(self.app)
         for name in ('data','logs','trash','backups'):
             (p.storage(self.app,name)/'personal').write_text(name)
@@ -182,7 +182,7 @@ assert home_install.SERVICE_UNIT and callable(test_install_executor._rename_dire
         self.assertFalse((p.storage(self.app,'temp')/'temporary').exists())
 
     def test_versioned_snapshot_and_download_survive_switch(self):
-        from place_runtime import split
+        from installer.installation.place_runtime import split
         split(self.app)
         version=p.read(p.release_file(self.app,'build_info.json'))['installer_version']
         download=p.download_dir(self.app)
@@ -197,9 +197,9 @@ assert home_install.SERVICE_UNIT and callable(test_install_executor._rename_dire
         self.assertTrue(p.download_layout(self.app))
 
     def test_independent_download_and_snapshot_cleanup(self):
-        from place_runtime import split
+        from installer.installation.place_runtime import split
         from uninstaller import remove_runtime
-        from updater import catalog
+        from installer.update import catalog
         split(self.app)
         download=p.download_dir(self.app)
         (download/'keep.zip').write_bytes(b'local archive')
@@ -219,7 +219,7 @@ assert home_install.SERVICE_UNIT and callable(test_install_executor._rename_dire
         self.assertTrue((self.root/'backups/components').is_dir())
 
     def test_previous_storage_layout_keeps_flat_snapshots(self):
-        from place_runtime import split, STORAGE_LAYOUT
+        from installer.installation.place_runtime import split, STORAGE_LAYOUT
         split(self.app,STORAGE_LAYOUT,downloads=False)
         slot=a.activate(self.root,self.service,self.prepare)
         self.assertEqual(slot.parent.parent,self.root/'backups')
@@ -227,7 +227,7 @@ assert home_install.SERVICE_UNIT and callable(test_install_executor._rename_dire
         self.assertFalse((self.root/'download').exists())
 
     def test_versioned_snapshot_power_loss(self):
-        from place_runtime import split
+        from installer.installation.place_runtime import split
         split(self.app)
         before=a.identity(self.app)
         self.service.fail=True
@@ -241,7 +241,7 @@ assert home_install.SERVICE_UNIT and callable(test_install_executor._rename_dire
         self.assertFalse((self.root/a.PENDING).exists())
 
     def test_previous_state_layout_keeps_stores_in_app(self):
-        from place_runtime import DIRECTORIES,split
+        from installer.installation.place_runtime import DIRECTORIES,split
         split(self.app,DIRECTORIES)
         (self.app/'data/personal').write_text('kept')
         a.activate(self.root,self.service,self.prepare)

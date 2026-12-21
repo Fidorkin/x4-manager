@@ -87,7 +87,7 @@ def embedded(z,files):
 
 def verify(root,previous=()):
     catalog=index(root/'catalog.json')
-    required={'x4.manager','x4.installer','x4.uninstaller','x4.updater','x4.module.home','x4.module.settings'}
+    required={'x4.manager','x4.installer','x4.uninstaller','x4.module.home','x4.module.settings'}
     ids={uid for uid,_ in catalog}
     if not required<=ids or len(ids)!=len(catalog):
         raise ValueError('Missing component or duplicate component ID')

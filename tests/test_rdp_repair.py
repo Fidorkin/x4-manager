@@ -5,10 +5,10 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch, Mock
-from installer import provision
+from installer.system import provision
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT/'api'), str(ROOT/'updater')]
+sys.path[:0] = [str(ROOT/'api'), str(ROOT/'installer/update')]
 from rdp import rdp_repair as r
 
 

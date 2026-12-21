@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from installer.build import build,registry as p
-from updater import components as c
+from installer.update import components as c
 
 
 class Operations(unittest.TestCase):
@@ -189,7 +189,7 @@ class Operations(unittest.TestCase):
             self.run_op('purge','core/modules/system/../../core')
 
     def test_release(self):
-        from updater.releases import permitted, apply
+        from installer.update.releases import permitted, apply
         self.assertFalse(permitted('blocked','developer',True))
         self.assertTrue(permitted('blocked','developer',True,True))
         self.assertFalse(permitted('development','developer'))

@@ -7,7 +7,7 @@ from unittest.mock import patch
 import test_switch
 from installer import activate as a
 from uninstaller import remove_runtime
-import place_runtime as layout
+from installer.installation import place_runtime as layout
 
 
 class Interruptions(unittest.TestCase):
@@ -93,7 +93,7 @@ class Interruptions(unittest.TestCase):
         layout.split(f.app)
         paths = ('api/start_HTTP_server.py','adapter/adapter_runtime.py',
                  'printer_data/printer_data.py','installer/activate.py',
-                 'updater/components.py','uninstaller/cleanup.py')
+                 'installer/update/components.py','uninstaller/cleanup.py')
         kept = {}
         for relative in paths:
             path = f.root/relative

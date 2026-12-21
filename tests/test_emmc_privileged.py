@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 BASE=Path(__file__).resolve().parents[1]
-sys.path[:0]=[str(BASE/'api'),str(BASE/'updater')]
+sys.path[:0]=[str(BASE/'api'),str(BASE/'installer/update')]
 from emmc import emmc_privileged as p
 from emmc.cleanup.emmc_executor import CleanupError
 

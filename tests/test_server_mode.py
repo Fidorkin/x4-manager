@@ -6,7 +6,7 @@ from pathlib import Path
 import unittest
 
 from installer.build import build, registry
-from place_runtime import split
+from installer.installation.place_runtime import split
 
 
 class ServerMode(unittest.TestCase):

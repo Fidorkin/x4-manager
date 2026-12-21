@@ -9,8 +9,9 @@ import test_switch
 import unittest
 from installer import activate as a
 from installer.build import registry as p
-from place_runtime import split
+from installer.installation.place_runtime import split
 from uninstaller import remove_runtime
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'installer/backup'))
 import user_backup as b
 
 

@@ -8,11 +8,11 @@ import unittest
 from unittest.mock import patch
 
 import test_online_update_foundation as fixtures
-from installer.check_print_state import PrintBlocked
-from installer.online_update import activation as a
-from installer.online_update.candidate import assemble
-from installer.online_update.local_inventory import Inventory, plan
-from installer.online_update.fs_ops import identity
+from installer.printer_safety.check_print_state import PrintBlocked
+from installer.recovery import activation as a
+from installer.installation.candidate import assemble
+from installer.verification.local_inventory import Inventory, plan
+from installer.recovery.fs_ops import identity
 
 
 class FakeService:
@@ -37,7 +37,7 @@ class Activation(unittest.TestCase):
         root=fixtures.Release.installed(self)
         for name in ('data','logs','temp','trash'):(root/'app'/name).rename(root/name)
         (root/'backups').mkdir();(root/'app/backups').rename(root/'backups/components')
-        (root/'download').mkdir()
+        (root/'download').mkdir(exist_ok=True)
         (root/'data/preferences.json').write_text('{"keep":true}')
         (root/'logs/user.log').write_text('keep')
         (root/'backups/components/user.bak').write_text('keep')
@@ -48,7 +48,7 @@ class Activation(unittest.TestCase):
         return root
 
     def staged(self,root,catalog=None):
-        target=root/'download/candidate'
+        target=root/'temp/candidate'
         assemble(catalog or self.catalog,Inventory(root),target,lambda:True,lambda:None,self.download)
         return target
 

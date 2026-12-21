@@ -8,8 +8,8 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 
-from installer.online_update import initial_install
-from installer.online_update.build_bootstrap import build,launcher
+from installer.installation import initial_install
+from installer.build_tools.build_bootstrap import build,launcher
 
 
 class CleanAuthorization(unittest.TestCase):

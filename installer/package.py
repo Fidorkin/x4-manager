@@ -9,7 +9,7 @@ import zipfile
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from build import build, VERSION, ROOT, registry as p
-sys.path.insert(0,str(ROOT/'updater'))
+sys.path.insert(0,str(ROOT/'installer/update'))
 from components import files
 from verify_archive import verify
 
@@ -66,10 +66,10 @@ def package(dest,include_online_engine=True):
             if paths[identity] in p.movable_entries(app):
                 factory[rows[-1]['sha256']]=dict(id=identity,kind='module',folder=paths[identity].name,version=module['version'])
         p.write(p.release_file(app,'factory.json'),factory)
-        from layout_runtime import write_service_manifest
+        from installer.build_tools.layout_runtime import write_service_manifest
         write_service_manifest(app)
         service_rows=[]
-        for kind in ('installer','uninstaller','updater'):
+        for kind in ('installer','uninstaller'):
             metadata=p.read(app/kind/(kind+'.json'))
             service_rows.append(pack(app/kind,stage,metadata['id'],metadata['version']))
         rows=service_rows+rows

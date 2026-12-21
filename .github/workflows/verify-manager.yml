@@ -46,19 +46,19 @@ jobs:
               assert b'x4-global-slide' not in z.read('core/web/app.css')
           PY
       - name: Validate published online release
-        if: hashFiles('releases/current.json') != ''
+        if: hashFiles('releases/current_v2.json') != ''
         run: |
           if test -f releases/previous.json; then
-            python -m installer.online_update.release_builder /tmp/x4-dist /tmp/x4-ci-release --previous releases/previous.json
+            python -m installer.build_tools.release_builder /tmp/x4-dist /tmp/x4-ci-release --previous releases/previous.json
           else
-            python -m installer.online_update.release_builder /tmp/x4-dist /tmp/x4-ci-release
+            python -m installer.build_tools.release_builder /tmp/x4-dist /tmp/x4-ci-release
           fi
           python - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
-          from installer.online_update.manifest import parse, artifact_name, digest
+          from installer.verification.manifest import parse, artifact_name, digest
           release = Path('releases')
-          public = parse((release/'current.json').read_bytes())
+          public = parse((release/'current_v2.json').read_bytes())
           generated = parse(Path('/tmp/x4-ci-release/current.json').read_bytes())
           assert public['release'] == generated['release']
           assert {r['id']: (r['version'],r['files'],r['requires']) for r in public['components']} == {r['id']: (r['version'],r['files'],r['requires']) for r in generated['components']}

@@ -9,7 +9,8 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from installer import clean,provision
+from installer import clean
+from installer.system import provision
 from installer.build import build,registry as p
 from uninstaller import cleanup as u
 
@@ -22,7 +23,7 @@ class Clean(unittest.TestCase):
         self.root=self.base/'x4-manager'
         self.kit=self.base/'kit'
         build(self.kit)
-        embedded=runpy.run_path(str(self.kit/'installer/provision.py'))
+        embedded=runpy.run_path(str(self.kit/'installer/system/provision.py'))
         self.commands=[]
         sysroot=self.base/'fake-system'
         sysroot.mkdir()
@@ -56,7 +57,7 @@ class Clean(unittest.TestCase):
         self.assertEqual(len(p.scan(self.root/'app')[1]),14)
         self.assertEqual(p.read(self.root/'uninstaller/.uninstall-client')['address'],'192.168.1.2')
         self.assertTrue(p.server_online(self.root/'app'))
-        self.assertFalse((self.root/'updater/.server-mode').exists())
+        self.assertFalse((self.root/'installer/.server-mode').exists())
         self.assertFalse((self.root/'app/.uninstall-client').exists())
         self.assertFalse((self.root/'app/.server-mode').exists())
         self.assertIn(('systemctl','enable','--now',u.UNIT),self.commands)
@@ -64,7 +65,7 @@ class Clean(unittest.TestCase):
         self.assertFalse((self.root/'app/api/start_HTTP_server.py').exists())
         self.assertTrue((self.root/'printer_data/printer_data.py').is_file())
         self.assertFalse((self.root/'app/printer_data').exists())
-        for name in ('installer','updater','uninstaller'):
+        for name in ('installer','uninstaller'):
             self.assertTrue((self.root/name).is_dir())
             self.assertFalse((self.root/'app'/name).exists())
         for name in ('data','logs','temp','trash','download'):

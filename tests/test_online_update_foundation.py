@@ -11,12 +11,12 @@ import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from installer.check_print_state import classify, print_state, PrintBlocked, PrintMonitor
-from installer.online_update import manifest as m
-from installer.online_update.transport import fetch_catalog, fetch_package, Offline
-from installer.online_update.release_builder import build_release
-from installer.online_update.local_inventory import Inventory, plan
-from installer.online_update.candidate import assemble
+from installer.printer_safety.check_print_state import classify, print_state, PrintBlocked, PrintMonitor
+from installer.verification import manifest as m
+from installer.downloader.transport import fetch_catalog, fetch_package, Offline
+from installer.build_tools.release_builder import build_release
+from installer.verification.local_inventory import Inventory, plan
+from installer.installation.candidate import assemble
 from installer.package import package
 
 
@@ -84,13 +84,13 @@ class Release(unittest.TestCase):
     def installed(self):
         candidate=self.fresh();root=self.work/'installed';root.mkdir()
         app=root/'app';candidate.rename(app)
-        for name in ('api','adapter','printer_data','installer','updater','uninstaller'):
+        for name in ('api','adapter','printer_data','installer','uninstaller'):
             (app/name).rename(root/name)
         (app/'.split_runtime').write_text('printer_data\nservices\nstate\nstorage\ndownload\n')
-        self.downloads.clear();return root
+        (root/'download').mkdir();self.downloads.clear();return root
 
     def test_partition_covers_verified_kit(self):
-        self.assertEqual(len(self.rows),26)
+        self.assertEqual(len(self.rows),25)
         self.assertTrue({'x4.core','x4.api','x4.installer','x4.adapter'}<=set(self.rows))
         candidate=self.fresh()
         with zipfile.ZipFile(next(self.dist.glob('x4.manager-*.zip'))) as kit:
@@ -182,20 +182,20 @@ class Release(unittest.TestCase):
         self.assertEqual(len(calls),1)
 
     def test_bootstrap_reuses_current_installer_and_downloads_only_it_if_damaged(self):
-        from installer.online_update.bootstrap_entry import load_installer
+        from installer.bootstrap.bootstrap_entry import load_installer
         root=self.installed();work=self.work/'boot';work.mkdir()
         selected,seed=load_installer(self.catalog,Inventory(root),work,lambda:True,lambda:None,self.download)
         self.assertIsNone(seed);self.assertEqual(self.downloads,[])
-        self.assertTrue((selected/'installer/online_update/prepare_entry.py').is_file())
-        (root/'installer/online_update/prepare_entry.py').unlink()
+        self.assertTrue((selected/'installer/installation/prepare_entry.py').is_file())
+        (root/'installer/installation/prepare_entry.py').unlink()
         other=self.work/'boot2';other.mkdir()
         selected,seed=load_installer(self.catalog,Inventory(root),other,lambda:True,lambda:None,self.download)
         self.assertEqual(self.downloads,['x4.installer']);self.assertTrue(seed.is_file())
-        self.assertTrue((selected/'installer/online_update/prepare_entry.py').is_file())
+        self.assertTrue((selected/'installer/installation/prepare_entry.py').is_file())
 
     def test_real_stream_is_killed_when_print_starts(self):
         import subprocess,time
-        from installer.online_update.transport import transfer, BASE_URL
+        from installer.downloader.transport import transfer, BASE_URL
         started=time.monotonic();called=[];process=[]
         def spawn(*args,**kwargs):
             child=subprocess.Popen([sys.executable,'-u','-c','import sys,time; sys.stdout.buffer.write(b"chunk"); sys.stdout.flush(); time.sleep(20)'],**kwargs)
@@ -209,7 +209,7 @@ class Release(unittest.TestCase):
         self.assertIsNotNone(process[0].poll())
 
     def test_status_survives_new_instance_and_lock_excludes_second_worker(self):
-        from installer.online_update.operation_state import State,exclusive
+        from installer.state.operation_state import State,exclusive
         root=self.installed();(root/'app/data').rename(root/'data');(root/'app/temp').rename(root/'temp')
         with exclusive(root):
             with self.assertRaises(BlockingIOError):
@@ -221,10 +221,10 @@ class Release(unittest.TestCase):
         self.assertIsNotNone(saved['last_check'])
 
     def test_offline_flag_and_missing_updater_fail_closed(self):
-        from installer.online_update.bootstrap_entry import server_online
-        root=self.installed();flag=root/'updater/.server-mode'
+        from installer.bootstrap.bootstrap_entry import server_online
+        root=self.installed();flag=root/'installer/.server-mode'
         self.assertTrue(server_online(root));flag.write_text('offline');self.assertFalse(server_online(root))
-        flag.unlink();shutil.rmtree(root/'updater');self.assertFalse(server_online(root))
+        flag.unlink();shutil.rmtree(root/'installer');self.assertFalse(server_online(root))
 
 
 if __name__=='__main__':unittest.main()

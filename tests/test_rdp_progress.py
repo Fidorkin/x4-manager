@@ -6,7 +6,7 @@ import subprocess
 import sys
 import unittest
 from unittest.mock import patch, Mock
-sys.path[:0] = [str(Path(__file__).resolve().parents[1]/name) for name in ('api','updater')]
+sys.path[:0] = [str(Path(__file__).resolve().parents[1]/name) for name in ('api','installer/update')]
 from operations import operation_progress as p
 from rdp.packages import rdp_packages as packages
 from rdp.packages import rdp_repositories as repositories

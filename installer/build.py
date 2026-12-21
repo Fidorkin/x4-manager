@@ -13,12 +13,13 @@ import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
 sys.path.insert(0,str(ROOT / 'core'))
 import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.48.5-dev'
+VERSION = '0.48.6-dev'
 
 
 def unpack(raw):
@@ -86,7 +87,7 @@ def build(dest,previous=None,include_online_engine=True):
         app = Path(work) / 'app'
         bootstrap(app)
         core = app / 'core'
-        from legacy_factory import snapshot as legacy_snapshot
+        from installer.migration.legacy_factory import snapshot as legacy_snapshot
         legacy_reference=legacy_snapshot(app/'modules')
         shutil.rmtree(str(app / 'modules'))
         for name in ('core/modules','core/languages'):
@@ -99,15 +100,15 @@ def build(dest,previous=None,include_online_engine=True):
             value=registry.read(identities);value['x4.extension.update-recovery']='settings-update-recovery'
             registry.write(identities,value)
         elif experimental_card.exists():shutil.rmtree(str(experimental_card))
-        for name in ('api','installer','uninstaller','updater'):
-            patterns=['__pycache__','build.py','package.py','layout_runtime.py','embedded_maintenance.py']
+        for name in ('api','installer','uninstaller'):
+            patterns=['__pycache__','build.py','package.py','layout_runtime.py','embedded_maintenance.py','build_tools']
             if name=='installer' and not include_online_engine:
                 # An explicit minimal build can omit the online engine.
-                patterns.extend(('online_update','check_print_state.py'))
+                patterns.extend(('bootstrap','downloader','state','printer_safety','activation.py','fs_ops.py','manifest.py','local_inventory.py','candidate.py','initial_install.py','prepare_entry.py','preserve.py','overrides.py','backup_rotation.py','root_bridge.py','service_control.py','worker.py','http_api.py'))
             shutil.copytree(str(ROOT / name),str(app / name),ignore=shutil.ignore_patterns(*patterns))
 
         # Pin the known old factory assets from the verified original bootstrap.
-        registry.write(app/'installer/legacy_factory.json',legacy_reference)
+        registry.write(app/'installer/migration/legacy_factory.json',legacy_reference)
 
         # Ship a standalone provisioner, independent of imports from the writable app.
         startup=core/'home_install.py'
@@ -116,7 +117,7 @@ def build(dest,previous=None,include_online_engine=True):
         unit=next(ast.literal_eval(stmt.value) for stmt in tree.body if isinstance(stmt,ast.Assign)
                   and isinstance(stmt.targets[0],ast.Name) and stmt.targets[0].id=='SERVICE_UNIT')
         if include_online_engine:
-            from online_update import build_integration
+            from installer.build_tools import build_integration
             original_startup=build_integration.startup_source(original_startup)
         startup.write_text(original_startup.replace(
             'script = workspace / APP_DIRECTORY / "core" / "api_server.py"',
@@ -132,15 +133,15 @@ def build(dest,previous=None,include_online_engine=True):
             removal=build_integration.removal_source(removal)
             (app/'uninstaller/remove_runtime.py').write_text(removal)
         helper=helper.replace('RUNTIME_SOURCE = None','RUNTIME_SOURCE = '+repr(removal))
-        from embedded_maintenance import sources as maintenance_sources
+        from installer.build_tools.embedded_maintenance import sources as maintenance_sources
         emmc_sources=maintenance_sources(app)
         helper=helper.replace('EMMC_SOURCES = None','EMMC_SOURCES = '+repr(emmc_sources))
         if include_online_engine:
-            from online_update import build_integration
+            from installer.build_tools import build_integration
             helper=build_integration.helper_source(helper)
         compile(helper,str(helper_path),'exec')
         helper_path.write_text(helper)
-        provision=app/'installer/provision.py'
+        provision=app/'installer/system/provision.py'
         script=provision.read_text()
         if include_online_engine:
             script=build_integration.provision_source(script)
@@ -170,7 +171,7 @@ def build(dest,previous=None,include_online_engine=True):
                 or set(trust)!={baseline_key,*remote_keys}
                 or baseline_key in remote_keys):
             raise ValueError('Invalid eMMC trust key scope')
-        verifier=runpy.run_path(str(app/'updater/emmc_catalog.py'))
+        verifier=runpy.run_path(str(app/'installer/update/emmc_catalog.py'))
         baseline=verifier['verify']((app/'api/emmc/policy/emmc_baseline.json').read_bytes(),trust)
         if (baseline['key_id']!=baseline_key or baseline['revision']!=0
                 or len(baseline['rules'])!=len(verifier['SAFE_PATHS'])
@@ -186,7 +187,7 @@ def build(dest,previous=None,include_online_engine=True):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.24.5-dev',api_version='0.31.3-dev',
+        info.update(installer_version=VERSION, core_version='0.24.6-dev',api_version='0.31.4-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
@@ -399,12 +400,12 @@ def installed_state(path):
         source=source.replace('"install", "repair-rdp", "uninstall"', '"install", "uninstall"')
         compile(source,str(runtime),'exec')
         runtime.write_text(source)
-        from layout_runtime import build_runtime
+        from installer.build_tools.layout_runtime import build_runtime
         build_runtime(app)
         (app / '.server-mode').write_text('offline')
         if previous is not None:
             sys.path.insert(0,str(ROOT/'installer'))
-            from migrate import migrate
+            from installer.migration.migrate import migrate
             migrate(previous,app)
         if registry.scan(app)[3]:
             raise ValueError('invalid component tree')

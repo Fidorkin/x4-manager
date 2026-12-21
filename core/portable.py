@@ -39,7 +39,7 @@ STATE_LAYOUT = 'printer_data\nservices\nstate\n'
 STORAGE_LAYOUT = STATE_LAYOUT+'storage\n'
 DOWNLOAD_LAYOUT = STORAGE_LAYOUT+'download\n'
 STORAGE_NAMES = ('data','logs','temp','trash','backups')
-STATE_FILES = {'.server-mode':'updater','.uninstall-client':'uninstaller'}
+STATE_FILES = {'.server-mode':'installer','.uninstall-client':'uninstaller'}
 
 
 def installer_root(app):
@@ -138,7 +138,10 @@ def storage(app,name):
 def state_file(app,name):
     if name not in STATE_FILES:
         raise ValueError('Unknown state file')
-    parent = child(app.parent,STATE_FILES[name]) if state_layout(app) else app
+    owner=STATE_FILES[name]
+    if name=='.server-mode' and state_layout(app) and (app.parent/'updater').is_dir():
+        owner='updater'
+    parent = child(app.parent,owner) if state_layout(app) else app
     return parent/name
 
 

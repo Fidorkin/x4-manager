@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 import unittest
 from installer.build import build
-from place_runtime import split
+from installer.installation.place_runtime import split
 
 class PrinterSelection(unittest.TestCase):
     def test_ui(self):

@@ -11,7 +11,7 @@ import shutil
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from installer.build import build,registry as p
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'updater'))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'installer/update'))
 import catalog as api
 
 

@@ -13,13 +13,16 @@ import zipfile
 
 import test_online_update_foundation as fixtures
 import test_online_update_activation as activation_fixtures
-from installer.check_print_state import PrintBlocked, PrintMonitor
-from installer.online_update import worker, root_bridge, activation, prepare_entry
-from installer.online_update.operation_state import State,exclusive
-from installer.online_update.transport import Offline
-from installer.online_update.build_worker import archive
-from installer.online_update.service_control import Service
-from installer.online_update.build_integration import provision_source
+from installer.printer_safety.check_print_state import PrintBlocked, PrintMonitor
+from installer.update import worker
+from installer.system import root_bridge
+from installer.recovery import activation
+from installer.installation import prepare_entry
+from installer.state.operation_state import State,exclusive
+from installer.downloader.transport import Offline
+from installer.build_tools.build_worker import archive
+from installer.system.service_control import Service
+from installer.build_tools.build_integration import provision_source
 
 
 def idle_monitor():
@@ -57,7 +60,7 @@ class Worker(unittest.TestCase):
     def test_offline_verify_uses_cache_without_network(self):
         root=self.installed();self.run_worker(root,'check')
         before=State(root).read()['last_check']
-        (root/'updater/.server-mode').write_text('offline')
+        (root/'installer/.server-mode').write_text('offline')
         (root/'api/start_HTTP_server.py').write_text('corrupt')
         def forbidden(*a,**kw):self.fail('No network during offline verification')
         self.run_worker(root,'verify',fetch=forbidden,monitor=blocked_monitor,load=forbidden)
@@ -84,12 +87,12 @@ class Worker(unittest.TestCase):
     def test_verified_installer_drives_selective_repair(self):
         root=self.installed();(root/'api/start_HTTP_server.py').write_text('broken')
         service=activation_fixtures.FakeService(root)
-        from installer.online_update.bootstrap_entry import load_installer
+        from installer.bootstrap.bootstrap_entry import load_installer
         def load(catalog,inventory,work,online,guard):
             return load_installer(catalog,inventory,work,online,guard,self.download)
         def invoke(args,**kw):
             self.assertEqual(args[1:4],['-I','-B','-c'])
-            self.assertTrue((Path(args[5])/'installer/online_update/prepare_entry.py').is_file())
+            self.assertTrue((Path(args[5])/'installer/installation/prepare_entry.py').is_file())
             with patch.object(sys,'argv',['-c']+args[6:]),patch.object(prepare_entry,'fetch_package',self.download), \
                  patch.object(prepare_entry,'PrintMonitor',idle_monitor),patch.object(prepare_entry,'Service',lambda guard:service):
                 prepare_entry.main()
@@ -180,13 +183,13 @@ class Bridge(unittest.TestCase):
     def test_zipapp_is_reproducible_and_contains_recovery(self):
         data=archive();self.assertEqual(data,archive())
         with zipfile.ZipFile(io.BytesIO(data)) as z:
-            self.assertIn('installer/online_update/activation.py',z.namelist())
-            self.assertIn('installer/online_update/worker.py',z.namelist())
-            self.assertNotIn('installer/online_update/root_bridge.py',z.namelist())
+            self.assertIn('installer/recovery/activation.py',z.namelist())
+            self.assertIn('installer/update/worker.py',z.namelist())
+            self.assertNotIn('installer/system/root_bridge.py',z.namelist())
 
     def test_sudo_rules_are_exact_and_old_policy_remains_recognized(self):
         root=Path(__file__).resolve().parents[1]
-        source=provision_source((root/'installer/provision.py').read_text())
+        source=provision_source((root/'installer/system/provision.py').read_text())
         namespace={'__name__':'provision_test'};exec(compile(source,'provision','exec'),namespace)
         old=namespace['sudo_policy'](self.u,online=False).decode()
         new=namespace['sudo_policy'](self.u,online=True).decode()
@@ -198,17 +201,17 @@ class Bridge(unittest.TestCase):
 class API(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        path=Path(__file__).resolve().parents[1]/'installer/online_update/http_api.py'
+        path=Path(__file__).resolve().parents[1]/'installer/update/http_api.py'
         spec=importlib.util.spec_from_file_location('online_api_test',path)
         cls.api=importlib.util.module_from_spec(spec)
-        import installer.check_print_state as ps
+        import installer.printer_safety.check_print_state as ps
         with patch.dict(sys.modules,{'runtime_paths':types.SimpleNamespace(ROOT=Path('/not-in-use')),
                                      'update_recovery.online_print_state':ps}):
             spec.loader.exec_module(cls.api)
 
     def setUp(self):
         self.tmp=fixtures.tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
-        self.root=Path(self.tmp.name);(self.root/'updater').mkdir();(self.root/'data').mkdir()
+        self.root=Path(self.tmp.name);(self.root/'installer').mkdir();(self.root/'data').mkdir()
         self.calls=[]
 
     def call(self,action,body,printer='idle',origin='http://192.168.1.3:8088',allowed=True,busy=False):
@@ -229,7 +232,7 @@ class API(unittest.TestCase):
         self.assertEqual(self.calls[0][-1],'online-run-check')
 
     def test_offline_read_only_and_access_control(self):
-        (self.root/'updater/.server-mode').write_text('offline')
+        (self.root/'installer/.server-mode').write_text('offline')
         self.assertEqual(self.call('check',{})[0],409)
         self.assertEqual(self.call('verify',{})[0],202)
         self.assertEqual(self.call('repair',{'confirm':True},allowed=False)[0],403)

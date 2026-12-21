@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.20.3-dev",
+    "notes": {
+      "ru": "Удаление учитывает новую и прежнюю структуру установщика.",
+      "en": "Removal recognizes merged and legacy installer layouts."
+    }
+  },
+  {
     "version": "0.20.2-dev",
     "date": "2026-12-21",
     "notes": {

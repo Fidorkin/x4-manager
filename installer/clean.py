@@ -11,9 +11,9 @@ import subprocess
 import sys
 
 HERE=Path(__file__).resolve().parent
-sys.path.insert(0,str(HERE))
+sys.path[:0]=[str(HERE.parent),str(HERE)]
 import activate as a
-import place_runtime
+from installer.installation import place_runtime
 import stage
 import components as c
 import portable as p
@@ -21,21 +21,22 @@ import portable as p
 
 def check(root,source):
     stage.require_kit()
-    if root.resolve()!=root or root.is_symlink() or root in source.resolve().parents:
+    staged=(source.parent==root/'temp' and source.name.startswith('candidate-') and source.resolve()==source)
+    if root.resolve()!=root or root.is_symlink() or (root in source.resolve().parents and not staged):
         raise ValueError('Unpack the kit outside the target directory')
-    if root.exists() and (not root.is_dir() or any(root.iterdir()) or root.stat().st_uid!=os.geteuid()
+    if root.exists() and (not root.is_dir() or (any(root.iterdir()) and not (staged and all(p.name in ('download','temp') and p.is_dir() and not p.is_symlink() for p in root.iterdir()))) or root.stat().st_uid!=os.geteuid()
                           or root.stat().st_mode & 0o022):
         raise FileExistsError('Clean installation requires a missing or empty private workspace')
     if not (source/'manager-cards.json').is_file():
         raise ValueError('An unpacked development package is required')
     c.space(root.parent,sum(f.stat().st_size for f in c.files(source)))
-    for file in ('printer_data/printer_data.py','printer_data/printer_stack.py','updater/printer_recovery.py',
+    for file in ('printer_data/printer_data.py','printer_data/printer_stack.py','installer/recovery/printer_recovery.py',
                  'api/start_HTTP_server.py','api/http_server/routes.py','adapter/adapter_runtime.py',
-                 'installer/legacy_context.py','installer/installer_decision.py',
-                 'installer/compatibility.py','installer/manager_installer_cli.py',
+                 'installer/legacy/legacy_context.py','installer/legacy/installer_decision.py',
+                 'installer/legacy/compatibility.py','installer/legacy/manager_installer_cli.py',
                  'adapter/adapter_registry.py','core/runtime_paths.py','core/api_server.py','core/render_interface.py',
                  'core/web/app.js','core/web/index.html','core/web/app.css',
-                 'core/identities.json','installer/provision.py','uninstaller/cleanup.py'):
+                 'core/identities.json','installer/system/provision.py','uninstaller/cleanup.py'):
         if not (source/file).is_file() or not (source/file).stat().st_size:
             raise ValueError('Missing file: '+file)
     c.idle()
@@ -44,9 +45,9 @@ def check(root,source):
 
 def privileged(*args):
     if args==('check',):
-        subprocess.run(['/usr/bin/python3','-I','-B',str(HERE/'provision.py'),'check'],check=True,cwd='/')
+        subprocess.run(['/usr/bin/python3','-I','-B',str(HERE/'system/provision.py'),'check'],check=True,cwd='/')
         return
-    source=(HERE/'provision.py').read_bytes()
+    source=(HERE/'system/provision.py').read_bytes()
     subprocess.run(['/usr/bin/sudo','-n','/usr/bin/python3','-I','-B','-',*args],
                    input=source,check=True,cwd='/')
 
@@ -63,7 +64,7 @@ def install(root,source,host,client,core_only=False):
     try:
         stage.stage(app)
         installed=a.identity(app)
-        place_runtime.split(app)
+        place_runtime.split(app,create_download=not (root/'download').is_dir(),keep_temp=(root/'temp').is_dir())
         split=True
         # Kits are offline for local testing; a genuine fresh installation starts ONLINE.
         p.set_online(app,True)
@@ -79,7 +80,7 @@ def install(root,source,host,client,core_only=False):
         unit=Path('/etc/systemd/system')/a.UNIT
         if installed and not unit.exists() and not unit.is_symlink() and a.identity(app)==installed:
             if split:
-                place_runtime.join(app)
+                place_runtime.join(app,keep_staging=not created)
             shutil.rmtree(str(app))
         if created and not any(root.iterdir()):
             root.rmdir()

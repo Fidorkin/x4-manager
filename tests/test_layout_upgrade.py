@@ -5,9 +5,10 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import test_switch
-from installer import activate as a, provision
+from installer import activate as a
+from installer.system import provision
 from uninstaller import cleanup as u
-import place_runtime as layout
+from installer.installation import place_runtime as layout
 
 
 class Upgrade(unittest.TestCase):
@@ -30,7 +31,7 @@ class Upgrade(unittest.TestCase):
                 self.assertEqual(layout.placed(slot),dirs)
                 self.assertTrue(a.p.download_layout(f.app))
                 self.assertEqual((f.root/'data/example').read_text(),'kept')
-                self.assertEqual((f.root/'updater/.server-mode').read_text(),'offline')
+                self.assertEqual((f.root/'installer/.server-mode').read_text(),'offline')
                 a.switch_runtime.validate(f.app)
 
     def test_rollback_and_conflict(self):

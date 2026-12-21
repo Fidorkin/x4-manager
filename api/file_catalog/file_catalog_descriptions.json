@@ -17,12 +17,8 @@
       "en": "Linux and printer model adapters"
     },
     "installer": {
-      "ru": "Установка, проверка и активация",
-      "en": "Installation, verification and activation"
-    },
-    "updater": {
-      "ru": "Обновления, пакеты и резервное копирование",
-      "en": "Updates, packages and backups"
+      "ru": "Установка, обновление и восстановление",
+      "en": "Installation, update and recovery"
     },
     "uninstaller": {
       "ru": "Удаление менеджера и его служебных связей",
@@ -528,10 +524,6 @@
       "ru": "ID и версия установщика",
       "en": "Installer ID and version"
     },
-    "updater.json": {
-      "ru": "ID и версия обновления",
-      "en": "Updater ID and version"
-    },
     "uninstaller.json": {
       "ru": "ID и версия удаления",
       "en": "Uninstaller ID and version"
@@ -723,6 +715,22 @@
     "SHA256SUMS": {
       "ru": "Контрольные суммы комплекта",
       "en": "Kit checksums"
+    },
+    "update": {
+      "ru": "Код обновления и работы с компонентами",
+      "en": "Update and component management code"
+    },
+    "backup": {
+      "ru": "Код резервного копирования и восстановления данных",
+      "en": "Backup and data restoration code"
+    },
+    "recovery": {
+      "ru": "Код восстановления",
+      "en": "Recovery code"
+    },
+    "updater_history.json": {
+      "ru": "История прежнего компонента обновления",
+      "en": "Legacy updater history"
     }
   },
   "paths": {
@@ -817,6 +825,54 @@
     "api/rdp/packages": {
       "ru": "Управление пакетами XRDP и репозиториями APT",
       "en": "XRDP packages and APT repository management"
+    },
+    "installer/bootstrap": {
+      "ru": "Независимый загрузчик установщика",
+      "en": "Independent installer bootstrap"
+    },
+    "installer/downloader": {
+      "ru": "Загрузка пакетов и получение каталога",
+      "en": "Package download and catalog retrieval"
+    },
+    "installer/verification": {
+      "ru": "Проверка каталога, версий, файлов и контрольных сумм",
+      "en": "Catalog, version, file and checksum validation"
+    },
+    "installer/installation": {
+      "ru": "Подготовка кандидата и размещение файлов",
+      "en": "Candidate preparation and file placement"
+    },
+    "installer/migration": {
+      "ru": "Перенос прежней структуры и сохранение данных",
+      "en": "Legacy layout migration and data preservation"
+    },
+    "installer/printer_safety": {
+      "ru": "Контроль печати перед изменением файлов",
+      "en": "Print safety checks before file changes"
+    },
+    "installer/system": {
+      "ru": "Системная интеграция и управление службой Manager",
+      "en": "Manager service and system integration"
+    },
+    "installer/state": {
+      "ru": "Состояние и журнал операций установщика",
+      "en": "Installer operation state and journal"
+    },
+    "installer/legacy": {
+      "ru": "Совместимость с прежними комплектами",
+      "en": "Compatibility with earlier kits"
+    },
+    "installer/update": {
+      "ru": "Обновление компонентов и независимый исполнитель",
+      "en": "Component updates and independent worker"
+    },
+    "installer/backup": {
+      "ru": "Код резервного копирования; сами копии в backups/",
+      "en": "Backup code; actual copies are in backups/"
+    },
+    "installer/recovery": {
+      "ru": "Транзакционное восстановление и откат",
+      "en": "Transactional recovery and rollback"
     }
   },
   "types": {

@@ -216,7 +216,7 @@ def remove(root,action='app'):
         except FileNotFoundError:
             continue
     if layout in ('printer_data\nservices\nstate\n',STORAGE_MARKER,DOWNLOAD_MARKER):
-        for name in ('updater/.server-mode','uninstaller/.uninstall-client'):
+        for name in ('installer/.server-mode','updater/.server-mode','uninstaller/.uninstall-client'):
             path=root/name
             if path.resolve()!=path:
                 continue

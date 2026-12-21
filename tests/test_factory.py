@@ -10,7 +10,7 @@ import zipfile
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from installer.package import package,p
-from updater import components as c
+from installer.update import components as c
 
 
 class Factory(unittest.TestCase):
@@ -53,7 +53,7 @@ assert m.web_asset(m.ROOT/'web/index.html').count(b'data-order-id="system-klippe
 """],cwd=str(self.app/'core'))
 
     def test_split_factory_metadata(self):
-        from place_runtime import split
+        from installer.installation.place_runtime import split
         split(self.app)
         self.assertEqual(p.release_file(self.app,'factory.json'),self.root/'installer/factory.json')
         module=self.install('module.system')

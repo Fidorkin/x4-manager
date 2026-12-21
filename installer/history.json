@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.48.6-dev",
+    "notes": {
+      "ru": "Объединение установщика и обновления, отдельные каталоги данных, протокол 2.",
+      "en": "Merge installer and updater, separate storage directories, protocol 2."
+    }
+  },
+  {
     "version": "0.48.5-dev",
     "date": "2026-12-21",
     "notes": {
