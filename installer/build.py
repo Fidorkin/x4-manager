@@ -104,6 +104,9 @@ def build(dest,previous=None,include_online_engine=False):
         tree=ast.parse(original_startup)
         unit=next(ast.literal_eval(stmt.value) for stmt in tree.body if isinstance(stmt,ast.Assign)
                   and isinstance(stmt.targets[0],ast.Name) and stmt.targets[0].id=='SERVICE_UNIT')
+        if include_online_engine:
+            from online_update import build_integration
+            original_startup=build_integration.startup_source(original_startup)
         startup.write_text(original_startup.replace(
             'script = workspace / APP_DIRECTORY / "core" / "api_server.py"',
             'script = workspace / "api" / "start_HTTP_server.py"\n'
@@ -121,10 +124,15 @@ def build(dest,previous=None,include_online_engine=False):
             ('api','emmc_expand_executor'),('api','emmc_privileged'),
             ('api','operation_progress'),('api','rdp_diagnostics'),('api','rdp_repair'),('api','rdp_packages'),('api','rdp_repositories'))]
         helper=helper.replace('EMMC_SOURCES = None','EMMC_SOURCES = '+repr(emmc_sources))
+        if include_online_engine:
+            from online_update import build_integration
+            helper=build_integration.helper_source(helper)
         compile(helper,str(helper_path),'exec')
         helper_path.write_text(helper)
         provision=app/'installer/provision.py'
-        script=provision.read_text().replace('SERVICE_TEXT = None','SERVICE_TEXT = '+repr(unit))
+        script=provision.read_text()
+        if include_online_engine:script=build_integration.provision_source(script)
+        script=script.replace('SERVICE_TEXT = None','SERVICE_TEXT = '+repr(unit))
         script=script.replace('HELPER_TEXT = None','HELPER_TEXT = '+repr(helper))
         # A public key is part of the verified build, never read from a
         # writable installed file when granting privileges.
@@ -308,6 +316,7 @@ def build(dest,previous=None,include_online_engine=False):
             return printer_selection.handle(self,manager_cards.LOCK)
 """,1)
         api = api.replace('def main() -> int:', 'def main() -> int:\n    threading.Thread(target=controls.maintenance,daemon=True).start()')
+        if include_online_engine:api=build_integration.api_source(app,api)
         compile(api,str(server),'exec')
         server.write_text(api)
         runtime = core / 'manager_cards.py'

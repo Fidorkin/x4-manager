@@ -45,6 +45,11 @@ class State:
         atomic_json(self.path,value)
         return value
 
+    def verified(self,components):
+        value=self.read();value.update(last_verification=timestamp(),components=components)
+        atomic_json(self.path,value)
+        return value
+
     def update(self,operation,phase,component=None,done=None,total=None,error=None):
         value=self.read()
         entry=dict(operation=operation,phase=phase,component=component,done=done,total=total,error=error,at=timestamp())

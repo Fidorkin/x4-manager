@@ -20,7 +20,7 @@ class FakeService:
         self.root=root;self.old=identity(root/'app');self.fail=fail;self.running=True;self.calls=[]
 
     def control(self,action):
-        self.calls.append(action);self.running=action=='start'
+        self.calls.append(action);self.running=action in ('start','rollback-start')
 
     def verify(self,app,info):
         assert self.running
@@ -43,6 +43,8 @@ class Activation(unittest.TestCase):
         (root/'backups/components/user.bak').write_text('keep')
         (root/'uninstaller/.uninstall-client').write_text('client')
         (root/'app/.server-mode').unlink()
+        (root/'app/.maintenance-password').write_text('private-credential')
+        (root/'app/.maintenance-password').chmod(0o600)
         return root
 
     def staged(self,root,catalog=None):
@@ -78,6 +80,8 @@ class Activation(unittest.TestCase):
         self.assertEqual(json.loads(trans.read_bytes())['personal'],'мой текст')
         self.assertTrue(json.loads(info.read_bytes())['disabled'])
         self.assertEqual((root/'uninstaller/.uninstall-client').read_text(),'client')
+        self.assertEqual((root/'app/.maintenance-password').read_text(),'private-credential')
+        self.assertEqual((root/'app/.maintenance-password').stat().st_mode & 0o777,0o600)
         for name in a.STORAGE:self.assertEqual(identity(root/name),old[name])
         self.assertEqual((root/'data/preferences.json').read_text(),'{"keep":true}')
         self.assertEqual((root/'logs/user.log').read_text(),'keep')
@@ -169,3 +173,12 @@ class Activation(unittest.TestCase):
         (root/'app/core/modules/system/klipper/link').symlink_to(external)
         with self.assertRaisesRegex(ValueError,'unsafe_file'):self.run_activation(root,candidate,service)
         self.assertEqual(service.calls,[]);self.assertEqual(external.read_text(),'leave untouched')
+
+    def test_log_write_failure_cannot_prevent_rollback(self):
+        root=self.installed();old=self.identities(root);service=FakeService(root)
+        def report(stage,name):
+            if stage in ('switching','rollback','rolled_back'):raise OSError('disk_full')
+        with self.assertRaises(OSError):
+            self.run_activation(root,self.staged(root),service,report=report)
+        self.assertEqual(self.identities(root),old);self.assertTrue(service.running)
+        self.assertFalse((root/a.JOURNAL).exists())

@@ -163,7 +163,7 @@ def clear(root):
     (root/JOURNAL).unlink();sync_dir(root)
 
 
-def recover(root,service,report=lambda *a:None):
+def recover(root,service,report=lambda *a:None,prestart=False):
     """Only roll back an interrupted transaction. No download or forward install.
 
     This is also the emergency path if printing starts during switching. Once
@@ -171,23 +171,26 @@ def recover(root,service,report=lambda *a:None):
     """
     root=Path(root).absolute();record=read_record(root);slot=slot_from(root,record)
     pending=changes(root,slot,record,True)
-    report('rollback',None)
+    try:report('rollback',None)
+    except (OSError,ValueError,TypeError):pass
     # Stop Manager if it was restarted after a power cut or health check.
-    if pending:service.control('stop')
+    if pending and not prestart:service.control('rollback-stop')
     for live,saved in pending:transfer(live,saved)
     if changes(root,slot,record,True):raise RecoveryRequired('rollback_incomplete')
     # Restore the previous file tree even if it was already damaged before repair.
     # Do not keep a stale journal merely because the previous version is broken.
     try:
-        service.control('start')
-        if record['old_info'] is not None:service.verify(root/'app',record['old_info'])
+        if not prestart:
+            service.control('rollback-start')
+            if record['old_info'] is not None:service.verify(root/'app',record['old_info'])
     except Exception:
         clear(root)
         raise RecoveryRequired('previous_files_restored_but_service_unhealthy')
     clear(root)
     # Saved folder now contains only the failed candidate; personal live files are untouched.
     shutil.rmtree(slot);sync_dir(slot.parent)
-    report('rolled_back',None)
+    try:report('rolled_back',None)
+    except (OSError,ValueError,TypeError):pass
 
 
 def preflight(root,candidate,catalog,online,guard):
@@ -224,6 +227,8 @@ def prepare_slot(root,slot,catalog,guard):
     for filename,owner in STATE_FILES.items():
         old=safe_path(root,owner+'/'+filename)
         if old.exists():copy_file(old,slot/owner/filename,guard)
+    secret=safe_path(root,'app/.maintenance-password')
+    if secret.exists():copy_file(secret,app/'.maintenance-password',guard)
     (app/'.split_runtime').write_text(MARKER)
     validate_registry(slot,guard)
     sync_tree(slot,guard)
@@ -271,5 +276,6 @@ def activate(root,candidate,catalog,service,online,guard,report=lambda *a:None):
         raise
     clear(root)
     # The slot now contains the previous runtime, not a second copy of shared data.
-    report('committed',None)
+    try:report('committed',None)
+    except (OSError,ValueError,TypeError):pass
     return slot
