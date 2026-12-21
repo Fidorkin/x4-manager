@@ -92,7 +92,7 @@ class Bootstrap(unittest.TestCase):
         calls=[]
         def run(args,**kw):calls.append(args);return types.SimpleNamespace(returncode=1)
         with self.assertRaisesRegex(PermissionError,'sudo_authorization_unavailable'):
-            initial_install.authorize(run,lambda:False)
+            initial_install.authorize(run,lambda:False,lambda:False)
         self.assertEqual(calls,[['/usr/bin/sudo','-n','-v']])
 
     def test_factory_authorization_rejection_prevents_install(self):
@@ -103,6 +103,18 @@ class Bootstrap(unittest.TestCase):
             initial_install.provision(candidate,root,self.catalog,Inventory(root),lambda:None,
                                       run=lambda *a:calls.append(a[-1]),auth=deny)
         self.assertEqual(calls,['check'])
+        self.assertFalse(root.exists())
+
+    def test_print_start_while_waiting_for_authorization_blocks_install(self):
+        root=self.work/'fresh';candidate=self.fresh();calls=[];printing=[False]
+        def guard():
+            if printing[0]:raise PrintBlocked('printer_busy')
+        def auth():
+            calls.append('auth');printing[0]=True
+        with self.assertRaises(PrintBlocked):
+            initial_install.provision(candidate,root,self.catalog,Inventory(root),guard,
+                                      run=lambda *a:calls.append(a[-1]),auth=auth)
+        self.assertEqual(calls,['check','auth'])
         self.assertFalse(root.exists())
 
     def test_launcher_is_reproducible_and_shell_valid(self):

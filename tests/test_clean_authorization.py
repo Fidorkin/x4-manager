@@ -1,4 +1,4 @@
-"""Verify the published launcher and noninteractive sudo authorization, without real sudo."""
+"""Verify the published launcher and automatic and interactive sudo authorization, without real sudo."""
 import base64
 import hashlib
 from pathlib import Path
@@ -14,36 +14,48 @@ from installer.online_update.build_bootstrap import build,launcher
 
 class CleanAuthorization(unittest.TestCase):
     def test_authentication_paths(self):
-        for factory,results,success in (
-            (True,[0],True),(True,[1,0],True),(True,[1,1],False),
-            (False,[1],False),(False,[0],True),
+        for profile,factory,terminal,results,success,expected in (
+            ('artillery-x4',True,True,[0],True,['cached']),
+            ('artillery-x4',True,True,[1,0],True,['cached','factory']),
+            ('artillery-x4',True,True,[1,1,0],True,['cached','factory','manual']),
+            ('artillery-x4',True,True,[1,1,1],False,['cached','factory','manual']),
+            ('artillery-x4',True,False,[1,1],False,['cached','factory']),
+            ('artillery-x4',False,True,[1,0],True,['cached','manual']),
+            (None,True,True,[1,0],True,['cached','manual']),
+            ('future-printer',True,True,[1,0],True,['cached','manual']),
+            (None,False,False,[1],False,['cached']),
+            (None,False,True,[0],True,['cached']),
         ):
-            with self.subTest(factory=factory,results=results):
+            with self.subTest(profile=profile,factory=factory,terminal=terminal,results=results):
                 calls=[]
                 pending=iter(results)
                 def sudo(command,**kwargs):
                     calls.append((command,kwargs))
                     return SimpleNamespace(returncode=next(pending))
+                params=(sudo,lambda:factory,lambda:terminal)
                 if success:
-                    initial_install.authorize(sudo,lambda:factory)
+                    initial_install.authorize(*params,factory_profile=profile)
                 else:
                     with self.assertRaisesRegex(PermissionError,'sudo_authorization_unavailable'):
-                        initial_install.authorize(sudo,lambda:factory)
-                self.assertEqual(len(calls),len(results))
-                command,options=calls[0]
-                self.assertEqual(command,['/usr/bin/sudo','-n','-v'])
-                self.assertEqual(options['stdin'],subprocess.DEVNULL)
-                for command,options in calls:
+                        initial_install.authorize(*params,factory_profile=profile)
+                self.assertEqual(len(calls),len(expected))
+                for (command,options),action in zip(calls,expected):
                     self.assertEqual(options['cwd'],'/')
+                    if action=='manual':
+                        self.assertEqual(command,['/usr/bin/sudo','-v'])
+                        self.assertEqual(options,{'cwd':'/','timeout':180})
+                        continue
                     self.assertEqual(options['timeout'],10)
                     self.assertEqual(options['stdout'],subprocess.DEVNULL)
                     self.assertEqual(options['stderr'],subprocess.DEVNULL)
-                if len(calls)==2:
-                    command,options=calls[1]
-                    self.assertEqual(command,['/usr/bin/sudo','-S','-p','','-v'])
-                    self.assertEqual(options['input'],b'makerbase\n')
-                    self.assertNotIn('stdin',options)
-                    self.assertNotIn('makerbase',command)
+                    if action=='cached':
+                        self.assertEqual(command,['/usr/bin/sudo','-n','-v'])
+                        self.assertEqual(options['stdin'],subprocess.DEVNULL)
+                    else:
+                        self.assertEqual(command,['/usr/bin/sudo','-S','-p','','-v'])
+                        self.assertEqual(options['input'],b'makerbase\n')
+                        self.assertNotIn('stdin',options)
+                        self.assertNotIn('makerbase',command)
 
     def test_timeout_does_not_prompt_or_retry(self):
         calls=[]
@@ -52,7 +64,7 @@ class CleanAuthorization(unittest.TestCase):
             if len(calls)==1:return SimpleNamespace(returncode=1)
             raise subprocess.TimeoutExpired(command,kwargs['timeout'])
         with self.assertRaisesRegex(PermissionError,'sudo_authorization_unavailable'):
-            initial_install.authorize(sudo,lambda:True)
+            initial_install.authorize(sudo,lambda:True,lambda:True,factory_profile='artillery-x4')
         self.assertEqual(len(calls),2)
 
     def test_published_launcher_verifies_embedded_bootstrap(self):

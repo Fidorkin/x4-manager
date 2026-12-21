@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.48.3-dev",
+    "date": "2026-12-21",
+    "notes": {
+      "ru": "Автоматическая авторизация заводского X4; при отказе — штатный запрос sudo только в PuTTY. Для будущих других профилей без заводской авторизации по умолчанию.",
+      "en": "Automatic factory X4 authorization; native sudo prompt only in PuTTY on rejection. Future printer profiles do not use the factory credential by default."
+    }
+  },
+  {
     "version": "0.48.2-dev",
     "date": "2026-12-21",
     "notes": {

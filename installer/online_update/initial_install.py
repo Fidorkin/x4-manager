@@ -23,21 +23,43 @@ def factory_account():
         return False
 
 
-def authorize(run=subprocess.run, is_factory_account=factory_account):
-    # No interactive sudo. The public factory default is supplied once,
-    # only for the authorized local factory account after verified preflight.
+def interactive_terminal():
+    """Only ask for private credentials in the caller's own PuTTY terminal."""
+    try:
+        fd=os.open('/dev/tty',os.O_RDWR|os.O_NOCTTY)
+        try:
+            return os.isatty(fd)
+        finally:
+            os.close(fd)
+    except OSError:
+        return False
+
+
+def authorize(run=subprocess.run, is_factory_account=factory_account,
+              has_terminal=interactive_terminal, *, factory_profile=None):
+    """Existing sudo, optional known factory default, then native sudo prompt.
+
+    Other printer profiles must explicitly opt in to their own known factory
+    authorization. No personal password is received by Python or stored.
+    """
     options=dict(cwd='/',stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=10)
     try:
         result=run(['/usr/bin/sudo','-n','-v'],stdin=subprocess.DEVNULL,**options)
         if not result.returncode:
             return
-        if is_factory_account():
+        if factory_profile=='artillery-x4' and is_factory_account():
             result=run(['/usr/bin/sudo','-S','-p','','-v'],input=b'makerbase\n',**options)
+            if not result.returncode:
+                return
+        if has_terminal():
+            # Inherit the actual terminal. sudo handles input without echo;
+            # never read, log or pipe a personal password through Manager.
+            result=run(['/usr/bin/sudo','-v'],cwd='/',timeout=180)
             if not result.returncode:
                 return
     except (OSError,subprocess.TimeoutExpired):
         pass
-    raise PermissionError('sudo_authorization_unavailable: automatic authorization failed; installation stopped')
+    raise PermissionError('sudo_authorization_unavailable: authorization failed; installation stopped')
 
 
 def run_candidate(candidate,root,mode,run=subprocess.run):
@@ -67,9 +89,12 @@ else:
     run([sys.executable,'-I','-B','-c',code,str(candidate),str(root),mode],check=True,cwd=str(candidate))
 
 
-def provision(candidate,root,catalog,inventory,guard,run=run_candidate,auth=authorize):
+def provision(candidate,root,catalog,inventory,guard,run=run_candidate,auth=None):
     """Do not grant privileges before verifying the complete candidate and printer."""
     check_now(guard);verify_factory(candidate,catalog,guard)
+    if auth is None:
+        # This provisioner is explicitly for the current X4 Pro/Plus kit.
+        auth=lambda:authorize(factory_profile='artillery-x4')
     if inventory.exists:
         if safe_path(root,'app/.split_runtime').read_text()!=MARKER:
             raise ValueError('unsupported_activation_layout')
