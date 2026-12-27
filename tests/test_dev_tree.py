@@ -83,6 +83,11 @@ assert b'emmc-delete' in js and b'data-emmc-tab="clean"' in html
                 self.assertEqual(item['history'][0]['date'],'2026-12-27' if code in ('equipment-emmc','system-rdp','settings-file-catalog') else '2026-12-20')
                 self.assertNotEqual(item['history'][0].get('dateKind'),'migration')
                 self.assertEqual(item['history'][-1]['date'],'2026-12-14')
+            elif code in ('system-klipper','system-fluidd'):
+                self.assertEqual(item['history'][0]['date'],'2026-12-27')
+                self.assertNotEqual(item['history'][0].get('dateKind'),'migration')
+                self.assertEqual(item['history'][-1]['dateKind'],'migration')
+                self.assertEqual(item['history'][-1]['date'],'2026-12-14')
             elif code=='settings-file-catalog':
                 self.assertEqual(item['history'][0]['date'],'2026-12-27' if code in ('equipment-emmc','system-rdp','settings-file-catalog') else '2026-12-20')
             elif code=='settings-update-recovery':
@@ -97,14 +102,15 @@ assert b'emmc-delete' in js and b'data-emmc-tab="clean"' in html
         subprocess.check_call(['node',str(Path(__file__).with_name('history.mjs')),str(js)])
 
     def test_history_migration(self):
-        original=r.read(self.src/'history.json')
+        historical=self.mods/'system/firmware/history.json'
+        original=r.read(historical)
         old=[{k:v for k,v in original[0].items() if k not in ('date','dateKind')}]
-        r.write(self.src/'history.json',old)
+        r.write(historical,old)
         custom=[dict(version='0.1.13-dev',notes={'ru':'Моя запись'})]
         r.write(self.mods/'system/linux/history.json',custom)
         dst=self.app.parent/'next'
         build(dst,self.app)
-        self.assertEqual(r.read(dst/'core/modules/system/klipper/history.json'),original)
+        self.assertEqual(r.read(dst/'core/modules/system/firmware/history.json'),original)
         self.assertEqual(r.read(dst/'core/modules/system/linux/history.json'),custom)
 
     def test_dependency_warnings(self):

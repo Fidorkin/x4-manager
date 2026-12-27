@@ -19,12 +19,14 @@ const document={...node(),documentElement:{lang:"ru"},body,createElement:node,
 runInNewContext(script,{document});
 const dialog=body.children[0];
 const content=(n=dialog)=>[n.textContent,...n.children.map(content)].join(" ");
-assert.equal(button.textContent,"v0.1.13-dev");
+assert.equal(button.textContent,"v0.1.14-dev");
 button.click({stopPropagation(){}});
 assert.ok(dialog.open);
 assert.match(content(),/Klipper · История версий/);
 assert.match(content(),/Дата переноса ·\s+2026-12-14/);
-assert.match(content(),/v0.1.13-dev · Текущая версия/);
+assert.match(content(),/v0.1.14-dev · Текущая версия/);
+assert.match(content(),/2026-12-27/);
+assert.match(content(),/v0.1.13-dev/);
 dialog.children[0].children[1].onclick();
 assert.equal(dialog.open,false);
 moduleButton.keydown({key:"Enter",preventDefault(){}});
