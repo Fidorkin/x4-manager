@@ -57,5 +57,7 @@
   "server_offline": "OFFLINE",
   "printer_busy": "Принтер занят",
   "installer_busy_or_unknown": "Установщик занят",
-  "installer_helper_unavailable": "Системный помощник недоступен"
+  "installer_helper_unavailable": "Системный помощник недоступен",
+  "download_bytes": "Скачивание",
+  "provision": "Настройка системы"
 }

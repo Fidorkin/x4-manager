@@ -14,31 +14,46 @@ runInNewContext(source.slice(source.indexOf("function savedOrder("),source.index
 const order=orderContext.readOrder;
 assert.equal(order("key",["first","second",id]).join(","),"second,first,"+id);
 function test(view,lang){
-  const element=()=>({children:[],setAttribute(k,v){this[k]=v},prepend(child){this.children.unshift(child)},replaceChildren(...kids){this.children=kids}});
-  const heading={textContent:"Klipper"},home=element(),controls=element();
-  const row={dataset:{orderId:id},querySelector:k=>k===".order-controls"?controls:controls.children[0]};
-  const card={dataset:row.dataset,querySelector:()=>heading,closest:()=>({dataset:{view}}),focus(){this.focused=true},scrollIntoView(){}};
-  const document={documentElement:{lang},querySelector:()=>home,querySelectorAll:()=>[card],createElement:element,getElementById:()=>({querySelectorAll:()=>[row]})};
-  const handlers={},location={hash:"#home"};
+  function node(kind){
+    return {kind,children:[],dataset:{},parentNode:null,setAttribute(k,v){this[k]=v},
+      append(...kids){for(const child of kids){child.remove();this.children.push(child);child.parentNode=this;}},
+      prepend(child){child.remove();this.children.unshift(child);child.parentNode=this;},
+      insertBefore(child,before){child.remove();const i=this.children.indexOf(before);this.children.splice(i<0?this.children.length:i,0,child);child.parentNode=this;},
+      remove(){if(!this.parentNode)return;const p=this.parentNode;p.children.splice(p.children.indexOf(this),1);this.parentNode=null;},
+      querySelector(k){return this.children.find(x=>k==="h2"?x.kind==="h2":k===".order-controls"?x.kind==="controls":k===".card-header"?x.kind==="header":x.className===k.slice(1))||this.children.map(x=>x.querySelector(k)).find(Boolean)||null;},
+      closest(k){return this.kind==="page"?this:this.parentNode?.closest(k);}
+    };
+  }
+  const heading=node("h2");heading.textContent="Klipper";
+  const homePage=node("page"),origin=node("page");homePage.dataset.view="home";origin.dataset.view=view;
+  const home=node("grid"),grid=node("grid");homePage.append(home);origin.append(grid);
+  const controls=node("controls"),row=node("row");row.dataset.orderId=id;row.append(controls);
+  const card=node("card"),header=node("header"),version=node("version");version.className="card-version";
+  card.dataset.orderId=id;header.append(heading,version);card.append(header);grid.append(card);
+  const document={documentElement:{lang},querySelector:k=>k.includes('home')?home:grid,querySelectorAll:()=>[card],createElement:node,getElementById:()=>({querySelectorAll:()=>[row]})};
+  const location={hash:"#settings"},window={addEventListener(){}};
   const localStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
-  runInNewContext(script,{document,location,localStorage,window:{addEventListener:(k,fn)=>handlers[k]=fn},MutationObserver:class{observe(){}}});
-  return {panel:home.children[0],star:controls.children[0],location,handlers,card};
+  runInNewContext(script,{document,location,localStorage,window,MutationObserver:class{observe(){}}});
+  return {home,grid,star:controls.children[0],window,card,header};
 }
 const first=test("system","ru");
-assert.ok(first.panel.hidden);
+assert.equal(first.star.title,"Добавить на Главная");
 first.star.onclick();
 assert.equal(first.star["aria-pressed"],"true");
-assert.equal(first.panel.children[0].textContent,"Избранное");
-assert.equal(first.panel.children[1].href,"#system");
+assert.equal(first.card.parentNode,first.grid);
+first.window.X4Favorites.sync(true);
+assert.equal(first.card.parentNode,first.home);
+assert.equal(first.grid.children.length,0);
+assert.equal(first.header.querySelector(".x4-star").title,"Убрать с Главная");
+first.window.X4Favorites.sync(false);
+assert.equal(first.card.parentNode,first.grid);
 const moved=test(process.argv[3],"de");
 assert.equal(moved.star.textContent,"★");
-assert.equal(moved.panel.children[0].textContent,"Favorites");
-moved.panel.children[1].onclick({preventDefault(){}});
-assert.equal(moved.location.hash,"#"+process.argv[3]);
-moved.handlers.hashchange();
-assert.ok(moved.card.focused);
-moved.star.onclick();
-assert.ok(moved.panel.hidden);
+moved.window.X4Favorites.sync(true);
+assert.equal(moved.card.parentNode,moved.home);
+assert.equal(moved.card.dataset.originView,process.argv[3]);
+moved.header.querySelector(".x4-star").onclick();
+assert.equal(moved.card.parentNode,moved.grid);
 assert.equal(store.get("x4-manager-collapsed-"+id),"true");
 const element=()=>({handlers:{},classList:{add(){}},getAttribute(k){return this[k]},setAttribute(k,v){this[k]=v},addEventListener(k,v){(this.handlers[k]??=[]).push(v)},click(){for(const fn of this.handlers.click||[])fn.call(this)}});
 const title=element(),body={},header={querySelector:k=>k==="h2"?title:null,appendChild(button){this.last=button}};

@@ -40,12 +40,15 @@ await remove.onclick();
 assert.equal(install.hidden,false);
 assert.deepEqual(calls.slice(-5),['rdp-check','rdp-install','rdp-check','rdp-remove','rdp-check']);
 responses.push({package:'absent',repositories:'legacy',can_install:false,can_repositories:true},{ok:true},{package:'absent',repositories:'archive',can_install:true,can_repositories:false});
-const repositories=section.children[0].children[5];
+
 const pending=check.onclick();
 assert.equal(check.disabled,true);
 assert.match(check.className,/busy/);
 await pending;
 assert.equal(check.disabled,false);
+const reason=section.children[1].children.find(node=>node.className==="rdp-repository-reason");
+assert.match(reason.textContent,/Сначала исправьте/);
+const repositories=reason.children[0];
 assert.equal(repositories.hidden,false);
 assert.equal(install.hidden,false);assert.equal(install.disabled,true);
 await repositories.onclick();
@@ -69,14 +72,14 @@ const phaseFetch=async(url,params)=>{
       if(reads===0)await new Promise(r=>releaseOperation=r);
       const msg=chunks[reads++];
       if(msg===undefined)return {done:true};
-      if(reads>1)received.push(phaseSection.children[0].children[6].textContent);
+      if(reads>1)received.push(phaseSection.children[0].children[5].textContent);
       return {value:new TextEncoder().encode(msg),done:false};
     },releaseLock(){}
   })}};
 };
 vm.runInNewContext(fs.readFileSync(new URL('../core/modules/system/rdp/client.js',import.meta.url),'utf8'),
   {make,section:phaseSection,card:{},id:'system-rdp',label:ru=>ru,fetch:phaseFetch,TextDecoder,x4StartProgress:()=>({step(){steps++},finish(){ends++}})});
-const [phaseCheck,,phaseInstall,,,,phaseStatus]=phaseSection.children[0].children;
+const [phaseCheck,,phaseInstall,,,phaseStatus]=phaseSection.children[0].children;
 await phaseCheck.onclick();
 const phasePending=phaseInstall.onclick();
 await new Promise(resolve=>setImmediate(resolve));

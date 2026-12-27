@@ -1,1 +1,8 @@
-{"id":"x4.extension.update-recovery","version":"0.1.0","core":"0.1.2-dev","schema":1,"fields":[],"local_only":true}
+{
+  "id": "x4.extension.update-recovery",
+  "version": "0.2.0",
+  "core": "0.1.2-dev",
+  "schema": 1,
+  "fields": [],
+  "local_only": true
+}

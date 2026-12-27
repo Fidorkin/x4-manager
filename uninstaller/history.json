@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.21.0-dev",
+    "date": "2026-12-27",
+    "notes": {
+      "ru": "Отдельный терминальный прогресс и время удаления.",
+      "en": "Independent terminal removal status and elapsed time."
+    }
+  },
+  {
     "version": "0.20.3-dev",
     "notes": {
       "ru": "Удаление учитывает новую и прежнюю структуру установщика.",

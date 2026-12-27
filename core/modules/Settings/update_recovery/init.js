@@ -3,6 +3,40 @@
   const body=document.querySelector("[data-update-recovery]");
   if(!body)return;
   const card=body.closest(".card"),check=card.querySelector("[data-update-check]");
+  const tabs=[...body.querySelectorAll("[data-update-tab]")];
+  const panels=[...body.querySelectorAll("[data-update-tab-panel]")];
+  let tab="update";
+  try{const saved=sessionStorage.getItem("x4-update-tab");if(tabs.some(b=>b.dataset.updateTab===saved))tab=saved;}catch{}
+  const tabLabels={update:["Обновление","Update"],modules:["Модули","Modules"],trash:["Корзина","Trash"],backups:["Резервные копии","Backups"],settings:["Настройки","Settings"]};
+  function showTab(next){
+    tab=next;
+    for(const button of tabs){
+      const on=button.dataset.updateTab===tab;
+      button.setAttribute("aria-selected",String(on));
+      button.tabIndex=on?0:-1;
+      button.textContent=tabLabels[button.dataset.updateTab][document.documentElement.lang==="ru"?0:1];
+    }
+    for(const panel of panels){
+      panel.hidden=panel.dataset.updateTabPanel!==tab;
+      for(const detail of panel.querySelectorAll(":scope > details.x4-components"))detail.open=!panel.hidden;
+    }
+    try{sessionStorage.setItem("x4-update-tab",tab)}catch{}
+  }
+  for(const [index,button] of tabs.entries()){
+    button.id="update-tab-"+button.dataset.updateTab;
+    const panel=panels.find(p=>p.dataset.updateTabPanel===button.dataset.updateTab);
+    panel.id="update-panel-"+button.dataset.updateTab;panel.setAttribute("aria-labelledby",button.id);
+    button.setAttribute("aria-controls",panel.id);
+    button.onclick=()=>showTab(button.dataset.updateTab);
+    button.onkeydown=event=>{
+      if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
+      event.preventDefault();
+      const next=event.key==="Home"?0:event.key==="End"?tabs.length-1:(index+(event.key==="ArrowLeft"?-1:1)+tabs.length)%tabs.length;
+      tabs[next].click();tabs[next].focus();
+    };
+  }
+  showTab(tab);
+  new MutationObserver(()=>showTab(tab)).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
   const t=k=>(locales[document.documentElement.lang]||locales.en)[k]||locales.en[k]||k;
   const actions=Object.fromEntries([...body.querySelectorAll("[data-update-action]")].map(b=>[b.dataset.updateAction,b]));
   const status=body.querySelector("[data-update-state]"),components=body.querySelector("[data-component-list]");

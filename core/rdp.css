@@ -1,3 +1,4 @@
 .card-header .card-title-toggle {cursor:pointer}
 .card-title-toggle:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
 .rdp-controls {display:flex;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:wrap}
+.rdp-repository-reason{display:flex;align-items:center;justify-content:flex-start;gap:.6rem;flex-wrap:wrap}

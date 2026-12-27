@@ -1,5 +1,6 @@
 ;(() => {
-  const panel=document.querySelector('[data-view="settings"]');
+  const panel=document.querySelector('[data-update-tab-panel="modules"]')||document.querySelector('[data-view="settings"]');
+  const trashPanel=document.querySelector('[data-update-tab-panel="trash"]');
   const box=document.createElement("details");
   box.className="x4-components";
   panel.append(box);
@@ -10,7 +11,12 @@
   feedback.setAttribute("role","status");
   const content=el("div","");
   box.append(summary,feedback,content);
-  const title=()=>summary.textContent=label("Модули, расширения и корзина","Modules, extensions and trash");
+  const trashBox=trashPanel?el("details",""):null,trashContent=trashBox?el("div",""):content,trashFeedback=trashBox?el("p",""):feedback;
+  if(trashBox){
+    trashBox.className="x4-components";trashFeedback.setAttribute("role","status");
+    trashBox.append(el("summary",""),trashFeedback,trashContent);trashPanel.append(trashBox);
+  }
+  const title=()=>summary.textContent=label("Модули и расширения","Modules and extensions");
   title();
   const hex=s=>Array.from(new TextEncoder().encode(s),x=>x.toString(16).padStart(2,"0")).join("");
   const dependencyLabels=/*dependency-labels*/null;
@@ -52,14 +58,15 @@
   async function render(){
     const generation=++renderGeneration;
     title();
-    if(!box.open)return;
+    if(!box.open&&!trashBox?.open)return;
     content.replaceChildren();
-    feedback.textContent="";
+    trashContent.replaceChildren();
+    feedback.textContent=trashFeedback.textContent="";
     try{
-      feedback.textContent=label("Загрузка списка компонентов…","Loading components…");
+      feedback.textContent=trashFeedback.textContent=label("Загрузка списка компонентов…","Loading components…");
       const {rows,factory,problems=[]}=await (await send("list")).json();
-      if(generation!==renderGeneration||!box.open)return;
-      feedback.textContent="";
+      if(generation!==renderGeneration||(!box.open&&!trashBox?.open))return;
+      feedback.textContent=trashFeedback.textContent="";
       if(problems.length){
         const t=messages();
         const section=el("section","");
@@ -126,6 +133,7 @@
         content.append(el("p",label("Выбирайте архивы из комплекта этой версии. Сначала установите модуль, затем добавьте расширения в нужный раздел.","Use archives from this kit. Install a module first, then add extensions to the desired section.")));
       }
       const modules=rows.filter(x=>x.kind==="module"&&!x.disabled);
+      if(trashBox&&!rows.some(row=>row.kind==="trash"))trashContent.append(el("p",label("Корзина пуста.","Trash is empty.")));
       for(const row of rows){
         const group=el("div","");
         group.append(el("strong",row.kind==="trash"?row.id:row.path));
@@ -146,7 +154,7 @@
         }
         const actions=el("div","");
         group.append(actions);
-        content.append(group);
+        (row.kind==="trash"?trashContent:content).append(group);
         const add=(action,ru,en,select)=>{
           const btn=el("button",label(ru,en));
           btn.type="button";
@@ -178,7 +186,7 @@
                 a.click();
                 setTimeout(()=>URL.revokeObjectURL(a.href),1000);
               }else reloadPanel();
-            }catch(err){feedback.textContent=err.message}
+            }catch(err){(row.kind==="trash"?trashFeedback:feedback).textContent=err.message}
             finally{progress?.finish();btn.disabled=false}
           }
           btn.onclick=()=>{
@@ -254,15 +262,15 @@
         add("purge","Удалить навсегда","Delete permanently");
       }
     }catch(err){
-      if(generation===renderGeneration&&box.open)feedback.textContent=err.message;
+      if(generation===renderGeneration&&(box.open||trashBox?.open))feedback.textContent=trashFeedback.textContent=err.message;
     }
   }
-  box.ontoggle=render;
+  box.ontoggle=()=>{if(box.open)render()};
+  if(trashBox)trashBox.ontoggle=()=>{if(trashBox.open)render()};
   try{
     if(sessionStorage.getItem("x4-open-components")==="1"){
       sessionStorage.removeItem("x4-open-components");
-      box.open=true;
-      requestAnimationFrame(()=>box.scrollIntoView({block:"start"}));
+      if(!trashPanel){box.open=true;requestAnimationFrame(()=>box.scrollIntoView({block:"start"}));}
     }
   }catch{}
   new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});

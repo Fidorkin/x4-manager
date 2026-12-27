@@ -61,3 +61,29 @@ class Service:
                     finally:conn.close()
             self.sleep(1)
         raise RuntimeError('manager_health_check_failed')
+
+
+def manager_url(root, addresses=local_addresses, connection=HTTPConnection):
+    """Return a LAN URL only if the installed release answers on the expected port."""
+    from installer.verification.local_inventory import safe_path, read_json
+    try:
+        info = read_json(safe_path(Path(root), 'installer/build_info.json'))
+        expected = {'manager_id':'x4-manager','installer_version':info['installer_version'],
+                    'version':info['core_version'],'api_version':info['api_version']}
+        for host in addresses():
+            conn = connection(host,8088,timeout=2)
+            try:
+                conn.request('GET','/api/system')
+                response = conn.getresponse()
+                raw = response.read(2097153)
+                if response.status == 200 and len(raw) <= 2097152:
+                    payload = json.loads(raw)
+                    if all(payload.get(k) == v for k,v in expected.items()):
+                        return 'http://{}:8088/'.format(host)
+            except (HTTPException,OSError,ValueError,TypeError,AttributeError):
+                pass
+            finally:
+                conn.close()
+    except (OSError,ValueError,KeyError,subprocess.SubprocessError):
+        pass
+    return None

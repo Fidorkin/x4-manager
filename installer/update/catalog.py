@@ -33,7 +33,7 @@ def online(app):
         raise CatalogError('server_disabled')
 
 
-def request(host,path,limit,token=None,redirect=False):
+def request(host,path,limit,token=None,redirect=False,guard=None):
     conn=http.client.HTTPSConnection(host,timeout=15)
     headers={'User-Agent':'X4-Manager/0.5','Accept-Encoding':'identity'}
     if token:
@@ -47,12 +47,23 @@ def request(host,path,limit,token=None,redirect=False):
             url=urlsplit(response.getheader('Location',''))
             if url.scheme!='https' or url.netloc not in ASSETS or not url.path.startswith('/'):
                 raise CatalogError('invalid_destination')
-            return request(url.netloc,url.path+('?'+url.query if url.query else ''),limit)
+            return request(url.netloc,url.path+('?'+url.query if url.query else ''),limit,guard=guard)
         if response.status==403 and token:
             raise CatalogError('developer_access_required')
         if response.status!=200:
             raise CatalogError('catalog_unavailable')
-        data=response.read(limit+1)
+        if guard:
+            data=bytearray()
+            while True:
+                guard()
+                block=response.read(min(65536,limit+1-len(data)))
+                if not block:break
+                data.extend(block)
+                if len(data)>limit:raise CatalogError('invalid_size')
+            guard()
+            data=bytes(data)
+        else:
+            data=response.read(limit+1)
         if len(data)>limit:
             raise CatalogError('invalid_size')
         return data
@@ -100,7 +111,7 @@ def load(app,mode):
         try:
             validate(row)
             status=row['status']
-        except (KeyError,TypeError) as err:
+        except (KeyError,TypeError,ValueError) as err:
             raise CatalogError('invalid_catalog') from err
         if status not in ('current','archived','test','development','blocked'):
             raise CatalogError('invalid_catalog')
@@ -189,7 +200,13 @@ def update(app,body,lock,progress=None):
     with download_workspace(app) as tmp:
         package=tmp/(uid+'-'+version+'.zip')
         if progress: progress('download')
-        data=request('github.com',validate(row),row['size'],redirect=True)
+        from installer.printer_safety.check_print_state import PrintMonitor
+        monitor=PrintMonitor(c.idle)
+        def guard():
+            online(app);monitor()
+        guard()
+        data=request('github.com',validate(row),row['size'],redirect=True,guard=guard)
+        guard()
         if progress: progress('verify')
         if len(data)!=row['size']:
             raise CatalogError('invalid_size')

@@ -151,13 +151,16 @@ def handle(handler,guard,lock):
             return handler._send_json(200,result)
         if command in user_backups.ACTIONS:
             return user_backups.handle(handler,APP,command,length,lock)
-        if command in ('release-mode','release-list','release-apply'):
+        if command in ('release-mode-status','release-mode','release-list','release-apply'):
             if not 0<length<=4096:
                 raise ValueError('Invalid request')
             body=json.loads(handler.rfile.read(length))
             if not isinstance(body,dict):
                 raise ValueError('Invalid request')
-            if command=='release-list':
+            if command=='release-mode-status':
+                if body:raise ValueError('Invalid request')
+                result={'mode':catalog.settings(APP)}
+            elif command=='release-list':
                 result=catalog.listing(APP)
             elif body.get('confirm') is not True:
                 raise ValueError('Confirmation required')

@@ -59,7 +59,7 @@ for(const pointerType of ["touch","mouse"]){
 }
 
 const preferences=new Map();
-const ctx={getPreference:key=>preferences.get(key),setPreference:(key,value)=>preferences.set(key,value)};
+const ctx={window:{},getPreference:key=>preferences.get(key),setPreference:(key,value)=>preferences.set(key,value)};
 runInNewContext(code,ctx);
 for (const key of ["x4-manager-card-order-system","x4-manager-module-order"]) {
   preferences.set(key,'["a","hidden","b","a",null]');

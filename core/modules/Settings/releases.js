@@ -1,5 +1,5 @@
 ;(() => {
- const panel=document.querySelector('[data-view="settings"]');
+ const panel=document.querySelector('[data-update-tab-panel="settings"]')||document.querySelector('[data-view="settings"]');
  const node=(type,value="")=>{const el=document.createElement(type);el.textContent=value;return el};
  const box=node("details"),summary=node("summary"),controls=node("div"),status=node("p"),rows=node("div");
  box.className="x4-components";
@@ -46,7 +46,7 @@
    finally{progress?.finish();progress=null;busy=false;render()}
  }
  function render(){
-   summary.textContent=tr("Режим работы и версии расширений","Mode and extension versions");
+   summary.textContent=tr("Режим работы","Operation mode");
    if(!box.open)return;
    controls.inert=rows.inert=busy;
    if(busy){
@@ -56,6 +56,7 @@
        manager_unreachable:tr("Не удалось связаться с менеджером.","Could not reach Manager."),
        catalog_unavailable:tr("Сервер каталога сейчас недоступен. Повторите проверку позже.","The catalog server is unavailable. Try checking again later."),
        invalid_response:tr("Менеджер вернул неожиданный ответ.","Manager returned an unexpected response."),
+       invalid_component:tr("Каталог версий несовместим с этой сборкой.","The version catalog is incompatible with this build."),
        invalid_catalog:tr("Сервер вернул некорректный каталог выпусков.","The server returned an invalid release catalog."),
        invalid_destination:tr("Адрес архива в каталоге не поддерживается.","The archive URL in the catalog is unsupported."),
        invalid_size:tr("Размер архива не соответствует каталогу или превышает ограничение.","The archive size does not match the catalog or exceeds the limit."),
@@ -78,7 +79,7 @@
      status.textContent=tr("Показан предыдущий список. Проверьте версии перед установкой.","Showing the previous list. Check versions before installing.");
    }else{
      status.textContent=catalog&&!catalog.data.items.length
-       ? tr("Для установленных расширений пока нет выпусков.","No releases for installed extensions yet.") : "";
+       ? tr("Других версий для установленных расширений нет.","No alternative versions for installed extensions.") : "";
    }
    if(mode===null){
      if(error){
@@ -104,12 +105,12 @@
        modeSaved=true;
      });
    };
-   const load=node("button",tr("Проверить версии","Check versions"));
+   const load=node("button",tr("Другие версии расширений","Other extension versions"));
    load.onclick=()=>run(async()=>{
      needsRefresh=true;
      const result=await call("release-list");
      mode=result.mode;
-     catalog={data:result,checkedAt:new Date()};
+     catalog={data:{...result,items:result.items.filter(item=>item.version!==item.installed&&item.status!=="current")},checkedAt:new Date()};
      needsRefresh=false;
    },load,tr("Загрузка каталога версий…","Loading release catalog…"));
    controls.replaceChildren(select,load);
@@ -167,7 +168,7 @@
  }
  function loadMode(button=null){
    return run(async()=>{
-     const state=await call("list");
+     const state=await call("release-mode-status");
      if(mode!==state.mode)catalog=null;
      mode=state.mode;
    },button,tr("Чтение режима работы…","Reading operation mode…"));

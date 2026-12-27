@@ -1,8 +1,8 @@
 {
   "title": "Manager settings",
   "favorites": "Favorites",
-  "favorite": "Add to favorites",
-  "unfavorite": "Remove from favorites",
+  "favorite": "Add to Home",
+  "unfavorite": "Remove from Home",
   "orderHelp": "Drag the nine dots with a mouse or finger. Hold near an edge to scroll. Use ↑ and ↓ on a keyboard.",
   "moduleImpact": "Cards in this module will become unavailable",
   "dependencyImpact": "Dependent cards will also stop working",

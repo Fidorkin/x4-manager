@@ -1,0 +1,6 @@
+.menu-editing .nav-module > .order-handle,
+.phone-layout.sidebar-collapsed.menu-editing .nav-module > .order-handle {display:none}
+.menu-editing .nav-module > .module-card-edit {flex:0 0 34px;border:0;background:transparent;box-shadow:none;margin-inline-start:auto}
+.menu-editing .nav-module > .module-card-edit:hover,
+.menu-editing .nav-module > .module-card-edit:focus-visible {color:var(--accent);background:transparent}
+.card-header > .x4-star {background:transparent;border:0;color:#ce8c00;font-size:1.35rem;cursor:pointer;padding:0 4px;line-height:1}

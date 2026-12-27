@@ -2,6 +2,7 @@
   var moduleOrderKey = "x4-manager-module-order";
   var cardOrderPrefix = "x4-manager-card-order-";
   var selectedOrderView = null;
+  var defaultCardOrder = {};
   var pinnedOrderIds = /*pinned-order*/{};
 
   function savedOrder(key) {
@@ -163,7 +164,18 @@
     return item;
   }
 
+  function orderedCardIds(view){
+    const current=cardIds(view),defaults=(defaultCardOrder[view]||[]).filter(id=>current.includes(id));
+    return readOrder(cardOrderPrefix + view, [...defaults,...current.filter(id=>!defaults.includes(id))]);
+  }
+
+  window.X4ArrangeCards = function(view){
+    applyCardOrder(view, orderedCardIds(view));
+  };
+
   function renderOrderSettings() {
+    window.X4Favorites?.sync((location.hash||"#home")==="#home" ||
+      location.hash==="#settings" && selectedOrderView==="home");
     var moduleList = document.getElementById("module-order-list");
     var modules = readOrder(moduleOrderKey, moduleIds());
     applyModuleOrder(modules);
@@ -190,7 +202,7 @@
 
     document.getElementById("module-card-editor-title").textContent = orderLabel(view);
     var cardList = document.getElementById("card-order-list");
-    var cards = readOrder(cardOrderPrefix + view, cardIds(view));
+    var cards = orderedCardIds(view);
     function saveOrder(next) {
       saveVisibleOrder(cardOrderPrefix + view, next);
       applyCardOrder(view, next);
@@ -352,7 +364,8 @@
 
   function initializeOrdering() {
     orderViews.forEach(function (view) {
-      applyCardOrder(view, readOrder(cardOrderPrefix + view, cardIds(view)));
+      defaultCardOrder[view]=cardIds(view);
+      applyCardOrder(view, orderedCardIds(view));
     });
     renderOrderSettings();
   }

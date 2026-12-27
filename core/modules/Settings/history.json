@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.18.0",
+    "date": "2026-12-27",
+    "notes": {
+      "ru": "Карточки главной, переход после настройки модуля и объединение управления.",
+      "en": "Live Home cards, return to configured module and consolidated management."
+    }
+  },
+  {
     "version": "0.17.0",
     "date": "2026-12-21",
     "notes": {

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.49.0-dev",
+    "date": "2026-12-27",
+    "notes": {
+      "ru": "Локальный прогресс PuTTY, выбор языка, подтверждённая ссылка сервера.",
+      "en": "Localized PuTTY progress, language selection and verified server URL."
+    }
+  },
+  {
     "version": "0.48.6-dev",
     "notes": {
       "ru": "Объединение установщика и обновления, отдельные каталоги данных, протокол 2.",

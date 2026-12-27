@@ -20,6 +20,10 @@ from installer.installation.candidate import extract, reuse
 from installer.verification.local_inventory import Inventory, plan, safe_path, staging_only
 from installer.downloader.transport import fetch_catalog, fetch_package, require_online, check_now
 from installer.state.operation_state import exclusive, State, atomic_json
+from installer.progress.events import emit, reporting
+from installer.progress.terminal import Terminal, choose_language, save_language
+from installer.progress.status import snapshot, follow
+from installer.system.service_control import manager_url
 
 WORKSPACE=Path('/home/mks/x4-manager')
 
@@ -47,6 +51,7 @@ def load_installer(catalog, inventory, work, online, guard, download=fetch_packa
         raise ValueError('newer_installer_present')
     target=work/'verified';target.mkdir()
     seed=None
+    emit('installer','x4.installer')
     check_now(guard);require_online(online)
     if inventory.matches(row,guard):
         reuse(row,inventory,target,guard)
@@ -56,7 +61,9 @@ def load_installer(catalog, inventory, work, online, guard, download=fetch_packa
         archives=base/work.name
         archives.mkdir(mode=0o700,exist_ok=False)
         seed=archives/'installer.zip'
+        emit('download','x4.installer')
         download(row,seed,online,guard)
+        emit('verify','x4.installer')
         extract(row,seed,target,guard)
     check_now(guard)
     return target,seed
@@ -86,7 +93,7 @@ def launch_worker(action,run=subprocess.run,helper=HELPER):
     if action not in ('update','recover'):raise ValueError('invalid_worker_action')
     run(['/usr/bin/sudo','-n',str(helper),'online-run-'+action],check=True,cwd='/',
         stdin=subprocess.DEVNULL,timeout=25)
-    print('X4 Manager: background installer operation accepted ('+action+')')
+
 
 
 def execute(root,action,destination=None,fetch=fetch_catalog,load=load_installer,
@@ -111,6 +118,7 @@ def execute(root,action,destination=None,fetch=fetch_catalog,load=load_installer
             require_online(online);guard(force=force)
         boundary.fresh=lambda:boundary(True)
         if action!='check':boundary.fresh()
+        emit('checking')
         catalog=fetch(online)
         inventory=Inventory(root);report=plan(catalog,inventory)
         if inventory.exists:
@@ -147,7 +155,7 @@ def execute(root,action,destination=None,fetch=fetch_catalog,load=load_installer
                 archives=root/'download'/work.name
                 if archives.is_dir() and not archives.is_symlink():shutil.rmtree(archives)
         if action=='prepare':print('Verified candidate: '+str(target))
-        else:print('X4 Manager: installation completed')
+
         return 0
 
 
@@ -159,7 +167,46 @@ def main(argv=None):
     if pwd.getpwuid(os.geteuid()).pw_name!='mks' or Path.home()!=WORKSPACE.parent:
         parser.error('Run as mks, not root')
     if (args.action=='prepare')!=(args.destination is not None):parser.error('Only prepare needs --destination')
-    return execute(WORKSPACE,args.action,args.destination)
+    # Keep check stdout machine-readable and prepare scriptable.
+    if args.action in ('check','prepare'):
+        return execute(WORKSPACE,args.action,args.destination)
+    language=choose_language(WORKSPACE)
+    terminal=Terminal(language)
+    os.environ['X4_TERMINAL_LANGUAGE']=language
+    save_language(WORKSPACE,language)
+    result=[]
+    def launch(action):
+        baseline,_=snapshot(WORKSPACE)
+        terminal.say('waiting',action)
+        launch_worker(action)
+        phase,error=follow(WORKSPACE,action,baseline,terminal)
+        result.append((phase,error))
+    try:
+        terminal.say('starting')
+        with reporting(terminal.report):
+            execute(WORKSPACE,args.action,args.destination,launch=launch)
+        phase,error=result[0] if result else ('completed','')
+        terminal.finish(phase,error)
+        if phase not in ('completed','up_to_date'):
+            terminal.say('log','journalctl -u x4-manager-online-update.service')
+            return 1
+        save_language(WORKSPACE,language)
+        url=manager_url(WORKSPACE)
+        if url:
+            print('X4 Manager '+url,flush=True)
+        else:
+            terminal.say('no_url')
+        return 0
+    except KeyboardInterrupt:
+        terminal.finish('unknown_status')
+        return 130
+    except Exception as error:
+        # File paths and command output may contain private information.
+        code=str(error)
+        if len(code)>80 or not code.replace('_','').isalnum():
+            code=type(error).__name__
+        terminal.finish('failed',code)
+        return 1
 
 
 if __name__=='__main__':raise SystemExit(main())

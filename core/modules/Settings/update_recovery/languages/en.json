@@ -57,5 +57,7 @@
   "server_offline": "OFFLINE",
   "printer_busy": "Printer busy",
   "installer_busy_or_unknown": "Installer busy",
-  "installer_helper_unavailable": "System helper unavailable"
+  "installer_helper_unavailable": "System helper unavailable",
+  "download_bytes": "Downloading",
+  "provision": "System setup"
 }

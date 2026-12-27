@@ -35,7 +35,7 @@ document.documentElement.lang="en";
 const en=onLanguage();
 reply(1);
 await en;
-assert.match(summary.textContent,/Modules, extensions and trash/);
+assert.match(summary.textContent,/Modules and extensions/);
 assert.equal(content.children.length,1);
 assert.equal(content.children[0].children[1].textContent,"Create module");
 reply(0);

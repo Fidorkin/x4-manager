@@ -80,13 +80,13 @@ assert b'emmc-delete' in js and b'data-emmc-tab="clean"' in html
         for code,item in r.scan(self.app)[1].items():
             self.assertEqual(item['history'][0]['version'],item['version'])
             if code in ('equipment-emmc','system-diagnostics','system-rdp','development-diagnostic-export'):
-                self.assertEqual(item['history'][0]['date'],'2026-12-20')
+                self.assertEqual(item['history'][0]['date'],'2026-12-27' if code in ('equipment-emmc','system-rdp','settings-file-catalog') else '2026-12-20')
                 self.assertNotEqual(item['history'][0].get('dateKind'),'migration')
                 self.assertEqual(item['history'][-1]['date'],'2026-12-14')
             elif code=='settings-file-catalog':
-                self.assertEqual(item['history'][0]['date'],'2026-12-20')
+                self.assertEqual(item['history'][0]['date'],'2026-12-27' if code in ('equipment-emmc','system-rdp','settings-file-catalog') else '2026-12-20')
             elif code=='settings-update-recovery':
-                self.assertEqual(item['history'][0]['date'],'2026-12-21')
+                self.assertEqual(item['history'][0]['date'],'2026-12-27')
                 self.assertNotEqual(item['history'][0].get('dateKind'),'migration')
             else:
                 self.assertEqual(item['history'][0]['dateKind'],'migration')

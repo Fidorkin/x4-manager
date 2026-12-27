@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.6-dev",
+    "date": "2026-12-27",
+    "notes": {
+      "ru": "Кнопка исправления репозиториев рядом с причиной.",
+      "en": "Repository repair button next to its reason."
+    }
+  },
+  {
     "version": "0.6.5-dev",
     "date": "2026-12-20",
     "notes": {

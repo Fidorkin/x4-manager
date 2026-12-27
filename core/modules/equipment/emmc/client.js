@@ -1,7 +1,7 @@
   function formatStorageBytes(value) {
     if (typeof value !== "number" || !isFinite(value) || value < 0) return "—";
-    return (value/1000000000).toLocaleString(activeLanguage === "ru" ? "ru-RU" : "en-US",
-      {minimumFractionDigits:2,maximumFractionDigits:2})+" GB";
+    return (value/1073741824).toLocaleString(activeLanguage === "ru" ? "ru-RU" : "en-US",
+      {minimumFractionDigits:1,maximumFractionDigits:1})+" GiB";
   }
   function updateRootStorage(storage) {
     lastRootFilesystem = storage;
@@ -32,7 +32,7 @@
       return value;
     };
     const btn=(name,fn)=>{const b=el("button",name,"secondary-button");b.type="button";b.onclick=fn;return b;};
-    const size=bytes=>bytes>=1e9?formatStorageBytes(bytes):new Intl.NumberFormat(activeLanguage==="ru"?"ru-RU":"en-US",{maximumFractionDigits:1}).format(bytes/1e6)+" MB";
+    const size=bytes=>bytes>=1e9?new Intl.NumberFormat(activeLanguage==="ru"?"ru-RU":"en-US",{maximumFractionDigits:2}).format(bytes/1e9)+" GB":new Intl.NumberFormat(activeLanguage==="ru"?"ru-RU":"en-US",{maximumFractionDigits:1}).format(bytes/1e6)+" MB";
     const statusText=status=>({
       unconfigured:label("Каталог очистки ещё не настроен.","Cleanup catalog not configured."),
       printer_or_os_unknown:label("Подтвердите модель принтера и поддерживаемый Debian.","Confirm the printer model and supported Debian."),

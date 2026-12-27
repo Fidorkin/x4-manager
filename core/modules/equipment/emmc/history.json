@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.10-dev",
+    "date": "2026-12-27",
+    "notes": {
+      "ru": "Шкала и двоичные единицы объёма файловой системы.",
+      "en": "Storage meter divider and binary filesystem units."
+    }
+  },
+  {
     "version": "0.2.9-dev",
     "date": "2026-12-20",
     "notes": {

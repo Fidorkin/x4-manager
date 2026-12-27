@@ -47,7 +47,7 @@ class Catalog(unittest.TestCase):
             mock.start()
             self.addCleanup(mock.stop)
 
-    def request(self,host,path,limit,token=None,redirect=False):
+    def request(self,host,path,limit,token=None,redirect=False,guard=None):
         if host==api.HOST:
             return json.dumps(dict(mode=path.split('=')[-1],revision=1,enabled=True,items=[self.row])).encode()
         self.assertEqual(host,'github.com')

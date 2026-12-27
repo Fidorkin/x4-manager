@@ -4,6 +4,14 @@
     <button class="secondary-button update-check" type="button" data-update-check disabled>Проверить обновления</button>
   </div>
   <div class="card-body update-recovery-body" data-update-recovery>
+    <nav class="update-tabs" role="tablist" aria-label="Обновление и восстановление">
+      <button type="button" role="tab" data-update-tab="update" aria-selected="true">Обновление</button>
+      <button type="button" role="tab" data-update-tab="modules" aria-selected="false">Модули</button>
+      <button type="button" role="tab" data-update-tab="trash" aria-selected="false">Корзина</button>
+      <button type="button" role="tab" data-update-tab="backups" aria-selected="false">Резервные копии</button>
+      <button type="button" role="tab" data-update-tab="settings" aria-selected="false">Настройки</button>
+    </nav>
+    <div data-update-tab-panel="update" role="tabpanel">
     <dl class="update-info">
       <dt data-label="lastCheck"></dt><dd data-value="lastCheck">—</dd>
       <dt data-label="installed"></dt><dd data-value="installed">—</dd>
@@ -19,5 +27,10 @@
     </div>
     <details class="update-details" data-update-components><summary data-label="components"></summary><div data-component-list></div></details>
     <details class="update-details" data-update-logs><summary data-label="logs"></summary><div data-log-list></div></details>
+    </div>
+    <div data-update-tab-panel="modules" role="tabpanel" hidden></div>
+    <div data-update-tab-panel="trash" role="tabpanel" hidden></div>
+    <div data-update-tab-panel="backups" role="tabpanel" hidden></div>
+    <div data-update-tab-panel="settings" role="tabpanel" hidden></div>
   </div>
 </article>

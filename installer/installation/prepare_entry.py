@@ -1,5 +1,6 @@
 """Execute only the verified installer snapshot selected by the bootstrap/worker."""
 from pathlib import Path
+import os
 import shutil
 import sys
 
@@ -15,6 +16,8 @@ from installer.installation.initial_install import provision
 from installer.recovery.activation import activate
 from installer.system.service_control import Service
 from installer.backup.backup_rotation import rotate
+from installer.progress.events import reporting
+from installer.progress.terminal import Terminal
 
 
 def main():
@@ -25,22 +28,29 @@ def main():
     catalog=m.parse(metadata.read_bytes());inventory=Inventory(root)
     online=lambda:server_online(root)
     monitor=PrintMonitor();state=State(root) if inventory.exists else None
+    language=os.environ.get('X4_TERMINAL_LANGUAGE')
+    terminal=Terminal(language) if action=='install' and language in ('en','ru') else None
     def guard(force=False):
         require_online(online);monitor(force=force)
+        if terminal:terminal.heartbeat()
     guard.fresh=lambda:guard(True)
+    if terminal:guard.pulse=terminal.pulse
     def download(row,path,online,guard):
         if row['id']=='x4.installer' and seed:
             guard(force=True);shutil.copyfile(str(seed),str(path));return path
         return fetch_package(row,path,online,guard)
-    def progress(phase,component=None):
-        if state:state.update(action,phase,component)
+    def progress(phase,component=None,done=None,total=None):
+        if state:state.update(action,phase,component,done,total)
+        if terminal:terminal.report(phase,component,done,total)
     try:
         guard.fresh()
-        assemble(catalog,inventory,destination,online,guard,download,progress,download_dir=root/'download')
+        with reporting(progress):
+            assemble(catalog,inventory,destination,online,guard,download,progress,download_dir=root/'download')
         progress('prepared')
         if action=='install':
             # This action is only issued by the independent PuTTY bootstrap.
             # No privileged provisioning is exposed through API/worker actions.
+            progress("provision")
             provision(destination,root,catalog,inventory,guard)
             if inventory.exists:
                 guard.fresh()

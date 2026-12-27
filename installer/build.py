@@ -19,7 +19,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.48.6-dev'
+VERSION = '0.49.0-dev'
 
 
 def unpack(raw):
@@ -187,7 +187,7 @@ def build(dest,previous=None,include_online_engine=True):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.24.6-dev',api_version='0.31.4-dev',
+        info.update(installer_version=VERSION, core_version='0.25.0-dev',api_version='0.31.5-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
@@ -216,6 +216,7 @@ def build(dest,previous=None,include_online_engine=True):
         page_source=page_source.replace('</div>\n          <article class="module-card-editor"', '<!--module:settings--></div>\n          <article class="module-card-editor"',1)
         if "<!--module:settings-->" not in page_source:
             raise ValueError("Missing Settings catalog anchor")
+        page_source=re.sub(r'<article class="card"><div class="card-header"><div><h2 data-i18n="theme">.*?</article>', '', page_source, count=1, flags=re.S)
         page.write_text(page_source)
         shell = core / 'web/app.js'
         js = re.sub('var translations = .*;', 'var translations = /*core-labels*/;',shell.read_text(),count=1)
@@ -307,7 +308,16 @@ def build(dest,previous=None,include_online_engine=True):
         replace_once('setConnection(false);\n      });','setConnection(false);\n      }).finally(()=>task?.finish());')
         replace_once('window.setInterval(refreshSystem, 30000);','window.setInterval(()=>refreshSystem(false), 30000);')
         js=js.replace('!state.catalog[id] && !id.startsWith("local-")','!state.catalog[id] && !id.startsWith("local-") && selected.local_only!==true')
-        shell.write_text((ROOT/'core/global_progress/global_progress.js').read_text()+'\n'+(ROOT/'core/operation_ui.js').read_text()+'\n'+js+'\n'+(ROOT / 'core/history.js').read_text()+(core / 'modules/Settings/preferences.js').read_text()+(core / 'modules/Settings/components.js').read_text()+(core / 'modules/Settings/releases.js').read_text()+(core / 'modules/Settings/user_backups.js').read_text()+'\n'+(ROOT/'core/printer_selection.js').read_text()+'\n/*standalone-extensions*/')
+        js=js.replace('document.getElementById("settings-theme-button").addEventListener', 'document.getElementById("settings-theme-button")?.addEventListener')
+        js=js.replace("var edit = document.querySelector('.module-card-edit[aria-expanded=\"true\"]');", 'var destination = selectedOrderView;')
+        js=js.replace('if (shell.classList.contains("phone-layout")) document.getElementById("menu-button").focus();\n    else edit?.focus();', 'if(destination) location.hash="#"+destination;')
+        js=js.replace('cards.get(key)?.closest("[data-view]")?.dataset.view!==item.module', '(cards.get(key)?.dataset.originView||cards.get(key)?.closest("[data-view]")?.dataset.view)!==item.module')
+        if include_online_engine:
+            start=js.index('      controls.replaceChildren(make("h2",label("Расширения"')
+            end=js.index('    }catch{',start)
+            js=js[:start]+js[end:]
+            js=js.replace('settings.append(controls);','')
+        shell.write_text((ROOT/'core/global_progress/global_progress.js').read_text()+'\n'+(ROOT/'core/operation_ui.js').read_text()+'\n'+js+'\n'+(ROOT / 'core/history.js').read_text()+(core / 'modules/Settings/preferences.js').read_text()+(core / 'modules/Settings/favorites.js').read_text()+(core / 'modules/Settings/components.js').read_text()+(core / 'modules/Settings/releases.js').read_text()+(core / 'modules/Settings/user_backups.js').read_text()+'\n'+(ROOT/'core/printer_selection.js').read_text()+'\n/*standalone-extensions*/')
         css = core / 'web/app.css'
         style=css.read_text()
         style=style.replace('.sidebar-bottom .language-divider { margin: 8px 2px; }',
@@ -316,7 +326,7 @@ def build(dest,previous=None,include_online_engine=True):
                             '.sidebar-bottom {flex-shrink:0}\n'
                             '.sidebar-uninstall {margin-top:auto;flex-shrink:0}\n'
                             '.sidebar-uninstall .manager-uninstall {cursor:pointer;justify-content:center;text-align:center;width:fit-content;max-width:100%;margin-inline:auto}')
-        css.write_text(style+'\n'+(core/'modules/Settings/components.css').read_text()+'\n'+(ROOT/'core/server_mode.css').read_text()+'\n'+(ROOT/'core/printer_selection.css').read_text()+'\n'+(ROOT/'core/rdp.css').read_text()+'\n'+(ROOT/'core/uninstall_dialog.css').read_text()+'\n'+(ROOT/'core/operation_ui.css').read_text()+'\n'+(ROOT/'core/css/global_progress.css').read_text())
+        css.write_text(style+'\n'+(core/'modules/Settings/components.css').read_text()+'\n'+(ROOT/'core/server_mode.css').read_text()+'\n'+(ROOT/'core/printer_selection.css').read_text()+'\n'+(ROOT/'core/rdp.css').read_text()+'\n'+(ROOT/'core/uninstall_dialog.css').read_text()+'\n'+(ROOT/'core/operation_ui.css').read_text()+'\n'+(ROOT/'core/css/global_progress.css').read_text()+'\n'+(ROOT/'core/css/settings_layout.css').read_text())
         server = core / 'api_server.py'
         api = server.read_text().replace('256 * 1024','2 * 1024 * 1024').replace('import manager_cards','import manager_cards\nfrom component_controls import controls\nfrom printer_profiles import printer_selection\nfrom file_catalog import file_catalog\nimport threading')
         api = api.replace('    def do_POST(self):','''    def do_POST(self):

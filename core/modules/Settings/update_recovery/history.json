@@ -1,1 +1,18 @@
-[{"version":"0.1.0","date":"2026-12-21","notes":{"ru":"Добавлено управление независимым установщиком: проверка версий, целостность, обновление и восстановление.","en":"Added independent installer controls: version check, integrity, update and recovery."}}]
+[
+  {
+    "version": "0.2.0",
+    "date": "2026-12-27",
+    "notes": {
+      "ru": "Управление модулями, корзиной, копиями и настройками в одной карточке.",
+      "en": "Modules, trash, backups and settings in one card."
+    }
+  },
+  {
+    "version": "0.1.0",
+    "date": "2026-12-21",
+    "notes": {
+      "ru": "Добавлено управление независимым установщиком: проверка версий, целостность, обновление и восстановление.",
+      "en": "Added independent installer controls: version check, integrity, update and recovery."
+    }
+  }
+]

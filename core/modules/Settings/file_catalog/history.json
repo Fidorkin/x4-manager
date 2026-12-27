@@ -1,3 +1,18 @@
 [
-  {"version":"0.1.0","date":"2026-12-20","notes":{"ru":"Добавлено дерево реальных файлов и папок X4 Manager с описаниями. Только просмотр.","en":"Added a read-only tree of installed X4 Manager files and directories with descriptions."}}
+  {
+    "version": "0.1.1",
+    "date": "2026-12-27",
+    "notes": {
+      "ru": "Увеличены отступы вложенных папок.",
+      "en": "Increase nested folder indentation."
+    }
+  },
+  {
+    "version": "0.1.0",
+    "date": "2026-12-20",
+    "notes": {
+      "ru": "Добавлено дерево реальных файлов и папок X4 Manager с описаниями. Только просмотр.",
+      "en": "Added a read-only tree of installed X4 Manager files and directories with descriptions."
+    }
+  }
 ]

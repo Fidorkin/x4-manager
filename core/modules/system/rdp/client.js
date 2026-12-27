@@ -36,7 +36,7 @@
             start_service:label("Запуск службы XRDP…","Starting XRDP service…"),
             verify:label("Проверка результата…","Verifying result…")
           };
-          controls.append(check,fix,install,onlineHint,remove,repositories,stage);
+          controls.append(check,fix,install,onlineHint,remove,stage);
           section.replaceChildren(controls,result);
           const render=()=>{
             check.disabled=rdp.busy;
@@ -76,7 +76,14 @@
               busy_or_unavailable:label("Принтер занят или состояние печати не подтверждено.","Printer busy or print state unknown."),
               repository_format:label("Неизвестный формат настроек APT. Автоматическое исправление недоступно.","Unsupported APT configuration. Automatic repair unavailable."),
               repositories:label("Сначала исправьте репозитории Debian 10.","Repair Debian 10 repositories first.")};
-            if(data.blocked_reason&&reasons[data.blocked_reason])result.append(make("p",reasons[data.blocked_reason]));
+            if(data.blocked_reason&&reasons[data.blocked_reason]){
+              const reason=make("p",reasons[data.blocked_reason]);
+              if(data.can_repositories===true){reason.className="rdp-repository-reason";reason.append(repositories);}
+              result.append(reason);
+            }else if(data.can_repositories===true){
+              const reason=make("p",label("Сначала исправьте репозитории Debian 10.","Repair Debian 10 repositories first."));
+              reason.className="rdp-repository-reason";reason.append(repositories);result.append(reason);
+            }
             if(data.package==="absent"){
               if(!data.can_install&&!data.blocked_reason){
                 const why=data.port_listening===true?

@@ -14,6 +14,7 @@ from installer.state.operation_state import State,exclusive,atomic_json
 from installer.downloader.transport import fetch_catalog,require_online,Offline
 from installer.recovery.activation import JOURNAL,recover
 from installer.system.service_control import Service
+from installer.progress.events import reporting
 
 ACTIONS=('check','verify','update','repair','recover')
 
@@ -78,7 +79,8 @@ def execute(root,action,fetch=fetch_catalog,monitor=PrintMonitor,service_factory
                 progress('installer')
                 candidate=base/('candidate-'+work.name[len('.online-worker-'):])
                 try:
-                    verified,seed=load(catalog,inventory,work,online,boundary)
+                    with reporting(progress):
+                        verified,seed=load(catalog,inventory,work,online,boundary)
                     metadata=work/'catalog.json';atomic_json(metadata,catalog)
                     invoke([sys.executable,'-I','-B','-c',
                         'import sys; sys.path.insert(0,sys.argv.pop(1)); from installer.installation.prepare_entry import main; main()',

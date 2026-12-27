@@ -21,7 +21,7 @@
       },
       "id": "x4.adapter",
       "requires": {
-        "x4.core": "0.24.5-dev"
+        "x4.core": "0.24.6-dev"
       },
       "root": "adapter",
       "sha256": "66c888595082743c0f47f80dcd6d7fdc81c80bbb4a250c62c3e7738fbc48a3a8",
@@ -52,7 +52,7 @@
         "emmc/policy/emmc_trust.py": "2fe0915f3ac9939740f26e943b96bf1e8b693b1a504d33c12029d569e0d963ed",
         "file_catalog/__init__.py": "62b634a5b224f8d301af29a1f3969d9198174d18a3f8abc3d4fa6fcf0efbae08",
         "file_catalog/file_catalog.py": "2f54173948a1e95afec2027f4283dc98f4a6f80174cc39cae5b7133e13f2f3d3",
-        "file_catalog/file_catalog_descriptions.json": "62127670022411b250dd83151a5bb7d930b4db2ec183cd66911574d676dde379",
+        "file_catalog/file_catalog_descriptions.json": "4d0d1f9a2e7e2d93fab832cb10a58f707442194dd5cd1f6a548fb5620192b5a9",
         "http_server/__init__.py": "67a328fd58aa04202a0d242167654e412873a6ad1f0109eb137aec68bf191ac5",
         "http_server/routes.py": "c4b3e3b72f255ee0b7cff43c6a5b420c6474ff883fc017e492f4ce1917e0f365",
         "operations/__init__.py": "421794bb98abfaae96075a17bc0e0af05e93af21e7da0d8bc1a72d2c452c4814",
@@ -74,17 +74,17 @@
         "start_HTTP_server.py": "ffa9d2a801102fe2ebe0614ee8372e074f51079738ae800597c74b14e46f0c9d",
         "update_recovery/__init__.py": "b43cd4adb544b96148545b95bee5fb0aa372e3b798828e2ec53a664b6cff46ba",
         "update_recovery/online_print_state.py": "f690e08071c982847bd8ed91a91ef8feadcbbbb51f0a9327c52a7c7f2a78ff69",
-        "update_recovery/online_updates.py": "43eaed219111a1a48be66262918857c82bee957a9d5b2e96dba5b677a19349fc"
+        "update_recovery/online_updates.py": "04ea6faf7e8a8d5c7aaa3c671323d870f6e7806a5c4b624c3533bb166e282aba"
       },
       "id": "x4.api",
       "requires": {
-        "x4.core": "0.24.5-dev"
+        "x4.core": "0.24.6-dev"
       },
       "root": "api",
-      "sha256": "df073103523d0c7b89f062c22ef916b3d123136744b6d552f7b7eedd51ca96d9",
-      "size": 66145,
-      "unpacked_size": 186534,
-      "version": "0.31.3-dev"
+      "sha256": "7321896c4c26034ff6807341aeea003a648f70ab4435a0ea54f5b9e3a1499be8",
+      "size": 66722,
+      "unpacked_size": 189987,
+      "version": "0.31.4-dev"
     },
     {
       "files": {
@@ -101,14 +101,14 @@
         "core/nginx_activation.py": "e26e0f8fbdd84dc79678a06c7bf427b82f64fdd5cd7b24051f80d9d016abd868",
         "core/nginx_preflight.py": "a96c871668d0a53dbdc675e387904f89ef1fa7336bbd3091e0b9d0d4953db181",
         "core/online_manager_cards_seed.json": "2d43c899fe13315030b8c2192be52c1e2793b8a98896dd059d69a0dc2bc63a43",
-        "core/portable.py": "434178108a6ca86e528acea0ee9130419146c35387244084fe0b08ef3b9ca343",
+        "core/portable.py": "fa75437987a79ddc91f58c0975a335d3c66377d6812728e5abdd5f94431a520b",
         "core/printer_data_files.json": "b7a34168a1d0ad842f14cd433ac5cb649a5e3ca20fe263bc13300487b3f4cee5",
         "core/printer_stack_recovery.py": "0e6145aa82f0deb5079135c5f815d86025a4faafc077d39f8306f4ccbd857e2e",
         "core/render_interface.py": "373fd9c962d8f3e89645cf3912dc69477fa1ee594bf61ef25a6818a18e355162",
-        "core/runtime_files.json": "202b26a64aad1b4f6c4c2695b90355497824f7c08842b570e72c014175091aea",
-        "core/runtime_paths.py": "c4c84aa694f3d78b99722fcbce46ab590eff331ddfe70f95c2e3e9a09959a71f",
+        "core/runtime_files.json": "ce101b921030e5c007387e2bfd70db5decc1381a0dd3068e00586e804eb33526",
+        "core/runtime_paths.py": "6544680a80fe112da5361ecd4e11109dcc2fd35da89c5564a2ade97a6307b72c",
         "core/service_activation.py": "492e124a00c805336af423554c2e7b0aae826bd5c683781118a0eaf9118b85d1",
-        "core/service_files.json": "f73c848bc7d14988ae914f15e6a7d2b8c47ede1f80ddfe3ee31e2375c4f55d34",
+        "core/service_files.json": "dc34c741150ea37f424e4750cfb4415a0b450d7dd36442395f7e17f8016a548a",
         "core/service_unit.py": "4a12089bc3aeaf931d4a7f3322fcdc3896f30c3cb7d9d7df5c11315a3b897385",
         "core/systemd/x4-manager.service": "591ea2e4365eacf5e8e00fb0b693c705ce7748c397e6543babb0db2b3d8767fd",
         "core/web/app.css": "e01dbf11b9aef6e6be85b97e3b4b696ded809ccc4f03760ab1e1d3478f3d5140",
@@ -118,10 +118,10 @@
       "id": "x4.core",
       "requires": {},
       "root": "core",
-      "sha256": "15b320f3ad3c70e09c20346ca03304f86838c1b034f3e72c736c705a188b68c2",
-      "size": 105702,
-      "unpacked_size": 356064,
-      "version": "0.24.5-dev"
+      "sha256": "e8142e13a07a73722e3ca809be0062351d316140bba8b8e5353a18f6211a0161",
+      "size": 105579,
+      "unpacked_size": 356993,
+      "version": "0.24.6-dev"
     },
     {
       "files": {
@@ -135,7 +135,7 @@
       },
       "id": "x4.extension.diagnostic-export",
       "requires": {
-        "x4.core": "0.24.5-dev",
+        "x4.core": "0.24.6-dev",
         "x4.module.development": "0.1.1"
       },
       "root": "core/modules/development/diagnostic_export",
@@ -156,7 +156,7 @@
       },
       "id": "x4.extension.diagnostics",
       "requires": {
-        "x4.core": "0.24.5-dev",
+        "x4.core": "0.24.6-dev",
         "x4.module.system": "0.1.2"
       },
       "root": "core/modules/system/diagnostics",
@@ -178,7 +178,7 @@
       },
       "id": "x4.extension.emmc",
       "requires": {
-        "x4.core": "0.24.5-dev",
+        "x4.core": "0.24.6-dev",
         "x4.module.equipment": "0.1.3"
       },
       "root": "core/modules/equipment/emmc",
@@ -199,7 +199,7 @@
       },
       "id": "x4.extension.file-catalog",
       "requires": {
-        "x4.core": "0.24.5-dev",
+        "x4.core": "0.24.6-dev",
         "x4.module.settings": "0.17.0"
       },
       "root": "core/modules/Settings/file_catalog",
@@ -219,7 +219,7 @@
       },
       "id": "x4.extension.firmware",
       "requires": {
-        "x4.core": "0.24.5-dev",
+        "x4.core": "0.24.6-dev",
         "x4.module.system": "0.1.2"
       },
       "root": "core/modules/system/firmware",
@@ -239,7 +239,7 @@
       },
       "id": "x4.extension.fluidd",
       "requires": {
-        "x4.core": "0.24.5-dev",
+        "x4.core": "0.24.6-dev",
         "x4.module.system": "0.1.2"
       },
       "root": "core/modules/system/fluidd",
@@ -259,7 +259,7 @@
       },
       "id": "x4.extension.klipper",
       "requires": {
-        "x4.core": "0.24.5-dev",
+        "x4.core": "0.24.6-dev",
         "x4.module.system": "0.1.2"
       },
       "root": "core/modules/system/klipper",
@@ -280,7 +280,7 @@
       },
       "id": "x4.extension.linux",
       "requires": {
-        "x4.core": "0.24.5-dev",
+        "x4.core": "0.24.6-dev",
         "x4.module.system": "0.1.2"
       },
       "root": "core/modules/system/linux",
@@ -301,7 +301,7 @@
       },
       "id": "x4.extension.printer",
       "requires": {
-        "x4.core": "0.24.5-dev",
+        "x4.core": "0.24.6-dev",
         "x4.module.home": "0.1.2"
       },
       "root": "core/modules/Home/printer",
@@ -322,7 +322,7 @@
       },
       "id": "x4.extension.python",
       "requires": {
-        "x4.core": "0.24.5-dev",
+        "x4.core": "0.24.6-dev",
         "x4.module.system": "0.1.2"
       },
       "root": "core/modules/system/python",
@@ -342,7 +342,7 @@
       },
       "id": "x4.extension.rdp",
       "requires": {
-        "x4.core": "0.24.5-dev",
+        "x4.core": "0.24.6-dev",
         "x4.module.system": "0.1.2"
       },
       "root": "core/modules/system/rdp",
@@ -362,7 +362,7 @@
       },
       "id": "x4.extension.screen",
       "requires": {
-        "x4.core": "0.24.5-dev",
+        "x4.core": "0.24.6-dev",
         "x4.module.equipment": "0.1.3"
       },
       "root": "core/modules/equipment/screen",
@@ -382,7 +382,7 @@
       },
       "id": "x4.extension.sensors",
       "requires": {
-        "x4.core": "0.24.5-dev",
+        "x4.core": "0.24.6-dev",
         "x4.module.equipment": "0.1.3"
       },
       "root": "core/modules/equipment/sensors",
@@ -403,7 +403,7 @@
       },
       "id": "x4.extension.update-recovery",
       "requires": {
-        "x4.core": "0.24.5-dev",
+        "x4.core": "0.24.6-dev",
         "x4.module.settings": "0.17.0"
       },
       "root": "core/modules/Settings/update_recovery",
@@ -414,74 +414,91 @@
     },
     {
       "files": {
-        "activate.py": "320f2af04343c1cf033eec3b9fe8dd8b2d68d2b55d2d44f179863bf2b2c56318",
-        "build_info.json": "65e777005c9ec763c5213661e649b4138803fe9556252addadf50c1bb29a91ba",
-        "bundle_validator.py": "e75eeb29b9b6cbe39bd4e54ec2f267ae0452406580c7d6ea3add0bae5deea416",
-        "check_print_state.py": "f690e08071c982847bd8ed91a91ef8feadcbbbb51f0a9327c52a7c7f2a78ff69",
-        "clean.py": "8c39efa2e5bfdcdc3e558835b4ef2160c4ca6287b97dc3cbea6d42b56cf78e57",
-        "compatibility.py": "77f8725a3fff722adf9e4f143aed5dc00a53ed8b69aefa85a4d645ea4407b5a7",
-        "compatibility_matrix.json": "7a55ce3549d44c94ee12b708cbeccfd6b9363c9b2f56b0a35a4025367df04a16",
+        "activate.py": "fbb2d078c891e64f283edc1007403009859f7abb1aa3b7750447f2050252f6d1",
+        "backup/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "backup/backup_rotation.py": "8cbe7fafa6bad4a6624dcf4cbbcbb3ace3478c598ed26465512fecf5c767c9f5",
+        "backup/user_backup.py": "8173568811dae299e9fd79e7da5a63d5cb6a0bfe357acf085c6c086050df6422",
+        "backup/user_restore.py": "14224034d99ee7da59294aec2c4f9cb8136f2c854aa674801c3f8847889d1298",
+        "bootstrap/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bootstrap/bootstrap_entry.py": "bf288664fbca7281239a5fa879881a904bb035116bebb7040f2f163fbd73aef0",
+        "build_info.json": "18181585958c4a86a3b4723536d9f34f9cbc8eb1b898c44c59c9e42b6a5e5aaa",
+        "clean.py": "22f62dd05d8ca80caa783525914f4bc204b1aabfcbdcb668b852bf1af7ccde2f",
+        "downloader/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "downloader/transport.py": "339dadcd95f3cd9cf54a80643fd43f029fb3bba8900d9fb6dd2cfba2348f68d7",
         "factory.json": "061d1ceada97a527f83a4cc253a0ebda2dfa85c28e13b378ca15bb1ab7bcd9fb",
-        "history.json": "a96d86f2eff4514d2db56eca09d03f2e5152983932124d37105dd782b0faa2ce",
-        "install_preflight.py": "333070d3e28b1dbc1da1d4fe46978a1099afe4440f8f434114879df7fd76ba42",
-        "installer.json": "3a6639a21fc7525f888fd9b6c2838e5203b35e649bee11ec2da2db69fe300957",
-        "installer_cli.py": "fb55b5a9515bb0446da427fbe72ef740bb93964c12c03388b4fa06f10bc4aa72",
-        "installer_decision.py": "e72a9fca58e21b61b7d68933d7161ff834524ddbd4378410a4108ba5f9f53cb0",
-        "installer_lifecycle.py": "67c59d3298de7455f5a8ba7f742e5b77ec3f7ff4f13972a9ecbabd07d2574fe1",
-        "installer_plan.py": "d540e66a28d8cf0a90a7476a08a07f14f01a2fed5d8ad3c2df5a029427cdc0db",
-        "kit_paths.py": "4530715b6760502e73319c1575c4f06f219a5a4eec6b538908590f8a3e37a82f",
-        "languages/en.json": "ec30cce41604058486b7643ab4dccf0c7d51fed1ddb5af6bece9651b84d88823",
-        "languages/ru.json": "908618ab4250cabbd41b651c0a61e53533b82a263df1ce329537d5072dd36883",
-        "legacy_context.py": "31feeb31816eb76d1cf7ee2220f4a316fe76728c95f9d5fcb7d99371b0bc3058",
-        "legacy_factory.json": "70f80d32c464d3a534ba750240cc7900e5bf7f6c9ababa6b365ab38f3bc37aa3",
-        "legacy_factory.py": "83a3f32531677d1d5e33ae42cae06e61eb6af02c2501a5e4243c6bf1c02495e5",
-        "manager_backup.py": "93087cfbb94e61a06827470821e6715133d65581612c871a1ff7809da121e44f",
-        "manager_installer_cli.py": "563765e9be0dc7e92de26ef076f124664901af20b2cf3f491d5b6d2e9f089303",
-        "migrate.py": "e26e9d20a843fd779b95c114019940f8cbd9323389f5a504e1a5ea38e8a1ef27",
-        "normalize_names.py": "6256059c34303ad4e271d7477cf465de468744d2d62bdb8bddd2dcee98383ecd",
-        "online_update/__init__.py": "237eb7692b97c20983b8074568d28430b1b256da5063ced84af055824388e134",
-        "online_update/activation.py": "02371cee4e2c727350c31879c016486ba5f1be8202efc506ebd05950fdf13159",
-        "online_update/backup_rotation.py": "6fc13bc3b700cc50e19eda39ed0f40997eed9aba1d1e66b4071b0c10f1fa57eb",
-        "online_update/bootstrap_entry.py": "2011cf17bea39369456419f49c9a4e1a69cf751de17828802c35953408badde8",
-        "online_update/build_bootstrap.py": "64c0f1c45ab5972234fd656575b30d30ce9671a2c298330928daa9e48197148a",
-        "online_update/build_integration.py": "a4d5e6de877b85af30ca204dcb5abc036ee3150c7adddcd3f4f24c263fb4566c",
-        "online_update/build_worker.py": "4be80adb8d8b77acb1ec9738ad31c9f2dd757e24f913255efe32994ca8001e6e",
-        "online_update/candidate.py": "6734a2c7f9babca908f453111ad36f79b416abbc4648a30147035d1176ceb0a1",
-        "online_update/fs_ops.py": "44ace7405654974538273021d94bf3e5b6d7f30bb0c4a7ca87e570f0b30da1fd",
-        "online_update/http_api.py": "43eaed219111a1a48be66262918857c82bee957a9d5b2e96dba5b677a19349fc",
-        "online_update/initial_install.py": "f5ee1fbb1b6828ae422101fffa33560dcd754270e5d7bb2ab6d48d4495d8d705",
-        "online_update/local_inventory.py": "1ff724577ee27589aa02a417839c64d29d285b1238472513b9bc42c1754f80ff",
-        "online_update/manifest.py": "04be663f593f6ab0d17ee27827a3cbf9678dbae21634ed827d3c8211b2499ea9",
-        "online_update/operation_state.py": "1f66e37961dc25e89773df669efeeada5827748243ce7f7bdce4a45885630e4c",
-        "online_update/overrides.py": "520728876d0d454e1b82dd1e8a38b3ff044c92ba151d14c8aeb0f5ed678df325",
-        "online_update/prepare_entry.py": "40f11a1c87f1417415d4411cc27ffef8bd64d3e7de8e3035ee2f3e1f928e818f",
-        "online_update/preserve.py": "f20c80baa2db44d0082f4665e9b58c47cdcad7ccb4d6783370a55e0e69c5c5eb",
-        "online_update/release_builder.py": "aa0995c27118051a8e324c48e2225383430bdc0a0988f2a3b35b57c1c3a16157",
-        "online_update/root_bridge.py": "9319879a2f3544875c676f0d81bf8a4e02e88c82e5ff2f1af5db5f85631f556f",
-        "online_update/service_control.py": "b6e70dbb35a667fc443bbcfeeeaee482f15ad514c25d0f59c79fcf39e43f9868",
-        "online_update/transport.py": "c1c693b62d5d2c325340d03fabb4b73a17f4a3b6d6cdb6ca2b64e10f6ffc1afd",
-        "online_update/worker.py": "a0b0773f990ccb7c3cca1d1123af5f94c61bdeb1f7d941f172093675dd929e9c",
-        "ownership_manifest.py": "4fca521549bd49f1f7de69ba5cf44633e52b929e025c21d033394a9b8a0e288d",
-        "ownership_manifest_writer.py": "4e18fcc0feded87606456cf5c42b287ebed5fb9e777713074485f194f2fe91f0",
-        "place_runtime.py": "6711231c7d3a4142b6bc1650b9c1e5868ed5a2710944214f6ddd6b2359616e3c",
-        "provision.py": "c49f5179412aec4c6b2615884b84683e2b2ab5cfed02dec57f8efaf35150a316",
-        "stage.py": "0289d15eced7be4d57af587ba9dd02870fa9642ecaa7d3827602d2d80eed55a5",
-        "switch_runtime.py": "53806f0f82356d1e91cb1a5afe45e203cc61a8c9f218e783b65a485861a3e3ec",
+        "history.json": "8dd06bb638bfced423914bd587ef7b94bd0fd91a31848a57cbb4e0c8481d9473",
+        "installation/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "installation/candidate.py": "c7b3eb3f393cbe5aa01417d0b00e775e5400e0558ae991a7b925027b3649f17c",
+        "installation/initial_install.py": "08a346d87aed625c22fb0ae89d7ef352c18b3f3e6abad67c0734c37a9b6f4b83",
+        "installation/place_runtime.py": "d379779a7413c5161fc992f1a2da299fc0e39b42ee3214a4622f49040f8404e3",
+        "installation/prepare_entry.py": "5cd7e023e449d1b56ca0e2c934534ad9268f756eb76954d86320e3d6036a9e31",
+        "installation/switch_runtime.py": "503213fac7758a47109c2e58c9f64941ea527fc92618505f208c806eaa845b24",
+        "installer.json": "c0d400021b18ba3721ad8329937c705f91942c7dbce753c68f83aceff2e31b9e",
+        "kit_paths.py": "a88909618e448208b7c004eb6a5c7e46a4d607b6b54fc10841e13d51d8634410",
+        "languages/en.json": "aadbb02321cbca53ea866aab9fd0e1c0db707f7bd9caa9312435dc1da9411e87",
+        "languages/ru.json": "f994486b70aa9231aa22ae6193bafc4fb765318f036eda7a1cde0bcccd9d5d7d",
+        "legacy/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "legacy/bundle_validator.py": "e75eeb29b9b6cbe39bd4e54ec2f267ae0452406580c7d6ea3add0bae5deea416",
+        "legacy/compatibility.py": "77f8725a3fff722adf9e4f143aed5dc00a53ed8b69aefa85a4d645ea4407b5a7",
+        "legacy/compatibility_matrix.json": "7a55ce3549d44c94ee12b708cbeccfd6b9363c9b2f56b0a35a4025367df04a16",
+        "legacy/install_preflight.py": "333070d3e28b1dbc1da1d4fe46978a1099afe4440f8f434114879df7fd76ba42",
+        "legacy/installer_cli.py": "fb55b5a9515bb0446da427fbe72ef740bb93964c12c03388b4fa06f10bc4aa72",
+        "legacy/installer_decision.py": "e72a9fca58e21b61b7d68933d7161ff834524ddbd4378410a4108ba5f9f53cb0",
+        "legacy/installer_lifecycle.py": "67c59d3298de7455f5a8ba7f742e5b77ec3f7ff4f13972a9ecbabd07d2574fe1",
+        "legacy/installer_plan.py": "d540e66a28d8cf0a90a7476a08a07f14f01a2fed5d8ad3c2df5a029427cdc0db",
+        "legacy/legacy_context.py": "6eb411c916e40340c1ec46d09e34555eab4f61c050c5320947a7356876308040",
+        "legacy/manager_backup.py": "93087cfbb94e61a06827470821e6715133d65581612c871a1ff7809da121e44f",
+        "legacy/manager_installer_cli.py": "563765e9be0dc7e92de26ef076f124664901af20b2cf3f491d5b6d2e9f089303",
+        "legacy/ownership_manifest.py": "4fca521549bd49f1f7de69ba5cf44633e52b929e025c21d033394a9b8a0e288d",
+        "legacy/ownership_manifest_writer.py": "4e18fcc0feded87606456cf5c42b287ebed5fb9e777713074485f194f2fe91f0",
+        "legacy/terminal_menu.py": "676087f5881c04df39969304ec592a3d81bc3697797069c2cf9a8a4a13096045",
+        "legacy/test_install_cli.py": "f2dc70a6e4669000ec2b0ca4e6f6a5cccf50b6bc04ce16c12547f71d27c34262",
+        "legacy/test_install_confirmation.py": "7e8ebbf1d740170dcbc50317036e7b92f53d2b4fa3a5b13d397ea4068dbf7581",
+        "legacy/test_install_executor.py": "70a72beb71940c6a533501bad376d448b124c031dc62f5d5daad04e01b67833b",
+        "migration/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "migration/legacy_factory.json": "70f80d32c464d3a534ba750240cc7900e5bf7f6c9ababa6b365ab38f3bc37aa3",
+        "migration/legacy_factory.py": "83a3f32531677d1d5e33ae42cae06e61eb6af02c2501a5e4243c6bf1c02495e5",
+        "migration/migrate.py": "ca1a853f2143827a76123b30dce2706bfd51023a70c7cbfeb0408c38f8b63c56",
+        "migration/normalize_names.py": "6256059c34303ad4e271d7477cf465de468744d2d62bdb8bddd2dcee98383ecd",
+        "migration/overrides.py": "1b6888f32ebdee6e264236107c54b45ca9fa53ac0947c42b464b91efebe0d69b",
+        "migration/preserve.py": "09e03a887a801b5da0b394eaf66d69add67423d462e5774c83946d054ae0e849",
+        "printer_safety/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "printer_safety/check_print_state.py": "f690e08071c982847bd8ed91a91ef8feadcbbbb51f0a9327c52a7c7f2a78ff69",
+        "recovery/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "recovery/activation.py": "cafc3421f4d098b671906be162ed228d56e683a20c7dd0f393093d661779f933",
+        "recovery/fs_ops.py": "44ace7405654974538273021d94bf3e5b6d7f30bb0c4a7ca87e570f0b30da1fd",
+        "recovery/printer_recovery.py": "03e0a1a09ff512d0005e82afd6e94140da3a4e961a3878476de1cf7cc957d3c3",
+        "stage.py": "00de38d1fcc4fc0059ebef55d7d1c1c7a08b9332a1f1838c33079db8aabdf3e5",
+        "state/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "state/operation_state.py": "39453afb1065cc2447c79ce70a607b12980e589e6de919c90dd3803d9a105266",
+        "system/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "system/provision.py": "027dcbc12c5322497ce48a21bb0dba60459265574d5b078a356d7caec3d1aaec",
+        "system/root_bridge.py": "9337a0f32039f06d7a92d522eb042706547d82af3ac5e648582bd61a80b45b2f",
+        "system/service_control.py": "b6e70dbb35a667fc443bbcfeeeaee482f15ad514c25d0f59c79fcf39e43f9868",
         "template.py": "f69bfc4b3727e9341429dd34a383ab72e2e98485615a69ca67e2f8d04730a7f2",
-        "terminal_menu.py": "676087f5881c04df39969304ec592a3d81bc3697797069c2cf9a8a4a13096045",
-        "test_install_cli.py": "f2dc70a6e4669000ec2b0ca4e6f6a5cccf50b6bc04ce16c12547f71d27c34262",
-        "test_install_confirmation.py": "7e8ebbf1d740170dcbc50317036e7b92f53d2b4fa3a5b13d397ea4068dbf7581",
-        "test_install_executor.py": "70a72beb71940c6a533501bad376d448b124c031dc62f5d5daad04e01b67833b",
+        "update/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "update/archive_io.py": "85f3c19cb0d6d575cb7df661f0fe36874a67a7d6233d58e71b975d4de1db7800",
+        "update/catalog.py": "db6967af5159f0613d1e00d1461ac13643ef60b3a54c51c94b35b963aebfa546",
+        "update/components.py": "14609fb0000e849b76f0839bbc0af79565b0c4a041e8beb414523fbc844c033d",
+        "update/emmc_catalog.py": "6a6aa588d7d45edd32c808279f0f56f5194c3bc5419542be526c69fbacabbba4",
+        "update/file_io.py": "5700543db291d198ee9ab2cbb9ee2be35ee58d0a8964bc653791cbe68f7612a7",
+        "update/http_api.py": "04ea6faf7e8a8d5c7aaa3c671323d870f6e7806a5c4b624c3533bb166e282aba",
+        "update/releases.py": "869bd066a428b74d3037922da4b68e6475db724000d1d4ebebcfacab70a69959",
+        "update/updater_history.json": "8727a2381baf5f88f5abf2c7f6ca0ec50b46ebc489e3be44ee9c25e09e8a395e",
+        "update/worker.py": "e50d930aba74708ed5122d6943d64c83fa7655a0683aee5c53141bef1dde3bf5",
+        "verification/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "verification/local_inventory.py": "79c79e884ce67978486305d2b6f172dacfa1352c477436fbca3c97e234a55838",
+        "verification/manifest.py": "4f8ed7da2c7b8b9309f25f81ad9f02034348ed19966415591376ea5e324397ce",
         "verify.py": "8979855218f894881e3a1bcf5d1719f8c00bd9cd348275d00f92fe15509d76d2",
-        "verify_archive.py": "2f1afc6d43f3dc7eb83d226ebd1164dc0a2b4c2370375deda92200b86bd24dc3"
+        "verify_archive.py": "e099401ad3b076e6f7940ab6c103ac7330faf120df0af758389656fecb4f838f"
       },
       "id": "x4.installer",
       "requires": {},
       "root": "installer",
-      "sha256": "cbabe13df2d86bc5c4fcaf42e86468acab6c110cbf24bc2fb34e181994aa1d2f",
-      "size": 217469,
-      "unpacked_size": 688061,
-      "version": "0.48.5-dev"
+      "sha256": "96cf603f4836ca9a57051fb224d404bd286eac94de01cca15d031936dc7aefc9",
+      "size": 251690,
+      "unpacked_size": 810817,
+      "version": "0.48.6-dev"
     },
     {
       "files": {
@@ -492,7 +509,7 @@
       },
       "id": "x4.module.development",
       "requires": {
-        "x4.core": "0.24.5-dev"
+        "x4.core": "0.24.6-dev"
       },
       "root": "core/modules/development",
       "sha256": "e0771cae8a191c8c03416089d7f089e702e534595e236c7ab532a66dabb8db0a",
@@ -509,7 +526,7 @@
       },
       "id": "x4.module.equipment",
       "requires": {
-        "x4.core": "0.24.5-dev"
+        "x4.core": "0.24.6-dev"
       },
       "root": "core/modules/equipment",
       "sha256": "9469cec6e2c5c5d33e181d4df5f15cccbecd23d95aa8eea13ebb74f5d3f41277",
@@ -526,7 +543,7 @@
       },
       "id": "x4.module.home",
       "requires": {
-        "x4.core": "0.24.5-dev"
+        "x4.core": "0.24.6-dev"
       },
       "root": "core/modules/Home",
       "sha256": "608eca4f0033a69c6ef1dfd115580037a4b297cf467de486236b8b88e757c473",
@@ -549,7 +566,7 @@
       },
       "id": "x4.module.settings",
       "requires": {
-        "x4.core": "0.24.5-dev"
+        "x4.core": "0.24.6-dev"
       },
       "root": "core/modules/Settings",
       "sha256": "d0aa64ba30d6067a20cd20fa6ffde7a59987316538af1d08d2817e7ee7014994",
@@ -566,7 +583,7 @@
       },
       "id": "x4.module.system",
       "requires": {
-        "x4.core": "0.24.5-dev"
+        "x4.core": "0.24.6-dev"
       },
       "root": "core/modules/system",
       "sha256": "37a98910f8492a51d0cf9e0bee5a60a64bfc2949614dad9f94a3024c4e7505c7",
@@ -581,7 +598,7 @@
       },
       "id": "x4.printer-data",
       "requires": {
-        "x4.core": "0.24.5-dev"
+        "x4.core": "0.24.6-dev"
       },
       "root": "printer_data",
       "sha256": "c2d7c446a93131cf28bcae9fe192b57065cc6b3f6e42bd2db2820f9013b110ff",
@@ -591,52 +608,26 @@
     },
     {
       "files": {
-        "cleanup.py": "b78f5fa08bae62c9ada980907953fd1b97c54e7c04e31c3a7a11e301d9284197",
-        "history.json": "dcd1a15110c2cad50d2343913dddf9b2b08fc8b011df6e70f09cf7cb19bb0565",
+        "cleanup.py": "d1a273ccedc75365ae228afbcf214e62fa78e5339064fc90da55147e4bb7a6e7",
+        "history.json": "fbe0c004f64c69f32c081f533852e5578ab964416e5c6e288a7f4f6c333c7d9e",
         "languages/en.json": "36716adbe7b846176ca4605ad1da331ac6ded24edee65c4eccc3adb8e83c2287",
         "languages/ru.json": "a792aef64152d78dcb82219f2a540cbe9cd151b96edf8f6a695a6f646854d602",
-        "remove_runtime.py": "5c1f8252ad2c41debe7826d5a4ccf582e775c76668e0de1167b291e20ddfa28f",
+        "remove_runtime.py": "a52ff4cff3f5109350aade16a3a51280eff55366677465e5e4f3bd4136ef9ceb",
         "system_links.py": "7e77874296c09528ac116e0a8e92dfaadaaddde233bcf40332ae2d69c80d9395",
         "uninstall.py": "3192e6ac11f8290bce9ba5cbe9e13eb478794be83a708cebe38695f68aba1bf3",
-        "uninstaller.json": "b0deb77f71808e7e7e0371f5c907d71c868a8eabbe4e5a4480db043d7f4ff3ea"
+        "uninstaller.json": "3d6074fb1536556014b3abb54a16d08043fcbf21d1e2c1f42de456c2db470794"
       },
       "id": "x4.uninstaller",
       "requires": {
-        "x4.core": "0.24.5-dev"
+        "x4.core": "0.24.6-dev"
       },
       "root": "uninstaller",
-      "sha256": "2849494f48feb22ff5a0140ede33a1ca0392f05e8cff2cd5189cd3c925115919",
-      "size": 76948,
-      "unpacked_size": 220332,
-      "version": "0.20.2-dev"
-    },
-    {
-      "files": {
-        "archive_io.py": "85f3c19cb0d6d575cb7df661f0fe36874a67a7d6233d58e71b975d4de1db7800",
-        "catalog.py": "db6967af5159f0613d1e00d1461ac13643ef60b3a54c51c94b35b963aebfa546",
-        "components.py": "ba94dd211667c02489585ba3d5f6472adb1e21d26c57ca1bed7618481d6cef2f",
-        "emmc_catalog.py": "6a6aa588d7d45edd32c808279f0f56f5194c3bc5419542be526c69fbacabbba4",
-        "file_io.py": "5700543db291d198ee9ab2cbb9ee2be35ee58d0a8964bc653791cbe68f7612a7",
-        "history.json": "8727a2381baf5f88f5abf2c7f6ca0ec50b46ebc489e3be44ee9c25e09e8a395e",
-        "languages/en.json": "f7641d0e626b1f924efa829bfe16711e430893d5cfdf5ef826d5afd1e3e93e60",
-        "languages/ru.json": "a82cb88743d7e0355fe12add2ce247e89095a7f2f6077c9d1660510a40b315c4",
-        "printer_recovery.py": "03e0a1a09ff512d0005e82afd6e94140da3a4e961a3878476de1cf7cc957d3c3",
-        "releases.py": "869bd066a428b74d3037922da4b68e6475db724000d1d4ebebcfacab70a69959",
-        "updater.json": "94b25151694d0af501cfdd3ba3022278b53af4316acbb65af317cbeff06a9ae1",
-        "user_backup.py": "7a1955ff103fdf66a43a7d49308009067054e151da7caf1174c5426cab13949b",
-        "user_restore.py": "14224034d99ee7da59294aec2c4f9cb8136f2c854aa674801c3f8847889d1298"
-      },
-      "id": "x4.updater",
-      "requires": {
-        "x4.core": "0.24.5-dev"
-      },
-      "root": "updater",
-      "sha256": "99af919222251938dd432fad86c403db2399f7da3a0dd46897e71c0539213767",
-      "size": 38318,
-      "unpacked_size": 130805,
-      "version": "0.20.2-dev"
+      "sha256": "f2e66fd02900c2ff6f53d30b51141849fe8b910240585d8bfeb27dac08f1bae0",
+      "size": 77995,
+      "unpacked_size": 225240,
+      "version": "0.20.3-dev"
     }
   ],
-  "release": "0.48.5-dev",
-  "schema": 1
+  "release": "0.48.6-dev",
+  "schema": 2
 }

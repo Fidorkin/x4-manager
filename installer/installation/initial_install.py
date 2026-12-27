@@ -3,6 +3,7 @@
 Never invoked by the HTTP service or the background online worker.
 """
 from pathlib import Path
+from contextlib import nullcontext
 import os
 import pwd
 import subprocess
@@ -67,6 +68,7 @@ def run_candidate(candidate,root,mode,run=subprocess.run):
     # Import the verified complete candidate, not files from the live installation.
     code="""import sys, os, ipaddress
 from pathlib import Path
+from contextlib import nullcontext
 candidate=Path(sys.argv[1]);root=Path(sys.argv[2]);mode=sys.argv[3]
 sys.path[:0]=[str(candidate),str(candidate/'installer'),str(candidate/'core'),str(candidate/'installer/update')]
 import clean
@@ -95,6 +97,7 @@ def provision(candidate,root,catalog,inventory,guard,run=run_candidate,auth=None
     if auth is None:
         # This provisioner is explicitly for the current X4 Pro/Plus kit.
         auth=lambda:authorize(factory_profile='artillery-x4')
+    pulse=getattr(guard,'pulse',nullcontext)
     if inventory.exists:
         if safe_path(root,'app/.split_runtime').read_text()!=MARKER:
             raise ValueError('unsupported_activation_layout')
@@ -103,8 +106,8 @@ def provision(candidate,root,catalog,inventory,guard,run=run_candidate,auth=None
         check_now(guard);auth();check_now(guard)
         # The existing provisioner recognizes only the exact old owned unit,
         # helper, ledger and sudo policy. It rolls back its own failed upgrade.
-        run(candidate,root,'upgrade-helper')
+        with pulse():run(candidate,root,'upgrade-helper')
     else:
-        run(candidate,root,'check')
+        with pulse():run(candidate,root,'check')
         check_now(guard);auth();check_now(guard)
-        run(candidate,root,'install')
+        with pulse():run(candidate,root,'install')

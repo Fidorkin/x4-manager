@@ -14,3 +14,13 @@
 .update-log time{color:var(--muted);white-space:nowrap}.update-log span{overflow-wrap:anywhere}
 .update-check{flex:none;white-space:nowrap;font-size:.78rem}
 @media(max-width:480px){.update-check{white-space:normal;max-width:8rem}.update-component{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.25rem}.update-component span:last-child{grid-column:2;text-align:left}.update-log{grid-template-columns:1fr;gap:.15rem}}
+
+.update-tabs{display:flex;flex-wrap:wrap;gap:.2rem;border-bottom:1px solid var(--line)}
+.update-tabs button{font:inherit;font-size:.9rem;color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;padding:.55rem .65rem;cursor:pointer}
+.update-tabs button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--accent)}
+[data-update-tab-panel][hidden]{display:none}
+[data-update-tab-panel="update"]{display:grid;gap:.8rem}
+[data-update-tab-panel="update"][hidden]{display:none}
+[data-update-tab-panel]>.x4-components{margin:0;padding:0;border:0}
+[data-update-tab-panel]>.x4-components>summary{display:none}
+[data-update-tab-panel]>.x4-preferences{padding:0}

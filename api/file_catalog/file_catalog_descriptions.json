@@ -873,6 +873,22 @@
     "installer/recovery": {
       "ru": "Транзакционное восстановление и откат",
       "en": "Transactional recovery and rollback"
+    },
+    "installer/progress": {
+      "ru": "Терминальный прогресс и выбор языка PuTTY",
+      "en": "Terminal progress and PuTTY language selection"
+    },
+    "installer/progress/languages": {
+      "ru": "Переводы сообщений установщика",
+      "en": "Installer message translations"
+    },
+    "uninstaller/terminal.py": {
+      "ru": "Отображение результата и времени удаления",
+      "en": "Removal result and elapsed time"
+    },
+    "data/installer/terminal_language.json": {
+      "ru": "Выбранный язык терминала",
+      "en": "Selected terminal language"
     }
   },
   "types": {

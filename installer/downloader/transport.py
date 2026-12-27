@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import time
 
+from installer.progress.events import emit, reporting, current_sink
 from installer.verification.manifest import MAX_MANIFEST, artifact_name, parse
 
 BASE_URL='https://raw.githubusercontent.com/Fidorkin/x4-manager/main/releases/'
@@ -39,6 +40,7 @@ def transfer(url, stream, limit, online, guard=None, timeout=180, popen=subproce
     checksum=hashlib.sha256()
     deadline=time.monotonic()+timeout+2
     next_check=time.monotonic()+0.75
+    next_report=0
     try:
         while True:
             now=time.monotonic()
@@ -48,6 +50,9 @@ def transfer(url, stream, limit, online, guard=None, timeout=180, popen=subproce
             if guard and now>=next_check:
                 check_now(guard)
                 next_check=time.monotonic()+0.75
+            if guard and now>=next_report:
+                emit("download_bytes",url.rsplit("/",1)[-1],count,limit)
+                next_report=now+1
             if not select.select([proc.stdout],[],[],0.25)[0]:
                 continue
             chunk=os.read(proc.stdout.fileno(),65536)
@@ -62,6 +67,7 @@ def transfer(url, stream, limit, online, guard=None, timeout=180, popen=subproce
             raise OSError('download_failed')
         require_online(online)
         check_now(guard)
+        if guard:emit("download_bytes",url.rsplit("/",1)[-1],count,limit)
         return count,checksum.hexdigest()
     finally:
         if proc.poll() is None:
@@ -90,7 +96,12 @@ def fetch_package(row, destination, online, guard, fetch=transfer):
     try:
         with tempfile.NamedTemporaryFile(dir=str(destination.parent),prefix='.partial-',delete=False) as out:
             tmp=Path(out.name)
-            size,sha=fetch(BASE_URL+'packages/'+name,out,row['size'],online,guard)
+            sink=current_sink()
+            if sink is None:
+                size,sha=fetch(BASE_URL+'packages/'+name,out,row['size'],online,guard)
+            else:
+                with reporting(lambda phase,component,done,total:sink(phase,row['id'],done,total)):
+                    size,sha=fetch(BASE_URL+'packages/'+name,out,row['size'],online,guard)
             if size!=row['size'] or sha!=row['sha256']:
                 raise ValueError('package_checksum_mismatch')
             out.flush()

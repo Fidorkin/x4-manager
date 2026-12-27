@@ -1,5 +1,5 @@
 ;(() => {
-  const panel=document.querySelector('[data-view="settings"]');
+  const panel=document.querySelector('[data-update-tab-panel="backups"]')||document.querySelector('[data-view="settings"]');
   if(!panel)return;
   const box=document.createElement("details");
   box.className="x4-components x4-user-backups";
