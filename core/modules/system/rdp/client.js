@@ -44,7 +44,7 @@
             check.setAttribute("aria-busy",String(rdp.busy));
             check.textContent=rdp.busy?(rdp.operation?label("Выполняется…","Working…"):label("Проверка…","Checking…")):label("Проверить состояние","Check status");
             repositories.hidden=repositories.disabled=rdp.busy||rdp.report?.can_repositories!==true;
-            fix.hidden=rdp.busy||rdp.report?.can_repair!==true;
+            fix.hidden=rdp.busy||rdp.failed||rdp.report?.can_repair!==true;
             fix.disabled=fix.hidden;
             install.hidden=rdp.busy||rdp.report?.package!=="absent"&&rdp.report?.can_install!==true;
             install.disabled=rdp.busy||rdp.report?.can_install!==true;
@@ -64,8 +64,7 @@
             if(!data)return;
             const packageStatus=({absent:label("Не установлен","Not installed"),installed:data.service==="active"&&data.port_listening===true?label("Работает","Running"):label("Установлен, требуется проверка","Installed, check needed"),partial:label("Неполная установка","Incomplete installation"),unknown:label("Нет данных","Unknown")})[data.package];
             if(packageStatus)result.append(make("p","XRDP: "+packageStatus));
-            if(data.persistent_candidate&&data.boot_log_fix==="absent")
-              result.append(make("p",label("После перезагрузки журнал может исчезнуть. Установите постоянное исправление.","The log may disappear after reboot. Apply the permanent fix.")));
+
             if(rdp.operationFailed)result.append(make("p",rdp.failureReason==="archive_verification"?
               label("Не удалось проверить архивы Debian и пакеты XRDP. Проверьте сеть, системные ключи APT и настройки репозиториев.","Could not verify Debian archives and XRDP packages. Check network, APT keys and repository configuration."):
               label("Операция не подтверждена. Проверьте состояние APT или службы XRDP.","Operation not verified. Check APT or the XRDP service.")));
@@ -113,6 +112,9 @@
               [label("Служба XRDP","XRDP service"),data.service,data.service==="active"],
               [label("Порт 3389","Port 3389"),data.port_listening===true?label("Прослушивается","Listening"):data.port_listening===false?label("Не прослушивается","Not listening"):null,data.port_listening===true]
             ];
+            if(data.persistent_candidate||data.known_pattern){
+              rows.push([label("Защита журнала при перезагрузке","Boot log protection"),({installed:label("Настроена","Configured"),absent:label("Не настроена","Not configured"),blocked:label("Требуется проверка","Check needed")})[data.boot_log_fix],data.boot_log_fix==="installed"]);
+            }
             for(const [name,value,ok] of rows){
               const row=make("div",""), pill=make("span",value||unknown);
               pill.className="status-pill"+(value?(ok?" status-good":" status-bad"):"");
