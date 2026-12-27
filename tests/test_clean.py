@@ -54,7 +54,7 @@ class Clean(unittest.TestCase):
         with patch.object(provision,'service_ready'):
             self.invoke()
         u.verify()
-        self.assertEqual(len(p.scan(self.root/'app')[1]),14)
+        self.assertEqual(len(p.scan(self.root/'app')[1]),18)
         self.assertEqual(p.read(self.root/'uninstaller/.uninstall-client')['address'],'192.168.1.2')
         self.assertTrue(p.server_online(self.root/'app'))
         self.assertFalse((self.root/'installer/.server-mode').exists())
@@ -133,10 +133,10 @@ class Clean(unittest.TestCase):
             self.invoke(True)
         mods,items,_,issues=p.scan(self.root/'app')
         self.assertEqual(set(mods),{'home','settings'})
-        self.assertEqual(set(items),{'home-printer','settings-file-catalog','settings-update-recovery'})
+        self.assertEqual(set(items),{'home-printer','settings-file-catalog','settings-update-recovery','settings-trash','settings-user-backups','settings-work-mode','settings-interface-transfer'})
         self.assertFalse(issues)
         subprocess.check_call([sys.executable,'-B','-c',"""import runtime_paths; from card_management import manager_cards as m; import subprocess
-assert len(m.sync()['items'])==3
+assert len(m.sync()['items'])==7
 subprocess.run(['node','--check'],input=m.web_asset(m.ROOT/'web/app.js'),check=True)
 """],cwd=str(self.root/'app/core'))
 

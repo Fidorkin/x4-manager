@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.22.0-dev",
+    "date": "2026-12-27",
+    "notes": {
+      "ru": "Поддержка выборочных операций независимого установщика.",
+      "en": "Support selected operations of the independent installer."
+    }
+  },
+  {
     "version": "0.21.1-dev",
     "date": "2026-12-27",
     "notes": {

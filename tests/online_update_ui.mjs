@@ -4,56 +4,56 @@ import vm from "node:vm";
 const base=new URL("../core/modules/Settings/update_recovery/",import.meta.url);
 const locales=Object.fromEntries(["ru","en"].map(k=>[k,JSON.parse(fs.readFileSync(new URL("languages/"+k+".json",base),"utf8"))]));
 const code=fs.readFileSync(new URL("init.js",base),"utf8").replace("/*component-locales*/",JSON.stringify(locales));
-function el(dataset={}){return {dataset,children:[],textContent:"",append(...v){this.children.push(...v)},replaceChildren(...v){this.children=v},addEventListener(){},setAttribute(k,v){this[k]=v},querySelectorAll(){return []}}}
+function el(tag="div",dataset={}){return {tag,dataset,children:[],textContent:"",classList:{toggle(){}},append(...v){this.children.push(...v)},replaceChildren(...v){this.children=v},addEventListener(){},setAttribute(k,v){this[k]=v},querySelectorAll(){return []},focus(){},showModal(){this.open=true}}}
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+const mainId="x4.extension.emmc",moduleId="x4.module.equipment";
+const component=(id,kind,state,extra={})=>({id,kind,state,enabled:true,installed:"0.1.0",name:{ru:id,en:id},...extra});
 async function fixture(online,printer="idle"){
- const nodes={},actions=["verify","update","repair","recover"].map(k=>el({updateAction:k}));
- const values=["lastCheck","installed","available","lastVerify"].map(k=>el({value:k}));
- const labels=["lastCheck","installed","available","lastVerify","components","logs"].map(k=>el({label:k}));
- const find=k=>nodes[k]??=el();
- const tabs=["update","modules","trash","backups","settings"].map(k=>el({updateTab:k}));
- const panels=tabs.map(t=>el({updateTabPanel:t.dataset.updateTab}));
- const card={querySelector:find};
- const body={closest:()=>card,querySelector:find,querySelectorAll:s=>s==="[data-update-action]"?actions:s==="[data-label]"?labels:s==="[data-value]"?values:s==="[data-update-tab]"?tabs:s==="[data-update-tab-panel]"?panels:[]};
+ const nodes={},labels=[el("span",{label:"lastCheck"})],table={tHead:el("thead"),tBodies:[el("tbody")]};
+ const find=k=>nodes[k]??=k==="table"?table:el();
+ const card={querySelector:find},dialogHost=el();
+ const body={closest:()=>card,querySelector:find,querySelectorAll:s=>s==="[data-label]"?labels:[]};
  const calls=[],timers=[];let starts=0,ends=0,confirms=0;
- let response={server_online:online,can_check:online,can_verify:true,can_apply:online&&printer==="idle",can_recover:false,
-  busy:false,helper_available:true,printer_state:printer,installed_release:"0.47.0-dev",release:"0.48.0-dev",
-  components:[{id:"x4.core",installed:"0.23.0-dev",available:"0.24.0-dev",state:"update"}]};
- const ctx=vm.createContext({document:{querySelector:()=>body,createElement:()=>el(),documentElement:{lang:"ru"},addEventListener(){},setAttribute(k,v){this[k]=v},querySelectorAll(){return []}},
+ let response={server_online:online,can_check:online,can_verify:true,can_apply:online&&printer==="idle",can_toggle:printer==="idle",can_recover:false,
+  busy:false,helper_available:true,printer_state:printer,release:"0.51.0-dev",
+  components:[component(mainId,"extension","update",{parent:moduleId,available:"0.2.0"}),
+   component("x4.module.home","module","current",{protected:true}),component("x4.core","component","current",{protected:true}),
+   component(moduleId,"module","current"),component("x4.extension.future","extension","development",{parent:moduleId,enabled:false,installed:null}),
+   component("x4.extension.screen","extension","disabled",{parent:moduleId,enabled:false,own_disabled:true}),
+   component("x4.extension.rdp","extension","repair",{parent:moduleId})]};
+ const ctx=vm.createContext({document:{querySelector:()=>body,createElement:tag=>el(tag),documentElement:{lang:"ru"},body:dialogHost,addEventListener(){}},
   MutationObserver:class{observe(){}},window:{confirm(){confirms++;return true}},
   setTimeout:f=>(timers.push(f),timers.length),clearTimeout(){},
   x4StartProgress:()=>{starts++;return {step(){},finish(){ends++}}},
-  fetch:async(path,options)=>{calls.push([path,options]);return {ok:true,json:async()=>path.endsWith("status")?response:{accepted:true}}}
+  fetch:async(path,options)=>{calls.push([path,options]);const action=options?.headers?.["X-X4-Action"];return {ok:true,json:async()=>path.endsWith("status")?response:action==="selection"?{ids:JSON.parse(options.body).ids,release:response.release}:{accepted:true}}}
  });
- vm.runInContext(code,ctx);
- await new Promise(resolve=>setImmediate(resolve));
- return {calls,nodes,actions,values,labels,tabs,panels,timers,get starts(){return starts},get ends(){return ends},get confirms(){return confirms},setResponse(v){response=v}};
+ vm.runInContext(code,ctx);await tick();
+ return {calls,nodes,table,labels,timers,dialogHost,get starts(){return starts},get ends(){return ends},get confirms(){return confirms},setResponse(v){response=v},row(id){return table.tBodies[0].children.find(x=>x.dataset.componentId===id)}};
 }
 const offline=await fixture(false);
-assert.equal(offline.tabs[0]["aria-selected"],"true");
-offline.tabs[1].onclick();
-assert.equal(offline.tabs[1]["aria-selected"],"true");
-assert.equal(offline.panels[0].hidden,true);
-assert.equal(offline.panels[1].hidden,false);
 assert.equal(offline.calls.length,1);
-assert.ok(offline.nodes["[data-update-check]"].disabled);
-assert.ok(!offline.actions[0].disabled);
+assert.equal(offline.nodes["[data-update-check]"].disabled,false);
+assert.equal(offline.nodes['[data-update-action="update"]'].disabled,true);
 assert.equal(offline.labels[0].textContent,"Последняя проверка");
-await offline.actions[0].onclick();
+await offline.nodes["[data-update-check]"].onclick();
 assert.equal(offline.calls.at(-1)[1].headers["X-X4-Action"],"verify");
 assert.equal(offline.confirms,0);
 const printing=await fixture(true,"printing");
 assert.equal(printing.calls.filter(x=>x[0].endsWith("action")).length,1);
 assert.equal(printing.calls[1][1].headers["X-X4-Action"],"check");
-assert.ok(printing.actions[1].disabled);
+assert.equal(printing.nodes['[data-update-action="update"]'].disabled,true);
 assert.equal(printing.starts,0);
-const active=await fixture(true);
-// After the automatically accepted check returns to idle, the foreground update can run.
-await active.timers.at(-1)();
-await new Promise(resolve=>setImmediate(resolve));
-assert.ok(!active.actions[1].disabled);
-await active.actions[1].onclick();
+const active=await fixture(true);await active.timers.at(-1)();await tick();
+assert.deepEqual(active.table.tBodies[0].children.slice(0,3).map(x=>x.dataset.componentId),["x4.core","x4.module.home",moduleId]);
+assert.equal(active.row("x4.extension.future").children[0].children[0].disabled,true);
+assert.equal(active.row("x4.extension.future").children[4].children[0].textContent,"В разработке");
+assert.equal(active.row("x4.extension.screen").children[5].children[0].disabled,true);
+assert.equal(active.nodes['[data-update-action="update"]'].disabled,true);
+const cell=active.row(mainId).children[5].children[0];cell.checked=true;cell.onchange();await tick();
+assert.equal(active.calls.at(-1)[1].headers["X-X4-Action"],"selection");
+assert.equal(active.nodes['[data-update-action="update"]'].disabled,false);
+await active.nodes['[data-update-action="update"]'].onclick();
 assert.equal(active.calls.at(-1)[1].headers["X-X4-Action"],"update");
-assert.equal(JSON.parse(active.calls.at(-1)[1].body).confirm,true);
-assert.equal(active.confirms,1);
-assert.equal(active.starts,1);
-console.log("Update recovery UI: auto check, OFFLINE, print guard and confirmation OK");
+assert.deepEqual(JSON.parse(active.calls.at(-1)[1].body),{confirm:true,ids:[mainId],confirmed:[mainId],release:"0.51.0-dev"});
+assert.equal(active.confirms,1);assert.equal(active.starts,1);
+console.log("Maintenance table: order, disabled/development rows, selected update, OFFLINE and printer guard OK");

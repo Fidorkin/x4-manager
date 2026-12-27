@@ -107,6 +107,10 @@ def build_release(dist, output, previous=None):
                 parent=next(r for r in catalog if r['id'].startswith('x4.module.') and
                             r['root']==row['root'].rsplit('/',1)[0])
                 row['requires'][parent['id']]=parent['version']
+                # Renderer trust is pinned by the API in this generation. Explicitly
+                # plan its matching package rather than letting an update fail at activation.
+                if any(name in row['files'] for name in ('card.html','init.js','client.js')):
+                    row['requires']['x4.api']=rows['x4.api']['version']
         result=dict(schema=m.SCHEMA,release=release,components=catalog)
         m.validate(result)
         (target/'current.json').write_text(json.dumps(result,ensure_ascii=False,sort_keys=True,indent=2)+'\n')

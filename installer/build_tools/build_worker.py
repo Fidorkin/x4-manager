@@ -9,7 +9,7 @@ SOURCES=('printer_safety/check_print_state.py','verification/manifest.py','verif
          'installation/candidate.py','state/operation_state.py','progress/events.py','progress/terminal.py','progress/status.py',
          'progress/languages/en.json','progress/languages/ru.json','system/service_control.py','bootstrap/bootstrap_entry.py',
          'recovery/fs_ops.py','migration/preserve.py','recovery/activation.py',
-         'update/worker.py')
+         'verification/maintenance_inventory.py','update/selection.py','update/selected_activation.py','update/worker.py')
 
 
 def archive():

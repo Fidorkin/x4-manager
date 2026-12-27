@@ -60,5 +60,12 @@
   "installer_helper_unavailable": "System helper unavailable",
   "download_bytes": "Downloading",
   "provision": "System setup",
-  "helper_upgrade_requires_putty": "Run the normal installation command in PuTTY to update the system helper. Manager data is preserved."
+  "helper_upgrade_requires_putty": "Run the normal installation command in PuTTY to update the system helper. Manager data is preserved.",
+  "versionHistory": "Version history",
+  "selection_required": "Select components",
+  "selection_changed": "Update selection changed. Check again.",
+  "dependency_unavailable": "A required dependency is unavailable",
+  "installed_receipt_required": "Update Manager via PuTTY to prepare the installed version registry.",
+  "selection_unavailable": "Selected component unavailable",
+  "component_damaged": "Component damaged; repair required"
 }

@@ -19,7 +19,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.50.1-dev'
+VERSION = '0.51.0-dev'
 
 
 def unpack(raw):
@@ -97,9 +97,13 @@ def build(dest,previous=None,include_online_engine=True):
         experimental_card=core/'modules/Settings/update_recovery'
         if include_online_engine:
             identities=core/'identities.json'
-            value=registry.read(identities);value['x4.extension.update-recovery']='settings-update-recovery'
+            value=registry.read(identities)
+            for id in ('update-recovery','trash','user-backups','work-mode','interface-transfer'):value['x4.extension.'+id]='settings-'+id
             registry.write(identities,value)
-        elif experimental_card.exists():shutil.rmtree(str(experimental_card))
+        else:
+            for name in ('update_recovery','trash_card','user_backups','work_mode','interface_transfer'):
+                path=core/'modules/Settings'/name
+                if path.exists():shutil.rmtree(str(path))
         for name in ('api','installer','uninstaller'):
             patterns=['__pycache__','build.py','package.py','layout_runtime.py','embedded_maintenance.py','build_tools']
             if name=='installer' and not include_online_engine:
@@ -187,7 +191,7 @@ def build(dest,previous=None,include_online_engine=True):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.26.1-dev',api_version='0.32.1-dev',
+        info.update(installer_version=VERSION, core_version='0.27.0-dev',api_version='0.33.0-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
@@ -317,7 +321,7 @@ def build(dest,previous=None,include_online_engine=True):
             end=js.index('    }catch{',start)
             js=js[:start]+js[end:]
             js=js.replace('settings.append(controls);','')
-        shell.write_text((ROOT/'core/global_progress/global_progress.js').read_text()+'\n'+(ROOT/'core/operation_ui.js').read_text()+'\n'+js+'\n'+(ROOT / 'core/history.js').read_text()+(core / 'modules/Settings/preferences.js').read_text()+(core / 'modules/Settings/favorites.js').read_text()+(core / 'modules/Settings/components.js').read_text()+(core / 'modules/Settings/releases.js').read_text()+(core / 'modules/Settings/user_backups.js').read_text()+'\n'+(ROOT/'core/printer_selection.js').read_text()+'\n'+(ROOT/'core/printer_status/client.js').read_text()+'\n/*standalone-extensions*/')
+        shell.write_text((ROOT/'core/global_progress/global_progress.js').read_text()+'\n'+(ROOT/'core/operation_ui.js').read_text()+'\n'+js+'\n'+(ROOT / 'core/history.js').read_text()+(core / 'modules/Settings/favorites.js').read_text()+('' if include_online_engine else ''.join((core/'modules/Settings'/name).read_text() for name in ('preferences.js','components.js','releases.js','user_backups.js')))+'\n'+(ROOT/'core/printer_selection.js').read_text()+'\n'+(ROOT/'core/printer_status/client.js').read_text()+'\n/*standalone-extensions*/')
         css = core / 'web/app.css'
         style=css.read_text()
         style=style.replace('.sidebar-bottom .language-divider { margin: 8px 2px; }',
@@ -384,7 +388,9 @@ def installed_state(path):
                                 for target in node.targets))
         previous_hashes=ast.literal_eval(assignment.value)
         previous_hashes['settings-file-catalog']={'card.html':None,'init.js':None,'css/file_catalog.css':None}
-        if include_online_engine:previous_hashes['settings-update-recovery']={'card.html':None,'init.js':None,'css/update_recovery.css':None}
+        if include_online_engine:
+            previous_hashes['settings-update-recovery']={'card.html':None,'init.js':None,'css/update_recovery.css':None}
+            for id in ('trash','user-backups','work-mode','interface-transfer'):previous_hashes['settings-'+id]={'card.html':None,'init.js':None}
         _,items,paths,issues=registry.scan(app)
         if issues:
             raise ValueError('invalid factory tree')

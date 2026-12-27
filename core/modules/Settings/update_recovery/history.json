@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.3.3-dev",
+    "date": "2026-12-27",
+    "notes": {
+      "ru": "Общий список с группировкой по модулям, выборочные операции.",
+      "en": "Unified list grouped by module, selected operations."
+    }
+  },
+  {
     "version": "0.2.1",
     "date": "2026-12-27",
     "notes": {

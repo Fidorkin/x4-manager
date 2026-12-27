@@ -16,6 +16,9 @@ from installer.downloader.transport import fetch_catalog,require_online,Offline
 from installer.recovery.activation import JOURNAL,recover
 from installer.system.service_control import Service
 from installer.progress.events import reporting
+from installer.verification.maintenance_inventory import report as maintenance_report, installed
+from installer.update.selection import select
+from installer.update.selected_activation import apply as apply_selected
 
 ACTIONS=('check','verify','update','repair','recover')
 
@@ -32,7 +35,7 @@ def needs_switch(report,inventory):
     return False
 
 
-def execute(root,action,fetch=fetch_catalog,monitor=PrintMonitor,service_factory=Service,invoke=subprocess.run,load=load_installer,helper_match=catalog_matches):
+def execute(root,action,fetch=fetch_catalog,monitor=PrintMonitor,service_factory=Service,invoke=subprocess.run,load=load_installer,helper_match=catalog_matches,require_selection=False):
     if action not in ACTIONS:raise ValueError('unknown_operation')
     root=Path(root).absolute()
     with exclusive(root):
@@ -57,20 +60,40 @@ def execute(root,action,fetch=fetch_catalog,monitor=PrintMonitor,service_factory
                 # Only rollback an already interrupted transaction. No forward install or download.
                 recover(root,service_factory(),progress)
                 progress('completed');return
+            request=safe_path(state.folder,'selection.json')
+            selected=None
+            if action in ('check','verify') and request.exists():
+                # Explicit new check invalidates a request left by an interrupted worker.
+                request.unlink()
+            if action in ('update','repair') and request.exists():
+                selected=read_json(request);request.unlink()
+                if not isinstance(selected,dict) or set(selected)!={'ids','confirmed','release'}:raise ValueError('invalid_selection')
+            elif action in ('update','repair') and require_selection:raise ValueError('selection_required')
             if action=='verify':
                 progress('verifying')
                 catalog=m.parse(cache.read_bytes()) if cache.is_file() and cache.stat().st_size<=m.MAX_MANIFEST else None
                 if catalog is None:raise ValueError('local_catalog_unavailable')
-                state.verified(plan(catalog,Inventory(root)))
+                state.verified(maintenance_report(root,catalog,verify=True,online=False))
                 progress('completed');return
             if action in ('update','repair'):boundary.fresh()
             progress('checking')
             require_online(online);catalog=fetch(online)
-            inventory=Inventory(root);report=plan(catalog,inventory)
+            inventory=Inventory(root);report=maintenance_report(root,catalog,verify=True,online=True)
             require_online(online);atomic_json(cache,catalog);state.checked(report,catalog['release'])
             if action=='check':
                 progress('completed');return
             boundary.fresh()
+            if selected is not None:
+                order,aliases,previous=select(root,catalog,selected['ids'])
+                if catalog['release']!=selected['release'] or set(order)!=set(selected['confirmed']):raise ValueError('selection_changed')
+                if 'x4.uninstaller' in order and not helper_match(catalog):raise ValueError('helper_upgrade_requires_putty')
+                with reporting(progress):
+                    apply_selected(root,catalog,order,aliases,previous,service_factory(guard=boundary),online,boundary,progress)
+                state.verified(maintenance_report(root,catalog,verify=True,online=True))
+                progress('completed');return
+            # Legacy helper path is kept for old tests and compatibility; the new HTTP API
+            # never sends an update or repair without explicit selection.
+            report=plan(catalog,inventory)
             if not helper_match(catalog):raise ValueError('helper_upgrade_requires_putty')
             if not needs_switch(report,inventory):
                 progress('up_to_date');return
@@ -135,7 +158,7 @@ def main():
     import os,pwd
     if pwd.getpwuid(os.geteuid()).pw_name!='mks':raise SystemExit('Run installer worker as mks')
     if sys.argv[1]=='prestart':prestart(WORKSPACE)
-    else:execute(WORKSPACE,sys.argv[1])
+    else:execute(WORKSPACE,sys.argv[1],require_selection=True)
 
 
 if __name__=='__main__':main()

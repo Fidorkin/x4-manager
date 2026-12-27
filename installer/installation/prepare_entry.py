@@ -19,6 +19,7 @@ from installer.system.service_control import Service
 from installer.backup.backup_rotation import rotate
 from installer.progress.events import reporting
 from installer.progress.terminal import Terminal
+from installer.verification.maintenance_inventory import receipt, RECEIPT, report as maintenance_report
 
 
 def main():
@@ -63,8 +64,9 @@ def main():
                 state=State(root)
             if state:
                 try:
+                    atomic_json(root/'app'/RECEIPT,receipt(catalog))
                     atomic_json(state.folder/'catalog.json',catalog)
-                    state.checked(plan(catalog,Inventory(root)),catalog['release'])
+                    state.checked(maintenance_report(root,catalog,verify=True,online=True),catalog['release'])
                     state.update(action,'completed')
                 except (OSError,ValueError,TypeError):print('Installation completed; status could not be saved.',file=sys.stderr)
         elif action!='prepare':

@@ -154,7 +154,7 @@ assert b'data-order-id="settings-update-recovery"' in page.split(b'data-view="se
 assert b'data-update-check' in page
 js=m.web_asset(app/'core/web/app.js')
 assert b'/api/installer/' in js and b'"lastCheck"' in js
-assert b'.update-recovery-body' in m.web_asset(app/'core/web/app.css')
+assert b'.maintenance-body' in m.web_asset(app/'core/web/app.css')
 assert m.installed_state(app/'manager-cards.json')['items']['settings-update-recovery']['local_only'] is True
 Path(sys.argv[2]).write_bytes(js)
 """

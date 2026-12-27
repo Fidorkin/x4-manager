@@ -1,0 +1,122 @@
+"""Selected operations run against fixture trees, with no network or printer."""
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+import test_online_update_foundation as fixtures
+import test_online_update_activation as activation
+from test_online_update_activation import FakeService
+from installer.verification.maintenance_inventory import report, receipt, RECEIPT
+from installer.state.operation_state import atomic_json
+from installer.update.selection import select
+from installer.update.selected_activation import apply
+from installer.recovery.activation import JOURNAL
+
+class Selected(unittest.TestCase):
+    setUpClass=classmethod(fixtures.Release.setUpClass.__func__)
+    tearDownClass=classmethod(fixtures.Release.tearDownClass.__func__)
+    setUp=fixtures.Release.setUp
+    download=fixtures.Release.download
+    fresh=fixtures.Release.fresh
+    installed=activation.Activation.installed
+    identities=activation.Activation.identities
+
+    def setup_tree(self):
+        root=self.installed()
+        atomic_json(root/'app'/RECEIPT,receipt(self.catalog))
+        return root
+
+    def test_disabled_module_and_extensions_are_not_hashed(self):
+        root=self.setup_tree()
+        mod=root/'app/core/modules/equipment/module.json'
+        data=json.loads(mod.read_text());data['disabled']=True;mod.write_text(json.dumps(data))
+        from installer.verification.local_inventory import Inventory
+        original=Inventory.matches
+        def checked(self,row,*args):
+            selftest.assertNotIn(row['id'],{'x4.module.equipment','x4.extension.emmc','x4.extension.screen','x4.extension.sensors'})
+            return original(self,row,*args)
+        selftest=self
+        with patch.object(Inventory,'matches',checked):
+            r={x['id']:x for x in report(root,self.catalog,verify=True,online=True)}
+        self.assertEqual(r['x4.module.equipment']['state'],'disabled')
+        self.assertEqual(r['x4.extension.emmc']['state'],'disabled')
+        self.assertIsNone(r['x4.extension.emmc']['available'])
+
+    def test_selected_repair_leaves_other_disabled_files_unchanged(self):
+        root=self.setup_tree()
+        api=root/'api/start_HTTP_server.py';api.write_text('broken')
+        ext=root/'app/core/modules/system/firmware'
+        manifest=ext/'extension.json';data=json.loads(manifest.read_text());data['disabled']=True;manifest.write_text(json.dumps(data))
+        damaged=ext/'card.html';damaged.write_text('disabled and damaged')
+        original=manifest.read_bytes();saved=damaged.read_bytes()
+        ids,aliases,previous=select(root,self.catalog,['x4.api'])
+        self.assertEqual(ids,['x4.api'])
+        service=FakeService(root)
+        apply(root,self.catalog,ids,aliases,previous,service,lambda:True,lambda:None,download=self.download)
+        self.assertEqual(self.downloads,['x4.api'])
+        self.assertEqual(manifest.read_bytes(),original)
+        self.assertEqual(damaged.read_bytes(),saved)
+        self.assertNotEqual(api.read_text(),'broken')
+        self.assertEqual(service.calls,['stop','start'])
+        self.assertFalse((root/JOURNAL).exists())
+
+    def test_selected_failure_rolls_back(self):
+        root=self.setup_tree();api=root/'api/start_HTTP_server.py';api.write_text('broken')
+        ids,aliases,previous=select(root,self.catalog,['x4.api'])
+        old=self.identities(root)
+        with self.assertRaises(RuntimeError):
+            apply(root,self.catalog,ids,aliases,previous,FakeService(root,True),lambda:True,lambda:None,download=self.download)
+        self.assertEqual(api.read_text(),'broken');self.assertEqual(self.identities(root),old)
+        self.assertFalse((root/JOURNAL).exists())
+
+    def test_cannot_select_disabled_or_current(self):
+        root=self.setup_tree()
+        for uid in ('x4.core','x4.extension.emmc'):
+            with self.assertRaises(ValueError):select(root,self.catalog,[uid])
+
+    def test_selected_repairs_missing_api_directory(self):
+        import shutil
+        root=self.setup_tree();shutil.rmtree(root/'api')
+        ids,aliases,previous=select(root,self.catalog,['x4.api'])
+        self.assertEqual(ids,['x4.api'])
+        apply(root,self.catalog,ids,aliases,previous,FakeService(root),lambda:True,lambda:None,download=self.download)
+        self.assertTrue((root/'api/start_HTTP_server.py').is_file())
+        self.assertEqual(self.downloads,['x4.api'])
+
+    def test_toggle_module_round_trip_keeps_verified_bytes(self):
+        import sys
+        from types import ModuleType
+        rt=ModuleType('runtime_paths');rt.ROOT=self.work
+        ps=ModuleType('update_recovery.online_print_state');ps.print_state=lambda:'idle'
+        with patch.dict(sys.modules,{'runtime_paths':rt,'update_recovery.online_print_state':ps}):
+            from installer.update.http_api import toggle
+        root=self.setup_tree();path=root/'app/core/modules/equipment/module.json';old=path.read_bytes()
+        toggle(root,'x4.module.equipment',False,lambda:'idle')
+        r={x['id']:x for x in report(root,self.catalog,verify=True,online=True)}
+        self.assertEqual(r['x4.module.equipment']['state'],'disabled')
+        self.assertEqual(r['x4.extension.emmc']['state'],'disabled')
+        toggle(root,'x4.module.equipment',True,lambda:'idle')
+        self.assertEqual(path.read_bytes(),old)
+        self.assertEqual({x['id']:x for x in report(root,self.catalog,verify=True,online=True)}['x4.module.equipment']['state'],'current')
+
+    def test_selected_version_upgrade_does_not_upgrade_installer(self):
+        import copy
+        from zipfile import ZipFile
+        from installer.verification import manifest as m
+        from installer.verification.maintenance_inventory import installed
+        from installer.build_tools.release_builder import packed
+        root=self.setup_tree();target=copy.deepcopy(self.catalog);target['release']='0.51.1-dev'
+        rows={r['id']:r for r in target['components']};uid='x4.extension.emmc';row=rows[uid]
+        # Only metadata changes; renderer continues to match the verified API.
+        with ZipFile(self.release/'packages'/m.artifact_name(uid,row['version'],row['sha256'])) as archive:
+            files={name:archive.read(name) for name in archive.namelist()}
+        meta=json.loads(files['extension.json']);meta['version']='0.99.0-dev';files['extension.json']=json.dumps(meta).encode()
+        history=json.loads(files['history.json']);history.insert(0,dict(version=meta['version'],date='2026-12-27',notes={'ru':'Тест','en':'Test'}));files['history.json']=json.dumps(history).encode()
+        row.update(packed(self.release/'packages',uid,meta['version'],files));rows['x4.installer']['version']=target['release']
+        old_installer=(root/'installer/build_info.json').read_bytes()
+        order,aliases,previous=select(root,target,[uid]);self.assertEqual(order,[uid]);apply(root,target,order,aliases,previous,FakeService(root),lambda:True,lambda:None,download=self.download)
+        self.assertEqual(self.downloads,[uid]);self.assertEqual((root/'installer/build_info.json').read_bytes(),old_installer)
+        _,recorded=installed(root);self.assertEqual(recorded[uid]['version'],meta['version']);self.assertEqual(recorded['x4.installer']['version'],self.catalog['release'])
+        observed={r['id']:r for r in report(root,target,verify=True,online=True)}
+        self.assertEqual(observed[uid]['state'],'current');self.assertEqual(observed['x4.installer']['state'],'update')

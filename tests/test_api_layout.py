@@ -91,7 +91,8 @@ class PreviousLayout(unittest.TestCase):
                          {'x4.core','x4.api','x4.installer','x4.uninstaller',
                           'x4.extension.file-catalog','x4.extension.emmc','x4.extension.rdp',
                           'x4.module.settings','x4.extension.update-recovery',
-                          'x4.extension.klipper','x4.extension.fluidd'})
+                          'x4.extension.klipper','x4.extension.fluidd','x4.extension.trash',
+                          'x4.extension.user-backups','x4.extension.work-mode','x4.extension.interface-transfer'})
         self.assertFalse((candidate/'api/printer_selection.py').exists())
         self.assertTrue((candidate/'api/printer_profiles/printer_selection.py').is_file())
         # Transactional activation must replace the whole API directory, keeping the
@@ -127,7 +128,8 @@ class PreviousLayout(unittest.TestCase):
                          {'x4.core','x4.api','x4.installer','x4.uninstaller',
                           'x4.extension.file-catalog','x4.extension.emmc','x4.extension.rdp',
                           'x4.module.settings','x4.extension.update-recovery',
-                          'x4.extension.klipper','x4.extension.fluidd'})
+                          'x4.extension.klipper','x4.extension.fluidd','x4.extension.trash',
+                          'x4.extension.user-backups','x4.extension.work-mode','x4.extension.interface-transfer'})
         from test_online_update_activation import FakeService
         from installer.recovery.activation import activate
         backup=activate(root,candidate,self.catalog,FakeService(root),lambda:True,lambda:None,lambda *a:None)

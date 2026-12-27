@@ -9,6 +9,12 @@ from urllib.parse import urlsplit
 from runtime_paths import ROOT
 from update_recovery.online_print_state import print_state
 from installer.verification.helper_identity import matches, catalog_matches
+from installer.verification import manifest as m
+from installer.verification.local_inventory import Inventory, read_json, safe_path
+from installer.verification.maintenance_inventory import report as maintenance_report, installed, PROTECTED
+from installer.update.selection import select
+from installer.state.operation_state import State, atomic_json, exclusive
+from installer.migration.overrides import Overrides, FACTORY, RECEIPT, factory_path
 
 HELPER='/usr/local/sbin/x4-manager-maintenance'
 UNIT='x4-manager-online-update.service'
@@ -97,11 +103,27 @@ def status(root=ROOT,probe=available,busy=worker_state,printer=print_state):
     # A worker killed externally cannot keep displaying a stale running state.
     if running is False and isinstance(op,dict) and op.get('phase') not in ('completed','up_to_date','failed','blocked','rolled_back','recovered_files'):
         value['operation']=dict(op,phase='interrupted',error='operation_interrupted')
+    if (root/'app').is_dir():
+        try:
+            catalog=m.parse(read(cached,MAX_STATE)) if regular(cached) else None
+            metadata=maintenance_report(root,catalog,verify=False,online=mode)
+            known={r['id']:r for r in value.get('components',[]) if isinstance(r,dict) and 'id' in r}
+            for row in metadata:
+                prior=known.get(row['id'])
+                if prior and row['enabled'] and prior.get('enabled',True) and row['installed']==prior.get('installed'):
+                    row['state']=prior['state'];row['integrity']=prior.get('integrity')
+                    row['available']=prior.get('available') if mode else None
+                    if not mode and row['state']=='update':row['state']='unchecked'
+            value['components']=metadata
+        except (OSError,ValueError,TypeError,KeyError):pass
+    selected_available=installed(root)[0] is not None
+    local_helper_ok=bool(helper and matches(root/'uninstaller/cleanup.py'))
     value.update(server_online=bool(mode),printer_state=state,busy=running,worker_result=result,
                  helper_available=helper,helper_upgrade_required=upgrade_required,pending_recovery=pending,
                  can_check=bool(helper and mode and running is False and not pending),
                  can_verify=bool(helper and running is False and not pending and regular(cached)),
-                 can_apply=bool(helper and not upgrade_required and mode and running is False and not pending and state=='idle'),
+                 can_apply=bool(local_helper_ok and selected_available and mode and running is False and not pending and state=='idle'),
+                 can_toggle=bool(selected_available and running is False and not pending and state=='idle'),
                  can_recover=bool(helper and running is False and pending and state=='idle'))
     return value
 
@@ -131,11 +153,29 @@ def start(handler,authorized,root=ROOT,probe=available,busy=worker_state,printer
         same_origin(handler)
         action=handler.headers.get('X-X4-Action','')
         length=int(handler.headers.get('Content-Length','0'))
-        if action not in ACTIONS or not 0<length<=64:raise ValueError('invalid_request')
+        if action not in ACTIONS|{'selection','toggle'} or not 0<length<=32768:raise ValueError('invalid_request')
         body=json.loads(handler.rfile.read(length))
+        if action in ('selection','toggle'):
+            authorized(handler)
+            if printer()!='idle' or busy()[0] is not False:return handler._send_json(409,{'error':'printer_busy_or_installer_busy'})
+            if (root/'.x4-switch.json').exists():return handler._send_json(409,{'error':'pending_switch_recovery_required'})
+            if action=='toggle':
+                if set(body)!={'id','enabled','confirm'} or type(body['enabled']) is not bool or body['confirm'] is not True:raise ValueError('invalid_request')
+                toggle(root,body['id'],body['enabled'],printer)
+                return handler._send_json(200,{'ok':True})
+            if set(body)!={'ids'}:raise ValueError('invalid_request')
+            if not online(root):return handler._send_json(409,{'error':'server_offline'})
+            cached=m.parse(read(safe(root,'data/installer/catalog.json'),MAX_STATE))
+            order,_,_=select(root,cached,body['ids'])
+            return handler._send_json(200,{'ids':order,'release':cached['release']})
         if action in WRITE:
             authorized(handler)
-            if body!={'confirm':True} or type(body.get('confirm')) is not bool:raise ValueError('confirmation_required')
+            if body.get('confirm') is not True:raise ValueError('confirmation_required')
+            if action=='recover':
+                if set(body)!={'confirm'}:raise ValueError('invalid_request')
+            elif set(body)!={'confirm','ids','confirmed','release'}:
+                if printer()!='idle':return handler._send_json(409,{'error':'printer_busy'})
+                raise ValueError('selection_required')
         elif body!={}:raise ValueError('invalid_request')
         if action in ('check','update','repair') and not online(root):return handler._send_json(409,{'error':'server_offline'})
         journal=root/'.x4-switch.json'
@@ -145,15 +185,94 @@ def start(handler,authorized,root=ROOT,probe=available,busy=worker_state,printer
         running,_=busy()
         if running is not False:return handler._send_json(409,{'error':'installer_busy_or_unknown'})
         if not probe(action):return handler._send_json(503,{'error':'installer_helper_unavailable'})
-        if action in ('update','repair') and upgrade_required(root):return handler._send_json(409,{'error':'helper_upgrade_requires_putty'})
-        result=run(['/usr/bin/sudo','-n',HELPER,'online-run-'+action],cwd='/',stdin=subprocess.DEVNULL,
+        pending_request=None
+        if action in ('update','repair'):
+            cached=m.parse(read(safe(root,'data/installer/catalog.json'),MAX_STATE))
+            order,_,_=select(root,cached,body['ids'])
+            if body.get('release')!=cached['release'] or not isinstance(body['confirmed'],list) or set(order)!=set(body['confirmed']):return handler._send_json(409,{'error':'selection_changed'})
+            if 'x4.uninstaller' in order and upgrade_required(root):return handler._send_json(409,{'error':'helper_upgrade_requires_putty'})
+            pending_request=safe(root,'data/installer/selection.json')
+            fd=os.open(str(pending_request),os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+            with os.fdopen(fd,'w') as stream:
+                json.dump({'ids':body['ids'],'confirmed':order,'release':cached['release']},stream);stream.flush();os.fsync(stream.fileno())
+        try:
+            result=run(['/usr/bin/sudo','-n',HELPER,'online-run-'+action],cwd='/',stdin=subprocess.DEVNULL,
                    stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=22)
-        if result.returncode:return handler._send_json(409,{'error':'installer_start_rejected'})
+        except BaseException:
+            if pending_request and pending_request.exists():pending_request.unlink()
+            raise
+        if result.returncode:
+            if pending_request and pending_request.exists():pending_request.unlink()
+            return handler._send_json(409,{'error':'installer_start_rejected'})
         return handler._send_json(202,{'accepted':True,'operation':action})
     except PermissionError:return handler._send_json(403,{'error':'not_authorized'})
-    except (ValueError,TypeError,AttributeError):return handler._send_json(400,{'error':'invalid_request'})
+    except (ValueError,TypeError,AttributeError,KeyError) as error:return handler._send_json(400,{'error':str(error) if str(error).replace('_','').isalnum() and len(str(error))<80 else 'invalid_request'})
     except (OSError,subprocess.SubprocessError):return handler._send_json(503,{'error':'installer_unavailable'})
 
+
+def atomic_bytes(path,data):
+    import tempfile
+    temp=None
+    try:
+        with tempfile.NamedTemporaryFile(dir=str(path.parent),delete=False) as out:
+            temp=Path(out.name);out.write(data);out.flush();os.fsync(out.fileno())
+        os.replace(str(temp),str(path))
+    finally:
+        if temp is not None and temp.exists():temp.unlink()
+
+
+def toggle(root,uid,enabled,printer):
+    if not isinstance(uid,str) or not m.ID.fullmatch(uid) or uid in PROTECTED or not uid.startswith(('x4.module.','x4.extension.')):
+        raise ValueError('invalid_component')
+    with exclusive(root):
+        if printer()!='idle':raise ValueError('printer_busy')
+        _,rows=installed(root);row=rows.get(uid)
+        inv=Inventory(root);folder=inv.paths.get(uid)
+        if not row or not folder:raise ValueError('component_unavailable')
+        kind=uid.split('.')[1];name=kind+'.json';path=safe_path(folder,name)
+        info=read_json(path)
+        if info.get('disabled',False)==(not enabled):return
+        base=path
+        if enabled:
+            base=inv.source(row,name)
+            if base is None:raise ValueError('component_damaged')
+            for filename in row['files']:
+                if inv.source(row,filename) is None:raise ValueError('component_damaged')
+            if kind=='extension':
+                module=read_json(safe_path(folder.parent,'module.json'))
+                if module.get('disabled'):raise ValueError('parent_disabled')
+            for dep,version in row['requires'].items():
+                parent=inv.paths.get(dep)
+                if inv.versions.get(dep)!=version or parent and dep not in PROTECTED and read_json(safe_path(parent,dep.split('.')[1]+'.json')).get('disabled') is True:raise ValueError('dependency_unavailable')
+        overrides_path=safe_path(root,'app/'+RECEIPT)
+        try:entries=read_json(overrides_path)
+        except (OSError,ValueError):entries={}
+        if not isinstance(entries,dict):raise ValueError('invalid_override_receipt')
+        current=path.read_bytes()
+        factory=safe_path(root,'app/'+FACTORY+'/'+uid+'/'+name)
+        key=uid+'/'+name
+        if printer()!='idle':raise ValueError('printer_busy')
+        if enabled:
+            original=base.read_bytes()
+            # Exact verified factory metadata already has the desired enabled state.
+            if json.loads(original).get('disabled'):raise ValueError('component_damaged')
+            atomic_bytes(path,original)
+            entries.pop(key,None)
+            atomic_json(overrides_path,entries)
+            if factory.is_file():factory.unlink()
+        else:
+            if m.digest(current)==row['files'].get(name):
+                factory.parent.mkdir(parents=True,exist_ok=True)
+                if factory.exists():factory.unlink()
+                with factory.open('xb') as stream:stream.write(current)
+                info['disabled']=True
+                data=(json.dumps(info,ensure_ascii=False,indent=2)+'\n').encode()
+                entries[key]={'factory':m.digest(current),'local':m.digest(data)}
+                atomic_json(overrides_path,entries)
+                atomic_bytes(path,data)
+            else:
+                # A damaged component may be disabled, but cannot be re-enabled until repaired.
+                info['disabled']=True;atomic_json(path,info)
 
 def get(handler):
     try:
@@ -166,7 +285,7 @@ def get(handler):
                 allowed=json.loads(read(safe(ROOT,'uninstaller/.uninstall-client'),1024))['address']
                 authorized=handler.headers.get('Host')=='{}:{}'.format(local,port) and handler.client_address[0]==allowed
             except (OSError,ValueError,KeyError,TypeError):authorized=False
-            if not authorized:value.update(can_apply=False,can_recover=False)
+            if not authorized:value.update(can_apply=False,can_recover=False,can_toggle=False)
             return handler._send_json(200,value)
         if path.path=='/api/installer/logs':return handler._send_json(200,{'entries':logs()})
         return handler._send_json(404,{'error':'not_found'})

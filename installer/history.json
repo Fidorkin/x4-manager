@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.51.0-dev",
+    "date": "2026-12-27",
+    "notes": {
+      "ru": "Выборочное обслуживание компонентов и новый список обновлений.",
+      "en": "Selected component maintenance and new update list."
+    }
+  },
+  {
     "version": "0.50.1-dev",
     "date": "2026-12-27",
     "notes": {

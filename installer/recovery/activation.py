@@ -17,6 +17,7 @@ from installer.recovery.fs_ops import identity,rename,sync_dir,sync_tree,checked
 from installer.verification.local_inventory import Inventory,plan,safe_path,file_hash,read_json
 from installer.state.operation_state import atomic_json
 from installer.migration.preserve import merge
+from installer.verification.maintenance_inventory import RECEIPT, receipt
 from installer.downloader.transport import check_now,require_online
 
 MARKER='printer_data\nservices\nstate\nstorage\ndownload\n'
@@ -232,6 +233,7 @@ def prepare_slot(root,slot,catalog,guard):
     secret=safe_path(root,'app/.maintenance-password')
     if secret.exists():copy_file(secret,app/'.maintenance-password',guard)
     (app/'.split_runtime').write_text(MARKER)
+    atomic_json(app/RECEIPT,receipt(catalog))
     validate_registry(slot,guard)
     sync_tree(slot,guard)
 
