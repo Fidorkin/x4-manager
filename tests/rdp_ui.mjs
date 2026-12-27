@@ -143,3 +143,14 @@ await fix.onclick();
 assert.equal(fix.hidden,true);
 protection=section.children[1].children.find(n=>n.tag==='dl').children.at(-1);
 assert.equal(protection.children[1].children[0].className,'status-pill status-good');
+
+// A successful helper response alone is not proof of persistent repair.
+responses.push({...healthy,boot_log_fix:'absent',can_repair:true},{ok:true},{...healthy,boot_log_fix:'absent',can_repair:true});
+await check.onclick();
+await fix.onclick();
+assert.equal(fix.hidden,false);
+assert.equal(fix.textContent,'Исправить повторно');
+responses.push({...healthy,boot_log_fix:'installed',can_repair:false});
+await check.onclick();
+assert.equal(fix.hidden,true);
+assert.ok(!section.children[1].children.some(node=>node.textContent.includes('Исправление не подтверждено')));

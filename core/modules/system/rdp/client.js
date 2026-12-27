@@ -180,7 +180,8 @@
               const current=rdp.report;
               if(!current||current.ok===false)throw Error("check_failed");
               if(repair||rdp.retry){
-                rdp.retry=!(current.service==="active"&&current.port_listening===true&&current.log==="present");
+                rdp.retry=!(current.service==="active"&&current.port_listening===true&&current.log==="present"&&
+                  (!(current.persistent_candidate||current.known_pattern)||current.boot_log_fix==="installed"));
               }
             }catch{rdp.failed=true;}
             finally{rdp.progress?.finish();rdp.progress=null;rdp.busy=false;rdp.operation=null;rdp.stage=null;rdp.render();}

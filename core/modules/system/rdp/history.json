@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.8-dev",
+    "date": "2026-12-27",
+    "notes": {
+      "ru": "Защита журнала при перезагрузке отображается в диагностике; кнопка исправления скрывается после подтверждения.",
+      "en": "Show boot log protection in diagnostics; hide repair after verification."
+    }
+  },
+  {
     "version": "0.6.7-dev",
     "date": "2026-12-27",
     "notes": {

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.50.1-dev",
+    "date": "2026-12-27",
+    "notes": {
+      "ru": "Исправление индикации защиты XRDP и проверка результата ремонта.",
+      "en": "Correct XRDP protection status and verify repair result."
+    }
+  },
+  {
     "version": "0.50.0-dev",
     "date": "2026-12-27",
     "notes": {
