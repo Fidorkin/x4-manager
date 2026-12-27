@@ -131,3 +131,15 @@ await check.onclick();
 assert.equal(offlineHint.hidden,true);
 assert.equal(install.disabled,false);
 assert.deepEqual(section.children[1].children.map(node=>node.textContent),['XRDP: Не установлен']);
+
+// A running XRDP with missing boot protection must expose the actual fault.
+const healthy={package:'installed',debian:'10',log_mount:'/dev/zram1',user:'xrdp',group:'xrdp',service:'active',log:'present',port_listening:true,persistent_candidate:true};
+responses.push({...healthy,boot_log_fix:'absent',can_repair:true},{ok:true},{...healthy,boot_log_fix:'installed',can_repair:false});
+await check.onclick();
+assert.equal(fix.hidden,false);
+let protection=section.children[1].children.find(n=>n.tag==='dl').children.at(-1);
+assert.equal(protection.children[1].children[0].className,'status-pill status-bad');
+await fix.onclick();
+assert.equal(fix.hidden,true);
+protection=section.children[1].children.find(n=>n.tag==='dl').children.at(-1);
+assert.equal(protection.children[1].children[0].className,'status-pill status-good');
