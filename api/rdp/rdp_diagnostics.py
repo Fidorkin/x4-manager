@@ -133,5 +133,8 @@ def inspect():
     data['known_pattern'] = (version == '10' and mount == '/dev/zram1'
                              and target == '/var/log' and user == group == 'xrdp' and log == 'missing'
                              and active == 'failed' and listening is False)
+    data['persistent_candidate'] = (version == '10' and mount == '/dev/zram1'
+                                    and target == '/var/log' and user == group == 'xrdp'
+                                    and log == 'present' and active == 'active' and listening is True)
     data['can_repair'] = False
     return data

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.11-dev",
+    "date": "2026-12-27",
+    "notes": {
+      "ru": "Общий объём над шкалой; устранён дублирующий показатель.",
+      "en": "Capacity above meter; remove duplicate usage."
+    }
+  },
+  {
     "version": "0.2.10-dev",
     "date": "2026-12-27",
     "notes": {

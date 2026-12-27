@@ -168,7 +168,7 @@
             [label("Физический объём","Physical capacity"),formatStorageBytes(checked.physical_bytes)],
             [label("Объём раздела","Partition size"),formatStorageBytes(checked.partition_bytes)],
             [label("Файловая система","Filesystem"),checked.filesystem||unknown],
-            [label("Состояние файловой системы","Filesystem health"),notChecked],
+            [label("Состояние раздела","Partition health"),notChecked],
             [label("Износ памяти (код A / B)","Memory wear (A / B code)"),checked.wear_raw||unknown],
             [label("Резервные блоки (код pre-EOL)","Spare blocks (pre-EOL code)"),checked.pre_eol_raw||unknown],
             [label("Ошибки накопителя","Storage errors"),notChecked],

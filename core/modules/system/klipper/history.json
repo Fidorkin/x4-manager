@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.1.14-dev",
+    "date": "2026-12-27",
+    "notes": {
+      "ru": "Последовательный порт из загруженной конфигурации Klipper.",
+      "en": "Serial port from active Klipper configuration."
+    }
+  },
+  {
     "version": "0.1.13-dev",
     "notes": {
       "ru": "Перенесено из 0.3.0-dev",

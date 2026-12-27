@@ -64,6 +64,8 @@
             if(!data)return;
             const packageStatus=({absent:label("Не установлен","Not installed"),installed:data.service==="active"&&data.port_listening===true?label("Работает","Running"):label("Установлен, требуется проверка","Installed, check needed"),partial:label("Неполная установка","Incomplete installation"),unknown:label("Нет данных","Unknown")})[data.package];
             if(packageStatus)result.append(make("p","XRDP: "+packageStatus));
+            if(data.persistent_candidate&&data.boot_log_fix==="absent")
+              result.append(make("p",label("После перезагрузки журнал может исчезнуть. Установите постоянное исправление.","The log may disappear after reboot. Apply the permanent fix.")));
             if(rdp.operationFailed)result.append(make("p",rdp.failureReason==="archive_verification"?
               label("Не удалось проверить архивы Debian и пакеты XRDP. Проверьте сеть, системные ключи APT и настройки репозиториев.","Could not verify Debian archives and XRDP packages. Check network, APT keys and repository configuration."):
               label("Операция не подтверждена. Проверьте состояние APT или службы XRDP.","Operation not verified. Check APT or the XRDP service.")));
@@ -71,7 +73,7 @@
               result.append(make("p",label("Заводские репозитории Debian 10 Buster больше недоступны.","Factory Debian 10 Buster repositories are no longer available.")),
                             make("p",label("Переключение Debian 10 на архивные репозитории archive.debian.org.","Switch Debian 10 to archive.debian.org repositories.")));
             }
-            const reasons={helper:label("Необходимо обновить системный помощник вместе с Manager.","Update the system helper with Manager."),
+            const reasons={helper:label("Необходимо обновить системный помощник: запустите обычную команду установки Manager через PuTTY.","Update the system helper using the normal Manager installation command in PuTTY."),
               model:label("Не подтверждена модель принтера.","Printer model not confirmed."),
               busy_or_unavailable:label("Принтер занят или состояние печати не подтверждено.","Printer busy or print state unknown."),
               repository_format:label("Неизвестный формат настроек APT. Автоматическое исправление недоступно.","Unsupported APT configuration. Automatic repair unavailable."),

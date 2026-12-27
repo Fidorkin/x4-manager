@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 
 from runtime_paths import ROOT
 from update_recovery.online_print_state import print_state
+from installer.verification.helper_identity import matches, catalog_matches
 
 HELPER='/usr/local/sbin/x4-manager-maintenance'
 UNIT='x4-manager-online-update.service'
@@ -67,6 +68,16 @@ def available(action='check',run=subprocess.run):
     except (OSError,subprocess.SubprocessError):return False
 
 
+def helper_upgrade_required(root):
+    if not matches(root/'uninstaller/cleanup.py'):
+        return True
+    cached=safe(root,'data/installer/catalog.json')
+    if regular(cached):
+        try:return not catalog_matches(json.loads(read(cached,MAX_STATE)))
+        except (OSError,ValueError,TypeError,AttributeError):pass
+    return False
+
+
 def status(root=ROOT,probe=available,busy=worker_state,printer=print_state):
     path=safe(root,'data/installer/status.json')
     value=json.loads(read(path,MAX_STATE)) if regular(path) else {'last_check':None,'components':[],'operation':None}
@@ -81,15 +92,16 @@ def status(root=ROOT,probe=available,busy=worker_state,printer=print_state):
     pending=journal.exists() or journal.is_symlink()
     helper=probe()
     cached=safe(root,'data/installer/catalog.json')
+    upgrade_required=bool(helper and helper_upgrade_required(root))
     op=value.get('operation')
     # A worker killed externally cannot keep displaying a stale running state.
     if running is False and isinstance(op,dict) and op.get('phase') not in ('completed','up_to_date','failed','blocked','rolled_back','recovered_files'):
         value['operation']=dict(op,phase='interrupted',error='operation_interrupted')
     value.update(server_online=bool(mode),printer_state=state,busy=running,worker_result=result,
-                 helper_available=helper,pending_recovery=pending,
+                 helper_available=helper,helper_upgrade_required=upgrade_required,pending_recovery=pending,
                  can_check=bool(helper and mode and running is False and not pending),
                  can_verify=bool(helper and running is False and not pending and regular(cached)),
-                 can_apply=bool(helper and mode and running is False and not pending and state=='idle'),
+                 can_apply=bool(helper and not upgrade_required and mode and running is False and not pending and state=='idle'),
                  can_recover=bool(helper and running is False and pending and state=='idle'))
     return value
 
@@ -114,7 +126,7 @@ def same_origin(handler):
         raise PermissionError('direct_address_required')
 
 
-def start(handler,authorized,root=ROOT,probe=available,busy=worker_state,printer=print_state,run=subprocess.run):
+def start(handler,authorized,root=ROOT,probe=available,busy=worker_state,printer=print_state,run=subprocess.run,upgrade_required=helper_upgrade_required):
     try:
         same_origin(handler)
         action=handler.headers.get('X-X4-Action','')
@@ -133,6 +145,7 @@ def start(handler,authorized,root=ROOT,probe=available,busy=worker_state,printer
         running,_=busy()
         if running is not False:return handler._send_json(409,{'error':'installer_busy_or_unknown'})
         if not probe(action):return handler._send_json(503,{'error':'installer_helper_unavailable'})
+        if action in ('update','repair') and upgrade_required(root):return handler._send_json(409,{'error':'helper_upgrade_requires_putty'})
         result=run(['/usr/bin/sudo','-n',HELPER,'online-run-'+action],cwd='/',stdin=subprocess.DEVNULL,
                    stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=22)
         if result.returncode:return handler._send_json(409,{'error':'installer_start_rejected'})

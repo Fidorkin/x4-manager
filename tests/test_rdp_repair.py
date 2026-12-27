@@ -35,6 +35,14 @@ class Repair(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(),r.CONFIG)
         self.assertEqual(self.idle.call_count,3)
 
+    def test_running_xrdp_gets_boot_fix_without_restart(self):
+        report=dict(persistent_candidate=True,service='active',log='present',port_listening=True)
+        r.diag.inspect.return_value=report
+        self.apply()
+        self.assertEqual(self.path.read_bytes(),r.CONFIG)
+        r.systemctl.assert_called_once_with('daemon-reload')
+        self.assertFalse(r.eligible(report,self.directory,os.getuid()))
+
     def test_busy_before_write(self):
         self.idle.side_effect=RuntimeError()
         with self.assertRaises(RuntimeError): self.apply()

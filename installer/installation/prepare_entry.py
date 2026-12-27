@@ -13,6 +13,7 @@ from installer.downloader.transport import fetch_package, require_online, Offlin
 from installer.state.operation_state import State, atomic_json
 from installer.verification.local_inventory import plan
 from installer.installation.initial_install import provision
+from installer.verification.helper_identity import matches
 from installer.recovery.activation import activate
 from installer.system.service_control import Service
 from installer.backup.backup_rotation import rotate
@@ -50,8 +51,9 @@ def main():
         if action=='install':
             # This action is only issued by the independent PuTTY bootstrap.
             # No privileged provisioning is exposed through API/worker actions.
-            progress("provision")
-            provision(destination,root,catalog,inventory,guard)
+            if not inventory.exists or not matches(destination/'uninstaller/cleanup.py'):
+                progress("provision")
+                provision(destination,root,catalog,inventory,guard)
             if inventory.exists:
                 guard.fresh()
                 slot=activate(root,destination,catalog,Service(guard),online,guard,progress)
@@ -67,11 +69,13 @@ def main():
                 except (OSError,ValueError,TypeError):print('Installation completed; status could not be saved.',file=sys.stderr)
         elif action!='prepare':
             if not inventory.exists:raise ValueError('existing_installation_required')
+            if not matches(destination/'uninstaller/cleanup.py'):
+                raise ValueError('helper_upgrade_requires_putty')
             slot=activate(root,destination,catalog,Service(guard),online,guard,progress)
             try:rotate(slot,online,guard)
             except (OSError,ValueError,TypeError,PrintBlocked,Offline):pass
     except BaseException as error:
         if state:
-            code=str(error) if isinstance(error,(PrintBlocked,Offline)) else type(error).__name__
+            code=str(error) if isinstance(error,(PrintBlocked,Offline)) or isinstance(error,ValueError) and str(error)=='helper_upgrade_requires_putty' else type(error).__name__
             state.update(action,'blocked' if isinstance(error,(PrintBlocked,Offline)) else 'failed',error=code)
         raise

@@ -1,5 +1,4 @@
-.emmc-header{position:relative}
-.emmc-header #root-storage-total{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:.95rem;pointer-events:none}
+.emmc-total{display:block;text-align:center;font-size:1.05rem;margin-bottom:8px}
 .emmc-body .storage-meter{width:100%;margin:0}
 .emmc-usage{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:.82rem;margin-top:8px}
 .emmc-tabs{display:flex;justify-content:flex-start;gap:0;border-top:1px solid var(--line);margin:16px 0 12px;overflow:auto}

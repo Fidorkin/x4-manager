@@ -46,7 +46,7 @@ class Worker(unittest.TestCase):
     # installed() is a fixture method calling fixtures.Release.installed(self).
 
     def run_worker(self,root,action,**kw):
-        options=dict(fetch=lambda online:self.catalog,monitor=idle_monitor);options.update(kw)
+        options=dict(fetch=lambda online:self.catalog,monitor=idle_monitor,helper_match=lambda catalog:True);options.update(kw)
         return worker.execute(root,action,**options)
 
     def test_check_during_print_updates_metadata_only(self):
@@ -94,13 +94,21 @@ class Worker(unittest.TestCase):
             self.assertEqual(args[1:4],['-I','-B','-c'])
             self.assertTrue((Path(args[5])/'installer/installation/prepare_entry.py').is_file())
             with patch.object(sys,'argv',['-c']+args[6:]),patch.object(prepare_entry,'fetch_package',self.download), \
-                 patch.object(prepare_entry,'PrintMonitor',idle_monitor),patch.object(prepare_entry,'Service',lambda guard:service):
+                 patch.object(prepare_entry,'PrintMonitor',idle_monitor),patch.object(prepare_entry,'Service',lambda guard:service),patch.object(prepare_entry,'matches',return_value=True):
                 prepare_entry.main()
         self.run_worker(root,'repair',load=load,invoke=invoke)
         self.assertEqual(self.downloads,['x4.api'])
         self.assertTrue(service.running);self.assertEqual(service.calls,['stop','start'])
         self.assertEqual(State(root).read()['operation']['phase'],'completed')
         self.assertFalse(any((root/'download').iterdir()))
+
+    def test_helper_mismatch_blocks_before_download(self):
+        root=self.installed()
+        def forbidden(*a,**kw):self.fail('No download or activation when helper differs')
+        with self.assertRaisesRegex(ValueError,'helper_upgrade_requires_putty'):
+            self.run_worker(root,'update',helper_match=lambda catalog:False,load=forbidden,invoke=forbidden)
+        self.assertEqual(self.downloads,[])
+        self.assertEqual(State(root).read()['operation']['error'],'helper_upgrade_requires_putty')
 
     def test_worker_lock_prevents_parallel_operations(self):
         root=self.installed()
@@ -223,7 +231,7 @@ class API(unittest.TestCase):
         def run(args,**kw):
             self.calls.append(args);return types.SimpleNamespace(returncode=0)
         return self.api.start(endpoint,authorized,root=self.root,printer=lambda:printer,
-                              busy=lambda:(busy,None),probe=lambda *a:True,run=run)
+                              busy=lambda:(busy,None),probe=lambda *a:True,run=run,upgrade_required=lambda root:False)
 
     def test_check_allowed_when_printing_but_mutation_blocked(self):
         self.assertEqual(self.call('check',{},printer='printing',allowed=False)[0],202)

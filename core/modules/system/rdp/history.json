@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.7-dev",
+    "date": "2026-12-27",
+    "notes": {
+      "ru": "Постоянное исправление журнала XRDP без остановки работающей службы.",
+      "en": "Persistent XRDP log repair without stopping a running service."
+    }
+  },
+  {
     "version": "0.6.6-dev",
     "date": "2026-12-27",
     "notes": {

@@ -67,7 +67,7 @@
     const stateText=op?.phase?phase(op.phase)+(op.component?" · "+op.component:""):"";
     status.textContent=error?t(error):failureSince?t(awaiting||data?.busy?"waiting":"unavailable"):
       !data?t("loading"):locked&&stateText?stateText:data.pending_recovery?t("pending"):
-      !data.helper_available?t("helper"):!data.server_online?t("offline"):
+      !data.helper_available?t("helper"):data.helper_upgrade_required?t("helper_upgrade_requires_putty"):!data.server_online?t("offline"):
       data.printer_state!=="idle"?t(data.printer_state==="unknown"?"unknown":"printing"):
       stateText||(rows.length&&rows.every(x=>x.state==="current")?t("noChanges"):"");
     components.replaceChildren();

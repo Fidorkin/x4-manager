@@ -59,5 +59,6 @@
   "installer_busy_or_unknown": "Installer busy",
   "installer_helper_unavailable": "System helper unavailable",
   "download_bytes": "Downloading",
-  "provision": "System setup"
+  "provision": "System setup",
+  "helper_upgrade_requires_putty": "Run the normal installation command in PuTTY to update the system helper. Manager data is preserved."
 }

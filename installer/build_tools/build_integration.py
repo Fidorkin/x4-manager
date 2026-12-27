@@ -21,6 +21,9 @@ def helper_source(helper):
     constants='ONLINE_BRIDGE_SOURCE = '+repr((ROOT/'installer/system/root_bridge.py').read_text())+'\n'
     constants+='ONLINE_WORKER_ARCHIVE = '+repr(archive())+'\n'
     constants+='ONLINE_PRINT_SOURCE = '+repr((ROOT/'installer/printer_safety/check_print_state.py').read_text())+'\n'
+    start=helper.index('def idle():')
+    end=helper.index('\nLEDGER =',start)
+    helper=helper[:start]+"def idle():\n    return online_idle()\n\n"+helper[end:]
     source=replace_once(helper,'def main():',constants+'''
 def online_idle():
     ns={'__name__':'x4_online_print_guard'}
@@ -65,8 +68,12 @@ from api_server import LOOPBACK, validate_listen_address""")
 def api_source(app,source):
     (app/'api/update_recovery/online_updates.py').write_text((ROOT/'installer/update/http_api.py').read_text())
     (app/'api/update_recovery/online_print_state.py').write_text((ROOT/'installer/printer_safety/check_print_state.py').read_text())
-    source=replace_once(source,'import manager_cards\n','import manager_cards\nfrom update_recovery import online_updates\n')
+    source=replace_once(source,'import manager_cards\n','import manager_cards\nfrom update_recovery import online_updates\nfrom printer_status import observations\n')
     source=replace_once(source,'    def do_GET(self) -> None:\n', '''    def do_GET(self) -> None:
+        if urlsplit(self.path).path == '/api/print-state':
+            return observations.printing(self)
+        if urlsplit(self.path).path == '/api/printer-observation':
+            return observations.status(self)
         if urlsplit(self.path).path.startswith('/api/installer/'):
             return online_updates.get(self)
 ''')

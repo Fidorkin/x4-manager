@@ -19,7 +19,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.49.0-dev'
+VERSION = '0.50.0-dev'
 
 
 def unpack(raw):
@@ -187,7 +187,7 @@ def build(dest,previous=None,include_online_engine=True):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.25.0-dev',api_version='0.31.5-dev',
+        info.update(installer_version=VERSION, core_version='0.26.0-dev',api_version='0.32.0-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
@@ -317,7 +317,7 @@ def build(dest,previous=None,include_online_engine=True):
             end=js.index('    }catch{',start)
             js=js[:start]+js[end:]
             js=js.replace('settings.append(controls);','')
-        shell.write_text((ROOT/'core/global_progress/global_progress.js').read_text()+'\n'+(ROOT/'core/operation_ui.js').read_text()+'\n'+js+'\n'+(ROOT / 'core/history.js').read_text()+(core / 'modules/Settings/preferences.js').read_text()+(core / 'modules/Settings/favorites.js').read_text()+(core / 'modules/Settings/components.js').read_text()+(core / 'modules/Settings/releases.js').read_text()+(core / 'modules/Settings/user_backups.js').read_text()+'\n'+(ROOT/'core/printer_selection.js').read_text()+'\n/*standalone-extensions*/')
+        shell.write_text((ROOT/'core/global_progress/global_progress.js').read_text()+'\n'+(ROOT/'core/operation_ui.js').read_text()+'\n'+js+'\n'+(ROOT / 'core/history.js').read_text()+(core / 'modules/Settings/preferences.js').read_text()+(core / 'modules/Settings/favorites.js').read_text()+(core / 'modules/Settings/components.js').read_text()+(core / 'modules/Settings/releases.js').read_text()+(core / 'modules/Settings/user_backups.js').read_text()+'\n'+(ROOT/'core/printer_selection.js').read_text()+'\n'+(ROOT/'core/printer_status/client.js').read_text()+'\n/*standalone-extensions*/')
         css = core / 'web/app.css'
         style=css.read_text()
         style=style.replace('.sidebar-bottom .language-divider { margin: 8px 2px; }',
@@ -326,7 +326,7 @@ def build(dest,previous=None,include_online_engine=True):
                             '.sidebar-bottom {flex-shrink:0}\n'
                             '.sidebar-uninstall {margin-top:auto;flex-shrink:0}\n'
                             '.sidebar-uninstall .manager-uninstall {cursor:pointer;justify-content:center;text-align:center;width:fit-content;max-width:100%;margin-inline:auto}')
-        css.write_text(style+'\n'+(core/'modules/Settings/components.css').read_text()+'\n'+(ROOT/'core/server_mode.css').read_text()+'\n'+(ROOT/'core/printer_selection.css').read_text()+'\n'+(ROOT/'core/rdp.css').read_text()+'\n'+(ROOT/'core/uninstall_dialog.css').read_text()+'\n'+(ROOT/'core/operation_ui.css').read_text()+'\n'+(ROOT/'core/css/global_progress.css').read_text()+'\n'+(ROOT/'core/css/settings_layout.css').read_text())
+        css.write_text(style+'\n'+(core/'modules/Settings/components.css').read_text()+'\n'+(ROOT/'core/server_mode.css').read_text()+'\n'+(ROOT/'core/printer_selection.css').read_text()+'\n'+(ROOT/'core/rdp.css').read_text()+'\n'+(ROOT/'core/uninstall_dialog.css').read_text()+'\n'+(ROOT/'core/operation_ui.css').read_text()+'\n'+(ROOT/'core/css/global_progress.css').read_text()+'\n'+(ROOT/'core/css/settings_layout.css').read_text()+'\n'+(ROOT/'core/css/printer_status.css').read_text())
         server = core / 'api_server.py'
         api = server.read_text().replace('256 * 1024','2 * 1024 * 1024').replace('import manager_cards','import manager_cards\nfrom component_controls import controls\nfrom printer_profiles import printer_selection\nfrom file_catalog import file_catalog\nimport threading')
         api = api.replace('    def do_POST(self):','''    def do_POST(self):

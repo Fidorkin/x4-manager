@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.50.0-dev",
+    "date": "2026-12-27",
+    "notes": {
+      "ru": "Обновление системного помощника через проверенный установщик; блокировка неполного обновления.",
+      "en": "Verified system helper upgrade; refuse incomplete updates."
+    }
+  },
+  {
     "version": "0.49.0-dev",
     "date": "2026-12-27",
     "notes": {

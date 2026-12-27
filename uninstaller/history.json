@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.21.1-dev",
+    "date": "2026-12-27",
+    "notes": {
+      "ru": "Совместимость помощника и постоянная настройка XRDP.",
+      "en": "Helper compatibility and persistent XRDP configuration."
+    }
+  },
+  {
     "version": "0.21.0-dev",
     "date": "2026-12-27",
     "notes": {

@@ -27,7 +27,7 @@ class Layout(unittest.TestCase):
             expected = {'start_HTTP_server.py', 'http_server', 'card_management',
                         'emmc', 'rdp', 'printer_profiles', 'file_catalog',
                         'operations', 'component_controls', 'backup_operations',
-                        'update_recovery'}
+                        'update_recovery','printer_status'}
             self.assertEqual({p.name for p in (app/'api').iterdir()}, expected)
             self.assertFalse((app/'api/printer_profiles/artillery.json').exists())
             for name in ('http_server/routes.py','card_management/manager_cards.py',
@@ -90,7 +90,8 @@ class PreviousLayout(unittest.TestCase):
         self.assertEqual({task['id'] for task in tasks if task['download']},
                          {'x4.core','x4.api','x4.installer','x4.uninstaller',
                           'x4.extension.file-catalog','x4.extension.emmc','x4.extension.rdp',
-                          'x4.module.settings','x4.extension.update-recovery'})
+                          'x4.module.settings','x4.extension.update-recovery',
+                          'x4.extension.klipper','x4.extension.fluidd'})
         self.assertFalse((candidate/'api/printer_selection.py').exists())
         self.assertTrue((candidate/'api/printer_profiles/printer_selection.py').is_file())
         # Transactional activation must replace the whole API directory, keeping the
@@ -125,7 +126,8 @@ class PreviousLayout(unittest.TestCase):
         self.assertEqual({task['id'] for task in tasks if task['download']},
                          {'x4.core','x4.api','x4.installer','x4.uninstaller',
                           'x4.extension.file-catalog','x4.extension.emmc','x4.extension.rdp',
-                          'x4.module.settings','x4.extension.update-recovery'})
+                          'x4.module.settings','x4.extension.update-recovery',
+                          'x4.extension.klipper','x4.extension.fluidd'})
         from test_online_update_activation import FakeService
         from installer.recovery.activation import activate
         backup=activate(root,candidate,self.catalog,FakeService(root),lambda:True,lambda:None,lambda *a:None)

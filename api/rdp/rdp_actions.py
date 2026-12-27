@@ -45,7 +45,8 @@ def handle(app, action, progress=None):
     report['repositories'] = repo
     report['blocked_reason'] = reason or ('offline' if not online else 'repositories' if repo=='legacy' else 'repository_format' if repo=='unsupported' else None)
     report['can_repositories'] = authorized and online and repo=='legacy'
-    report['can_repair'] = authorized and bool(report.get('known_pattern')) and rdp_repair.eligible(report)
+    report['boot_log_fix'] = rdp_repair.config_state()
+    report['can_repair'] = authorized and rdp_repair.eligible(report)
     report['can_install'] = authorized and online and repo not in ('legacy','unsupported') and rdp_packages.allowed(report,'install')
     report['can_remove'] = authorized and rdp_packages.allowed(report,'remove')
     if action == 'rdp-check':

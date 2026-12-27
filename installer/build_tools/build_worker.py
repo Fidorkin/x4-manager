@@ -4,7 +4,7 @@ from pathlib import Path
 import zipfile
 
 ROOT=Path(__file__).resolve().parents[2]
-SOURCES=('printer_safety/check_print_state.py','verification/manifest.py',
+SOURCES=('printer_safety/check_print_state.py','verification/manifest.py','verification/helper_identity.py',
          'downloader/transport.py','migration/overrides.py','verification/local_inventory.py',
          'installation/candidate.py','state/operation_state.py','progress/events.py','progress/terminal.py','progress/status.py',
          'progress/languages/en.json','progress/languages/ru.json','system/service_control.py','bootstrap/bootstrap_entry.py',

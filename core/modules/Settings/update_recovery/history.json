@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.1",
+    "date": "2026-12-27",
+    "notes": {
+      "ru": "Прямое объяснение, когда нужен PuTTY для системного помощника.",
+      "en": "Explain when PuTTY is required for system helper upgrade."
+    }
+  },
+  {
     "version": "0.2.0",
     "date": "2026-12-27",
     "notes": {

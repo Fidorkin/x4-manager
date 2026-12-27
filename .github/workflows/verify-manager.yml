@@ -6,6 +6,7 @@ on:
       - 'core/**'
       - 'api/**'
       - 'installer/**'
+      - 'uninstaller/**'
       - 'tests/**'
       - 'releases/**'
       - 'install.sh'
@@ -28,6 +29,7 @@ jobs:
         run: python -B -m unittest discover -s tests
       - run: node tests/operation_ui.mjs && node tests/rdp_ui.mjs
       - run: node tests/online_update_ui.mjs
+      - run: node tests/printer_status_ui.mjs
       - run: node tests/uninstall_dialog.mjs
       - run: node tests/printer_selection_ui.mjs core/printer_selection.js
       - run: python installer/package.py /tmp/x4-dist

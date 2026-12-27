@@ -731,6 +731,18 @@
     "updater_history.json": {
       "ru": "История прежнего компонента обновления",
       "en": "Legacy updater history"
+    },
+    "printer_status": {
+      "ru": "Наблюдения за состоянием печати и локальными службами",
+      "en": "Print state and local service observations"
+    },
+    "observations.py": {
+      "ru": "Получение порта Klipper и проверка адреса Fluidd",
+      "en": "Klipper serial and Fluidd address checks"
+    },
+    "helper_identity.py": {
+      "ru": "Проверка соответствия системного помощника",
+      "en": "System helper identity check"
     }
   },
   "paths": {

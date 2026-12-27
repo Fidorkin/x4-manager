@@ -1,9 +1,7 @@
 {
   "id": "x4.extension.fluidd",
-  "fields": [
-    "address"
-  ],
-  "version": "0.1.13-dev",
+  "fields": [],
+  "version": "0.1.14-dev",
   "core": "0.1.2-dev",
   "schema": 1
 }

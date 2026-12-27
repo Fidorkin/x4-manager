@@ -59,5 +59,6 @@
   "installer_busy_or_unknown": "Установщик занят",
   "installer_helper_unavailable": "Системный помощник недоступен",
   "download_bytes": "Скачивание",
-  "provision": "Настройка системы"
+  "provision": "Настройка системы",
+  "helper_upgrade_requires_putty": "Для обновления системного помощника запустите обычную команду установки через PuTTY. Данные Manager сохраняются."
 }

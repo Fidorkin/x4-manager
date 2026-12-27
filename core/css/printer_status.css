@@ -1,0 +1,10 @@
+.printer-state-badge{flex:none;white-space:nowrap;font-size:.78rem;line-height:1.15;padding:3px 6px;border:1px solid currentColor;border-radius:6px;color:#b91c1c}
+.printer-state-badge[data-state=printing]{color:#16803c}
+.printer-state-badge[data-state=idle]{color:#666}
+.printer-state-badge[data-state=paused]{color:#936800}
+:root[data-theme=dark] .printer-state-badge{color:#f87171}
+:root[data-theme=dark] .printer-state-badge[data-state=printing]{color:#65c485}
+:root[data-theme=dark] .printer-state-badge[data-state=idle]{color:#a1a1aa}
+:root[data-theme=dark] .printer-state-badge[data-state=paused]{color:#facc15}
+.phone-layout .printer-state-badge{font-size:11px;padding:3px 4px}
+.printer-state-badge{margin-inline-start:5px}

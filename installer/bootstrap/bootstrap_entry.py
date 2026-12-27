@@ -107,10 +107,9 @@ def execute(root,action,destination=None,fetch=fetch_catalog,load=load_installer
     if journal.exists() or journal.is_symlink():raise ValueError('pending_switch_recovery_required')
     if action=='install' and root.exists() and (root/'app').is_dir():
         require_online(online)
-        # No lock held while launching the separate worker; it acquires the lock itself.
+        # PuTTY explicitly authorizes provisioning. Do not delegate upgrades to
+        # the previous helper: it cannot replace its own privileged executable.
         monitor()(force=True)
-        if probe() is True:
-            launch('update');return 0
     with exclusive(root):
         require_online(online)
         guard=monitor()

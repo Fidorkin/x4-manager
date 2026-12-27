@@ -8,6 +8,7 @@ import tempfile
 
 from installer.printer_safety.check_print_state import PrintMonitor,PrintBlocked
 from installer.verification import manifest as m
+from installer.verification.helper_identity import catalog_matches
 from installer.bootstrap.bootstrap_entry import server_online, load_installer, WORKSPACE
 from installer.verification.local_inventory import Inventory,plan,safe_path,read_json
 from installer.state.operation_state import State,exclusive,atomic_json
@@ -31,7 +32,7 @@ def needs_switch(report,inventory):
     return False
 
 
-def execute(root,action,fetch=fetch_catalog,monitor=PrintMonitor,service_factory=Service,invoke=subprocess.run,load=load_installer):
+def execute(root,action,fetch=fetch_catalog,monitor=PrintMonitor,service_factory=Service,invoke=subprocess.run,load=load_installer,helper_match=catalog_matches):
     if action not in ACTIONS:raise ValueError('unknown_operation')
     root=Path(root).absolute()
     with exclusive(root):
@@ -70,6 +71,7 @@ def execute(root,action,fetch=fetch_catalog,monitor=PrintMonitor,service_factory
             if action=='check':
                 progress('completed');return
             boundary.fresh()
+            if not helper_match(catalog):raise ValueError('helper_upgrade_requires_putty')
             if not needs_switch(report,inventory):
                 progress('up_to_date');return
             base=safe_path(root,'temp')

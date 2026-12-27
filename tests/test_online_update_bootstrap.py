@@ -36,11 +36,14 @@ class Bootstrap(unittest.TestCase):
         options.update(kw)
         return boot.execute(root,action,**options)
 
-    def test_existing_worker_used_without_fetching_catalog_twice(self):
+    def test_existing_worker_does_not_replace_putty_provisioning(self):
         root=self.installed();calls=[]
-        def forbidden(*a,**kw):self.fail('Bootstrap must delegate to installed service')
-        self.execute(root,'install',probe=lambda:True,launch=lambda action:calls.append(action),fetch=forbidden,load=forbidden)
-        self.assertEqual(calls,['update'])
+        def forbidden(*a,**kw):self.fail('PuTTY must not delegate privileged upgrade to an old worker')
+        def invoke(args,**kw):calls.append(args[-1])
+        def load(catalog,inventory,work,online,guard):
+            return boot.load_installer(catalog,inventory,work,online,guard,self.download)
+        self.execute(root,'install',probe=lambda:True,launch=forbidden,load=load,invoke=invoke)
+        self.assertEqual(calls,['install'])
         self.assertFalse(any((root/'download').iterdir()))
 
     def test_print_guard_before_bootstrap_downloads(self):

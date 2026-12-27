@@ -45,9 +45,10 @@ def config_state(directory=DIRECTORY, owner=0):
 
 
 def eligible(report, directory=DIRECTORY, owner=0):
-    if not report.get('known_pattern'):
+    state = config_state(directory, owner)
+    if not (report.get('known_pattern') or report.get('persistent_candidate') and state == 'absent'):
         return False
-    return (config_state(directory, owner) in ('absent','installed')
+    return (state in ('absent','installed')
             and diag.output('systemctl','is-enabled','xrdp.service') == 'enabled'
             and os.access('/usr/bin/systemd-tmpfiles', os.X_OK))
 
@@ -81,12 +82,15 @@ def repair(idle, directory=DIRECTORY, owner=0, progress=None):
                 os.link(tmp.name, str(path))  # never replace an existing file
                 created = os.fstat(tmp.fileno())
         systemctl('daemon-reload')
-        if config_state(directory, owner) != 'installed' or not diag.inspect()['known_pattern']:
+        before = diag.inspect()
+        if config_state(directory, owner) != 'installed' or not (before.get('known_pattern') or before.get('persistent_candidate')):
             raise RuntimeError('Recheck XRDP')
         idle()
-        if progress: progress('start_service')
-        systemctl('start','xrdp.service')
-        time.sleep(3)
+        if before.get('known_pattern'):
+            if progress: progress('start_service')
+            systemctl('start','xrdp.service')
+            time.sleep(3)
+        # When the user already restored the log manually, preserve the running session.
         if progress: progress('verify')
         report = diag.inspect()
         if not (report['service']=='active' and report['port_listening'] is True
