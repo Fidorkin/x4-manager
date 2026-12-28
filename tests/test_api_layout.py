@@ -27,7 +27,7 @@ class Layout(unittest.TestCase):
             expected = {'start_HTTP_server.py', 'http_server', 'card_management',
                         'emmc', 'rdp', 'printer_profiles', 'file_catalog',
                         'operations', 'component_controls', 'backup_operations',
-                        'update_recovery','printer_status'}
+                        'update_recovery','printer_status','manager_size'}
             self.assertEqual({p.name for p in (app/'api').iterdir()}, expected)
             self.assertFalse((app/'api/printer_profiles/artillery.json').exists())
             for name in ('http_server/routes.py','card_management/manager_cards.py',

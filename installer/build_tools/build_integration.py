@@ -137,6 +137,8 @@ def describe_sources(app):
         'root_bridge.py':('Фиксированные системные команды Manager','Fixed Manager system commands'),
         'service_control.py':('Управление службой и проверка запуска','Service control and health checks'),
         'backup_rotation.py':('Очистка только дубликатов резервных копий','Remove duplicate backups only'),
+        'manager_size':('Расчёт размера каталога Manager','Manager workspace size'),
+        'manager_size.py':('Подсчёт занятого дискового пространства','Allocated disk usage calculation'),
         'online_updates.py':('Локальный API установщика','Local installer API'),
         'online_print_state.py':('Проверка печати для локального API','Print guard for local API'),
         'update_recovery':('Карточка обновления и восстановления','Update and recovery card'),

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.52.0-dev",
+    "date": "2026-12-28",
+    "notes": {
+      "ru": "Размер всего X4 Manager под версиями в боковом меню.",
+      "en": "Total Manager disk usage below versions in the sidebar."
+    }
+  },
+  {
     "version": "0.51.0-dev",
     "date": "2026-12-27",
     "notes": {

@@ -42,6 +42,9 @@ def call(method,path,op='',origin=None,data=b'{}',extra=None):
 for path in ('/','/app.js','/app.css','/api/manager-cards','/api/system'):
     st,data=call('GET',path)
     assert st==200,(path,st,data[:90])
+st,data=call('GET','/api/manager-size')
+assert st==200 and isinstance(json.loads(data)['bytes'],int) and json.loads(data)['bytes']>0,(st,data)
+assert call('GET','/api/manager-size?path=/')[0]==400
 assert call('POST','/api/components','list','https://invalid.example')[0]==403
 route='/api/components'
 st,created=call('POST',route,'user-backup-create',data=json.dumps(dict(confirm=True)))
