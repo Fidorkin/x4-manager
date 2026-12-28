@@ -32,3 +32,7 @@
   .phone-layout .theme-button { flex-shrink: 0; }
   .phone-layout .demo-label { min-width: 0; }
 }
+
+.connection-state.server-mode-switch[data-pending="true"] {padding:0;background:#64748b}
+.connection-state.server-mode-switch[data-pending="true"]::before {left:39px;background-image:none;display:block}
+.connection-state.server-mode-switch[data-pending="true"]:disabled {opacity:1}

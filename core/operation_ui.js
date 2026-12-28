@@ -39,3 +39,16 @@ async function x4ReadProgress(response,onStage) {
   }finally{reader.releaseLock();}
 }
 
+
+// Non-blocking, keyboard accessible warning shared by core operations.
+function x4ShowWarning(message) {
+  const dialog=document.createElement("dialog");
+  dialog.className="version-dialog";
+  const text=document.createElement("p");text.textContent=String(message);
+  const close=document.createElement("button");close.type="button";close.className="secondary-button";
+  close.textContent=document.documentElement.lang==="ru"?"Закрыть":"Close";
+  const focus=document.activeElement;
+  close.onclick=()=>dialog.close();
+  dialog.addEventListener("close",()=>{dialog.remove();focus?.focus?.()},{once:true});
+  dialog.append(text,close);document.body.append(dialog);dialog.showModal();
+}

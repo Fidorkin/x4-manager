@@ -37,16 +37,20 @@ function test(view,lang){
   return {home,grid,star:controls.children[0],window,card,header};
 }
 const first=test("system","ru");
-assert.equal(first.star.title,"Добавить на Главная");
+assert.equal(first.star.title,"Добавить на главную");
+assert.equal(first.header.querySelector(".x4-star").title,"Добавить на главную");
+assert.equal(first.header.children[1].className,"x4-star");
+assert.equal(first.header.children[2].className,"card-version");
 first.star.onclick();
 assert.equal(first.star["aria-pressed"],"true");
 assert.equal(first.card.parentNode,first.grid);
 first.window.X4Favorites.sync(true);
 assert.equal(first.card.parentNode,first.home);
 assert.equal(first.grid.children.length,0);
-assert.equal(first.header.querySelector(".x4-star").title,"Убрать с Главная");
+assert.equal(first.header.querySelector(".x4-star").title,"Убрать с главной");
 first.window.X4Favorites.sync(false);
 assert.equal(first.card.parentNode,first.grid);
+assert.equal(first.header.querySelector(".x4-star").title,"Убрать с главной");
 const moved=test(process.argv[3],"de");
 assert.equal(moved.star.textContent,"★");
 moved.window.X4Favorites.sync(true);

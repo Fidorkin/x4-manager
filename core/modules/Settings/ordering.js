@@ -1,4 +1,4 @@
-  var orderViews = ["home", "system", "equipment", "development"];
+  var orderViews = ["home", "system", "equipment", "development", "settings"];
   var moduleOrderKey = "x4-manager-module-order";
   var cardOrderPrefix = "x4-manager-card-order-";
   var selectedOrderView = null;
@@ -49,7 +49,7 @@
     var nav = document.getElementById("main-nav");
     var items = {};
     nav.querySelectorAll(".nav-module[data-module]").forEach(function (item) { items[item.dataset.module] = item; });
-    var settings = nav.querySelector('[data-page="settings"]');
+    var settings = nav.querySelector('.nav-settings') || nav.querySelector('[data-page="settings"]');
     order.forEach(function (id) { if (items[id]) nav.insertBefore(items[id], settings); });
   }
 
@@ -203,9 +203,10 @@
     document.getElementById("module-card-editor-title").textContent = orderLabel(view);
     var cardList = document.getElementById("card-order-list");
     var cards = orderedCardIds(view);
+    const visibleCards = cards.filter(id=>!document.querySelector('.page[data-view="'+view+'"] [data-order-id="'+id+'"]')?.hidden);
     function saveOrder(next) {
       saveVisibleOrder(cardOrderPrefix + view, next);
-      applyCardOrder(view, next);
+      applyCardOrder(view, orderedCardIds(view));
       renderOrderSettings();
     }
     editor.querySelectorAll("[data-column-choice]").forEach(function (button) {
@@ -220,15 +221,15 @@
       };
     });
     cardList.replaceChildren();
-    cards.forEach(function (id, index) {
+    visibleCards.forEach(function (id, index) {
       var card = document.querySelector('.page[data-view="' + view + '"] [data-order-id="' + id + '"]');
       var heading = card.querySelector("h2");
-      var tile = createOrderRow(id, heading ? heading.textContent : id, cards, saveOrder, index, true, pinnedOrderIds[cardOrderPrefix + view] || []);
+      var tile = createOrderRow(id, heading ? heading.textContent : id, visibleCards, saveOrder, index, true, pinnedOrderIds[cardOrderPrefix + view] || []);
       tile.classList.add("card");
       tile.classList.toggle("card-wide", card.classList.contains("card-wide"));
       cardList.appendChild(tile);
     });
-    applyCardOrder(view, cards, cardList);
+    applyCardOrder(view, visibleCards, cardList);
   }
 
   function bindOrderHandle(handle, row, findTarget, step) {
@@ -284,6 +285,7 @@
       handle.focus({preventScroll:true});
       handle.setPointerCapture(event.pointerId);
       drag={id:event.pointerId,x:event.clientX,y:event.clientY,active:false};
+      row.classList.add("is-dragging");
     });
     handle.addEventListener("pointermove",event=>{
       if(!drag||drag.id!==event.pointerId)return;
@@ -291,7 +293,6 @@
       drag.active=true;
       drag.x=event.clientX;
       drag.y=event.clientY;
-      row.classList.add("is-dragging");
       if(frame===null)refresh();
     });
     handle.addEventListener("pointerup",event=>{
@@ -326,6 +327,8 @@
   function initializeModuleHandles() {
     var nav = document.getElementById("main-nav");
     addModuleCardEditorButton(nav.querySelector(".nav-home"), "home");
+    const settings=nav.querySelector(".nav-settings");
+    if(settings)addModuleCardEditorButton(settings,"settings");
     nav.querySelectorAll(".nav-module[data-module]").forEach(function (row) {
       var grip = row.querySelector(".order-handle");
       addModuleCardEditorButton(row, row.dataset.module, grip);
@@ -365,6 +368,8 @@
   function initializeOrdering() {
     orderViews.forEach(function (view) {
       defaultCardOrder[view]=cardIds(view);
+      const columns=Number(getPreference("x4-manager-columns-"+view));
+      if(columns===1||columns===2)moduleColumns[view]=columns;
       applyCardOrder(view, orderedCardIds(view));
     });
     renderOrderSettings();

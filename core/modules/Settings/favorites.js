@@ -41,10 +41,8 @@
       const wanted=showHome&&saved(id)&&!card.hidden?"home":origin;
       const header=card.querySelector(".card-header");
       let button=header.querySelector(".x4-star");
-      if(wanted==="home"){
-        button=star(id,button);
-        if(!button.parentNode)header.insertBefore(button,header.querySelector(".card-version")||header.querySelector(".card-collapse"));
-      }else if(button)button.remove();
+      button=star(id,button);
+      if(!button.parentNode)header.insertBefore(button,header.querySelector(".card-version")||header.querySelector(".card-collapse"));
       if(current===wanted)continue;
       const target=wanted==="home"?home:document.querySelector('.page[data-view="'+origin+'"] .card-grid');
       if(!target)continue;

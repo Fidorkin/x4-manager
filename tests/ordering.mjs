@@ -30,7 +30,7 @@ for(const pointerType of ["touch","mouse"]){
   const grip=row.children[0];
   assert.equal(grip.children.length,9);
   const send=(type,clientY=100,pointerId=1)=>grip.send(type,{pointerType,clientY,pointerId});
-  send("pointerdown");send("pointermove",104);send("pointerup",104);
+  send("pointerdown");assert.ok(row.classList.contains("is-dragging"));send("pointermove",104);send("pointerup",104);assert.ok(!row.classList.contains("is-dragging"));
   assert.equal(storage.size,0);
   send("pointerdown");send("pointermove",490);
   assert.equal(scroll.scrollTop,10);context.next();assert.equal(scroll.scrollTop,20);

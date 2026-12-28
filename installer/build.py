@@ -19,7 +19,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.52.2-dev'
+VERSION = '0.52.3-dev'
 
 
 def unpack(raw):
@@ -191,7 +191,7 @@ def build(dest,previous=None,include_online_engine=True):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.28.2-dev',api_version='0.34.1-dev',
+        info.update(installer_version=VERSION, core_version='0.28.3-dev',api_version='0.34.1-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
@@ -217,6 +217,9 @@ def build(dest,previous=None,include_online_engine=True):
         <div class="side-divider uninstall-divider"></div>
       </div>
     </aside>''',1)
+        page_source=page_source.replace('<a class="nav-item" href="#settings" data-page="settings">','<div class="nav-module nav-settings"><a class="nav-item" href="#settings" data-page="settings">',1)
+        page_source=re.sub(r'(<div class="nav-module nav-settings">.*?</a>)',r'\1</div>',page_source,count=1,flags=re.S)
+        page_source=page_source.replace('<div class="card-grid" id="standard-settings"><article class="card card-wide">','<div class="card-grid" id="standard-settings"><article class="card card-wide" data-order-id="settings-layout" data-layout-only>',1)
         page_source=page_source.replace('</div>\n          <article class="module-card-editor"', '<!--module:settings--></div>\n          <article class="module-card-editor"',1)
         if "<!--module:settings-->" not in page_source:
             raise ValueError("Missing Settings catalog anchor")
@@ -229,6 +232,7 @@ def build(dest,previous=None,include_online_engine=True):
         js = js.replace('ru()?selected.ru:selected.en','locale.title').replace('ru()?selected.description.ru:selected.description.en','locale.description || selected.description.en')
         js = js.replace('translations[activeLanguage].coreVersionTitle + " · " + translations[activeLanguage].versionHistory','translations[activeLanguage].versionHistory')
         js = js.replace(', включая x4-manager-downloads','').replace(', including x4-manager-downloads','')
+        js = js.replace('article.card[data-order-id]"), el=>','article.card[data-order-id]:not([data-layout-only])"), el=>')
         js = js.replace('!state.catalog[id]', '!state.catalog[id] && !id.startsWith("local-")')
         js = js.replace('version.addEventListener("click", openVersions);', "")
         js = js.replace("button.disabled=!state.online;", "button.disabled=true;button.textContent=label('Обновление через локальный пакет','Local package required');")
@@ -257,18 +261,18 @@ def build(dest,previous=None,include_online_engine=True):
                 raise ValueError('Server-mode interface anchor changed: '+old[:60])
             js=js.replace(old,new,1)
         replace_once('let state, busy=false, serverMode=true;',
-                     'let state, busy=false, serverMode=null, modePending=false, modeEpoch=0, syncAgain=false;')
+                     'let state, busy=false, serverMode=null, modePending=false, modeRecovering=false, modeEpoch=0, syncAgain=false;')
         replace_once('modeButton.textContent=serverMode?"ONLINE":"OFFLINE";',
-                     'modeButton.textContent=serverMode===null?"—":serverMode?"ONLINE":"OFFLINE";\n    modeButton.disabled=modePending||serverMode===null;')
+                     'modeButton.textContent=modePending?"":serverMode===null?"—":serverMode?"ONLINE":"OFFLINE";\n    modeButton.dataset.pending=String(modePending);\n    modeButton.disabled=modePending||modeRecovering||serverMode===null;')
         replace_once('modeButton.className="connection-state";','modeButton.className="connection-state server-mode-switch";')
         replace_once('modeButton.dataset.mode=serverMode?"online":"offline";','modeButton.dataset.mode=serverMode===null?"unknown":serverMode?"online":"offline";')
         replace_once('modeButton.setAttribute("aria-checked",String(serverMode));',
-                     'if(serverMode===null)modeButton.removeAttribute("aria-checked"); else modeButton.setAttribute("aria-checked",String(serverMode));\n    modeButton.setAttribute("aria-busy",String(modePending||serverMode===null));')
+                     'if(serverMode===null)modeButton.removeAttribute("aria-checked"); else modeButton.setAttribute("aria-checked",String(serverMode));\n    modeButton.setAttribute("aria-busy",String(modePending||modeRecovering||serverMode===null));')
         replace_once('modeButton.style.color=serverMode?"var(--accent)":"var(--muted)";','')
         start=js.index('  modeButton.onclick=async()=>{')
         end=js.index('  for(const card of cards.values())',start)
         js=js[:start]+"""  modeButton.onclick=async()=>{
-    if(modePending||serverMode===null)return;
+    if(modePending||modeRecovering||serverMode===null)return;
     const enabled=!serverMode;
     const task=x4StartProgress();
     modePending=true;
@@ -279,8 +283,9 @@ def build(dest,previous=None,include_online_engine=True):
       if(typeof data.server_enabled!=="boolean")throw Error("Invalid server mode");
       serverMode=data.server_enabled;
     }catch(error){
-      serverMode=null;
-      notify(label("Не удалось изменить режим сервера.","Could not change server mode."));
+      modeRecovering=true;
+      const message=label("Не удалось изменить режим сервера. Проверяем фактическое состояние.","Could not change server mode. Checking actual state.");
+      if(typeof x4ShowWarning==="function")x4ShowWarning(message);else notify(message);
     }finally{
       modePending=false;
       paintMode();
@@ -292,10 +297,10 @@ def build(dest,previous=None,include_online_engine=True):
         replace_once('async function sync(id){\n    if(busy)return;\n    busy=true;',
                      'async function sync(id,foreground=true){\n    if(busy||modePending){if(!id)syncAgain=true;return;}\n    syncAgain=false;\n    busy=true;\n    const epoch=modeEpoch;\n    const task=foreground?x4StartProgress():null;')
         replace_once('const result=await response.json();\n      // Rebuild',
-                     'const result=await response.json();\n      task?.step();\n      if(epoch!==modeEpoch||modePending){syncAgain=true;return;}\n      if(typeof result.server_enabled!=="boolean")throw Error("Invalid server mode");\n      serverMode=result.server_enabled;\n      paintMode();\n      // Rebuild')
+                     'const result=await response.json();\n      task?.step();\n      if(epoch!==modeEpoch||modePending){syncAgain=true;return;}\n      if(typeof result.server_enabled!=="boolean")throw Error("Invalid server mode");\n      serverMode=result.server_enabled;\n      modeRecovering=false;\n      paintMode();\n      // Rebuild')
         replace_once('      serverMode=result.server_enabled!==false;\n      paintMode();\n','')
         replace_once('}finally{busy=false;}\n  }\n  document.querySelectorAll("[data-language]")',
-                     '}finally{task?.finish();busy=false;if(syncAgain&&!modePending)sync(null,false);}\n  }\n  document.querySelectorAll("[data-language]")')
+                     '}finally{task?.finish();busy=false;if(epoch===modeEpoch&&modeRecovering){modeRecovering=false;paintMode();}if(syncAgain&&!modePending)sync(null,false);}\n  }\n  document.querySelectorAll("[data-language]")')
         replace_once('if(versions){\n    const remove=make("button","");',
                      'const uninstallFooter=document.getElementById("sidebar-uninstall");\n  if(versions&&uninstallFooter){\n    const remove=make("button","");')
         replace_once('versions.before(remove);','uninstallFooter.append(remove);')
@@ -303,6 +308,18 @@ def build(dest,previous=None,include_online_engine=True):
         start=js.index('    remove.onclick=()=>{',js.index('uninstallFooter.append(remove);'))
         end=js.index('\n  }\n  let state',start)
         js=js[:start]+(ROOT/'core/uninstall_dialog.js').read_text().rstrip()+js[end:]
+        # Retain layout changes in the current page if browser storage is unavailable.
+        replace_once('  function getPreference(key) {\n    try { return localStorage.getItem(key) || defaultPreference(key); }\n    catch (_error) { return defaultPreference(key); }\n  }\n\n  function setPreference(key, value) {\n    try { localStorage.setItem(key, value); }\n    catch (_error) { /* The current session can still use the chosen layout. */ }\n  }', """  const sessionPreferences=new Map();
+  function getPreference(key) {
+    if(sessionPreferences.has(key))return sessionPreferences.get(key);
+    try { return localStorage.getItem(key) || defaultPreference(key); }
+    catch (_error) { return defaultPreference(key); }
+  }
+  function setPreference(key, value) {
+    const saved=String(value);
+    try { localStorage.setItem(key,saved);sessionPreferences.delete(key); }
+    catch (_error) {sessionPreferences.set(key,saved);}
+  }""")
         # The card title uses the same persistent collapse action as the arrow.
         replace_once('      header.appendChild(button);', '      header.appendChild(button);\n      var heading = header.querySelector("h2");\n      if (heading) {\n        heading.tabIndex = 0;\n        heading.classList.add("card-title-toggle");\n        heading.setAttribute("role","button");\n        heading.setAttribute("aria-controls",body.id);\n        heading.setAttribute("aria-expanded",button.getAttribute("aria-expanded"));\n        heading.addEventListener("click",function(){if(!button.disabled)button.click();});\n        heading.addEventListener("keydown",function(event){if(event.key==="Enter"||event.key===" "){event.preventDefault();if(!button.disabled)button.click();}});\n        button.addEventListener("click",function(){heading.setAttribute("aria-expanded",button.getAttribute("aria-expanded"));});\n      }')
         js=js.replace('for(const card of cards.values())card.style.display="none";', '// Render local cards immediately; sync updates their data.')

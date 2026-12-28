@@ -68,6 +68,7 @@
       for(const [key,item] of Object.entries(group||{})){
         if(Object.hasOwn(components,key)&&Array.isArray(item.history)){
           components[key]={version:item.version,history:item.history};
+          if(key==="settings")components["settings-layout"]=components[key];
         }
       }
     }

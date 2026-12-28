@@ -4,3 +4,13 @@
 .menu-editing .nav-module > .module-card-edit:hover,
 .menu-editing .nav-module > .module-card-edit:focus-visible {color:var(--accent);background:transparent}
 .card-header > .x4-star {background:transparent;border:0;color:#ce8c00;font-size:1.35rem;cursor:pointer;padding:0 4px;line-height:1}
+
+/* All headers, including standalone cards, share one right-aligned control order. */
+.card-header > h2 {flex:1;min-width:0}
+.card-header > .card-version {flex:none;white-space:nowrap;margin-inline-start:0}
+.card-header > .card-collapse {margin-inline-start:0;margin-inline-end:0;flex-shrink:0}
+.card-header > .x4-star {color:var(--muted);flex:none}
+.card-header > .x4-star[aria-pressed=true] {color:#ce8c00}
+.card-header > .x4-star:hover,.card-header > .x4-star:focus-visible {color:var(--accent)}
+.order-item.is-dragging {opacity:1;border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
+.order-item.is-dragging .order-name {color:var(--text)}

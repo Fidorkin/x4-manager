@@ -26,7 +26,7 @@ def render(asset, hashes):
             nav.append(re.sub(r'(<span class="nav-label"[^>]*>).*?</span>',lambda m:m[1]+html.escape(mods[key]['en'])+'</span>',link))
             sections.append('<section class="page" data-view="{0}"><div class="card-grid"><!--module:{0}--></div></section>'.format(key))
         a = source.index('<div class="nav-module"')
-        b = source.index('<a class="nav-item" href="#settings"')
+        b = source.index('<div class="nav-module nav-settings">') if '<div class="nav-module nav-settings">' in source else source.index('<a class="nav-item" href="#settings"')
         source = source[:a] + '\n'.join(nav) + source[b:]
         a = source.index('<section class="page" data-view="system"')
         b = source.index('<section class="page" data-view="settings"')
@@ -41,13 +41,13 @@ def render(asset, hashes):
         source += '\n'+'\n'.join(files[name] for files in parts.values() for name in files if name.startswith('css/') and name.endswith('.css'))
     else:
         pinned = {'x4-manager-module-order': [key for key in pages if mods[key]['pinned']]}
-        for key in pages + ['home']:
+        for key in pages + ['home','settings']:
             pinned['x4-manager-card-order-'+key] = [
                 code for code,item in items.items() if item['module']==key and item['pinned']
             ]
         source = source.replace('/*pinned-order*/{}',json.dumps(pinned))
         views = json.dumps(['home']+pages)
-        source = source.replace('["home", "development", "system", "equipment"]',views).replace('["home", "system", "equipment", "development"]',views)
+        source = source.replace('["home", "development", "system", "equipment"]',views).replace('["home", "system", "equipment", "development", "settings"]',json.dumps(['home']+pages+['settings'])).replace('["home", "system", "equipment", "development"]',views)
         source = re.sub(r'var moduleVersions = \{[^}]*\}',lambda _: 'var moduleVersions = '+json.dumps({k:m['version'] for k,m in mods.items()}),source)
         source = re.sub(r'/\*extension:([a-z0-9-]+)\*/',lambda m:parts.get(m[1],{}).get('client.js',''),source)
         standalone = [files['init.js'].replace('/*component-locales*/',json.dumps(items[code]['locales']))
@@ -66,6 +66,8 @@ def render(asset, hashes):
         source = source.replace('/*core-labels*/',json.dumps(messages))
         history = {k:dict(version=v['version'],history=v['history'])
                    for group in (mods,items) for k,v in group.items()}
+        if 'settings' in history:
+            history['settings-layout']=history['settings']
         keys=('versionHistory','currentVersion','closeVersionDialog','migrationDate','noVersionDate')
         labels={lang:{key:values.get(key) or messages['en'].get(key,key) for key in keys}
                 for lang,values in messages.items()}
