@@ -67,5 +67,11 @@
   "dependency_unavailable": "A required dependency is unavailable",
   "installed_receipt_required": "Update Manager via PuTTY to prepare the installed version registry.",
   "selection_unavailable": "Selected component unavailable",
-  "component_damaged": "Component damaged; repair required"
+  "component_damaged": "Component damaged; repair required",
+  "clearLog": "Clear",
+  "confirmClearLog": "Clear the operation log?",
+  "log_cleared": "Log cleared",
+  "component_unavailable": "Component unavailable",
+  "pending_switch_recovery_required": "Complete recovery first",
+  "printer_busy_or_installer_busy": "Printer or installer is busy"
 }

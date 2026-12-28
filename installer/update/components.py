@@ -823,6 +823,8 @@ def action(app,cmd,relative='',arg=None,selection=None):
     path = folder/(kind+'.json')
     raw = p.read(path)
     if cmd in ('enable','disable'):
+        if uid in ('x4.module.home','x4.module.settings','x4.extension.printer','x4.extension.update-recovery') or raw.get('development') is True:
+            raise ValueError('Protected component')
         idle()
         raw['disabled'] = cmd=='disable'
         return p.write(path,raw)

@@ -100,6 +100,54 @@ class Selected(unittest.TestCase):
         self.assertEqual(path.read_bytes(),old)
         self.assertEqual({x['id']:x for x in report(root,self.catalog,verify=True,online=True)}['x4.module.equipment']['state'],'current')
 
+    def maintenance_api(self):
+        import sys
+        from types import ModuleType
+        rt=ModuleType('runtime_paths');rt.ROOT=self.work
+        ps=ModuleType('update_recovery.online_print_state');ps.print_state=lambda:'idle'
+        with patch.dict(sys.modules,{'runtime_paths':rt,'update_recovery.online_print_state':ps}):
+            from installer.update import http_api
+        return http_api
+
+    def test_protected_printer_and_development_rows(self):
+        root=self.setup_tree();api=self.maintenance_api()
+        printer=root/'app/core/modules/Home/printer/extension.json'
+        old=printer.read_bytes()
+        with self.assertRaises(ValueError):api.toggle(root,'x4.extension.printer',False,lambda:'idle')
+        self.assertEqual(printer.read_bytes(),old)
+        draft=root/'app/core/modules/equipment/draft';draft.mkdir()
+        atomic_json(draft/'extension.json',{'id':'x4.extension.draft','version':'0.1.0-dev','development':True,'disabled':True})
+        for online in (False,True):
+            rows={r['id']:r for r in report(root,self.catalog,verify=True,online=online)}
+            self.assertTrue(rows['x4.extension.printer']['protected'])
+            self.assertEqual(rows['x4.extension.draft']['state'],'development')
+            self.assertFalse(rows['x4.extension.draft']['enabled'])
+            self.assertIsNone(rows['x4.extension.draft']['available'])
+        with self.assertRaises(ValueError):api.toggle(root,'x4.extension.draft',True,lambda:'idle')
+
+    def test_legacy_python_disabled_metadata_can_be_enabled_only_if_verified(self):
+        root=self.setup_tree();api=self.maintenance_api()
+        path=root/'app/core/modules/system/python/extension.json';old=path.read_bytes()
+        data=json.loads(old);data['disabled']=True
+        path.write_text(json.dumps(data,ensure_ascii=False,indent=2))
+        api.toggle(root,'x4.extension.python',True,lambda:'idle')
+        self.assertEqual(path.read_bytes(),old)
+        api.toggle(root,'x4.extension.python',False,lambda:'idle')
+        with self.assertRaises(ValueError):api.toggle(root,'x4.extension.python',True,lambda:'printing')
+        self.assertTrue(json.loads(path.read_text())['disabled'])
+
+    def test_clear_only_operation_display_log(self):
+        from installer.state.operation_state import State
+        root=self.setup_tree();api=self.maintenance_api()
+        state=State(root);state.update('check','completed')
+        previous=state.folder/'operations.previous.jsonl';previous.write_text('old')
+        before=state.path.read_bytes()
+        api.clear_logs(root)
+        self.assertEqual(state.path.read_bytes(),before)
+        self.assertFalse(previous.exists())
+        self.assertEqual([r['phase'] for r in api.logs(root)],['log_cleared'])
+        self.assertTrue(api.logs(root)[0]['at'])
+
     def test_selected_version_upgrade_does_not_upgrade_installer(self):
         import copy
         from zipfile import ZipFile

@@ -67,5 +67,11 @@
   "dependency_unavailable": "Необходимая зависимость недоступна",
   "installed_receipt_required": "Обновите Manager через PuTTY для подготовки реестра версий.",
   "selection_unavailable": "Выбранный компонент недоступен",
-  "component_damaged": "Компонент повреждён; требуется восстановление"
+  "component_damaged": "Компонент повреждён; требуется восстановление",
+  "clearLog": "Очистить",
+  "confirmClearLog": "Очистить журнал операций?",
+  "log_cleared": "Очистка журнала",
+  "component_unavailable": "Компонент недоступен",
+  "pending_switch_recovery_required": "Необходимо завершить восстановление",
+  "printer_busy_or_installer_busy": "Принтер или установщик занят"
 }

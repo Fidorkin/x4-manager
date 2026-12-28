@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.22.1-dev",
+    "date": "2026-12-28",
+    "notes": {
+      "ru": "Совместимый системный помощник для исправленного обслуживания.",
+      "en": "Compatible maintenance helper for corrected maintenance."
+    }
+  },
+  {
     "version": "0.22.0-dev",
     "date": "2026-12-27",
     "notes": {

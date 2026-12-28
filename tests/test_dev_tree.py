@@ -91,7 +91,7 @@ assert b'emmc-delete' in js and b'data-emmc-tab="clean"' in html
             elif code=='settings-file-catalog':
                 self.assertEqual(item['history'][0]['date'],'2026-12-27' if code in ('equipment-emmc','system-rdp','settings-file-catalog') else '2026-12-20')
             elif code in ('settings-update-recovery','settings-trash','settings-user-backups','settings-work-mode','settings-interface-transfer'):
-                self.assertEqual(item['history'][0]['date'],'2026-12-27')
+                self.assertEqual(item['history'][0]['date'],'2026-12-28' if code=='settings-update-recovery' else '2026-12-27')
                 self.assertNotEqual(item['history'][0].get('dateKind'),'migration')
             else:
                 self.assertEqual(item['history'][0]['dateKind'],'migration')

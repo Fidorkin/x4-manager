@@ -79,3 +79,10 @@
 .maintenance-history::backdrop{background:#0008}
 .maintenance-history h3{margin:.5rem 0}
 .maintenance-history section{padding:.5rem 0;border-bottom:1px solid var(--line)}
+
+.maintenance-toolbar{border-bottom:1px solid var(--line);padding-bottom:.65rem}
+.maintenance-check-controls,.maintenance-log-heading{display:flex;align-items:center;gap:.6rem;justify-content:space-between}
+.maintenance-check-controls{margin-inline-start:auto;justify-content:flex-end}
+[data-log-list]{max-height:calc(10 * 1.65rem);overflow:auto;overscroll-behavior:contain}
+[data-log-list] p{margin:0;min-height:1.65rem;line-height:1.65rem;overflow-wrap:anywhere}
+.maintenance-history .maintenance-actions{gap:.5rem}

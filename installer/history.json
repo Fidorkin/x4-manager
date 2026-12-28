@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.52.2-dev",
+    "date": "2026-12-28",
+    "notes": {
+      "ru": "Защита обязательных карточек, восстановление проверенных метаданных отключения и исправления обслуживания.",
+      "en": "Protect required cards, recover verified disable metadata and fix maintenance."
+    }
+  },
+  {
     "version": "0.52.1-dev",
     "date": "2026-12-28",
     "notes": {

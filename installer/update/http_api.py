@@ -13,7 +13,7 @@ from installer.verification import manifest as m
 from installer.verification.local_inventory import Inventory, read_json, safe_path
 from installer.verification.maintenance_inventory import report as maintenance_report, installed, PROTECTED
 from installer.update.selection import select
-from installer.state.operation_state import State, atomic_json, exclusive
+from installer.state.operation_state import State, atomic_json, exclusive, timestamp
 from installer.migration.overrides import Overrides, FACTORY, RECEIPT, factory_path
 
 HELPER='/usr/local/sbin/x4-manager-maintenance'
@@ -110,7 +110,7 @@ def status(root=ROOT,probe=available,busy=worker_state,printer=print_state):
             known={r['id']:r for r in value.get('components',[]) if isinstance(r,dict) and 'id' in r}
             for row in metadata:
                 prior=known.get(row['id'])
-                if prior and row['enabled'] and prior.get('enabled',True) and row['installed']==prior.get('installed'):
+                if prior and row['enabled'] and prior.get('enabled',True) and row['installed']==prior.get('installed') and row['state']!='development':
                     row['state']=prior['state'];row['integrity']=prior.get('integrity')
                     row['available']=prior.get('available') if mode else None
                     if not mode and row['state']=='update':row['state']='unchecked'
@@ -124,6 +124,10 @@ def status(root=ROOT,probe=available,busy=worker_state,printer=print_state):
                  can_verify=bool(helper and running is False and not pending and regular(cached)),
                  can_apply=bool(local_helper_ok and selected_available and mode and running is False and not pending and state=='idle'),
                  can_toggle=bool(selected_available and running is False and not pending and state=='idle'),
+                 toggle_block_reason=('installed_receipt_required' if not selected_available else
+                                      'pending_switch_recovery_required' if pending else
+                                      'printer_busy' if state!='idle' else
+                                      'installer_busy_or_unknown' if running is not False else None),
                  can_recover=bool(helper and running is False and pending and state=='idle'))
     return value
 
@@ -141,6 +145,16 @@ def logs(root=ROOT):
     return entries[-200:]
 
 
+def clear_logs(root):
+    # Only the display log. Keep operation status, recovery journal and user backups.
+    with exclusive(root):
+        state=State(root)
+        old=safe(state.folder,'operations.previous.jsonl')
+        if old.exists():old.unlink()
+        entry=dict(operation='clear-logs',phase='log_cleared',at=timestamp())
+        atomic_bytes(state.journal,(json.dumps(entry,ensure_ascii=False)+'\n').encode())
+
+
 def same_origin(handler):
     local,port=handler.connection.getsockname()[:2]
     host='{}:{}'.format(local,port)
@@ -153,8 +167,14 @@ def start(handler,authorized,root=ROOT,probe=available,busy=worker_state,printer
         same_origin(handler)
         action=handler.headers.get('X-X4-Action','')
         length=int(handler.headers.get('Content-Length','0'))
-        if action not in ACTIONS|{'selection','toggle'} or not 0<length<=32768:raise ValueError('invalid_request')
+        if action not in ACTIONS|{'selection','toggle','clear-logs'} or not 0<length<=32768:raise ValueError('invalid_request')
         body=json.loads(handler.rfile.read(length))
+        if action=='clear-logs':
+            authorized(handler)
+            if body!={'confirm':True} or body['confirm'] is not True:raise ValueError('confirmation_required')
+            if busy()[0] is not False:return handler._send_json(409,{'error':'installer_busy_or_unknown'})
+            clear_logs(root)
+            return handler._send_json(200,{'ok':True})
         if action in ('selection','toggle'):
             authorized(handler)
             if printer()!='idle' or busy()[0] is not False:return handler._send_json(409,{'error':'printer_busy_or_installer_busy'})
@@ -207,6 +227,7 @@ def start(handler,authorized,root=ROOT,probe=available,busy=worker_state,printer
         return handler._send_json(202,{'accepted':True,'operation':action})
     except PermissionError:return handler._send_json(403,{'error':'not_authorized'})
     except (ValueError,TypeError,AttributeError,KeyError) as error:return handler._send_json(400,{'error':str(error) if str(error).replace('_','').isalnum() and len(str(error))<80 else 'invalid_request'})
+    except BlockingIOError:return handler._send_json(409,{'error':'installer_busy_or_unknown'})
     except (OSError,subprocess.SubprocessError):return handler._send_json(503,{'error':'installer_unavailable'})
 
 
@@ -231,13 +252,27 @@ def toggle(root,uid,enabled,printer):
         if not row or not folder:raise ValueError('component_unavailable')
         kind=uid.split('.')[1];name=kind+'.json';path=safe_path(folder,name)
         info=read_json(path)
+        if info.get('development') is True:raise ValueError('component_unavailable')
+        cached=safe(root,'data/installer/catalog.json')
+        if regular(cached) and uid not in m.validate(m.parse(read(cached,MAX_STATE))):
+            raise ValueError('component_unavailable')
         if info.get('disabled',False)==(not enabled):return
-        base=path
+        original=None
         if enabled:
             base=inv.source(row,name)
-            if base is None:raise ValueError('component_damaged')
+            if base is not None:original=base.read_bytes()
+            else:
+                # Older Manager versions wrote the disabled flag without a factory
+                # receipt. Recover ONLY exact bytes matching the installed catalog.
+                legacy=dict(info);legacy.pop('disabled',None)
+                for flag in (legacy,dict(legacy,disabled=False)):
+                    for ending in ('','\n'):
+                        candidate=(json.dumps(flag,ensure_ascii=False,indent=2)+ending).encode()
+                        if m.digest(candidate)==row['files'].get(name):original=candidate;break
+                    if original is not None:break
+            if original is None:raise ValueError('component_damaged')
             for filename in row['files']:
-                if inv.source(row,filename) is None:raise ValueError('component_damaged')
+                if filename!=name and inv.source(row,filename) is None:raise ValueError('component_damaged')
             if kind=='extension':
                 module=read_json(safe_path(folder.parent,'module.json'))
                 if module.get('disabled'):raise ValueError('parent_disabled')
@@ -253,7 +288,6 @@ def toggle(root,uid,enabled,printer):
         key=uid+'/'+name
         if printer()!='idle':raise ValueError('printer_busy')
         if enabled:
-            original=base.read_bytes()
             # Exact verified factory metadata already has the desired enabled state.
             if json.loads(original).get('disabled'):raise ValueError('component_damaged')
             atomic_bytes(path,original)
@@ -285,7 +319,8 @@ def get(handler):
                 allowed=json.loads(read(safe(ROOT,'uninstaller/.uninstall-client'),1024))['address']
                 authorized=handler.headers.get('Host')=='{}:{}'.format(local,port) and handler.client_address[0]==allowed
             except (OSError,ValueError,KeyError,TypeError):authorized=False
-            if not authorized:value.update(can_apply=False,can_recover=False,can_toggle=False)
+            if not authorized:value.update(can_apply=False,can_recover=False,can_toggle=False,toggle_block_reason='not_authorized')
+            value['can_clear_logs']=bool(authorized and value['busy'] is False)
             return handler._send_json(200,value)
         if path.path=='/api/installer/logs':return handler._send_json(200,{'entries':logs()})
         return handler._send_json(404,{'error':'not_found'})

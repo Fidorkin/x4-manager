@@ -1,10 +1,9 @@
 <article class="card card-wide" data-order-id="settings-update-recovery">
   <div class="card-header"><div><h2>Обновление и восстановление</h2></div></div>
   <div class="card-body maintenance-body" data-update-recovery>
-    <div class="maintenance-toolbar"><p class="muted"><span data-label="lastCheck"></span>: <time data-update-last>—</time></p><button class="secondary-button" type="button" data-update-check disabled>Проверить</button></div>
-    <p class="muted maintenance-message" role="status" aria-live="polite" data-update-state></p>
+    <div class="maintenance-toolbar"><p class="muted"><span data-label="lastCheck"></span>: <time data-update-last>—</time></p><div class="maintenance-check-controls"><p class="muted maintenance-message" role="status" aria-live="polite" data-update-state></p><button class="secondary-button" type="button" data-update-check disabled>Проверить</button></div></div>
     <div class="maintenance-scroll"><table class="maintenance-table"><thead></thead><tbody></tbody></table></div>
     <div class="maintenance-actions"><button class="secondary-button" type="button" data-update-action="recover" hidden disabled></button><button class="secondary-button" type="button" data-update-action="update" disabled>Обновить</button></div>
-    <details class="update-details" data-update-logs><summary data-label="logs"></summary><div data-log-list></div></details>
+    <section class="update-details" data-update-logs><div class="maintenance-log-heading"><strong data-label="logs"></strong><button class="secondary-button" type="button" data-log-clear disabled data-label="clearLog">Очистить</button></div><div data-log-list tabindex="0" role="log"></div></section>
   </div>
 </article>

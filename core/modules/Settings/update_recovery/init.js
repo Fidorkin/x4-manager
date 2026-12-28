@@ -4,7 +4,7 @@
   const root=document.querySelector("[data-update-recovery]");
   if(!root)return;
   const card=root.closest(".card"),check=root.querySelector("[data-update-check]"),update=root.querySelector('[data-update-action="update"]'),recover=root.querySelector('[data-update-action="recover"]');
-  const status=root.querySelector("[data-update-state]"),last=root.querySelector("[data-update-last]"),table=root.querySelector("table"),logs=root.querySelector("[data-log-list]"),logDetails=root.querySelector("[data-update-logs]");
+  const status=root.querySelector("[data-update-state]"),last=root.querySelector("[data-update-last]"),table=root.querySelector("table"),logs=root.querySelector("[data-log-list]"),clearLog=root.querySelector("[data-log-clear]");
   const t=k=>(locales[document.documentElement.lang]||locales.en)[k]||locales.en[k]||k;
   const lang=()=>document.documentElement.lang||"ru";
   const ru=()=>lang()==="ru";
@@ -25,6 +25,17 @@
   const eligible=row=>row.enabled&&["update","repair"].includes(row.state)&&data?.can_apply===true;
   async function get(path){const res=await fetch("/api/installer/"+path,{cache:"no-store"});if(!res.ok)throw Error("unavailable");return res.json();}
   async function post(action,body){const res=await fetch("/api/installer/action",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","X-X4-Action":action},body:JSON.stringify(body)});const result=await res.json();if(!res.ok)throw Error(result.error||"failed");return result;}
+  function message(text,confirm=false){
+    return new Promise(resolve=>{
+      const dialog=el("dialog");dialog.className="maintenance-history version-dialog";
+      const p=el("p",text);p.style.whiteSpace="pre-line";dialog.append(p);
+      const controls=el("div");controls.className="maintenance-actions";
+      if(confirm){const cancel=el("button",t("cancel"));cancel.type="button";cancel.className="secondary-button";cancel.onclick=()=>dialog.close("cancel");controls.append(cancel);}
+      const ok=el("button",confirm?t("accept"):tr("Закрыть","Close"));ok.type="button";ok.className="secondary-button";ok.onclick=()=>dialog.close("ok");controls.append(ok);dialog.append(controls);
+      const previous=document.activeElement;dialog.addEventListener("close",()=>{const result=dialog.returnValue==="ok";dialog.remove();previous?.focus();resolve(result);},{once:true});
+      document.body.append(dialog);dialog.showModal();
+    });
+  }
   function showHistory(row,trigger){
     const dialog=el("dialog");dialog.className="maintenance-history version-dialog";
     dialog.append(el("h2",t("versionHistory")+" · "+name(row)),el("p",row.id));
@@ -44,7 +55,7 @@
     const generation=++planGeneration;planning=selected.size>0;paint();
     if(!planning)return;
     try{const result=await post("selection",{ids:[...selected]});if(generation===planGeneration){confirmed=new Set(result.ids);plannedRelease=result.release;}}
-    catch(e){if(generation===planGeneration){selected.clear();confirmed.clear();error=e.message;}}
+    catch(e){if(generation===planGeneration){selected.clear();confirmed.clear();error=e.message;await message(t(error));}}
     finally{if(generation===planGeneration){planning=false;paint();}}
   }
   function explanation(row,td){
@@ -65,14 +76,15 @@
   function paint(){
     card.querySelector("h2").textContent=t("title");
     root.querySelectorAll("[data-label]").forEach(n=>n.textContent=t(n.dataset.label));
-    check.textContent=data?.busy&&["check","verify"].includes(data?.operation?.operation)?tr("Проверка…","Checking…"):tr("Проверить","Check");
-    check.disabled=locked()||!(data?.can_check||data?.can_verify);
+    check.textContent=data?.server_online===false?"OFFLINE":(requesting||awaiting||data?.busy)&&["check","verify"].includes(activeAction||data?.operation?.operation)?tr("Проверка…","Checking…"):tr("Проверить","Check");
+    check.disabled=locked()||!data?.can_check;
+    clearLog.disabled=locked()||!data?.can_clear_logs;
     check.classList.toggle("maintenance-busy",!!(requesting||awaiting||data?.busy)&&["check","verify"].includes(activeAction||data?.operation?.operation));
     last.textContent=fmt(data?.last_check||data?.last_verification);
     update.textContent=t("update")+(confirmed.size?" ("+confirmed.size+")":"");update.disabled=!applyAllowed()||!confirmed.size;
     recover.textContent=t("recover");recover.hidden=!data?.pending_recovery;recover.disabled=locked()||!data?.can_recover;
     const op=data?.operation;const phase=op?.phase?t(op.phase==="verify"?"verifyPhase":op.phase)+(op.component?" · "+op.component:""):"";
-    status.textContent=error?t(error):!data?t("loading"):locked()?phase||t("waiting"):data.pending_recovery?t("pending"):!data.helper_available?t("helper"):data.printer_state!=="idle"?t(data.printer_state==="unknown"?"unknown":"printing"):!data.server_online?t("offline"):data.helper_upgrade_required?t("helper_upgrade_requires_putty"):phase;
+    status.textContent=error?t(error):!data?t("loading"):locked()?phase||t("waiting"):data.pending_recovery?t("pending"):!data.helper_available?t("helper"):data.printer_state!=="idle"?t(data.printer_state==="unknown"?"unknown":"printing"):data.helper_upgrade_required?t("helper_upgrade_requires_putty"):phase;
     const head=el("tr");
     for(const [key,text] of [["switch",tr("Вкл.","On")],["name",tr("Название","Name")],["id","ID"],["version",tr("Версия","Version")],["explanation",tr("Пояснение","Explanation")]]){
       const th=el("th",text);th.className="maintenance-"+key;th.scope="col";head.append(th);
@@ -87,7 +99,8 @@
       const sw=el("td");sw.className="maintenance-switch-cell";
       if(row.protected)sw.append(el("span","—"));
       else{const toggle=el("button");toggle.type="button";toggle.className="maintenance-toggle";toggle.setAttribute("role","switch");toggle.setAttribute("aria-checked",String(row.enabled&&!!row.installed));toggle.setAttribute("aria-label",name(row));toggle.disabled=locked()||!data?.can_toggle||!row.installed||row.state==="development"||row.state==="withdrawn"||(!row.enabled&&!row.own_disabled);
-        toggle.onclick=async()=>{if(!window.confirm(tr("Изменить состояние "+name(row)+"?","Change state of "+name(row)+"?")))return;requesting=true;paint();try{await post("toggle",{id:row.id,enabled:!row.own_disabled,confirm:true});selected.clear();confirmed.clear();location.reload();}catch(e){error=e.message;}finally{requesting=false;paint();schedule(500);}};
+        toggle.title=toggle.disabled&&data?.toggle_block_reason?t(data.toggle_block_reason):"";
+        toggle.onclick=async()=>{if(!await message(tr("Изменить состояние "+name(row)+"?","Change state of "+name(row)+"?"),true))return;requesting=true;paint();try{await post("toggle",{id:row.id,enabled:!row.own_disabled,confirm:true});selected.clear();confirmed.clear();location.reload();}catch(e){error=e.message;await message(t(error));}finally{requesting=false;paint();schedule(500);}};
         sw.append(toggle);}
       const nm=el("td",name(row));nm.className="maintenance-name";const id=el("td",row.id);id.className="maintenance-id";
       const v=el("td");v.className="maintenance-version";const link=el("button",row.installed||row.available||"—");link.type="button";link.className="maintenance-version-link";link.dataset.state=row.state==="repair"?"damaged":row.state;link.onclick=()=>showHistory(row,link);v.append(link);
@@ -102,26 +115,38 @@
     if(polling)return;polling=true;
     try{
       data=await get("status");awaiting=false;if(!data.busy)activeAction=null;
-      if(data.busy===true&&["update","repair","recover"].includes(data.operation?.operation)){
+      if(data.busy===true&&["check","verify","update","repair","recover"].includes(data.operation?.operation)){
         if(!task&&typeof x4StartProgress==="function")task=x4StartProgress();
         task?.step();
       }else if(!requesting)finish();
       if(auto){auto=false;if(data.server_online&&data.can_check)await start("check",true);}
-      if(logDetails.open){const r=await get("logs");logs.replaceChildren(...(r.entries||[]).slice(-200).reverse().map(x=>el("p",fmt(x.at)+" · "+t(x.phase)+(x.component?" · "+x.component:""))));}
+      await refreshLogs();
     }catch(e){error=e.message;finish();}finally{polling=false;paint();schedule(data?.busy||awaiting?1500:10000);}
   }
   async function start(action,automatic=false){
     if(requesting||awaiting||planning)return;
     const mutating=["update","repair","recover"].includes(action);
-    if(mutating&&!window.confirm(t("confirm")+(action==="recover"?"":"\n"+[...confirmed].join("\n"))))return;
-    if(!automatic&&mutating&&typeof x4StartProgress==="function")task=x4StartProgress();
+    if(mutating&&!await message(t("confirm")+(action==="recover"?"":"\n"+[...confirmed].join("\n")),true))return;
+    if(!task&&typeof x4StartProgress==="function")task=x4StartProgress();
     requesting=true;activeAction=action;error="";paint();
     try{const payload=mutating?action==="recover"?{confirm:true}:{confirm:true,ids:[...selected],confirmed:[...confirmed],release:plannedRelease}:{};const result=await post(action,payload);if(result.accepted!==true)throw Error("failed");awaiting=true;selected.clear();confirmed.clear();}
-    catch(e){error=e.message;activeAction=null;finish();}finally{requesting=false;paint();schedule(700);}
+    catch(e){error=e.message;activeAction=null;finish();if(!automatic)await message(t(error));}finally{requesting=false;paint();schedule(700);}
   }
-  check.onclick=()=>start(data?.server_online?"check":"verify");
+  check.onclick=()=>start("check");
   update.onclick=()=>start("update");recover.onclick=()=>start("recover");
-  logDetails.addEventListener("toggle",()=>{if(logDetails.open)poll();});
+  async function refreshLogs(){
+    const r=await get("logs"),entries=(r.entries||[]).slice(-200).reverse();
+    const previous=logs.scrollTop;
+    logs.replaceChildren(...entries.map(x=>el("p",fmt(x.at)+": "+t(x.phase)+(x.component?" · "+x.component:""))));
+    logs.scrollTop=previous;
+  }
+  clearLog.onclick=async()=>{
+    if(!await message(t("confirmClearLog"),true))return;
+    requesting=true;paint();
+    try{await post("clear-logs",{confirm:true});logs.scrollTop=0;await refreshLogs();}
+    catch(e){await message(t(e.message));}
+    finally{requesting=false;paint();}
+  };
   new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
   paint();poll();
 })();

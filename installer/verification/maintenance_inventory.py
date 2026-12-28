@@ -3,7 +3,7 @@ from pathlib import Path
 from installer.verification import manifest as m
 from installer.verification.local_inventory import Inventory, read_json, safe_path
 
-PROTECTED={'x4.module.home','x4.module.settings','x4.extension.update-recovery'}
+PROTECTED={'x4.module.home','x4.module.settings','x4.extension.update-recovery','x4.extension.printer'}
 NAMES={'x4.core':('Ядро','Core'),'x4.api':('API','API'),'x4.adapter':('Адаптеры','Adapters'),
        'x4.printer-data':('Данные принтеров','Printer data'),'x4.installer':('Установщик','Installer'),
        'x4.uninstaller':('Удаление Manager','Uninstaller'),'x4.updater':('Обновление','Updater')}
@@ -45,7 +45,7 @@ def label(folder,locale,fallback):
 
 
 def report(root,catalog=None,verify=False,online=False):
-    inventory=Inventory(root);_, old=installed(root)
+    inventory=Inventory(root);installed_receipt, old=installed(root)
     target=m.validate(catalog) if catalog else {}
     ids=set(target)|set(old)|set(inventory.versions)
     # The catalog has no mutable paths; local parent ownership takes precedence after moves.
@@ -62,6 +62,11 @@ def report(root,catalog=None,verify=False,online=False):
         if local is None and incoming and kind=='component' and verify and inventory.matches(incoming):local=incoming['version']
         meta=metadata(folder,kind) if folder and folder.is_dir() and kind!='component' else {}
         protected=kind=='component' or uid in PROTECTED
+        # A draft is a declaration, not a version suffix. A withdrawn managed package
+        # is also unavailable, even when its old metadata says disabled.
+        development=(kind!='component' and not protected and
+                     (meta.get('development') is True or (catalog is not None and not incoming and uid.startswith('x4.') and
+                      (prior is None or m.version_key(catalog['release'])>=m.version_key(installed_receipt['sources'][uid])))))
         disabled=not protected and meta.get('disabled') is True
         parent=None
         if kind=='extension':
@@ -83,7 +88,8 @@ def report(root,catalog=None,verify=False,online=False):
         version=incoming['version'] if online and incoming else None
         # Compare installed version with its own expected files, not a future version.
         expected=prior if prior and prior['version']==local else incoming if incoming and incoming['version']==local else None
-        if disabled:state='disabled';version=None
+        if development:state='development';version=None
+        elif disabled:state='disabled';version=None
         elif local is None and kind!='component' and (not folder or not folder.is_dir()):state='missing'
         elif verify and expected and not inventory.matches(expected):state='repair';integrity=False
         elif local is None and incoming and verify:state='repair';integrity=False
@@ -95,5 +101,5 @@ def report(root,catalog=None,verify=False,online=False):
         else:state='unchecked'
         result.append(dict(id=uid,kind=kind,parent=parent,name={'ru':ru,'en':en},history=history,path=path,
                            installed=local,available=version,state=state,integrity=integrity,protected=protected,
-                           enabled=not disabled,own_disabled=meta.get('disabled') is True,requires=incoming['requires'] if incoming else {}))
+                           enabled=not disabled and not development,development=development,own_disabled=meta.get('disabled') is True,requires=incoming['requires'] if incoming else {}))
     return result

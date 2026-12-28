@@ -103,7 +103,7 @@ def personal(uid,old,target,overrides,guard,previous):
     if data.is_dir():copy_tree(data,target/'data',guard)
     preserve_languages(uid,source,target,overrides,guard,previous)
     info=old['info'] or {}
-    if info.get('disabled') is True and uid not in FIXED:
+    if info.get('disabled') is True and uid not in FIXED and uid not in ('x4.extension.printer','x4.extension.update-recovery'):
         name=uid.split('.')[1]+'.json';out=target/name
         value=valid_json(out.read_bytes())
         if value.get('disabled') is not True:
