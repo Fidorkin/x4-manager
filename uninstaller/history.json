@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.22.2-dev",
+    "date": "2026-12-28",
+    "notes": {
+      "ru": "Добавлена строго ограниченная команда чтения таблицы разделов eMMC в системный помощник; удаление без изменений.",
+      "en": "Add fixed read-only eMMC partition inspection to system helper; removal unchanged."
+    }
+  },
+  {
     "version": "0.22.1-dev",
     "date": "2026-12-28",
     "notes": {

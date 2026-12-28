@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.52.5-dev",
+    "date": "2026-12-28",
+    "notes": {
+      "ru": "Проверенная индикация неразмеченной области eMMC, состояние вкладок, дата проверки и модальные предупреждения.",
+      "en": "Verified eMMC unallocated-space display, saved tabs, check date and modal warnings."
+    }
+  },
+  {
     "version": "0.52.4-dev",
     "date": "2026-12-28",
     "notes": {

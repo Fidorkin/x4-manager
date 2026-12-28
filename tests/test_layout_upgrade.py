@@ -142,11 +142,12 @@ class Upgrade(unittest.TestCase):
                                 run=lambda *a,**k:None),patch.multiple(provision,HELPER_TEXT='new',EMMC_PERMISSION=False):
                 helper.write_text('old')
                 u.SERVICE.write_text('unit')
-                u.SUDOERS.write_bytes(provision.sudo_policy(u,False,False))
+                u.SUDOERS.write_bytes(provision.sudo_policy(u,False,False,capacity=False))
                 with patch.object(u,'SERVICE_HASH',u.digest(u.SERVICE)):
                     u.record()
                     provision.upgrade_helper(u,owner=os.geteuid())
                     self.assertEqual(u.SUDOERS.read_bytes(),provision.sudo_policy(u,False,True))
                     self.assertIn(b' emmc-expansion-check',u.SUDOERS.read_bytes())
+                    self.assertIn(b' emmc-capacity',u.SUDOERS.read_bytes())
                     self.assertNotIn(b' emmc-cleanup',u.SUDOERS.read_bytes())
                     u.verify()

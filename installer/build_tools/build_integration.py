@@ -41,11 +41,11 @@ def main():''')
 
 def provision_source(source):
     source=replace_once(source,'EMMC_PERMISSION = False','EMMC_PERMISSION = False\nONLINE_PERMISSION = True')
-    source=replace_once(source,'rdp_repositories=True):','rdp_repositories=True,online=None):')
+    source=replace_once(source,'capacity=True):','capacity=True,online=None):')
     line="    return ('mks ALL=(root) NOPASSWD: '+', '.join(commands)+'\\n').encode()"
     inserted="    if online is None:online=ONLINE_PERMISSION\n    if online:commands.extend(u.HELPER+' '+name for name in "+repr(PERMISSIONS)+")\n"
     source=replace_once(source,line,inserted+line)
-    source=replace_once(source,'check_policy,rdp,rdp_packages,rdp_repositories)\n','check_policy,rdp,rdp_packages,rdp_repositories,online)\n                               for online in (False,True)\n')
+    source=replace_once(source,'check_policy,rdp,rdp_packages,rdp_repositories,capacity)\n','check_policy,rdp,rdp_packages,rdp_repositories,capacity,online)\n                               for online in (False,True)\n')
     source=replace_once(source,"        if EMMC_PERMISSION:\n            raise ValueError('Unrecognized Manager sudoers policy')","        if EMMC_PERMISSION or ONLINE_PERMISSION:\n            raise ValueError('Unrecognized Manager sudoers policy')")
     source=source.replace('u.idle()','u.online_idle()')
     source=replace_once(source,"        u.run('systemctl','enable','--now',u.UNIT)","        u.online_idle()\n        u.run('systemctl','enable','--now',u.UNIT)")

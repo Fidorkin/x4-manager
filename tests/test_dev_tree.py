@@ -58,6 +58,7 @@ assert b'emmc-delete' in js and b'data-emmc-tab="clean"' in html
 """
         subprocess.check_call([sys.executable,'-c',code],cwd=str(self.app/'core'))
         subprocess.check_call(['node','--check',str(self.app/'rendered.js')])
+        subprocess.check_call(['node',str(Path(__file__).with_name('emmc_capacity_ui.mjs')),str(self.app/'rendered.js')])
 
     def test_favorites(self):
         target=self.mods/'Печать'
@@ -90,7 +91,7 @@ assert b'emmc-delete' in js and b'data-emmc-tab="clean"' in html
         for code,item in r.scan(self.app)[1].items():
             self.assertEqual(item['history'][0]['version'],item['version'])
             if code in ('equipment-emmc','system-diagnostics','system-rdp','development-diagnostic-export'):
-                self.assertEqual(item['history'][0]['date'],'2026-12-27' if code in ('equipment-emmc','system-rdp','settings-file-catalog') else '2026-12-20')
+                self.assertEqual(item['history'][0]['date'],'2026-12-28' if code=='equipment-emmc' else '2026-12-27' if code in ('system-rdp','settings-file-catalog') else '2026-12-20')
                 self.assertNotEqual(item['history'][0].get('dateKind'),'migration')
                 self.assertEqual(item['history'][-1]['date'],'2026-12-14')
             elif code in ('system-klipper','system-fluidd'):
@@ -99,7 +100,7 @@ assert b'emmc-delete' in js and b'data-emmc-tab="clean"' in html
                 self.assertEqual(item['history'][-1]['dateKind'],'migration')
                 self.assertEqual(item['history'][-1]['date'],'2026-12-14')
             elif code=='settings-file-catalog':
-                self.assertEqual(item['history'][0]['date'],'2026-12-27' if code in ('equipment-emmc','system-rdp','settings-file-catalog') else '2026-12-20')
+                self.assertEqual(item['history'][0]['date'],'2026-12-28' if code=='equipment-emmc' else '2026-12-27' if code in ('system-rdp','settings-file-catalog') else '2026-12-20')
             elif code in ('settings-update-recovery','settings-trash','settings-user-backups','settings-work-mode','settings-interface-transfer'):
                 self.assertEqual(item['history'][0]['date'],'2026-12-28' if code=='settings-update-recovery' else '2026-12-27')
                 self.assertNotEqual(item['history'][0].get('dateKind'),'migration')

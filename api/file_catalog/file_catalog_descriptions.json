@@ -348,6 +348,10 @@
       "ru": "Проверка и подготовка очистки eMMC",
       "en": "eMMC cleanup checks and preparation"
     },
+    "emmc_capacity.py": {
+      "ru": "Проверка неразмеченной области после последнего раздела eMMC без записи на накопитель.",
+      "en": "Read-only verification of unallocated space after the last eMMC partition."
+    },
     "emmc_diagnostics.py": {
       "ru": "Диагностика накопителя eMMC",
       "en": "eMMC diagnostics"

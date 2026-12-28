@@ -1,14 +1,22 @@
 <article data-order-id="equipment-emmc" class="card">
   <div class="card-header emmc-header"><div><h2>eMMC</h2></div></div>
   <div class="card-body emmc-body">
-    <strong id="root-storage-total" class="emmc-total">—</strong>
-    <meter id="root-storage-meter" class="storage-meter" min="0" max="100" value="0" hidden></meter>
-    <div class="emmc-usage"><span><span id="emmc-used-label" data-i18n="usedSpace">Занято</span> <strong id="root-storage-used">—</strong></span><span id="root-storage-percent">—</span><span><span id="emmc-free-label" data-i18n="availableSpace">Свободно</span> <strong id="root-storage-available">—</strong></span></div>
+    <div class="emmc-capacity-heading">
+      <strong id="root-storage-total" class="emmc-total">—</strong>
+      <span class="emmc-unallocated"><span id="emmc-unallocated-label">Не размечено</span> <strong id="root-storage-unallocated">—</strong></span>
+    </div>
+    <div id="root-storage-meter" class="emmc-storage-bar" role="meter" aria-label="eMMC" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+      <span id="emmc-segment-used" class="emmc-segment-used"></span>
+      <span id="emmc-segment-free" class="emmc-segment-free"></span>
+      <span id="emmc-segment-reserved" class="emmc-segment-reserved"></span>
+      <span id="emmc-segment-unallocated" class="emmc-segment-unallocated"></span>
+    </div>
+    <div class="emmc-usage"><span><span id="emmc-used-label" data-i18n="usedSpace">Занято</span> <strong id="root-storage-used">—</strong> <span id="root-storage-percent"></span></span><span><span id="emmc-free-label" data-i18n="availableSpace">Свободно</span> <strong id="root-storage-available">—</strong></span></div>
     <div class="emmc-tabs" role="tablist" aria-label="eMMC">
-      <button type="button" data-emmc-tab="expand" role="tab" aria-selected="true">Расширение</button>
+      <button type="button" data-emmc-tab="expand" role="tab" aria-selected="false">Расширение</button>
       <button type="button" data-emmc-tab="clean" role="tab" aria-selected="false">Очистка</button>
       <button type="button" data-emmc-tab="diagnose" role="tab" aria-selected="false">Диагностика</button>
     </div>
-    <div id="emmc-panel" role="tabpanel"></div>
+    <div id="emmc-panel" role="tabpanel" hidden></div>
   </div>
 </article>

@@ -10,7 +10,7 @@ from emmc.cleanup.emmc_cleanup import scan, debian_version
 from emmc.cleanup.emmc_executor import validate_selection
 from emmc.policy.emmc_trust import TRUSTED_KEYS
 from printer_profiles import printer_selection
-from emmc import emmc_diagnostics
+from emmc import emmc_diagnostics, emmc_capacity
 import portable as p
 
 ACTIONS = ('emmc-catalog-sync','emmc-check', 'emmc-delete', 'emmc-diagnose', 'emmc-expansion-check', 'emmc-expand')
@@ -187,7 +187,10 @@ def handle(app,command,body):
     if command=='emmc-diagnose':
         if body:
             raise ValueError('invalid_request')
-        return emmc_diagnostics.inspect()
+        report=emmc_diagnostics.inspect()
+        summary=emmc_capacity.summary(report.get("filesystem_bytes"),inspector=lambda:report)
+        report["partition_table_verified"]=summary["unallocated_bytes"] is not None
+        return report
     if command=='emmc-expansion-check':
         if body:
             raise ValueError('invalid_request')

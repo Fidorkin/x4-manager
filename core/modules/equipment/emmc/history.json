@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.12-dev",
+    "date": "2026-12-28",
+    "notes": {
+      "ru": "Серая проверенная неразмеченная область, проценты рядом с занятым объёмом, дата проверки, сворачивание вкладок и модальные предупреждения.",
+      "en": "Verified grey unallocated area, percentage beside used capacity, check time, collapsible tabs and modal warnings."
+    }
+  },
+  {
     "version": "0.2.11-dev",
     "date": "2026-12-27",
     "notes": {

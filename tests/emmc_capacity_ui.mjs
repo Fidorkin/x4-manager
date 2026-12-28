@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {runInNewContext} from "node:vm";
+const code=readFileSync(process.argv[2],"utf8");
+const start=code.indexOf("  function formatStorageBytes(value)");
+const end=code.indexOf("  (() => {",start);
+assert.ok(start>=0&&end>start);
+const nodes=new Map();
+const get=id=>{if(!nodes.has(id))nodes.set(id,{style:{},setAttribute(k,v){this[k]=v}});return nodes.get(id)};
+const ctx={document:{getElementById:get},activeLanguage:"ru",lastRootFilesystem:null,
+  displayValue:(id,value)=>get(id).textContent=value};
+runInNewContext(code.slice(start,end)+"\nthis.updateRootStorage=updateRootStorage;",ctx);
+const GiB=1024**3,MiB=1024**2;
+ctx.updateRootStorage({mountpoint:"/",total_bytes:Math.round(6.6*GiB),used_bytes:Math.round(5.2*GiB),available_bytes:Math.floor(1.4*GiB),backing_device_confirmed:true,unallocated_bytes:160*MiB});
+assert.match(get("root-storage-used").textContent,/5,2\sGiB/);
+assert.equal(get("root-storage-percent").textContent,"( 79 % )");
+assert.match(get("root-storage-unallocated").textContent,/160\sMiB/);
+assert.ok(parseFloat(get("emmc-segment-unallocated").style.width)>2);
+const total=["used","free","reserved","unallocated"].reduce((t,k)=>t+parseFloat(get("emmc-segment-"+k).style.width),0);
+assert.ok(Math.abs(total-100)<0.001);
+ctx.updateRootStorage({mountpoint:"/",total_bytes:1000,used_bytes:700,available_bytes:200,backing_device_confirmed:false,unallocated_bytes:160});
+assert.equal(get("root-storage-unallocated").textContent,"—");assert.equal(get("emmc-segment-unallocated").style.width,"0%");
+assert.equal(get("emmc-segment-reserved").style.width,"10%");
+ctx.updateRootStorage(null);assert.equal(get("root-storage-meter").hidden,true);
+console.log("eMMC capacity bar: verified grey tail, used percentage, available, reserved and unknown data OK");

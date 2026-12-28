@@ -19,7 +19,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.52.4-dev'
+VERSION = '0.52.5-dev'
 
 
 def unpack(raw):
@@ -191,7 +191,7 @@ def build(dest,previous=None,include_online_engine=True):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.28.4-dev',api_version='0.34.1-dev',
+        info.update(installer_version=VERSION, core_version='0.28.5-dev',api_version='0.34.2-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
@@ -352,6 +352,11 @@ def build(dest,previous=None,include_online_engine=True):
         css.write_text(style+'\n'+(core/'modules/Settings/components.css').read_text()+'\n'+(ROOT/'core/server_mode.css').read_text()+'\n'+(ROOT/'core/printer_selection.css').read_text()+'\n'+(ROOT/'core/rdp.css').read_text()+'\n'+(ROOT/'core/uninstall_dialog.css').read_text()+'\n'+(ROOT/'core/operation_ui.css').read_text()+'\n'+(ROOT/'core/css/global_progress.css').read_text()+'\n'+(ROOT/'core/css/settings_layout.css').read_text()+'\n'+(ROOT/'core/css/printer_status.css').read_text()+'\n'+(ROOT/'core/css/manager_size.css').read_text())
         server = core / 'api_server.py'
         api = server.read_text().replace('256 * 1024','2 * 1024 * 1024').replace('import manager_cards','import manager_cards\nfrom component_controls import controls\nfrom printer_profiles import printer_selection\nfrom file_catalog import file_catalog\nfrom manager_size import manager_size\nimport threading')
+        api = api.replace('from manager_size import manager_size', 'from manager_size import manager_size\nfrom emmc.emmc_capacity import summary as emmc_capacity_summary')
+        capacity_anchor = '"backing_device_confirmed": False,'
+        if api.count(capacity_anchor) != 1:
+            raise ValueError('Missing root capacity anchor')
+        api = api.replace(capacity_anchor, '**emmc_capacity_summary(total_bytes),')
         api = api.replace('    def do_POST(self):','''    def do_POST(self):
         if self.path == '/api/printer-model':
             return printer_selection.handle(self,manager_cards.LOCK,save=True)

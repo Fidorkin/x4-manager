@@ -11,6 +11,7 @@ MODULES = (
     ('api/emmc/cleanup', 'emmc_cleanup'), ('api/emmc/cleanup', 'emmc_executor'),
     ('api/emmc/policy', 'emmc_trust'), ('api/emmc', 'emmc_diagnostics'),
     ('api/emmc/expansion', 'emmc_expansion'), ('api/emmc/expansion', 'emmc_expand_executor'),
+    ('api/emmc', 'emmc_capacity'),
     ('api/emmc', 'emmc_privileged'), ('api/operations', 'operation_progress'),
     ('api/rdp', 'rdp_diagnostics'), ('api/rdp', 'rdp_repair'),
     ('api/rdp/packages', 'rdp_packages'), ('api/rdp/packages', 'rdp_repositories'),

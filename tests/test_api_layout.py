@@ -37,7 +37,7 @@ class Layout(unittest.TestCase):
                          'rdp/packages/rdp_packages.py','rdp/packages/rdp_repositories.py'):
                 self.assertTrue((app/'api'/name).is_file(),name)
             self.assertEqual({p.name for p in (app/'api/emmc').glob('*.py')},
-                             {'__init__.py','emmc_actions.py','emmc_diagnostics.py','emmc_privileged.py'})
+                             {'__init__.py','emmc_actions.py','emmc_diagnostics.py','emmc_capacity.py','emmc_privileged.py'})
             code = """
 import runtime_paths
 from printer_profiles import printer_selection as m
@@ -64,7 +64,7 @@ for name,source in json.load(sys.stdin):
     module=types.ModuleType(name)
     sys.modules[name]=module
     exec(compile(source,name+'.py','exec'),module.__dict__)
-assert 'rdp_packages' in sys.modules and 'emmc_privileged' in sys.modules
+assert 'rdp_packages' in sys.modules and 'emmc_privileged' in sys.modules and 'emmc_capacity' in sys.modules
 assert all(p not in sys.modules for p in ('emmc','rdp','operations'))
 """
             subprocess.run([sys.executable,'-I','-B','-c',script],input=json.dumps(sources).encode(),check=True)

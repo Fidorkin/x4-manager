@@ -370,6 +370,8 @@ def device_maintenance(action):
             sys.modules['emmc_privileged'].main(idle)
         elif action=='emmc-policy-check':
             sys.modules['emmc_privileged'].policy_check()
+        elif action=='emmc-capacity':
+            print(json.dumps(sys.modules['emmc_capacity'].verified_tail(),ensure_ascii=False))
         elif action=='emmc-expansion-check':
             sys.modules['emmc_privileged'].expansion_check(idle)
         elif action=='emmc-expand':
@@ -397,7 +399,7 @@ def main():
                 "--on-active=4s", HELPER, "apply", sys.argv[2])
         else:
             cleanup(int(sys.argv[2]))
-    elif action in ("emmc-cleanup","emmc-policy-check","emmc-expansion-check","emmc-expand","rdp-log-fix","rdp-install","rdp-remove","rdp-repositories") and len(sys.argv) == 2:
+    elif action in ("emmc-cleanup","emmc-policy-check","emmc-expansion-check","emmc-expand","emmc-capacity","rdp-log-fix","rdp-install","rdp-remove","rdp-repositories") and len(sys.argv) == 2:
         device_maintenance(action)
     else:
         raise SystemExit(2)
