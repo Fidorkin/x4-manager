@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.52.4-dev",
+    "date": "2026-12-28",
+    "notes": {
+      "ru": "Стабильный идентификатор и версия карточки порядка модулей в собранном интерфейсе.",
+      "en": "Stable layout-card identifier and version in the built interface."
+    }
+  },
+  {
     "version": "0.52.3-dev",
     "date": "2026-12-28",
     "notes": {

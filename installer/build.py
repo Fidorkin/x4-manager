@@ -19,7 +19,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.52.3-dev'
+VERSION = '0.52.4-dev'
 
 
 def unpack(raw):
@@ -191,7 +191,7 @@ def build(dest,previous=None,include_online_engine=True):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.28.3-dev',api_version='0.34.1-dev',
+        info.update(installer_version=VERSION, core_version='0.28.4-dev',api_version='0.34.1-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
@@ -219,11 +219,13 @@ def build(dest,previous=None,include_online_engine=True):
     </aside>''',1)
         page_source=page_source.replace('<a class="nav-item" href="#settings" data-page="settings">','<div class="nav-module nav-settings"><a class="nav-item" href="#settings" data-page="settings">',1)
         page_source=re.sub(r'(<div class="nav-module nav-settings">.*?</a>)',r'\1</div>',page_source,count=1,flags=re.S)
-        page_source=page_source.replace('<div class="card-grid" id="standard-settings"><article class="card card-wide">','<div class="card-grid" id="standard-settings"><article class="card card-wide" data-order-id="settings-layout" data-layout-only>',1)
         page_source=page_source.replace('</div>\n          <article class="module-card-editor"', '<!--module:settings--></div>\n          <article class="module-card-editor"',1)
         if "<!--module:settings-->" not in page_source:
             raise ValueError("Missing Settings catalog anchor")
         page_source=re.sub(r'<article class="card"><div class="card-header"><div><h2 data-i18n="theme">.*?</article>', '', page_source, count=1, flags=re.S)
+        page_source, count = re.subn(r'(<div class="card-grid" id="standard-settings">\s*<article class="card card-wide")>', r'\1 data-order-id="settings-layout" data-layout-only>', page_source, count=1)
+        if count != 1:
+            raise ValueError("Missing Settings layout card anchor")
         page.write_text(page_source)
         shell = core / 'web/app.js'
         js = re.sub('var translations = .*;', 'var translations = /*core-labels*/;',shell.read_text(),count=1)

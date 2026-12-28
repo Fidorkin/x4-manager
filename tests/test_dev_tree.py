@@ -76,6 +76,16 @@ assert b'emmc-delete' in js and b'data-emmc-tab="clean"' in html
         subprocess.check_call(['node',str(Path(__file__).with_name('ordering.mjs')),str(js)])
         self.assertNotIn('На телефоне используйте стрелки',(self.app/'core/web/index.html').read_text())
 
+    def test_settings_layout_id_and_history(self):
+        page = r.render(self.app/'core/web/index.html',{}).decode()
+        self.assertIn('data-order-id="settings-layout" data-layout-only',page)
+        self.assertEqual(page.count('data-order-id="settings-layout"'),1)
+        self.assertIn('<div class="nav-module nav-settings">',page)
+        self.assertIn('data-page="settings"',page.split('<div class="nav-module nav-settings">',1)[1].split('</div>',1)[0])
+        js = r.render(self.app/'core/web/app.js',{}).decode()
+        self.assertIn('"settings-layout": {"version":',js)
+        self.assertIn('article.card[data-order-id]:not([data-layout-only])',js)
+
     def test_history(self):
         for code,item in r.scan(self.app)[1].items():
             self.assertEqual(item['history'][0]['version'],item['version'])
