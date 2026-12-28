@@ -25,6 +25,7 @@ class SidebarLayout(unittest.TestCase):
             self.assertIn('.sidebar-bottom .side-divider, .sidebar-uninstall .side-divider { margin: 8px 2px; }',css)
             self.assertIn('justify-content:center;text-align:center;width:fit-content;max-width:100%;margin-inline:auto}',css)
             self.assertIn('.sidebar-collapsed .manager-size{display:none}',css)
+            self.assertIn('.phone-layout.sidebar-collapsed .manager-size{display:flex}',css)
             self.assertEqual(sidebar.count('data-manager-size>'),1)
             js=app/'rendered.js'
             js.write_bytes(registry.render(web/'app.js',{}))

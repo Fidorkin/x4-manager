@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.52.1-dev",
+    "date": "2026-12-28",
+    "notes": {
+      "ru": "Размер Manager в открытом мобильном меню.",
+      "en": "Show Manager size in the open mobile sidebar."
+    }
+  },
+  {
     "version": "0.52.0-dev",
     "date": "2026-12-28",
     "notes": {

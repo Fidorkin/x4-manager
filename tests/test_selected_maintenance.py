@@ -106,7 +106,9 @@ class Selected(unittest.TestCase):
         from installer.verification import manifest as m
         from installer.verification.maintenance_inventory import installed
         from installer.build_tools.release_builder import packed
-        root=self.setup_tree();target=copy.deepcopy(self.catalog);target['release']='0.52.1-dev'
+        root=self.setup_tree();target=copy.deepcopy(self.catalog)
+        major,minor,patch=map(int,self.catalog['release'].split('-')[0].split('.'))
+        target['release']=f'{major}.{minor}.{patch+1}-dev'
         rows={r['id']:r for r in target['components']};uid='x4.extension.emmc';row=rows[uid]
         # Only metadata changes; renderer continues to match the verified API.
         with ZipFile(self.release/'packages'/m.artifact_name(uid,row['version'],row['sha256'])) as archive:
