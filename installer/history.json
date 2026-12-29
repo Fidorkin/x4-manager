@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.52.10-dev",
+    "date": "2026-12-29",
+    "notes": {
+      "ru": "Переключатели блокируются при незавершённой транзакции после захвата блокировки; тесты восстановления выбранных компонентов при обрыве связи, печати, паузе и сбое питания.",
+      "en": "Switches reject unfinished transactions under the workspace lock; selective-update interruption and recovery tests."
+    }
+  },
+  {
     "version": "0.52.9-dev",
     "date": "2026-12-29",
     "notes": {

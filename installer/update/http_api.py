@@ -246,6 +246,10 @@ def toggle(root,uid,enabled,printer):
     if not isinstance(uid,str) or not m.ID.fullmatch(uid) or uid in PROTECTED or not uid.startswith(('x4.module.','x4.extension.')):
         raise ValueError('invalid_component')
     with exclusive(root):
+        # A worker may have left a switch journal between the HTTP precheck
+        # and acquisition of this lock. Never mutate the old or staged tree.
+        journal=root/'.x4-switch.json'
+        if journal.exists() or journal.is_symlink():raise ValueError('pending_switch_recovery_required')
         if printer()!='idle':raise ValueError('printer_busy')
         _,rows=installed(root);row=rows.get(uid)
         inv=Inventory(root);folder=inv.paths.get(uid)

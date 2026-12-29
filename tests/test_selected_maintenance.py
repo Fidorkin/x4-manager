@@ -150,6 +150,33 @@ class Selected(unittest.TestCase):
         with self.assertRaises(ValueError):api.toggle(root,'x4.extension.python',True,lambda:'printing')
         self.assertTrue(json.loads(path.read_text())['disabled'])
 
+    def test_toggle_refuses_pending_switch_under_lock(self):
+        from contextlib import contextmanager
+        root=self.setup_tree();api=self.maintenance_api()
+        path=root/'app/core/modules/equipment/module.json';before=path.read_bytes()
+        lock=api.exclusive
+        @contextmanager
+        def interrupted_worker(workspace):
+            with lock(workspace):
+                # Simulate the worker releasing its lock with an unfinished
+                # switch after the HTTP layer's initial no-journal check.
+                atomic_json(root/JOURNAL,{'operation':'unfinished'})
+                yield
+        with patch.object(api,'exclusive',interrupted_worker):
+            with self.assertRaisesRegex(ValueError,'pending_switch_recovery_required'):
+                api.toggle(root,'x4.module.equipment',False,lambda:'idle')
+        self.assertEqual(path.read_bytes(),before)
+        self.assertTrue((root/JOURNAL).exists())
+
+    def test_toggle_refuses_even_dangling_switch_journal(self):
+        root=self.setup_tree();api=self.maintenance_api()
+        path=root/'app/core/modules/system/python/extension.json';before=path.read_bytes()
+        journal=root/JOURNAL;journal.symlink_to(root/'missing')
+        with self.assertRaisesRegex(ValueError,'pending_switch_recovery_required'):
+            api.toggle(root,'x4.extension.python',False,lambda:'idle')
+        self.assertEqual(path.read_bytes(),before)
+        self.assertTrue(journal.is_symlink())
+
     def test_clear_only_operation_display_log(self):
         from installer.state.operation_state import State
         root=self.setup_tree();api=self.maintenance_api()
