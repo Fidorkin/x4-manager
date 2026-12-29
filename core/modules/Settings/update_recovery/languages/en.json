@@ -73,5 +73,6 @@
   "log_cleared": "Log cleared",
   "component_unavailable": "Component unavailable",
   "pending_switch_recovery_required": "Complete recovery first",
-  "printer_busy_or_installer_busy": "Printer or installer is busy"
+  "printer_busy_or_installer_busy": "Printer or installer is busy",
+  "operation_start_unconfirmed": "Operation start not confirmed. Check installer status."
 }

@@ -12,7 +12,7 @@
   const name=row=>row.name?.[lang()]||row.name?.en||row.id;
   const el=(tag,value="")=>Object.assign(document.createElement(tag),{textContent:value});
   const fmt=value=>value?new Date(value).toLocaleString(lang()):"—";
-  let data=null,selected=new Set(),confirmed=new Set(),requesting=false,awaiting=false,polling=false,auto=true,timer,task,error="",planGeneration=0,planning=false,plannedRelease=null,activeAction=null;
+  let data=null,selected=new Set(),confirmed=new Set(),requesting=false,awaiting=null,polling=false,auto=true,timer,task,error="",planGeneration=0,planning=false,plannedRelease=null,activeAction=null,progressStage=null,connectionLost=false,failedPolls=0;
   const rank=row=>row.id==="x4.module.home"?-1:row.id==="x4.module.settings"?1:0;
   function order(rows){
     const sort=(a,b)=>name(a).localeCompare(name(b),lang())||a.id.localeCompare(b.id);
@@ -20,7 +20,7 @@
     return components.concat(...modules.map(m=>[m,...extensions.filter(r=>r.parent===m.id).sort(sort)]),extensions.filter(r=>!modules.some(m=>m.id===r.parent)).sort(sort));
   }
   const rows=()=>Array.isArray(data?.components)?data.components:[];
-  const locked=()=>requesting||awaiting||planning||data?.busy!==false;
+  const locked=()=>requesting||!!awaiting||planning||connectionLost||data?.busy!==false;
   const applyAllowed=()=>!locked()&&data?.can_apply===true;
   const eligible=row=>row.enabled&&["update","repair"].includes(row.state)&&data?.can_apply===true;
   async function get(path){const res=await fetch("/api/installer/"+path,{cache:"no-store"});if(!res.ok)throw Error("unavailable");return res.json();}
@@ -79,12 +79,12 @@
     check.textContent=data?.server_online===false?"OFFLINE":(requesting||awaiting||data?.busy)&&["check","verify"].includes(activeAction||data?.operation?.operation)?tr("Проверка…","Checking…"):tr("Проверить","Check");
     check.disabled=locked()||!data?.can_check;
     clearLog.disabled=locked()||!data?.can_clear_logs;
-    check.classList.toggle("maintenance-busy",!!(requesting||awaiting||data?.busy)&&["check","verify"].includes(activeAction||data?.operation?.operation));
-    last.textContent=fmt(data?.last_check||data?.last_verification);
+    check.classList.toggle("maintenance-busy",!!(requesting||awaiting||data?.busy)&&failedPolls<3&&["check","verify"].includes(activeAction||data?.operation?.operation));
+    last.textContent=fmt(data?.last_check);
     update.textContent=t("update")+(confirmed.size?" ("+confirmed.size+")":"");update.disabled=!applyAllowed()||!confirmed.size;
     recover.textContent=t("recover");recover.hidden=!data?.pending_recovery;recover.disabled=locked()||!data?.can_recover;
     const op=data?.operation;const phase=op?.phase?t(op.phase==="verify"?"verifyPhase":op.phase)+(op.component?" · "+op.component:""):"";
-    status.textContent=error?t(error):!data?t("loading"):locked()?phase||t("waiting"):data.pending_recovery?t("pending"):!data.helper_available?t("helper"):data.printer_state!=="idle"?t(data.printer_state==="unknown"?"unknown":"printing"):data.helper_upgrade_required?t("helper_upgrade_requires_putty"):phase;
+    status.textContent=connectionLost?t("unavailable"):error?t(error):!data?t("loading"):(requesting||awaiting)&&activeAction?t("starting"):locked()?phase||t("waiting"):data.pending_recovery?t("pending"):!data.helper_available?t("helper"):data.printer_state!=="idle"?t(data.printer_state==="unknown"?"unknown":"printing"):data.helper_upgrade_required?t("helper_upgrade_requires_putty"):phase;
     const head=el("tr");
     for(const [key,text] of [["switch",tr("Вкл.","On")],["name",tr("Название","Name")],["id","ID"],["version",tr("Версия","Version")],["explanation",tr("Пояснение","Explanation")]]){
       const th=el("th",text);th.className="maintenance-"+key;th.scope="col";head.append(th);
@@ -110,26 +110,48 @@
     }
   }
   function schedule(ms){clearTimeout(timer);timer=setTimeout(poll,ms);}
-  function finish(){task?.finish();task=null;}
+  const operations=["check","verify","update","repair","recover"];
+  const operationStamp=value=>JSON.stringify([value?.operation||null,value?.last_check||null,value?.last_verification||null]);
+  function finish(){task?.finish();task=null;progressStage=null;}
+  function progress(op){
+    if(!task&&typeof x4StartProgress==="function")task=x4StartProgress();
+    const stage=JSON.stringify([op.phase,op.component,op.done,op.total]);
+    if(stage!==progressStage){task?.step();progressStage=stage;}
+  }
   async function poll(){
     if(polling)return;polling=true;
     try{
-      data=await get("status");awaiting=false;if(!data.busy)activeAction=null;
-      if(data.busy===true&&["check","verify","update","repair","recover"].includes(data.operation?.operation)){
-        if(!task&&typeof x4StartProgress==="function")task=x4StartProgress();
-        task?.step();
-      }else if(!requesting)finish();
+      data=await get("status");connectionLost=false;failedPolls=0;
+      const op=data.operation,recognized=operations.includes(op?.operation);
+      // The service accepts a request before the worker necessarily writes its first status.
+      // Keep controls locked until a new operation (even an already completed one) is visible.
+      if(awaiting&&!requesting){
+        if(recognized&&op.operation===activeAction&&(data.busy===true||operationStamp(data)!==awaiting.before))awaiting=null;
+        else if(data.busy===false&&--awaiting.retries===0){awaiting=null;error="operation_start_unconfirmed";}
+      }
+      if(plannedRelease&&data.release!==plannedRelease){
+        ++planGeneration;selected.clear();confirmed.clear();plannedRelease=null;planning=false;
+      }
+      if(data.busy===true&&recognized)progress(op);
+      else if(data.busy===false&&!requesting&&!awaiting){activeAction=null;finish();}
       if(auto){auto=false;if(data.server_online&&data.can_check)await start("check",true);}
-      await refreshLogs();
-    }catch(e){error=e.message;finish();}finally{polling=false;paint();schedule(data?.busy||awaiting?1500:10000);}
+      // The log is independent of the worker status: a log read failure must not end progress.
+      try{await refreshLogs();}catch(_){}
+    }catch(e){connectionLost=true;if(++failedPolls>=3)finish();}finally{polling=false;paint();schedule(data?.busy||awaiting||connectionLost?1500:10000);}
+  }
+  function allowed(action){
+    if(locked())return false;
+    return action==="check"?data.can_check===true:action==="recover"?data.can_recover===true:applyAllowed()&&confirmed.size>0;
   }
   async function start(action,automatic=false){
-    if(requesting||awaiting||planning)return;
+    if(!allowed(action))return;
     const mutating=["update","repair","recover"].includes(action);
     if(mutating&&!await message(t("confirm")+(action==="recover"?"":"\n"+[...confirmed].join("\n")),true))return;
+    if(!allowed(action))return;
     if(!task&&typeof x4StartProgress==="function")task=x4StartProgress();
+    const before=operationStamp(data);
     requesting=true;activeAction=action;error="";paint();
-    try{const payload=mutating?action==="recover"?{confirm:true}:{confirm:true,ids:[...selected],confirmed:[...confirmed],release:plannedRelease}:{};const result=await post(action,payload);if(result.accepted!==true)throw Error("failed");awaiting=true;selected.clear();confirmed.clear();}
+    try{const payload=mutating?action==="recover"?{confirm:true}:{confirm:true,ids:[...selected],confirmed:[...confirmed],release:plannedRelease}:{};const result=await post(action,payload);if(result.accepted!==true)throw Error("failed");awaiting={before,retries:6};selected.clear();confirmed.clear();plannedRelease=null;}
     catch(e){error=e.message;activeAction=null;finish();if(!automatic)await message(t(error));}finally{requesting=false;paint();schedule(700);}
   }
   check.onclick=()=>start("check");

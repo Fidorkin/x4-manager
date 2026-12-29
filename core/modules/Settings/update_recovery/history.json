@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.3.5-dev",
+    "date": "2026-12-28",
+    "notes": {
+      "ru": "Устойчивое состояние проверки при задержке запуска, прогресс только при изменении этапа, дата последней онлайн-проверки.",
+      "en": "Stable check state during worker startup, progress only on stage changes, last online check date."
+    }
+  },
+  {
     "version": "0.3.4-dev",
     "date": "2026-12-28",
     "notes": {

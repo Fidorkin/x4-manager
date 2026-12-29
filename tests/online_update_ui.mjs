@@ -13,9 +13,9 @@ async function fixture(online,printer="idle"){
  const find=k=>nodes[k]??=k==="table"?table:el();
  const card={querySelector:find},dialogHost=el();
  const body={closest:()=>card,querySelector:find,querySelectorAll:s=>s==="[data-label]"?labels:[]};
- const calls=[],timers=[];let starts=0,ends=0,confirms=0;
+ const calls=[],timers=[];let starts=0,ends=0,confirms=0,steps=0,logFailure=false,statusFailure=false;
  let response={server_online:online,can_check:online,can_verify:true,can_apply:online&&printer==="idle",can_toggle:printer==="idle",can_recover:false,
-  busy:false,helper_available:true,printer_state:printer,release:"0.51.0-dev",
+  busy:false,helper_available:true,printer_state:printer,last_verification:"2026-12-27T10:00:00Z",release:"0.51.0-dev",
   components:[component(mainId,"extension","update",{parent:moduleId,available:"0.2.0"}),
    component("x4.module.home","module","current",{protected:true}),component("x4.core","component","current",{protected:true}),
    component(moduleId,"module","current"),component("x4.extension.future","extension","development",{parent:moduleId,enabled:false,installed:null}),
@@ -24,11 +24,11 @@ async function fixture(online,printer="idle"){
  const ctx=vm.createContext({document:{querySelector:()=>body,createElement:tag=>el(tag),documentElement:{lang:"ru"},body:dialogHost,addEventListener(){}},
   MutationObserver:class{observe(){}},window:{confirm(){confirms++;return true}},
   setTimeout:f=>(timers.push(f),timers.length),clearTimeout(){},
-  x4StartProgress:()=>{starts++;return {step(){},finish(){ends++}}},
-  fetch:async(path,options)=>{calls.push([path,options]);const action=options?.headers?.["X-X4-Action"];return {ok:true,json:async()=>path.endsWith("status")?response:action==="selection"?{ids:JSON.parse(options.body).ids,release:response.release}:{accepted:true}}}
+  x4StartProgress:()=>{starts++;return {step(){steps++},finish(){ends++}}},
+  fetch:async(path,options)=>{calls.push([path,options]);const action=options?.headers?.["X-X4-Action"];if(path.endsWith("logs")&&logFailure||path.endsWith("status")&&statusFailure)throw Error("unavailable");return {ok:true,json:async()=>path.endsWith("status")?response:action==="selection"?{ids:JSON.parse(options.body).ids,release:response.release}:{accepted:true}}}
  });
  vm.runInContext(code,ctx);await tick();
- return {calls,nodes,table,labels,timers,dialogHost,get starts(){return starts},get ends(){return ends},get confirms(){return confirms},setResponse(v){response=v},row(id){return table.tBodies[0].children.find(x=>x.dataset.componentId===id)}};
+ return {calls,nodes,table,labels,timers,dialogHost,get starts(){return starts},get ends(){return ends},get confirms(){return confirms},get steps(){return steps},setResponse(v){response={...response,...v}},setLogFailure(v){logFailure=v},setStatusFailure(v){statusFailure=v},row(id){return table.tBodies[0].children.find(x=>x.dataset.componentId===id)}};
 }
 const offline=await fixture(false);
 assert.equal(offline.calls.filter(x=>x[0].endsWith("action")).length,0);
@@ -43,7 +43,24 @@ assert.equal(printing.calls.filter(x=>x[0].endsWith("action")).length,1);
 assert.equal(printing.calls[1][1].headers["X-X4-Action"],"check");
 assert.equal(printing.nodes['[data-update-action="update"]'].disabled,true);
 assert.equal(printing.starts,1);
-const active=await fixture(true);await active.timers.at(-1)();await tick();
+assert.equal(offline.nodes["[data-update-last]"].textContent,"—"); // Integrity-only check does not change last online check.
+const active=await fixture(true);
+const poll=async f=>{await f.timers.at(-1)();await tick();};
+await poll(active); // worker has not published status yet
+assert.equal(active.nodes["[data-update-check]"].disabled,true);
+assert.equal(active.starts,1);assert.equal(active.ends,0);assert.equal(active.steps,0);
+active.setResponse({busy:true,can_check:false,can_apply:false,operation:{operation:"check",phase:"checking",at:"2026-12-28T10:00:00Z"}});
+await poll(active);assert.equal(active.steps,1);
+active.setLogFailure(true);
+await poll(active);assert.equal(active.steps,1);assert.equal(active.ends,0); // repeated status or bad log must not advance/end progress
+active.setResponse({operation:{operation:"check",phase:"verifying",at:"2026-12-28T10:00:01Z"}});
+await poll(active);assert.equal(active.steps,2);
+active.setLogFailure(false);
+active.setResponse({busy:false,can_check:true,can_apply:true,last_check:"2026-12-28T10:00:02Z",operation:{operation:"check",phase:"completed",at:"2026-12-28T10:00:02Z"}});
+await poll(active);
+assert.equal(active.ends,1);assert.notEqual(active.nodes["[data-update-last]"].textContent,"—");
+assert.equal(active.nodes["[data-update-state]"].textContent,"Операция завершена");
+
 assert.deepEqual(active.table.tBodies[0].children.slice(0,3).map(x=>x.dataset.componentId),["x4.core","x4.module.home",moduleId]);
 assert.equal(active.row("x4.extension.future").children[0].children[0].disabled,true);
 assert.equal(active.row("x4.extension.future").children[4].children[0].textContent,"В разработке");
@@ -59,4 +76,21 @@ assert.equal(modal.open,true);modal.children.at(-1).children.at(-1).onclick();aw
 assert.equal(active.calls.at(-1)[1].headers["X-X4-Action"],"update");
 assert.deepEqual(JSON.parse(active.calls.at(-1)[1].body),{confirm:true,ids:[mainId],confirmed:[mainId],release:"0.51.0-dev"});
 assert.equal(active.confirms,0);assert.equal(active.starts,2);
+const fast=await fixture(true);
+fast.setResponse({last_check:"2026-12-28T11:00:00Z",operation:{operation:"check",phase:"completed",at:"2026-12-28T11:00:00Z"}});
+await poll(fast); // Completed between polls.
+assert.equal(fast.ends,1);assert.equal(fast.nodes["[data-update-check]"].disabled,false);
+const absent=await fixture(true);
+for(let i=0;i<6;i++)await poll(absent);
+assert.equal(absent.ends,1);assert.equal(absent.nodes["[data-update-check]"].disabled,false);
+assert.match(absent.nodes["[data-update-state]"].textContent,/Запуск операции не подтверждён/);
+const disconnected=await fixture(true);
+disconnected.setStatusFailure(true);
+for(let i=0;i<3;i++)await poll(disconnected);
+assert.equal(disconnected.ends,1);assert.equal(disconnected.nodes["[data-update-check]"].disabled,true);
+disconnected.setStatusFailure(false);disconnected.setResponse({busy:true,operation:{operation:"check",phase:"checking"}});
+await poll(disconnected);assert.equal(disconnected.starts,2);
+disconnected.setResponse({busy:false,operation:{operation:"check",phase:"completed"}});
+await poll(disconnected);assert.equal(disconnected.ends,2);
+assert.equal(disconnected.nodes["[data-update-state]"].textContent,"Операция завершена");
 console.log("Maintenance table: order, disabled/development rows, selected update, OFFLINE and printer guard OK");

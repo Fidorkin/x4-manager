@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.52.6-dev",
+    "date": "2026-12-28",
+    "notes": {
+      "ru": "Исправлено состояние запуска и прогресс проверки; обновлены контрольные суммы ядра 0.28.6-dev и API 0.34.3-dev.",
+      "en": "Fixed startup state and check progress; regenerated core 0.28.6-dev and API 0.34.3-dev integrity metadata."
+    }
+  },
+  {
     "version": "0.52.5-dev",
     "date": "2026-12-28",
     "notes": {
