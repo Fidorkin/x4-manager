@@ -24,7 +24,7 @@ class DevTree(unittest.TestCase):
         self.assertEqual((self.app / 'api/rdp/rdp_diagnostics.py').read_bytes(), source.read_bytes())
 
     def test_move(self):
-        self.assertEqual(len(r.scan(self.app)[1]),18)
+        self.assertEqual(len(r.scan(self.app)[1]),16)
         dest = self.mods / 'Мои карточки'
         dest.mkdir()
         original = r.scan(self.app)
@@ -37,7 +37,7 @@ class DevTree(unittest.TestCase):
         self.assertEqual(items['system-klipper']['module'],r.alias(uid))
         self.assertEqual((paths['x4.extension.klipper'] / 'data/preferences').read_text(),'kept')
         code = """import runtime_paths; from card_management import manager_cards as m
-assert len(m.sync()['items'])==18
+assert len(m.sync()['items'])==16
 for name in ['index.html','app.js']:
  data=m.web_asset(m.ROOT/'web'/name)
  (m.ROOT.parent/name).write_bytes(data)"""
@@ -90,7 +90,10 @@ assert b'emmc-delete' in js and b'data-emmc-tab="clean"' in html
     def test_history(self):
         for code,item in r.scan(self.app)[1].items():
             self.assertEqual(item['history'][0]['version'],item['version'])
-            if code in ('equipment-emmc','system-diagnostics','system-rdp','development-diagnostic-export'):
+            if code in ('home-printer','system-linux'):
+                self.assertEqual(item['history'][0]['date'],'2026-12-29')
+                self.assertEqual(item['history'][-1]['dateKind'],'migration')
+            elif code in ('equipment-emmc','system-diagnostics','system-rdp','development-diagnostic-export'):
                 self.assertEqual(item['history'][0]['date'],'2026-12-28' if code=='equipment-emmc' else '2026-12-27' if code in ('system-rdp','settings-file-catalog') else '2026-12-20')
                 self.assertNotEqual(item['history'][0].get('dateKind'),'migration')
                 self.assertEqual(item['history'][-1]['date'],'2026-12-14')
@@ -102,7 +105,7 @@ assert b'emmc-delete' in js and b'data-emmc-tab="clean"' in html
             elif code=='settings-file-catalog':
                 self.assertEqual(item['history'][0]['date'],'2026-12-28' if code=='equipment-emmc' else '2026-12-27' if code in ('system-rdp','settings-file-catalog') else '2026-12-20')
             elif code in ('settings-update-recovery','settings-trash','settings-user-backups','settings-work-mode','settings-interface-transfer'):
-                self.assertEqual(item['history'][0]['date'],'2026-12-28' if code=='settings-update-recovery' else '2026-12-27')
+                self.assertEqual(item['history'][0]['date'],'2026-12-29' if code=='settings-update-recovery' else '2026-12-27')
                 self.assertNotEqual(item['history'][0].get('dateKind'),'migration')
             else:
                 self.assertEqual(item['history'][0]['dateKind'],'migration')
@@ -117,7 +120,7 @@ assert b'emmc-delete' in js and b'data-emmc-tab="clean"' in html
         original=r.read(historical)
         old=[{k:v for k,v in original[0].items() if k not in ('date','dateKind')}]
         r.write(historical,old)
-        custom=[dict(version='0.1.13-dev',notes={'ru':'Моя запись'})]
+        custom=[dict(version='0.1.14-dev',notes={'ru':'Моя запись'})]
         r.write(self.mods/'system/linux/history.json',custom)
         dst=self.app.parent/'next'
         build(dst,self.app)
@@ -140,7 +143,7 @@ assert b'emmc-delete' in js and b'data-emmc-tab="clean"' in html
                 target.write_text('broken test content')
                 problems=[]
                 _,active,_,_=r.snapshot(self.app,{},problems=problems,initialize=False)
-                self.assertEqual(len(active),17)
+                self.assertEqual(len(active),15)
                 self.assertEqual(problems,[dict(path='core/modules/system/klipper/'+file,reason=reason)])
                 self.assertEqual(target.read_text(),'broken test content')
                 target.write_bytes(old)
@@ -156,7 +159,7 @@ assert b'emmc-delete' in js and b'data-emmc-tab="clean"' in html
         r.write(copy/'extension.json',meta)
         problems=[]
         _,items,paths,_=r.scan(self.app,problems=problems)
-        self.assertEqual(len(items),18)
+        self.assertEqual(len(items),16)
         self.assertEqual(paths['x4.extension.klipper'],self.src)
         self.assertEqual(problems[0]['path'],'core/modules/equipment/BadCopy/extension.json')
 
@@ -177,7 +180,7 @@ assert b'emmc-delete' in js and b'data-emmc-tab="clean"' in html
         (self.mods/'system/Broken').mkdir()
         (self.mods/'link').symlink_to(self.src)
         _,items,_,issues = r.scan(self.app)
-        self.assertEqual(len(items),18)
+        self.assertEqual(len(items),16)
         self.assertEqual(len(issues),2)
         self.assertTrue(any('equipment/Copy' in x and 'system/klipper' in x for x in issues))
         r.write(self.src/'languages/de.json',{'custom':'Hallo'})
@@ -197,7 +200,7 @@ assert b'emmc-delete' in js and b'data-emmc-tab="clean"' in html
         data = r.read(p/'languages/en.json')
         data['title'] = {}
         r.write(p/'languages/en.json',data)
-        self.assertEqual(len(r.scan(self.app)[1]),17)
+        self.assertEqual(len(r.scan(self.app)[1]),15)
 
     def test_partial_nested_translation(self):
         core=self.app/'core'

@@ -116,7 +116,7 @@ def supplement_module(source,target):
 
 def portable(previous,app):
     # Keep the new core pages and UI assets. Carry over user content by permanent ID.
-    factory=p.scan(app)[2]
+    factory=p.scan(app,include_inactive=True)[2]
     old_assets=hashes(previous)
     new_assets=hashes(app)
     aliases=p.read(app/'core/identities.json')

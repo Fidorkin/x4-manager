@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.1.1-dev",
+    "date": "2026-12-29",
+    "notes": {
+      "ru": "Настройки интерфейса остаются в разработке; в установщике только неактивная карточка.",
+      "en": "Interface settings remain in development; inactive card in installed kit."
+    }
+  },
+  {
     "version": "0.1.0-dev",
     "date": "2026-12-27",
     "notes": {

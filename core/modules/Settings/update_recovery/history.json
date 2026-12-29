@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.3.6-dev",
+    "date": "2026-12-29",
+    "notes": {
+      "ru": "Отдельное пояснение для снятых с использования карточек.",
+      "en": "Separate explanation for retired cards."
+    }
+  },
+  {
     "version": "0.3.5-dev",
     "date": "2026-12-28",
     "notes": {

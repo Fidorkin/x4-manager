@@ -1,8 +1,10 @@
 {
   "id": "x4.extension.interface-transfer",
-  "version": "0.1.0-dev",
+  "version": "0.1.1-dev",
   "core": "0.1.2-dev",
   "schema": 1,
   "fields": [],
-  "local_only": true
+  "local_only": true,
+  "development": true,
+  "disabled": true
 }

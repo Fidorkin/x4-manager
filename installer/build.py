@@ -19,7 +19,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.52.6-dev'
+VERSION = '0.52.7-dev'
 
 
 def unpack(raw):
@@ -191,7 +191,7 @@ def build(dest,previous=None,include_online_engine=True):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.28.6-dev',api_version='0.34.3-dev',
+        info.update(installer_version=VERSION, core_version='0.28.7-dev',api_version='0.34.4-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
@@ -417,7 +417,7 @@ def installed_state(path):
         if include_online_engine:
             previous_hashes['settings-update-recovery']={'card.html':None,'init.js':None,'css/update_recovery.css':None}
             for id in ('trash','user-backups','work-mode','interface-transfer'):previous_hashes['settings-'+id]={'card.html':None,'init.js':None}
-        _,items,paths,issues=registry.scan(app)
+        _,items,paths,issues=registry.scan(app,include_inactive=True)
         if issues:
             raise ValueError('invalid factory tree')
         updated={}

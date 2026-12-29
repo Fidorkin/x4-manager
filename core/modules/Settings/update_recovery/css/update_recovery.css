@@ -23,7 +23,7 @@
 .maintenance-version-link[data-state="current"]{color:#52ad6d}
 .maintenance-version-link[data-state="update"]{color:#e1ac32}
 .maintenance-version-link[data-state="damaged"]{color:#e55f5f}
-.maintenance-version-link[data-state="development"],.maintenance-version-link[data-state="disabled"],.maintenance-version-link[data-state="missing"]{color:var(--muted)}
+.maintenance-version-link[data-state="withdrawn"],.maintenance-version-link[data-state="development"],.maintenance-version-link[data-state="disabled"],.maintenance-version-link[data-state="missing"]{color:var(--muted)}
 [data-theme="light"] .maintenance-version-link[data-state="current"]{color:#237a3c}
 [data-theme="light"] .maintenance-version-link[data-state="update"]{color:#946400}
 [data-theme="light"] .maintenance-version-link[data-state="damaged"]{color:#b72b32}

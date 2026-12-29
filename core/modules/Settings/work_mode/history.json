@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.1.1-dev",
+    "date": "2026-12-29",
+    "notes": {
+      "ru": "Карточка снята с использования; файлы и системная настройка сохранены.",
+      "en": "Card retired; files and system setting retained."
+    }
+  },
+  {
     "version": "0.1.0-dev",
     "date": "2026-12-27",
     "notes": {

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.1.14-dev",
+    "date": "2026-12-29",
+    "notes": {
+      "ru": "Добавлена модель системной платы в карточке операционной системы.",
+      "en": "Added system board model to operating system card."
+    }
+  },
+  {
     "version": "0.1.13-dev",
     "notes": {
       "ru": "Перенесено из 0.3.0-dev",

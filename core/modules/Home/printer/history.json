@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.1.14-dev",
+    "date": "2026-12-29",
+    "notes": {
+      "ru": "Название модели платы перенесено в Систему; имя принтера больше не подменяется именем платы.",
+      "en": "Board model moved to System; board name no longer substitutes for printer identity."
+    }
+  },
+  {
     "version": "0.1.13-dev",
     "notes": {
       "ru": "Перенесено из 0.3.0-dev",

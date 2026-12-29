@@ -60,7 +60,8 @@
   }
   function explanation(row,td){
     const add=(value)=>td.append(el("span",value));
-    if(row.state==="development"||row.state==="withdrawn")add(tr("В разработке","In development"));
+    if(row.state==="withdrawn")add(tr("Снято с использования","Retired"));
+    else if(row.state==="development")add(tr("В разработке","In development"));
     else if(row.state==="disabled")add(tr(row.own_disabled?"Отключено":"Модуль отключён",row.own_disabled?"Disabled":"Module disabled"));
     else if(row.state==="repair"){add(t("repairState"));if(row.available&&row.available!==row.installed)add(t("updateState")+" "+row.available);}
     else if(row.state==="update")add(t("updateState")+" "+row.available);

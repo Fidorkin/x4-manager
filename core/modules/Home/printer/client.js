@@ -1,2 +1,1 @@
-        displayValue("board-hardware", system.device_tree_model);
-        if(!document.getElementById("board-name")?.textContent || document.getElementById("board-name").textContent==="—")displayValue("board-name",system.device_tree_model);
+        // The printer name is supplied by the confirmed printer selection, not the device-tree board model.

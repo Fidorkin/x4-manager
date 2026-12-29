@@ -125,6 +125,20 @@ class Selected(unittest.TestCase):
             self.assertIsNone(rows['x4.extension.draft']['available'])
         with self.assertRaises(ValueError):api.toggle(root,'x4.extension.draft',True,lambda:'idle')
 
+    def test_retired_and_draft_cards_are_packaged_but_not_active(self):
+        from installer.verification.maintenance_inventory import report
+        from installer.build import registry
+        root=self.setup_tree();api=self.maintenance_api()
+        rows={row['id']:row for row in report(root,self.catalog,verify=True,online=True)}
+        for uid,state in [('x4.extension.work-mode','withdrawn'),('x4.extension.interface-transfer','development')]:
+            self.assertEqual(rows[uid]['state'],state)
+            self.assertFalse(rows[uid]['enabled'])
+            self.assertIsNone(rows[uid]['integrity'])
+            self.assertIsNone(rows[uid]['available'])
+            self.assertNotIn(uid,registry.scan(root/'app')[2])
+            self.assertIn(uid,registry.scan(root/'app',include_inactive=True)[2])
+            with self.assertRaises(ValueError):api.toggle(root,uid,True,lambda:'idle')
+
     def test_legacy_python_disabled_metadata_can_be_enabled_only_if_verified(self):
         root=self.setup_tree();api=self.maintenance_api()
         path=root/'app/core/modules/system/python/extension.json';old=path.read_bytes()

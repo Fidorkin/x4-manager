@@ -44,7 +44,7 @@ def package(dest,include_online_engine=True):
         build(app,include_online_engine=include_online_engine)
         rows=[]
         factory={}
-        mods,items,paths,issues=p.scan(app)
+        mods,items,paths,issues=p.scan(app,include_inactive=True)
         if issues:
             raise ValueError(issues)
         for obj in items.values():

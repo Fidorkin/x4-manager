@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.52.7-dev",
+    "date": "2026-12-29",
+    "notes": {
+      "ru": "Режим работы снят с использования, настройки интерфейса в разработке, модель платы в Системе.",
+      "en": "Work mode retired, interface settings in development, board model in System."
+    }
+  },
+  {
     "version": "0.52.6-dev",
     "date": "2026-12-28",
     "notes": {

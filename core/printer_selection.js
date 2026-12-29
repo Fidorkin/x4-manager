@@ -58,6 +58,8 @@
     for(const option of model.options) if(option.value==="other")option.textContent=label("Другая","Other");
     const selected=selectedModel(state?.selected), detected=selectedModel(state?.detected);
     title.textContent=selected||label("Выбрать принтер","Select printer");
+    const printerHeading=document.getElementById("board-name");
+    if(printerHeading){printerHeading.removeAttribute("data-i18n");printerHeading.textContent=selected||label("Принтер","Printer");}
     title.classList.toggle("printer-model-required",!selected);
     heading.classList.toggle("printer-model-required",!selected);
     const other=state?.selected?.model==="other";

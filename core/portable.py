@@ -338,7 +338,7 @@ def module_files(folder):
             (folder.name=='assets' and not (folder/'extension.json').is_file()))
 
 
-def scan(app,exclude=None,initialize=True,problems=None):
+def scan(app,exclude=None,initialize=True,problems=None,include_inactive=False):
     modules, items, paths, errors, seen = {}, {}, {}, [], {}
     core = child(app, 'core')
     official = read(core / 'identities.json')
@@ -369,7 +369,7 @@ def scan(app,exclude=None,initialize=True,problems=None):
             if (key in FIXED and folder != fixed[key]) or (folder in fixed.values() and fixed.get(key) != folder):
                 raise ValueError('fixed page')
             children = sorted(folder.iterdir())
-            if module.get('development') is True or (module.get('disabled') and key not in FIXED) or not claim(module["id"], folder):
+            if (not include_inactive and (module.get('development') is True or (module.get('disabled') and key not in FIXED))) or not claim(module["id"], folder):
                 continue
             module['pinned'] = key in FIXED or pinned_name(folder.name)
             modules[key] = module
@@ -387,7 +387,7 @@ def scan(app,exclude=None,initialize=True,problems=None):
             try:
                 item = metadata(p, 'extension',codes)
                 uid = item['id']
-                if item.get('development') is True or (item.get('disabled') and uid not in ('x4.extension.printer','x4.extension.update-recovery')):
+                if not include_inactive and (item.get('development') is True or (item.get('disabled') and uid not in ('x4.extension.printer','x4.extension.update-recovery'))):
                     continue
                 code = official.get(uid, alias(uid))
                 item.setdefault('fields',[])

@@ -88,7 +88,7 @@ def report(root,catalog=None,verify=False,online=False):
         version=incoming['version'] if online and incoming else None
         # Compare installed version with its own expected files, not a future version.
         expected=prior if prior and prior['version']==local else incoming if incoming and incoming['version']==local else None
-        if development:state='development';version=None
+        if development:state='withdrawn' if meta.get('retired') is True else 'development';version=None
         elif disabled:state='disabled';version=None
         elif local is None and kind!='component' and (not folder or not folder.is_dir()):state='missing'
         elif verify and expected and not inventory.matches(expected):state='repair';integrity=False
