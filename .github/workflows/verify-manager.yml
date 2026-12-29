@@ -27,6 +27,13 @@ jobs:
           node-version: '22'
       - name: Run all Manager tests
         run: python -B -m unittest discover -s tests
+      - name: Validate sfdisk against disposable factory-geometry images
+        run: |
+          if ! command -v sfdisk >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y fdisk
+          fi
+          python -B tests/emmc_sfdisk_image.py
       - run: node tests/operation_ui.mjs && node tests/rdp_ui.mjs
       - run: node tests/online_update_ui.mjs
       - run: node tests/printer_status_ui.mjs
