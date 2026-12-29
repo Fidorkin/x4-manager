@@ -30,7 +30,8 @@ def follow(root, action, baseline, terminal, active=unit_active, sleep=time.slee
         if stamp is not None and stamp != changed and isinstance(entry, dict) and entry.get('operation') == action:
             changed = stamp
             observed = entry
-            terminal.report(entry.get('phase','waiting'), entry.get('component'),entry.get('done'),entry.get('total'))
+            if entry.get('phase') not in TERMINAL:
+                terminal.report(entry.get('phase','waiting'), entry.get('component'),entry.get('done'),entry.get('total'))
         try:running = active()
         except (OSError,subprocess.SubprocessError):return "unknown_status",""
         if running:

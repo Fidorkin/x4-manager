@@ -21,7 +21,6 @@
   "blocked": "Operation blocked",
   "failed": "Operation failed",
   "waiting": "Waiting for installer status",
-  "still_working": "Operation in progress",
   "uninstall": "Removing selected Manager files",
   "unknown_status": "No confirmed operation result; check the Manager status or service log.",
   "no_url": "Manager address could not be verified.",

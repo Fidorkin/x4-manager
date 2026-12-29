@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.52.8-dev",
+    "date": "2026-12-29",
+    "notes": {
+      "ru": "PuTTY: языки отдельными строками, текущий этап с обновляемой индикацией, устранение повторов при использовании проверенного архива установщика.",
+      "en": "PuTTY: multiline language menu, live stage progress and no duplicate downloads for the verified installer archive."
+    }
+  },
+  {
     "version": "0.52.7-dev",
     "date": "2026-12-29",
     "notes": {

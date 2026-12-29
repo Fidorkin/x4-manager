@@ -55,7 +55,7 @@ def reuse(row, inventory, candidate, guard):
         if checksum.hexdigest()!=value:raise ValueError('local_component_changed')
 
 
-def assemble(catalog,inventory,destination,online,guard,download=fetch_package,report=lambda *args:None,download_dir=None):
+def assemble(catalog,inventory,destination,online,guard,download=fetch_package,report=lambda *args:None,download_dir=None,cached_ids=()):
     """Stage all packages, verify per-file hashes, and expose only a complete factory candidate.
 
     Applying to live state and preserving user data are separate transaction stages.
@@ -82,11 +82,12 @@ def assemble(catalog,inventory,destination,online,guard,download=fetch_package,r
             if task['state']=='withdrawn':continue
             check_now(guard);require_online(online)
             row=rows[task['id']]
-            report('download' if task['download'] else 'reuse',task['id'])
+            cached = task['id'] in cached_ids
+            report('download' if task['download'] and not cached else 'reuse',task['id'])
             if task['download']:
                 zip_path=Path(downloads)/'component.zip'
                 download(row,zip_path,online,guard)
-                report('verify',task['id'])
+                if not cached:report('verify',task['id'])
                 extract(row,zip_path,candidate,guard)
                 zip_path.unlink()
             else:

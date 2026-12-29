@@ -176,14 +176,17 @@ def main(argv=None):
     result=[]
     def launch(action):
         baseline,_=snapshot(WORKSPACE)
-        terminal.say('waiting',action)
+        terminal.report('waiting',action)
         launch_worker(action)
         phase,error=follow(WORKSPACE,action,baseline,terminal)
         result.append((phase,error))
     try:
-        terminal.say('starting')
-        with reporting(terminal.report):
-            execute(WORKSPACE,args.action,args.destination,launch=launch)
+        terminal.report('starting')
+        def invoke(*args,**kwargs):
+            terminal.handoff()
+            return subprocess.run(*args,**kwargs)
+        with terminal.pulse(), reporting(terminal.report):
+            execute(WORKSPACE,args.action,args.destination,launch=launch,invoke=invoke)
         phase,error=result[0] if result else ('completed','')
         terminal.finish(phase,error)
         if phase not in ('completed','up_to_date'):

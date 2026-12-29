@@ -1,4 +1,5 @@
 """Execute only the verified installer snapshot selected by the bootstrap/worker."""
+from contextlib import nullcontext
 from pathlib import Path
 import os
 import shutil
@@ -36,7 +37,6 @@ def main():
         require_online(online);monitor(force=force)
         if terminal:terminal.heartbeat()
     guard.fresh=lambda:guard(True)
-    if terminal:guard.pulse=terminal.pulse
     def download(row,path,online,guard):
         if row['id']=='x4.installer' and seed:
             guard(force=True);shutil.copyfile(str(seed),str(path));return path
@@ -45,39 +45,43 @@ def main():
         if state:state.update(action,phase,component,done,total)
         if terminal:terminal.report(phase,component,done,total)
     try:
-        guard.fresh()
-        with reporting(progress):
-            assemble(catalog,inventory,destination,online,guard,download,progress,download_dir=root/'download')
-        progress('prepared')
-        if action=='install':
-            # This action is only issued by the independent PuTTY bootstrap.
-            # No privileged provisioning is exposed through API/worker actions.
-            if not inventory.exists or not matches(destination/'uninstaller/cleanup.py'):
-                progress("provision")
-                provision(destination,root,catalog,inventory,guard)
-            if inventory.exists:
-                guard.fresh()
+        with (terminal.pulse() if terminal else nullcontext()):
+            guard.fresh()
+            with reporting(progress):
+                assemble(catalog,inventory,destination,online,guard,download,progress,download_dir=root/'download',cached_ids={'x4.installer'} if seed else ())
+            progress('prepared')
+            if action=='install':
+                # This action is only issued by the independent PuTTY bootstrap.
+                # No privileged provisioning is exposed through API/worker actions.
+                if not inventory.exists or not matches(destination/'uninstaller/cleanup.py'):
+                    progress("provision")
+                    provision(destination,root,catalog,inventory,guard)
+                if inventory.exists:
+                    guard.fresh()
+                    slot=activate(root,destination,catalog,Service(guard),online,guard,progress)
+                    try:rotate(slot,online,guard)
+                    except (OSError,ValueError,TypeError,PrintBlocked,Offline):pass
+                else:
+                    state=State(root)
+                if state:
+                    try:
+                        atomic_json(root/'app'/RECEIPT,receipt(catalog))
+                        atomic_json(state.folder/'catalog.json',catalog)
+                        state.checked(maintenance_report(root,catalog,verify=True,online=True),catalog['release'])
+                        state.update(action,'completed')
+                    except (OSError,ValueError,TypeError):print('Installation completed; status could not be saved.',file=sys.stderr)
+            elif action!='prepare':
+                if not inventory.exists:raise ValueError('existing_installation_required')
+                if not matches(destination/'uninstaller/cleanup.py'):
+                    raise ValueError('helper_upgrade_requires_putty')
                 slot=activate(root,destination,catalog,Service(guard),online,guard,progress)
                 try:rotate(slot,online,guard)
                 except (OSError,ValueError,TypeError,PrintBlocked,Offline):pass
-            else:
-                state=State(root)
-            if state:
-                try:
-                    atomic_json(root/'app'/RECEIPT,receipt(catalog))
-                    atomic_json(state.folder/'catalog.json',catalog)
-                    state.checked(maintenance_report(root,catalog,verify=True,online=True),catalog['release'])
-                    state.update(action,'completed')
-                except (OSError,ValueError,TypeError):print('Installation completed; status could not be saved.',file=sys.stderr)
-        elif action!='prepare':
-            if not inventory.exists:raise ValueError('existing_installation_required')
-            if not matches(destination/'uninstaller/cleanup.py'):
-                raise ValueError('helper_upgrade_requires_putty')
-            slot=activate(root,destination,catalog,Service(guard),online,guard,progress)
-            try:rotate(slot,online,guard)
-            except (OSError,ValueError,TypeError,PrintBlocked,Offline):pass
     except BaseException as error:
         if state:
             code=str(error) if isinstance(error,(PrintBlocked,Offline)) or isinstance(error,ValueError) and str(error)=='helper_upgrade_requires_putty' else type(error).__name__
             state.update(action,'blocked' if isinstance(error,(PrintBlocked,Offline)) else 'failed',error=code)
         raise
+
+    finally:
+        if terminal:terminal.handoff()

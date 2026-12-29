@@ -99,6 +99,16 @@ class Release(unittest.TestCase):
                     self.assertEqual((candidate/name).read_bytes(),kit.read(name),name)
         self.assertEqual(set(x['id'] for x in self.catalog['components']),set(self.downloads))
 
+    def test_cached_installer_is_not_reported_as_another_download(self):
+        reports=[]
+        assemble(self.catalog,Inventory(self.work/'uninstalled'),self.work/'candidate',
+                 lambda:True,lambda:None,self.download,lambda *args:reports.append(args),
+                 cached_ids={'x4.installer'})
+        self.assertEqual([r for r in reports if 'x4.installer' in r],
+                         [('reuse','x4.installer')])
+        self.assertIn('x4.installer',self.downloads)
+        self.assertTrue((self.work/'candidate/installer/installer.json').is_file())
+
     def test_exact_components_reused(self):
         root=self.installed();inv=Inventory(root)
         self.assertTrue(all(x['state']=='current' for x in plan(self.catalog,inv)))

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.22.4-dev",
+    "date": "2026-12-29",
+    "notes": {
+      "ru": "Обновлён встроенный код отображения этапов установки; удаление без изменений.",
+      "en": "Embedded installer stage display updated; uninstall behavior unchanged."
+    }
+  },
+  {
     "version": "0.22.3-dev",
     "date": "2026-12-29",
     "notes": {
