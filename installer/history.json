@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.52.9-dev",
+    "date": "2026-12-29",
+    "notes": {
+      "ru": "Уточнение переключателей, журнал, разделение вкладок eMMC, два режима безопасного планирования и проверка доступных утилит.",
+      "en": "Component switches, log divider, separate eMMC tabs, two safe planning modes and tool detection."
+    }
+  },
+  {
     "version": "0.52.8-dev",
     "date": "2026-12-29",
     "notes": {

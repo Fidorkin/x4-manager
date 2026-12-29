@@ -12,9 +12,6 @@
 .emmc-segment-unallocated{background:#87939d}
 @media(max-width:420px){.emmc-capacity-heading{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:3px}.emmc-unallocated{font-size:.7rem;overflow-wrap:anywhere}}
 .emmc-usage{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:.82rem;margin-top:8px}
-.emmc-tabs{display:flex;justify-content:flex-start;gap:0;border-top:1px solid var(--line);margin:16px 0 12px;overflow:auto}
-.emmc-tabs button{font:inherit;color:inherit;background:transparent;border:0;border-bottom:2px solid transparent;padding:8px 10px;white-space:nowrap;cursor:pointer;opacity:.75}
-.emmc-tabs button[aria-selected=true]{opacity:1;border-bottom-color:#2196f3;font-weight:600}
 .emmc-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .emmc-files{margin:8px 0;padding-inline-start:18px}
 .emmc-file{display:flex;align-items:flex-start;gap:8px;padding:5px 0}

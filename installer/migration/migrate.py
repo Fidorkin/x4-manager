@@ -183,7 +183,10 @@ def portable(previous,app):
                     if previous_history==[legacy_entry]:
                         p.write(history_file,incoming)
                 for name,digest in new_assets.get(key,{}).items():
-                    if name not in ('client.js','card.html'):
+                    allowed = ('client.js','card.html')
+                    if uid == 'x4.extension.emmc':
+                        allowed += ('partition/client.js','cleanup/client.js','diagnostics/client.js','css/emmc.css')
+                    if name not in allowed:
                         raise ValueError('Unknown renderer')
                     target=manifest.parent/name
                     if target.exists():
@@ -195,6 +198,9 @@ def portable(previous,app):
                     source=original/name
                     if hashlib.sha256(source.read_bytes()).hexdigest()!=digest:
                         raise ValueError('Invalid factory renderer')
+                    if target.is_symlink() or any(parent.is_symlink() for parent in target.parents if parent != manifest.parent and manifest.parent in parent.parents):
+                        raise ValueError('Unsafe renderer: '+str(target))
+                    target.parent.mkdir(parents=True,exist_ok=True)
                     shutil.copyfile(str(source),str(target))
     normalize_legacy_names(previous,app)
     issues=p.snapshot(app,new_assets)[3]

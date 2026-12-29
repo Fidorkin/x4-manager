@@ -52,6 +52,30 @@ class Expansion(unittest.TestCase):
         self.assertIn(('growpart','--dry-run','/dev/mmcblk1','2'),self.calls)
         self.assertEqual(self.tools,['resize2fs'])
 
+    def test_factory_x4_reserve_and_missing_growpart(self):
+        self.diagnostic['physical_bytes']=15269888*512
+        self.diagnostic['partitions']={'mmcblk1p1':{'start':32768,'size':524288},
+                                      'mmcblk1p2':{'start':557056,'size':14385152}}
+        self.table={'partitiontable':{'label':'dos','device':'/dev/mmcblk1','unit':'sectors',
+            'partitions':[{'node':'/dev/'+name,**p,'type':'e' if name.endswith('1') else '83'}
+                          for name,p in self.diagnostic['partitions'].items()]}}
+        self.superblock='Block count: 1798144\nBlock size: 4096\n'
+        original=self.runner
+        def runner(name,*args):
+            if name=='growpart':raise e.PlanError('missing_growpart')
+            return original(name,*args)
+        reserve=lambda capacity:capacity-(capacity*98//(100*32768))*32768
+        recommended=e.plan(self.diagnostic,runner,lambda *a:None,lambda n:None,
+                           mode='recommended',reserve_policy=reserve)
+        self.assertEqual(recommended['plan_status'],'nothing_to_expand')
+        self.assertEqual(recommended['reserve_bytes'],160*1024**2)
+        maximum=e.plan(self.diagnostic,runner,lambda *a:None,lambda n:None,mode='maximum')
+        self.assertEqual(maximum['plan_status'],'method_requires_validation')
+        self.assertEqual(maximum['planned_growth_bytes'],160*1024**2)
+        self.assertFalse(maximum['can_expand'])
+        self.assertEqual(maximum['partition_tool'],'sfdisk')
+        self.assertEqual(maximum['filesystem_tool'],'resize2fs')
+
     def test_wrong_boundary(self):
         self.dryrun=self.dryrun.replace('31995871','40000000').replace('31999967','40004096')
         self.assertEqual(self.plan()['plan_status'],'unsafe_growpart_plan')

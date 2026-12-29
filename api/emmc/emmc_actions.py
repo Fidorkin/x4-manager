@@ -126,7 +126,7 @@ def delete(app,body):
     return result
 
 
-def expansion_check(app):
+def expansion_check(app,mode="recommended"):
     report=emmc_diagnostics.inspect()
     state=printer_selection.state(app)
     if debian_version() is None or state['status']!='match' or state['selected']['manufacturer']!='artillery':
@@ -135,7 +135,7 @@ def expansion_check(app):
         return dict(report,plan_status='maintenance_unavailable',plan=None)
     try:
         completed=subprocess.run(['/usr/bin/sudo','-n',HELPER,'emmc-expansion-check'],
-                                 cwd='/',stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,
+                                 cwd='/',input=json.dumps({'mode':mode}).encode(),stdout=subprocess.PIPE,
                                  stderr=subprocess.PIPE,timeout=70)
         if completed.returncode or len(completed.stdout)>262144:
             return dict(report,plan_status='check_failed',plan=None)
@@ -150,7 +150,7 @@ def expansion_check(app):
 
 
 def expand(app,body):
-    if (set(body)!={'confirm','backup_confirmed','plan_id'} or body['confirm'] is not True
+    if (set(body) not in ({'confirm','backup_confirmed','plan_id'},{'confirm','backup_confirmed','plan_id','mode'}) or body.get('mode','maximum') not in ('recommended','maximum') or body['confirm'] is not True
             or body['backup_confirmed'] is not True or not isinstance(body['plan_id'],str)):
         raise ValueError('explicit_backup_confirmation_required')
     state=printer_selection.state(app)
@@ -192,9 +192,9 @@ def handle(app,command,body):
         report["partition_table_verified"]=summary["unallocated_bytes"] is not None
         return report
     if command=='emmc-expansion-check':
-        if body:
+        if set(body)-{'mode'} or body.get('mode','recommended') not in ('recommended','maximum'):
             raise ValueError('invalid_request')
-        return expansion_check(app)
+        return expansion_check(app,body.get('mode','recommended'))
     if command=='emmc-expand':
         return expand(app,body)
     if command=='emmc-delete':

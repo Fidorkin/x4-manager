@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.13-dev",
+    "date": "2026-12-29",
+    "notes": {
+      "ru": "Разметка: рекомендуемый и максимальный режимы, определение sfdisk/resize2fs, отдельные папки вкладок. Новый способ записи заблокирован до проверки.",
+      "en": "Partition layout: recommended and maximum modes, sfdisk/resize2fs detection, separate tab folders. New write method blocked pending validation."
+    }
+  },
+  {
     "version": "0.2.12-dev",
     "date": "2026-12-28",
     "notes": {

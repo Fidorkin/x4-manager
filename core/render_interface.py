@@ -49,7 +49,11 @@ def render(asset, hashes):
         views = json.dumps(['home']+pages)
         source = source.replace('["home", "development", "system", "equipment"]',views).replace('["home", "system", "equipment", "development", "settings"]',json.dumps(['home']+pages+['settings'])).replace('["home", "system", "equipment", "development"]',views)
         source = re.sub(r'var moduleVersions = \{[^}]*\}',lambda _: 'var moduleVersions = '+json.dumps({k:m['version'] for k,m in mods.items()}),source)
-        source = re.sub(r'/\*extension:([a-z0-9-]+)\*/',lambda m:parts.get(m[1],{}).get('client.js',''),source)
+        def extension_script(match):
+            files=parts.get(match[1],{})
+            script=files.get('client.js','')
+            return re.sub(r'/\*tab:([a-z_]+)\*/',lambda tab:files.get(tab[1]+'/client.js',''),script)
+        source = re.sub(r'/\*extension:([a-z0-9-]+)\*/',extension_script,source)
         standalone = [files['init.js'].replace('/*component-locales*/',json.dumps(items[code]['locales']))
                       for code,files in parts.items() if 'init.js' in files]
         source = source.replace('/*standalone-extensions*/','\n'.join(standalone))

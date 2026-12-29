@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.22.5-dev",
+    "date": "2026-12-29",
+    "notes": {
+      "ru": "Встроенный помощник: проверка разметки с учётом режима; новые неподтверждённые операции записи заблокированы.",
+      "en": "Embedded helper: mode-specific partition checks; unverified new write methods remain blocked."
+    }
+  },
+  {
     "version": "0.22.4-dev",
     "date": "2026-12-29",
     "notes": {

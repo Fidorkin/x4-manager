@@ -51,7 +51,7 @@
   "newer": "Установлена более новая версия",
   "withdrawn": "Отозван",
   "noChanges": "Обновлений нет",
-  "accept": "Продолжить",
+  "accept": "Подтвердить",
   "cancel": "Отмена",
   "not_authorized": "Действие доступно клиенту установки",
   "server_offline": "OFFLINE",
@@ -74,5 +74,6 @@
   "component_unavailable": "Компонент недоступен",
   "pending_switch_recovery_required": "Необходимо завершить восстановление",
   "printer_busy_or_installer_busy": "Принтер или установщик занят",
-  "operation_start_unconfirmed": "Запуск операции не подтверждён. Проверьте состояние установщика."
+  "operation_start_unconfirmed": "Запуск операции не подтверждён. Проверьте состояние установщика.",
+  "toggle_unconfirmed": "Изменение состояния не подтверждено. Повторите проверку."
 }

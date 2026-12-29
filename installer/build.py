@@ -19,7 +19,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.52.8-dev'
+VERSION = '0.52.9-dev'
 
 
 def unpack(raw):
@@ -191,13 +191,13 @@ def build(dest,previous=None,include_online_engine=True):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.28.8-dev',api_version='0.34.4-dev',
+        info.update(installer_version=VERSION, core_version='0.28.9-dev',api_version='0.34.5-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
         (core / 'build_info.json').unlink()
         css=core/'web/app.css'
-        css.write_text(css.read_text()+'\n'+(ROOT/'core/modules/equipment/emmc/style.css').read_text())
+        css.write_text(css.read_text()+'\n'+(ROOT/'core/css/card_tabs.css').read_text())
         page = core / 'web/index.html'
         help_text = registry.read(core/'modules/Settings/languages/ru.json')['orderHelp']
         page_source=re.sub(r'(<p [^>]*data-i18n="orderHelp"[^>]*>).*?</p>',
@@ -256,6 +256,9 @@ def build(dest,previous=None,include_online_engine=True):
     updatePageTitle();
   });
   function routePage() {""")
+        # A confirmed maintenance toggle has already updated the table. Defer
+        # only the structural refresh until navigation to a different view.
+        js=js.replace('if(id || state)location.reload();','if(id || state){if(!id && window.X4MaintenanceLayoutDirty?.() && location.hash==="#settings")return;location.reload();}')
         # A GET started before a mode change cannot overwrite the confirmed POST.
         def replace_once(old,new):
             nonlocal js
@@ -340,7 +343,7 @@ def build(dest,previous=None,include_online_engine=True):
             end=js.index('    }catch{',start)
             js=js[:start]+js[end:]
             js=js.replace('settings.append(controls);','')
-        shell.write_text((ROOT/'core/global_progress/global_progress.js').read_text()+'\n'+(ROOT/'core/operation_ui.js').read_text()+'\n'+js+'\n'+(ROOT / 'core/history.js').read_text()+(core / 'modules/Settings/favorites.js').read_text()+('' if include_online_engine else ''.join((core/'modules/Settings'/name).read_text() for name in ('preferences.js','components.js','releases.js','user_backups.js')))+'\n'+(ROOT/'core/printer_selection.js').read_text()+'\n'+(ROOT/'core/printer_status/client.js').read_text()+'\n'+(ROOT/'core/manager_size/client.js').read_text()+'\n/*standalone-extensions*/')
+        shell.write_text((ROOT/'core/global_progress/global_progress.js').read_text()+'\n'+(ROOT/'core/operation_ui.js').read_text()+'\n'+js+'\n'+(ROOT / 'core/history.js').read_text()+(core / 'modules/Settings/favorites.js').read_text()+('' if include_online_engine else ''.join((core/'modules/Settings'/name).read_text() for name in ('preferences.js','components.js','releases.js','user_backups.js')))+'\n'+(ROOT/'core/printer_selection.js').read_text()+'\n'+(ROOT/'core/printer_status/client.js').read_text()+'\n'+(ROOT/'core/manager_size/client.js').read_text()+'\n'+(ROOT/'core/component_layout/client.js').read_text()+'\n/*standalone-extensions*/')
         css = core / 'web/app.css'
         style=css.read_text()
         style=style.replace('.sidebar-bottom .language-divider { margin: 8px 2px; }',
@@ -413,6 +416,9 @@ def installed_state(path):
                         and any(isinstance(target,ast.Name) and target.id=='BUILTIN_HASHES'
                                 for target in node.targets))
         previous_hashes=ast.literal_eval(assignment.value)
+        previous_hashes['equipment-emmc']={k:v for k,v in previous_hashes['equipment-emmc'].items() if k!='style.css'}
+        for name in ('partition/client.js','cleanup/client.js','diagnostics/client.js','css/emmc.css'):
+            previous_hashes['equipment-emmc'][name]=None
         previous_hashes['settings-file-catalog']={'card.html':None,'init.js':None,'css/file_catalog.css':None}
         if include_online_engine:
             previous_hashes['settings-update-recovery']={'card.html':None,'init.js':None,'css/update_recovery.css':None}

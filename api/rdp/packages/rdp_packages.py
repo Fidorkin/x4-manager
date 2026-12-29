@@ -19,6 +19,7 @@ def allowed(report, action):
 
 def command(action):
     base=['/usr/bin/apt-get','-o','APT::Get::AutomaticRemove=false',
+          '-o','Dir::Cache::pkgcache=','-o','Dir::Cache::srcpkgcache=',
           '-o','Acquire::Retries=0','-o','Acquire::http::Timeout=15',
           '-o','Acquire::https::Timeout=15']
     if action=='install':

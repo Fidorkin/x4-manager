@@ -53,9 +53,10 @@
     const card=panel.closest(".card");
     const tabs=[...card.querySelectorAll("[data-emmc-tab]")];
     const label=(ru,en)=>activeLanguage==="ru"?ru:en;
-    const labels={expand:["Расширение","Expansion"],clean:["Очистка","Cleanup"],diagnose:["Диагностика","Diagnostics"]};
+    const labels={expand:["Разметка","Partition layout"],clean:["Очистка","Cleanup"],diagnose:["Диагностика","Diagnostics"]};
     const el=(tag,text="",className="")=>{const e=document.createElement(tag);e.textContent=text;e.className=className;return e;};
     const tabKey="x4-manager-emmc-tab",checkKey=tab=>"x4-manager-emmc-last-"+tab;
+    let expansionMode="recommended";
     let active=getPreference(tabKey),busy=false,stage="",checked=null,selected=new Set(),opened=false,categoryEnabled=false,results=[];
     if(!Object.hasOwn(labels,active))active=null;
     const validDate=value=>typeof value==="string"&&Number.isFinite(Date.parse(value))?value:null;
@@ -99,42 +100,14 @@
       const task=typeof x4StartProgress==="function"?x4StartProgress():null;
       try{
         if(active==="clean")checked=await request("emmc-check");
-        else checked=await request(active==="expand"?"emmc-expansion-check":"emmc-diagnose");
+        else checked=await request(active==="expand"?"emmc-expansion-check":"emmc-diagnose",active==="expand"?{mode:expansionMode}:{});
         saveCheck(checked);
       }catch{warning(label("Проверка не выполнена.","Check failed."));}
       finally{task?.finish();busy=false;render();}
     }
-    async function expand(){
-      if(busy||!checked?.can_expand||!checked.plan?.plan_id)return;
-      if(!await confirmAction(label("Подтверждаю, что есть полная резервная копия eMMC на другом носителе. Расширить накопитель? Не выключайте принтер во время операции.","I have a complete eMMC backup on another device. Expand the storage? Do not power off the printer during the operation.")))return;
-      const planId=checked.plan.plan_id;
-      busy=true;stage="expand";checked=null;render();
-      const task=typeof x4StartProgress==="function"?x4StartProgress():null;
-      try{
-        const answer=await request("emmc-expand",{confirm:true,backup_confirmed:true,plan_id:planId});
-        if(answer.status!=="complete"){
-          warning(label("Расширение не подтверждено. Повторите проверку состояния; не запускайте операцию вслепую. Копия таблицы: ","Expansion not verified. Check status again; do not retry blindly. Table backup: ")+(answer.backup||"—"));
-        }else{
-          if(typeof refreshSystem==="function")refreshSystem();
-        }
-      }catch{warning(label("Результат не подтверждён. Повторите проверку состояния.","Result not verified. Check status again."));}
-      finally{task?.finish();busy=false;render();}
-    }
-    async function remove(){
-      if(busy||!checked?.can_delete||!selected.size)return;
-      if(!await confirmAction(label("Удалить выбранные файлы безвозвратно?","Permanently delete selected files?")))return;
-      const selection=Object.fromEntries(checked.files.filter(x=>selected.has(x.path)).map(x=>[x.path,x.identity]));
-      busy=true;stage="remove";results=[];render();
-      const task=typeof x4StartProgress==="function"?x4StartProgress():null;
-      try{
-        const answer=await request("emmc-delete",{confirm:true,revision:checked.revision,selection});
-        results=answer.results;
-        task?.step();stage="verify";render();
-        checked=await request("emmc-check");saveCheck(checked);
-        if(typeof refreshSystem==="function")refreshSystem();
-      }catch{checked=null;warning(label("Удаление не подтверждено. Проверьте состояние повторно.","Deletion not confirmed. Check status again."));}
-      finally{selected.clear();opened=false;categoryEnabled=false;task?.finish();busy=false;render();}
-    }
+    /*tab:partition*/
+    /*tab:cleanup*/
+    /*tab:diagnostics*/
     function render(){
       tabs.forEach(b=>{b.textContent=label(...labels[b.dataset.emmcTab]);b.setAttribute("aria-selected",String(b.dataset.emmcTab===active));b.disabled=busy;});
       panel.replaceChildren();panel.hidden=!active;
@@ -144,6 +117,16 @@
       actions.append(el("span",label("Последняя проверка","Last check")+": "+(date?new Date(date).toLocaleString(activeLanguage==="ru"?"ru-RU":"en-US"):"—"),"emmc-last-check"));
       const checkButton=btn(busy?label("Выполняется…","Working…"):label("Проверить","Check"),check);checkButton.disabled=busy;actions.append(checkButton);
       panel.append(actions,el("hr","","emmc-divider"));
+      if(active==="expand"){
+        const modes=el("div","","emmc-actions");
+        for(const [value,title] of [["recommended",label("Рекомендуемый","Recommended")],["maximum",label("Максимальный","Maximum")]]){
+          const option=el("label"),radio=el("input");
+          radio.type="radio";radio.name="emmc-expansion-mode";radio.checked=expansionMode===value;radio.disabled=busy;
+          radio.onchange=()=>{expansionMode=value;checked=null;render();};
+          option.append(radio,document.createTextNode(title));modes.append(option);
+        }
+        panel.append(modes);
+      }
       const operationActions=el("div","","emmc-actions");
       if(busy){
         checkButton.className="secondary-button x4-operation-button busy";
@@ -151,9 +134,9 @@
         const stages={check:label("Проверка накопителя…","Checking storage…"),expand:label("Расширение накопителя и проверка результата…","Expanding storage and verifying result…"),remove:label("Удаление выбранных файлов…","Removing selected files…"),verify:label("Проверка результата…","Verifying result…")};
         const phase=el("span",stages[stage]||stages.check,"x4-operation-stage");phase.setAttribute("role","status");operationActions.append(phase);
       }
-      if(active==="expand"&&checked?.can_expand){
+      if(active==="expand"){
         const expandButton=btn(label("Расширить","Expand"),expand);
-        expandButton.disabled=busy;operationActions.append(expandButton);
+        expandButton.disabled=busy||!checked?.can_expand;operationActions.append(expandButton);
       }
       if(active==="clean"&&checked?.can_delete&&checked.files.length){
         const removeButton=btn(label("Удалить безвозвратно","Delete permanently"),remove);
@@ -161,86 +144,9 @@
       }
       if(operationActions.childNodes.length)panel.append(operationActions);
       if(checked){
-                if(active==="clean"){
-          const status=statusText(checked.status);if(status)panel.append(el("p",status,"emmc-result"));
-          if(checked.catalog_published_at&&["offline","bundled","stale"].includes(checked.status)){
-            const published=new Date(checked.catalog_published_at);
-            if(!isNaN(published.getTime()))panel.append(el("p",label("Каталог: ","Catalog: ")+published.toLocaleString(activeLanguage==="ru"?"ru-RU":"en-US"),"emmc-result"));
-          }
-          const files=checked.files||[];
-          if(!files.length&&["fresh","offline","bundled"].includes(checked.status))panel.append(el("p",label("Нет файлов для безопасного удаления.","No files for safe removal.")));
-          if(files.length){
-            const category=el("div","","emmc-file"),cb=el("input");cb.type="checkbox";
-            const categoryName=label("Кэш индексов APT","APT index cache");
-            cb.setAttribute("aria-label",categoryName);
-            cb.checked=categoryEnabled||selected.size>0;cb.indeterminate=selected.size>0&&selected.size!==files.length;cb.disabled=!checked.can_delete||busy;
-            // A category checkbox opens the list, but never chooses files.
-            cb.onchange=()=>{categoryEnabled=cb.checked;if(cb.checked)opened=true;else selected.clear();render();};
-            const heading=el("button",categoryName,"emmc-category-name");heading.type="button";heading.setAttribute("aria-expanded",String(opened));
-            heading.onclick=()=>{opened=!opened;render();};
-            category.append(cb,heading,el("small",size(files.reduce((a,f)=>a+f.allocated_bytes,0))));panel.append(category);
-            if(opened){
-              const list=el("div","","emmc-files");
-              files.forEach(f=>{
-                const row=el("label","","emmc-file"),input=el("input");input.type="checkbox";input.checked=selected.has(f.path);input.disabled=!checked.can_delete||busy;
-                input.onchange=()=>{if(input.checked){selected.add(f.path);categoryEnabled=true;}else selected.delete(f.path);render();};
-                row.append(input,el("span",f.path),el("small",size(f.allocated_bytes)));list.append(row);
-              });panel.append(list);
-            }
-          }
-        }else if(active==="expand"){
-          const status={
-            unconfirmed:label("Физический накопитель или таблица разделов не подтверждены.","Physical device or partition layout not verified."),
-            partition_table_check_required:label("Есть свободная область рядом с разделом. Требуется проверка таблицы разделов перед расширением.","There is adjacent space. The partition table must be verified before expansion."),
-            no_adjacent_space:label("Нет свободной области после раздела.","No free space immediately after the partition."),
-            unsupported_or_readonly:label("Неподдерживаемая файловая система или режим только чтения.","Unsupported filesystem or read-only mode.")
-          }[checked.expansion_status];
-          const items=[[label("Физический объём","Physical capacity"),formatStorageBytes(checked.physical_bytes)],
-            [label("Объём раздела","Partition size"),formatStorageBytes(checked.partition_bytes)],
-            [label("Объём файловой системы","Filesystem capacity"),formatStorageBytes(checked.filesystem_bytes)],
-            [label("Свободная область после раздела","Adjacent raw space"),formatStorageBytes(checked.adjacent_bytes)]];
-          items.forEach(([name,value])=>panel.append(el("p",name+": "+value,"emmc-result")));
-          if(status&&!["verified_plan","nothing_to_expand"].includes(checked.plan_status))panel.append(el("p",status,"emmc-result"));
-          const planStatus={
-            verified_plan:checked.can_expand?label("Расширение доступно после подтверждения резервной копии.","Expansion is available after confirming a backup."):label("План проверен. Разрешение на выполнение отсутствует.","Plan verified. Execution permission unavailable."),
-            nothing_to_expand:label("Расширение не требуется.","No expansion needed."),
-            maintenance_unavailable:label("Разрешение на проверку таблицы разделов не настроено.","Partition-table inspection permission is not configured."),
-            printer_or_os_unknown:label("Подтвердите модель принтера и поддерживаемый Debian.","Confirm the printer model and supported Debian."),
-            missing_growpart:label("Утилита growpart отсутствует.","growpart is not installed."),
-            missing_resize2fs:label("Утилита resize2fs отсутствует.","resize2fs is not installed."),
-            unsupported_or_unconfirmed:label("Безопасность расширения не подтверждена.","Expansion safety not verified.")
-          }[checked.plan_status]||label("Проверка таблицы разделов не пройдена. Расширение заблокировано.","Partition-table verification did not pass. Expansion is blocked.");
-          if(checked.plan){
-            panel.append(el("p",label("Текущий объём ФС","Current filesystem size")+": "+formatStorageBytes(checked.plan.actual_filesystem_bytes),"emmc-result"));
-            panel.append(el("p",label("Планируемый объём раздела","Planned partition size")+": "+formatStorageBytes(checked.plan.target_partition_bytes),"emmc-result"));
-          }
-          panel.append(el("p",planStatus,"emmc-result"));
-        }else{
-          const unknown=label("Нет данных","Unavailable"),notChecked=label("Не проверено","Not checked");
-          const wear=String(checked.wear_raw||"").trim().split(/\s+/);
-          const decodeWear=value=>{
-            if(!/^0x[0-9a-f]{2}$/i.test(value||""))return unknown;
-            const n=parseInt(value,16);
-            return n>=1&&n<=10?String((n-1)*10)+"–"+String(n*10)+" %":n===11?label("Ресурс превышен","Lifetime exceeded"):unknown;
-          };
-          const reserveCode=String(checked.pre_eol_raw||"").trim().toLowerCase();
-          const reserve={"0x01":label("Норма","Normal"),"0x02":label("Предупреждение","Warning"),"0x03":label("Критическое состояние","Critical")} [reserveCode]||unknown;
-          const items=[
-            [label("Производитель (ID)","Manufacturer ID"),checked.manufacturer_id||unknown],
-            [label("Модель","Model"),checked.model||unknown],
-            [label("Устройство","Device"),checked.device||unknown],
-            [label("Раздел","Partition"),checked.partition||unknown],
-            [label("Физический объём","Physical capacity"),formatStorageBytes(checked.physical_bytes)],
-            [label("Объём раздела","Partition size"),formatStorageBytes(checked.partition_bytes)],
-            [label("Файловая система","Filesystem"),checked.filesystem||unknown],
-            [label("Состояние раздела","Partition health"),checked.partition_table_verified?label("Таблица разделов подтверждена; ФС не проверена","Partition table verified; filesystem not checked"):notChecked],
-            [label("Износ памяти (A / B)","Memory wear (A / B)"),decodeWear(wear[0])+" / "+decodeWear(wear[1])],
-            [label("Резервные блоки (pre-EOL)","Spare blocks (pre-EOL)"),reserve],
-            [label("Ошибки накопителя","Storage errors"),notChecked],
-            [label("Режим записи","Access mode"),checked.read_only===true?label("Только чтение","Read-only"):checked.read_only===false?label("Чтение и запись","Read-write"):unknown]
-          ];
-          items.forEach(([name,value])=>panel.append(el("p",name+": "+value,"emmc-result")));
-        }
+                if(active==="clean")renderCleanup();
+        else if(active==="expand")renderPartition();
+        else renderDiagnostics();
       }
       for(const row of results){
         const ok=row.status==="deleted";

@@ -13,7 +13,7 @@ async function fixture(online,printer="idle"){
  const find=k=>nodes[k]??=k==="table"?table:el();
  const card={querySelector:find},dialogHost=el();
  const body={closest:()=>card,querySelector:find,querySelectorAll:s=>s==="[data-label]"?labels:[]};
- const calls=[],timers=[];let starts=0,ends=0,confirms=0,steps=0,logFailure=false,statusFailure=false;
+ const calls=[],timers=[];let starts=0,ends=0,confirms=0,steps=0,layoutChanges=0,logFailure=false,statusFailure=false;
  let response={server_online:online,can_check:online,can_verify:true,can_apply:online&&printer==="idle",can_toggle:printer==="idle",can_recover:false,
   busy:false,helper_available:true,printer_state:printer,last_verification:"2026-12-27T10:00:00Z",release:"0.51.0-dev",
   components:[component(mainId,"extension","update",{parent:moduleId,available:"0.2.0"}),
@@ -22,13 +22,15 @@ async function fixture(online,printer="idle"){
    component("x4.extension.screen","extension","disabled",{parent:moduleId,enabled:false,own_disabled:true}),
    component("x4.extension.rdp","extension","repair",{parent:moduleId})]};
  const ctx=vm.createContext({document:{querySelector:()=>body,createElement:tag=>el(tag),documentElement:{lang:"ru"},body:dialogHost,addEventListener(){}},
-  MutationObserver:class{observe(){}},window:{confirm(){confirms++;return true}},
+  MutationObserver:class{observe(){}},window:{confirm(){confirms++;return true},X4MaintenanceLayoutChanged(){layoutChanges++}},
   setTimeout:f=>(timers.push(f),timers.length),clearTimeout(){},
   x4StartProgress:()=>{starts++;return {step(){steps++},finish(){ends++}}},
-  fetch:async(path,options)=>{calls.push([path,options]);const action=options?.headers?.["X-X4-Action"];if(path.endsWith("logs")&&logFailure||path.endsWith("status")&&statusFailure)throw Error("unavailable");return {ok:true,json:async()=>path.endsWith("status")?response:action==="selection"?{ids:JSON.parse(options.body).ids,release:response.release}:{accepted:true}}}
+  fetch:async(path,options)=>{calls.push([path,options]);const action=options?.headers?.["X-X4-Action"];if(path.endsWith("logs")&&logFailure||path.endsWith("status")&&statusFailure)throw Error("unavailable");
+    if(action==="toggle"){const {id,enabled}=JSON.parse(options.body);response={...response,components:response.components.map(row=>row.id===id?{...row,enabled,own_disabled:!enabled,state:enabled?"current":"disabled"}:row)};return {ok:true,json:async()=>({ok:true})};}
+    return {ok:true,json:async()=>path.endsWith("status")?response:action==="selection"?{ids:JSON.parse(options.body).ids,release:response.release}:{accepted:true}}}
  });
  vm.runInContext(code,ctx);await tick();
- return {calls,nodes,table,labels,timers,dialogHost,get starts(){return starts},get ends(){return ends},get confirms(){return confirms},get steps(){return steps},setResponse(v){response={...response,...v}},setLogFailure(v){logFailure=v},setStatusFailure(v){statusFailure=v},row(id){return table.tBodies[0].children.find(x=>x.dataset.componentId===id)}};
+ return {calls,nodes,table,labels,timers,dialogHost,get layoutChanges(){return layoutChanges},get starts(){return starts},get ends(){return ends},get confirms(){return confirms},get steps(){return steps},setResponse(v){response={...response,...v}},setLogFailure(v){logFailure=v},setStatusFailure(v){statusFailure=v},row(id){return table.tBodies[0].children.find(x=>x.dataset.componentId===id)}};
 }
 const offline=await fixture(false);
 assert.equal(offline.calls.filter(x=>x[0].endsWith("action")).length,0);
@@ -38,6 +40,22 @@ assert.equal(offline.nodes['[data-update-action="update"]'].disabled,true);
 assert.equal(offline.labels[0].textContent,"Последняя проверка");
 
 assert.equal(offline.confirms,0);
+const offToggle=offline.row(moduleId).children[0].children[0];
+assert.equal(offToggle.disabled,false);
+const disabling=offToggle.onclick();await tick();
+let toggleModal=offline.dialogHost.children.at(-1);
+assert.match(toggleModal.children[0].textContent,/^Отключить /);
+assert.equal(toggleModal.children.at(-1).children.at(-1).textContent,"Подтвердить");
+toggleModal.children.at(-1).children.at(-1).onclick();await disabling;
+assert.equal(offline.row(moduleId).children[0].children[0]["aria-checked"],"false");
+assert.equal(offline.row(moduleId).children[0].children[0].disabled,false);
+const enabling=offline.row(moduleId).children[0].children[0].onclick();await tick();
+toggleModal=offline.dialogHost.children.at(-1);
+assert.match(toggleModal.children[0].textContent,/^Подключить /);
+toggleModal.children.at(-1).children.at(-1).onclick();await enabling;
+assert.equal(offline.row(moduleId).children[0].children[0]["aria-checked"],"true");
+assert.equal(offline.layoutChanges,2);
+assert.equal(offline.calls.filter(x=>x[1]?.headers?.["X-X4-Action"]==="check").length,0);
 const printing=await fixture(true,"printing");
 assert.equal(printing.calls.filter(x=>x[0].endsWith("action")).length,1);
 assert.equal(printing.calls[1][1].headers["X-X4-Action"],"check");

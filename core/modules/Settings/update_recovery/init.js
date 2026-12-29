@@ -12,6 +12,7 @@
   const name=row=>row.name?.[lang()]||row.name?.en||row.id;
   const el=(tag,value="")=>Object.assign(document.createElement(tag),{textContent:value});
   const fmt=value=>value?new Date(value).toLocaleString(lang()):"—";
+  let statusEpoch=0;
   let data=null,selected=new Set(),confirmed=new Set(),requesting=false,awaiting=null,polling=false,auto=true,timer,task,error="",planGeneration=0,planning=false,plannedRelease=null,activeAction=null,progressStage=null,connectionLost=false,failedPolls=0;
   const rank=row=>row.id==="x4.module.home"?-1:row.id==="x4.module.settings"?1:0;
   function order(rows){
@@ -101,7 +102,7 @@
       if(row.protected)sw.append(el("span","—"));
       else{const toggle=el("button");toggle.type="button";toggle.className="maintenance-toggle";toggle.setAttribute("role","switch");toggle.setAttribute("aria-checked",String(row.enabled&&!!row.installed));toggle.setAttribute("aria-label",name(row));toggle.disabled=locked()||!data?.can_toggle||!row.installed||row.state==="development"||row.state==="withdrawn"||(!row.enabled&&!row.own_disabled);
         toggle.title=toggle.disabled&&data?.toggle_block_reason?t(data.toggle_block_reason):"";
-        toggle.onclick=async()=>{if(!await message(tr("Изменить состояние "+name(row)+"?","Change state of "+name(row)+"?"),true))return;requesting=true;paint();try{await post("toggle",{id:row.id,enabled:!row.own_disabled,confirm:true});selected.clear();confirmed.clear();location.reload();}catch(e){error=e.message;await message(t(error));}finally{requesting=false;paint();schedule(500);}};
+        toggle.onclick=()=>changeState(row);
         sw.append(toggle);}
       const nm=el("td",name(row));nm.className="maintenance-name";const id=el("td",row.id);id.className="maintenance-id";
       const v=el("td");v.className="maintenance-version";const link=el("button",row.installed||row.available||"—");link.type="button";link.className="maintenance-version-link";link.dataset.state=row.state==="repair"?"damaged":row.state;link.onclick=()=>showHistory(row,link);v.append(link);
@@ -109,6 +110,26 @@
       const cell=el("td");cell.className="maintenance-selection";const box=el("input");box.type="checkbox";box.checked=confirmed.has(row.id)||selected.has(row.id);box.disabled=!applyAllowed()||!eligible(row)||row.state!=="update"||confirmed.has(row.id)&&!selected.has(row.id);box.setAttribute("aria-label",name(row));
       box.onchange=()=>{const next=new Set(selected);if(box.checked)next.add(row.id);else next.delete(row.id);plan(next);};cell.append(box);line.append(sw,nm,id,v,note,cell);body.append(line);
     }
+  }
+  async function changeState(row){
+    const enabled=!!row.own_disabled;
+    if(!await message((enabled?tr("Подключить ","Connect "):tr("Отключить ","Disconnect "))+name(row)+"?",true))return;
+    if(locked()||!data?.can_toggle)return;
+    ++statusEpoch;requesting=true;error="";paint();
+    const progressTask=typeof x4StartProgress==="function"?x4StartProgress():null;
+    try{
+      const answer=await post("toggle",{id:row.id,enabled,confirm:true});
+      if(answer.ok!==true)throw Error("failed");
+      const fresh=await get("status");
+      const changed=fresh.components?.find(item=>item.id===row.id);
+      if(!changed||changed.own_disabled!==!enabled)throw Error("toggle_unconfirmed");
+      data=fresh;selected.clear();confirmed.clear();plannedRelease=null;
+      // The settings table is authoritative after the server readback.
+      // Re-render the other views only when navigation actually needs them.
+      await window.X4MaintenanceLayoutChanged?.(fresh.components);
+      try{await refreshLogs();}catch(_){}
+    }catch(e){error=e.message;await message(t(error));}
+    finally{requesting=false;progressTask?.finish();paint();schedule(500);}
   }
   function schedule(ms){clearTimeout(timer);timer=setTimeout(poll,ms);}
   const operations=["check","verify","update","repair","recover"];
@@ -120,9 +141,11 @@
     if(stage!==progressStage){task?.step();progressStage=stage;}
   }
   async function poll(){
-    if(polling)return;polling=true;
+    if(polling)return;if(requesting){schedule(500);return;}polling=true;
+    const epoch=statusEpoch;
     try{
-      data=await get("status");connectionLost=false;failedPolls=0;
+      const fresh=await get("status");if(epoch!==statusEpoch)return;
+      data=fresh;connectionLost=false;failedPolls=0;
       const op=data.operation,recognized=operations.includes(op?.operation);
       // The service accepts a request before the worker necessarily writes its first status.
       // Keep controls locked until a new operation (even an already completed one) is visible.
@@ -135,10 +158,14 @@
       }
       if(data.busy===true&&recognized)progress(op);
       else if(data.busy===false&&!requesting&&!awaiting){activeAction=null;finish();}
-      if(auto){auto=false;if(data.server_online&&data.can_check)await start("check",true);}
+      if(auto){
+        auto=false;let skip=false;
+        try{skip=sessionStorage.getItem("x4-layout-refresh")==="1";sessionStorage.removeItem("x4-layout-refresh");}catch(_){}
+        if(!skip&&data.server_online&&data.can_check)await start("check",true);
+      }
       // The log is independent of the worker status: a log read failure must not end progress.
       try{await refreshLogs();}catch(_){}
-    }catch(e){connectionLost=true;if(++failedPolls>=3)finish();}finally{polling=false;paint();schedule(data?.busy||awaiting||connectionLost?1500:10000);}
+    }catch(e){if(epoch===statusEpoch){connectionLost=true;if(++failedPolls>=3)finish();}}finally{polling=false;paint();schedule(data?.busy||awaiting||connectionLost?1500:10000);}
   }
   function allowed(action){
     if(locked())return false;

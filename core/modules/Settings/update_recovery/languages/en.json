@@ -51,7 +51,7 @@
   "newer": "Newer version installed",
   "withdrawn": "Withdrawn",
   "noChanges": "No updates",
-  "accept": "Continue",
+  "accept": "Confirm",
   "cancel": "Cancel",
   "not_authorized": "Installation client only",
   "server_offline": "OFFLINE",
@@ -74,5 +74,6 @@
   "component_unavailable": "Component unavailable",
   "pending_switch_recovery_required": "Complete recovery first",
   "printer_busy_or_installer_busy": "Printer or installer is busy",
-  "operation_start_unconfirmed": "Operation start not confirmed. Check installer status."
+  "operation_start_unconfirmed": "Operation start not confirmed. Check installer status.",
+  "toggle_unconfirmed": "State change could not be verified. Check again."
 }

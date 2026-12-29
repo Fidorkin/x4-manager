@@ -86,3 +86,6 @@
 [data-log-list]{max-height:calc(10 * 1.65rem);overflow:auto;overscroll-behavior:contain}
 [data-log-list] p{margin:0;min-height:1.65rem;line-height:1.65rem;overflow-wrap:anywhere}
 .maintenance-history .maintenance-actions{gap:.5rem}
+
+.maintenance-log-divider{border:0;border-top:1px solid var(--line);margin:0 -21px;width:auto;align-self:stretch}
+@media(max-width:430px){.maintenance-log-divider{margin-inline:-16px}}

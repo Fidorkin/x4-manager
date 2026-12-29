@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.3.7-dev",
+    "date": "2026-12-29",
+    "notes": {
+      "ru": "Подключить/Отключить и Подтвердить; проверка фактического состояния без перезапуска при каждом нажатии; журнал под разделителем.",
+      "en": "Connect/Disconnect and Confirm; verify saved state without reload on each toggle; log below divider."
+    }
+  },
+  {
     "version": "0.3.6-dev",
     "date": "2026-12-29",
     "notes": {

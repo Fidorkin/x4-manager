@@ -109,7 +109,11 @@ def expansion_check(idle):
     idle()
     from emmc.expansion.emmc_expansion import plan, PlanError
     from emmc.expansion.emmc_expand_executor import check_proposal
-    report=plan()
+    raw=sys.stdin.buffer.read(257)
+    options=strict_json(raw) if raw else {}
+    if not isinstance(options,dict) or set(options)-{'mode'} or options.get('mode','maximum') not in ('recommended','maximum'):
+        raise CleanupError('invalid_request')
+    report=plan(mode=options.get('mode','maximum'))
     if report.get('plan_status')=='verified_plan' and report.get('plan'):
         try:
             check_proposal(report['plan'])

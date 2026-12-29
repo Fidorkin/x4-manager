@@ -115,12 +115,15 @@ class Journal:
 
 def execute(request,idle,planner=plan,diagnose=inspect,reader=run_readonly,
             writer=write_tool,check_device=device_node,journal_factory=Journal):
-    if (not isinstance(request,dict) or set(request)!={'confirm','backup_confirmed','plan_id'}
+    if (not isinstance(request,dict) or set(request) not in ({'confirm','backup_confirmed','plan_id'},{'confirm','backup_confirmed','plan_id','mode'})
+            or request.get('mode','maximum') not in ('recommended','maximum')
             or request['confirm'] is not True or request['backup_confirmed'] is not True
             or not isinstance(request['plan_id'],str) or not re.fullmatch(r'[a-f0-9]{64}',request['plan_id'])):
         raise PlanError('explicit_backup_confirmation_required')
     idle()
-    report=planner()
+    def requested_plan():
+        return planner(mode=request['mode']) if 'mode' in request else planner()
+    report=requested_plan()
     details=report.get('plan')
     if report.get('plan_status')!='verified_plan' or not details or details['plan_id']!=request['plan_id']:
         raise PlanError('expansion_plan_changed')
@@ -156,7 +159,7 @@ def execute(request,idle,planner=plan,diagnose=inspect,reader=run_readonly,
     journal=journal_factory(old,dump,details)
     # Recompute after backup; no writes if anything differs.
     idle()
-    fresh=planner()
+    fresh=requested_plan()
     if fresh.get('plan_status')!='verified_plan' or fresh.get('plan')!=details:
         raise PlanError('expansion_plan_changed')
     expected=deepcopy(old)
