@@ -20,6 +20,13 @@ class Packages(TestCase):
             self.assertEqual(idle.call_count,2)
             self.assertIn('-s',run.call_args_list[0].args[0])
             self.assertIn('--no-remove',run.call_args_list[1].args[0])
+    def test_binary_apt_cache_disabled_for_both_actions(self):
+        for action in ('install','remove'):
+            with self.subTest(action=action):
+                argv=r.command(action)
+                for option in ('Dir::Cache::pkgcache=','Dir::Cache::srcpkgcache='):
+                    self.assertEqual(argv.count(option),1)
+                    self.assertEqual(argv[argv.index(option)-1],'-o')
     def test_busy_or_partial(self):
         with patch.object(r,'run') as run:
             with self.assertRaises(RuntimeError):r.apply('install',Mock(side_effect=RuntimeError()))

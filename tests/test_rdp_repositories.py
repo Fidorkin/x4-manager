@@ -51,6 +51,18 @@ class Repositories(unittest.TestCase):
             self.assertIn('Acquire::Check-Valid-Until=true',cmd)
             self.assertNotIn('upgrade',cmd)
 
+    def test_archive_refresh_and_policy_do_not_recreate_binary_cache(self):
+        with patch.object(r,'run',side_effect=['','xrdp:\n  Candidate: 1\nxorgxrdp:\n  Candidate: 2']) as run:
+            r.refresh(r.transform(FACTORY)[2],self.root)
+        self.assertEqual(run.call_count,2)
+        self.assertEqual([call.args[0][0] for call in run.call_args_list],
+                         ['/usr/bin/apt-get','/usr/bin/apt-cache'])
+        for call in run.call_args_list:
+            argv=call.args[0]
+            for option in ('Dir::Cache::pkgcache=','Dir::Cache::srcpkgcache='):
+                self.assertEqual(argv.count(option),1)
+                self.assertEqual(argv[argv.index(option)-1],'-o')
+
     def test_factory_armbian_group_writable_is_not_modified(self):
         parts=self.root/'sources.list.d';parts.mkdir()
         armbian=parts/'armbian.list';armbian.write_text('deb http://apt.armbian.com buster main\n')
