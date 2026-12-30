@@ -35,7 +35,8 @@ def call(method='GET',body=None,origin=None):
     conn=HTTPConnection('127.0.0.1',http.server_port,timeout=5)
     conn.request(method,'/api/printer-model',body=json.dumps(body) if body is not None else None,headers={'Origin':origin or 'http://127.0.0.1:'+str(http.server_port),'X-X4-Action':'confirm-printer'})
     res=conn.getresponse();data=json.loads(res.read());conn.close();return res.status,data
-with patch.object(model,'read_z',return_value=260) as z:
+observed=dict(board='Makerbase mks-pi',z_max=260,kinematics='cartesian',klipper_state='ready')
+with patch.object(model,'observation',return_value=observed):
     assert call()[1]['status']=='unselected'
     assert call()[1]['detected']['model']=='x4-pro'
     selection=dict(manufacturer='artillery',model='x4-pro',confirm=True)
@@ -44,17 +45,25 @@ with patch.object(model,'read_z',return_value=260) as z:
     assert call('POST',dict(selection,model='bad'))[0]==409
     assert call('POST',selection)[1]['status']=='match'
     assert model.selection_file(model.APP).is_file()
-    z.return_value=400
+    observed['board']='unrelated board'
+    data=call()[1];assert data['status']=='unknown' and data['detected'] is None
+    assert data['candidate']['model']=='x4-pro' and data['selected']['model']=='x4-pro'
+    observed['board']='Makerbase mks-pi';observed['kinematics']='corexy'
+    assert call()[1]['status']=='unknown'
+    observed['kinematics']='cartesian';observed['klipper_state']='shutdown'
+    assert call()[1]['status']=='unknown'
+    observed['klipper_state']='ready'
+    observed['z_max']=400
     assert call()[1]['status']=='mismatch'
     assert call()[1]['selected']['model']=='x4-pro'
-    z.return_value=None
+    observed['z_max']=None
     assert call()[1]['status']=='unknown'
     assert call()[1]['selected']['model']=='x4-pro'
     assert call('POST',dict(selection,manufacturer='other',model='x4-pro'))[0]==409
     assert call('POST',dict(selection,model='other'))[1]['status']=='other'
     assert call('POST',dict(selection,manufacturer='other',model='other'))[1]['status']=='other'
     assert call()[1]['selected']=={'manufacturer':'other','model':'other'}
-    z.return_value=260
+    observed['z_max']=260
     assert call()[1]['status']=='other'
     assert call('POST',selection)[1]['status']=='match'
 http.shutdown()

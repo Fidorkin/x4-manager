@@ -3,6 +3,7 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 BASE=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(BASE/'api'),str(BASE/'installer/update')]
@@ -11,6 +12,14 @@ from emmc.cleanup.emmc_executor import CleanupError
 
 
 class RevisionTest(unittest.TestCase):
+    def test_privileged_model_requires_same_hardware_evidence(self):
+        obs=dict(board='Makerbase mks-pi',z_max=260,kinematics='cartesian',klipper_state='ready')
+        with patch.object(p,'observation',return_value=obs):
+            self.assertEqual(p.model(),'x4-pro')
+            obs['z_max']=400;self.assertEqual(p.model(),'x4-plus')
+            obs['board']='unknown'
+            with self.assertRaisesRegex(CleanupError,'printer_unknown'):p.model()
+
     def test_root_receipt(self):
         with tempfile.TemporaryDirectory() as temp:
             path=Path(temp)

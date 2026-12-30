@@ -69,8 +69,8 @@
     title.setAttribute("aria-expanded",String(!picker.hidden));
     title.title=other?label("Модель не входит в список поддерживаемых","Model is not in the supported list"):failed?label("Не удалось проверить модель","Could not check model"):state?.status==="mismatch"?label("Системные данные не совпадают с выбором","System data does not match your selection"):state?.status==="unknown"?label("Недостаточно данных для проверки","Not enough data to verify"):label("Выбрать модель принтера","Choose printer model");
     status.textContent=pending&&!state?label("Проверка данных…","Checking data…"):failed?label("Не удалось получить данные Manager. Повторите проверку.","Could not read Manager data. Try again."):
-      detected?label("По Z определён: ","Detected by Z: ")+detected+" (Z "+state.z_max+" mm)":
-      label("Не удалось определить модель по Z. Выберите вручную.","Cannot detect model by Z. Choose manually.");
+      detected?label("Совпадение по плате и Z: ","Board and Z match: ")+detected+" (Z "+state.z_max+" mm)":
+      label("Недостаточно данных о плате, Klipper или Z. Выберите модель вручную.","Insufficient board, Klipper or Z evidence. Choose a model manually.");
     maker.disabled=model.disabled=pending||!state||failed;
     confirm.disabled=maker.disabled||!model.value;
     const diagnostic=document.getElementById("report-model");

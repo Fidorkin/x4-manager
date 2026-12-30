@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from installer.installation import initial_install
 from installer.build_tools.build_bootstrap import build,launcher
@@ -56,6 +57,29 @@ class CleanAuthorization(unittest.TestCase):
                         self.assertEqual(options['input'],b'makerbase\n')
                         self.assertNotIn('stdin',options)
                         self.assertNotIn('makerbase',command)
+
+    def test_factory_profile_is_not_inferred_from_kit_name(self):
+        candidate=Path('/verified/candidate')
+        for code,output,expected in ((0,b'artillery-x4\n','artillery-x4'),(0,b'\n',None),
+                                     (1,b'artillery-x4\n',None),(0,b'other\n',None)):
+            with self.subTest(code=code,output=output):
+                def run(cmd,**opts):
+                    self.assertEqual(cmd[-1],str(candidate/'api'))
+                    self.assertEqual(cmd[1:4],['-I','-B','-c'])
+                    return SimpleNamespace(returncode=code,stdout=output)
+                self.assertEqual(initial_install.factory_profile(candidate,run),expected)
+
+    def test_provision_uses_observed_profile_only_after_candidate_verification(self):
+        actions=[];candidate=Path('/verified/candidate');root=Path('/fixture/root')
+        def run(*args):actions.append(args[-1])
+        def verify(*args):actions.append('verified')
+        def profile(path):
+            self.assertEqual(path,candidate);actions.append('observed');return None
+        def auth(*,factory_profile):
+            self.assertIsNone(factory_profile);actions.append('native-sudo')
+        with patch.object(initial_install,'verify_factory',verify),patch.object(initial_install,'factory_profile',profile),patch.object(initial_install,'authorize',auth):
+            initial_install.provision(candidate,root,{},SimpleNamespace(exists=False),lambda:None,run=run)
+        self.assertEqual(actions,['verified','check','observed','native-sudo','install'])
 
     def test_timeout_does_not_prompt_or_retry(self):
         calls=[]

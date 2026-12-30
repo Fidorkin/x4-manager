@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.22.6-dev",
+    "date": "2026-12-30",
+    "notes": {
+      "ru": "Системный помощник повторно проверяет признаки платы, Klipper, кинематики и Z перед операциями eMMC и RDP. Само удаление не менялось.",
+      "en": "Privileged helper rechecks board, Klipper, kinematics and Z before eMMC/RDP operations. Uninstall unchanged."
+    }
+  },
+  {
     "version": "0.22.5-dev",
     "date": "2026-12-29",
     "notes": {

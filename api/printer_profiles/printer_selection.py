@@ -4,7 +4,7 @@ import fcntl
 import portable as p
 from runtime_paths import APP
 from printer_profiles.catalog import profiles, valid
-from printer_profiles.detection import detect, read_z
+from printer_profiles.detection import detect, observation, evidence_status, x4_model
 
 def selection_file(app):
     data = p.storage(app, "data")
@@ -24,10 +24,13 @@ def state(app, entries=None):
         selected = p.read(path)
         if not valid(selected, entries):
             raise ValueError("Invalid saved printer selection")
-    z = read_z()
-    detected = detect(z, entries)
+    observed = observation()
+    z = observed["z_max"]
+    evidence = evidence_status(observed)
+    candidate = detect(z, entries)
+    detected = candidate if (evidence == "supported" and candidate == {"manufacturer":"artillery","model":x4_model(observed)}) else None
     status = "unselected" if selected is None else "other" if selected["model"] == "other" else "unknown" if detected is None else "match" if selected == detected else "mismatch"
-    return dict(profiles=entries, selected=selected, detected=detected, z_max=z, status=status)
+    return dict(profiles=entries, selected=selected, detected=detected, candidate=candidate, z_max=z, status=status, evidence=evidence, observation=observed)
 
 def handle(handler, lock, save=False):
     try:

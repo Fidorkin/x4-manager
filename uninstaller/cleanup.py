@@ -360,6 +360,12 @@ def device_maintenance(action):
             module=types.ModuleType(name)
             sys.modules[name]=module
             exec(compile(source,name+'.py','exec'),module.__dict__)
+        # The HTTP API is not the final trust boundary: recheck the same
+        # hardware evidence inside the root-owned helper.
+        if action.startswith('rdp-'):
+            identity=sys.modules['detection']
+            if identity.x4_model(identity.observation()) is None:
+                raise RuntimeError('printer_unknown')
         if action=='rdp-log-fix':
             sys.modules['rdp_repair'].repair(idle,progress=sys.modules['operation_progress'].announce)
         elif action=='rdp-repositories':

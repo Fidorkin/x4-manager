@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.52.11-dev",
+    "date": "2026-12-30",
+    "notes": {
+      "ru": "Безопасное определение семейства X4: плата, готовность Klipper, кинематика и Z; заводская авторизация только после проверки признаков.",
+      "en": "Safer X4-family matching: board, ready Klipper, kinematics and Z; factory authorization requires supporting evidence."
+    }
+  },
+  {
     "version": "0.52.10-dev",
     "date": "2026-12-29",
     "notes": {

@@ -24,6 +24,20 @@ def factory_account():
         return False
 
 
+def factory_profile(candidate,run=subprocess.run):
+    """Use the already verified candidate's read-only profile probe; unknown means native sudo."""
+    code=("import sys; sys.path.insert(0,sys.argv[1]); "
+          "from printer_profiles.detection import observation,x4_model; "
+          "print('artillery-x4' if x4_model(observation()) else '')")
+    try:
+        result=run([sys.executable,'-I','-B','-c',code,str(candidate/'api')],cwd='/',
+                   stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
+                   timeout=6,check=False)
+        return 'artillery-x4' if result.returncode==0 and result.stdout.strip()==b'artillery-x4' else None
+    except (OSError,subprocess.SubprocessError,AttributeError):
+        return None
+
+
 def interactive_terminal():
     """Only ask for private credentials in the caller's own PuTTY terminal."""
     try:
@@ -95,8 +109,8 @@ def provision(candidate,root,catalog,inventory,guard,run=run_candidate,auth=None
     """Do not grant privileges before verifying the complete candidate and printer."""
     check_now(guard);verify_factory(candidate,catalog,guard)
     if auth is None:
-        # This provisioner is explicitly for the current X4 Pro/Plus kit.
-        auth=lambda:authorize(factory_profile='artillery-x4')
+        # The kit name is not evidence that the actual printer is an X4.
+        auth=lambda:authorize(factory_profile=factory_profile(candidate))
     pulse=getattr(guard,'pulse',nullcontext)
     if inventory.exists:
         if safe_path(root,'app/.split_runtime').read_text()!=MARKER:

@@ -8,6 +8,7 @@ import re
 
 MODULES = (
     ('installer/update', 'emmc_catalog'),
+    ('api/printer_profiles', 'detection'),
     ('api/emmc/cleanup', 'emmc_cleanup'), ('api/emmc/cleanup', 'emmc_executor'),
     ('api/emmc/policy', 'emmc_trust'), ('api/emmc', 'emmc_diagnostics'),
     ('api/emmc/expansion', 'emmc_expansion'), ('api/emmc/expansion', 'emmc_expand_executor'),

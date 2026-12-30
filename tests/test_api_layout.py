@@ -64,7 +64,7 @@ for name,source in json.load(sys.stdin):
     module=types.ModuleType(name)
     sys.modules[name]=module
     exec(compile(source,name+'.py','exec'),module.__dict__)
-assert 'rdp_packages' in sys.modules and 'emmc_privileged' in sys.modules and 'emmc_capacity' in sys.modules
+assert 'rdp_packages' in sys.modules and 'emmc_privileged' in sys.modules and 'emmc_capacity' in sys.modules and 'detection' in sys.modules
 assert all(p not in sys.modules for p in ('emmc','rdp','operations'))
 """
             subprocess.run([sys.executable,'-I','-B','-c',script],input=json.dumps(sources).encode(),check=True)

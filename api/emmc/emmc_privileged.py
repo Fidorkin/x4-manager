@@ -2,9 +2,7 @@
 from contextlib import contextmanager
 import fcntl
 import hashlib
-from http.client import HTTPConnection
 import json
-import math
 import os
 from pathlib import Path
 import stat
@@ -16,27 +14,17 @@ from emmc_catalog import strict_json, LIMIT
 from emmc.cleanup.emmc_cleanup import debian_version
 from emmc.cleanup.emmc_executor import run_signed, CleanupError
 from emmc.policy.emmc_trust import TRUSTED_KEYS
+from printer_profiles.detection import observation, x4_model
 
 STATE = Path('/var/lib/x4-manager-local')
 RECEIPT = 'emmc-revision.json'
 
 
 def model():
-    conn=HTTPConnection('127.0.0.1',7125,timeout=3)
-    try:
-        conn.request('GET','/printer/objects/query?configfile=settings')
-        response=conn.getresponse()
-        if response.status != 200:
-            raise CleanupError('printer_unknown')
-        data=response.read(524289)
-        if len(data)>524288:
-            raise CleanupError('printer_unknown')
-        z=json.loads(data)['result']['status']['configfile']['settings']['stepper_z']['position_max']
-        if type(z) not in (int,float) or not math.isfinite(z) or not 0<z<=1e9:
-            raise CleanupError('printer_unknown')
-        return 'x4-plus' if z>300 else 'x4-pro'
-    finally:
-        conn.close()
+    identified=x4_model(observation())
+    if identified is None:
+        raise CleanupError('printer_unknown')
+    return identified
 
 
 @contextmanager
