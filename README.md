@@ -2,7 +2,7 @@
 
 This is the rebuilt X4 Manager. The active project is maintained in `main`. The previous application remains available in Git history at `462c212`.
 
-## Онлайн-установщик 0.52.11-dev (комплект для испытаний)
+## Онлайн-установщик 0.52.12-dev (комплект для испытаний)
 
 Для Artillery X4 Pro / Plus, вход в PuTTY под пользователем `mks`:
 
@@ -12,7 +12,9 @@ s=$(curl -4fsSL https://raw.githubusercontent.com/Fidorkin/x4-manager/main/insta
 
 Эта команда устанавливает или обновляет Manager. Загрузчик проверяет установщик и каталог компонентов, скачивает только необходимые пакеты. При неизвестном состоянии принтера, печати или паузе изменение файлов и загрузка пакетов блокируются. В OFFLINE сетевых запросов из установленного Manager нет. При первой установке и переходе со старой интеграции сначала используется действующее разрешение sudo или однократная авторизация известным заводским значением для локального mks на X4. Если заводской пароль изменён, штатный sudo запросит пароль непосредственно в PuTTY. Без терминала или при отказе авторизации установка остановится. Персональный пароль вводится только в sudo, Manager его не читает и не сохраняет. Для будущих других профилей принтера заводская авторизация X4 по умолчанию отключена. Проверка обновлений доступна в настройках Manager, восстановление незавершённой транзакции — через независимый установщик. Контрольные суммы защищают от повреждения при передаче, а доверие к источнику основано на HTTPS и репозитории проекта.
 
-[Полный комплект для испытаний](artifacts/x4-manager-test-kit-0.52.11-dev.zip) · [SHA-256](artifacts/x4-manager-test-kit-0.52.11-dev.zip.sha256) · [Архитектура и ограничения](docs/architecture/online-installer.md). Физические проверки Debian 10, sudo/systemd/UFW и печати ещё не выполнены. Не использовать как подтверждённый стабильный выпуск.
+[Полный комплект для испытаний](artifacts/x4-manager-test-kit-0.52.12-dev.zip) · [SHA-256](artifacts/x4-manager-test-kit-0.52.12-dev.zip.sha256) · [Архитектура и ограничения](docs/architecture/online-installer.md). Физические проверки Debian 10, sudo/systemd/UFW и печати ещё не выполнены. Не использовать как подтверждённый стабильный выпуск.
+
+В 0.52.12-dev Manager открывается по TCP-порту **8888**. На существующей установке запустите обычную команду PuTTY: установщик проверит порт, перенесёт принадлежащее Manager правило UFW и проверит запуск. При конфликте или ошибке прежний доступ на 8088 сохраняется или восстанавливается. Через веб-обновление системный помощник не заменяется.
 
 В 0.52.11-dev Z используется только совместно с распознанной платой, готовым Klipper и Cartesian. Подтверждение модели сохраняется вручную; совпадение признаков не является доказательством физической модели. Из-за обновления привилегированного помощника необходим штатный запуск через PuTTY. Неизвестные данные ограничивают системные действия, а не диагностику.
 
@@ -126,7 +128,7 @@ python3 scripts/build_test_install_kit.py
 
 The builder writes the kit and its adjacent `.sha256` sidecar under `dist/`. Transfer both files to the printer. In PuTTY, change to the download directory, verify the sidecar with `sha256sum -c <kit>.tar.gz.sha256`, extract the kit as the normal `mks` user, then follow `INSTALL-PUTTY.txt` inside it. The kit includes matching installer source and the validated core payload.
 
-The installer repeats host and package checks, asks for the physical printer model, Linux release, architecture, and explicit acceptance of unverified compatibility. It requires a final typed phrase before any write or removal. Recovery and reinstall create and verify a backup first; removal offers one by default. If a clean install succeeds, open `http://<printer-ip>:8088/` from the same LAN. None of these paths has yet been run on a printer and they do not represent a generally supported release.
+The installer repeats host and package checks, asks for the physical printer model, Linux release, architecture, and explicit acceptance of unverified compatibility. It requires a final typed phrase before any write or removal. Recovery and reinstall create and verify a backup first; removal offers one by default. If a clean install succeeds, open `http://<printer-ip>:8888/` from the same LAN. None of these paths has yet been run on a printer and they do not represent a generally supported release.
 
 ## Project direction
 

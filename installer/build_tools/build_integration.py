@@ -136,6 +136,7 @@ def describe_sources(app):
         'worker.py':('Независимый фоновый установщик','Independent background installer'),
         'root_bridge.py':('Фиксированные системные команды Manager','Fixed Manager system commands'),
         'service_control.py':('Управление службой и проверка запуска','Service control and health checks'),
+        'port_migration.py':('Безопасный перенос порта Manager и собственного правила UFW','Guarded Manager port and owned UFW rule migration'),
         'backup_rotation.py':('Очистка только дубликатов резервных копий','Remove duplicate backups only'),
         'manager_size':('Расчёт размера каталога Manager','Manager workspace size'),
         'manager_size.py':('Подсчёт занятого дискового пространства','Allocated disk usage calculation'),

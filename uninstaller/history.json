@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.22.7-dev",
+    "date": "2026-12-30",
+    "notes": {
+      "ru": "Поддержка нового порта и удаление только принадлежащих Manager правил 8888/8088; восстановление незавершённого переноса через PuTTY.",
+      "en": "New port and removal of only Manager-owned 8888/8088 rules; pending migration recovery through PuTTY."
+    }
+  },
+  {
     "version": "0.22.6-dev",
     "date": "2026-12-30",
     "notes": {

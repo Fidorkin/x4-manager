@@ -19,7 +19,7 @@ import portable as registry
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.52.11-dev'
+VERSION = '0.52.12-dev'
 
 
 def unpack(raw):
@@ -120,6 +120,13 @@ def build(dest,previous=None,include_online_engine=True):
         tree=ast.parse(original_startup)
         unit=next(ast.literal_eval(stmt.value) for stmt in tree.body if isinstance(stmt,ast.Assign)
                   and isinstance(stmt.targets[0],ast.Name) and stmt.targets[0].id=='SERVICE_UNIT')
+        # Pin the LAN port explicitly in the owned unit, including during rollback
+        # to a runtime whose previous default was 8088.
+        legacy_unit=unit
+        unit=unit.replace('home_install.py start\n','home_install.py start --port 8888\n')
+        if unit==legacy_unit or hashlib.sha256(unit.encode()).hexdigest()!='5691fa6a980eceb282b00bcfdecc45d5ffa2a77abceaebad1235cde95db416e8':
+            raise ValueError('Unexpected Manager service unit')
+        original_startup=original_startup.replace(legacy_unit,unit).replace('DEFAULT_PORT = 8088','DEFAULT_PORT = 8888')
         if include_online_engine:
             from installer.build_tools import build_integration
             original_startup=build_integration.startup_source(original_startup)
@@ -153,6 +160,7 @@ def build(dest,previous=None,include_online_engine=True):
             clean.write_text(build_integration.clean_source(clean.read_text()))
         script=script.replace('SERVICE_TEXT = None','SERVICE_TEXT = '+repr(unit))
         script=script.replace('HELPER_TEXT = None','HELPER_TEXT = '+repr(helper))
+        script=script.replace('PORT_MIGRATION_SOURCE = None','PORT_MIGRATION_SOURCE = '+repr((ROOT/'installer/system/port_migration.py').read_text()))
         # A public key is part of the verified build, never read from a
         # writable installed file when granting privileges.
         trust_tree=ast.parse((app/'api/emmc/policy/emmc_trust.py').read_text())
@@ -191,7 +199,7 @@ def build(dest,previous=None,include_online_engine=True):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.28.11-dev',api_version='0.34.7-dev',
+        info.update(installer_version=VERSION, core_version='0.28.12-dev',api_version='0.34.8-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
@@ -229,6 +237,7 @@ def build(dest,previous=None,include_online_engine=True):
         page.write_text(page_source)
         shell = core / 'web/app.js'
         js = re.sub('var translations = .*;', 'var translations = /*core-labels*/;',shell.read_text(),count=1)
+        js = js.replace('порту 8088','порту 8888').replace('port 8088','port 8888')
         js = js.replace('document.documentElement.lang !== "en"','document.documentElement.lang === "ru"')
         js = js.replace('const locale=selected.locales[ru()?"ru":"en"];','const locale=selected.locales[document.documentElement.lang] || selected.locales.en;')
         js = js.replace('ru()?selected.ru:selected.en','locale.title').replace('ru()?selected.description.ru:selected.description.en','locale.description || selected.description.en')

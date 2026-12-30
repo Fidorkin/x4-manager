@@ -98,7 +98,7 @@
       invalid_maintenance_password:label("Неверный пароль обслуживания или истекло время подтверждения.","Incorrect maintenance password or expired request."),
       uninstall_client_missing:label("Обнови Manager через установщик, чтобы включить удаление из меню.","Update Manager with the installer to enable removal from the menu."),
       uninstall_client_not_allowed:label("Открой Manager на устройстве, с которого запускали установщик.","Open Manager on the device used to run the installer."),
-      uninstall_direct_address_required:label("Открой Manager напрямую по IP принтера и порту 8088.","Open Manager directly using the printer IP and port 8088.")
+      uninstall_direct_address_required:label("Открой Manager напрямую по IP принтера и порту 8888.","Open Manager directly using the printer IP and port 8888.")
     };
     return messages[error.message] || label("Операция не выполнена.","Operation failed.")+" "+error.message;
   }

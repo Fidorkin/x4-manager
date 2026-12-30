@@ -53,9 +53,9 @@ def main():
             if action=='install':
                 # This action is only issued by the independent PuTTY bootstrap.
                 # No privileged provisioning is exposed through API/worker actions.
-                if not inventory.exists or not matches(destination/'uninstaller/cleanup.py'):
-                    progress("provision")
-                    provision(destination,root,catalog,inventory,guard)
+                # PuTTY also resumes an interrupted privileged port migration.
+                progress("provision")
+                provision(destination,root,catalog,inventory,guard)
                 if inventory.exists:
                     guard.fresh()
                     slot=activate(root,destination,catalog,Service(guard),online,guard,progress)

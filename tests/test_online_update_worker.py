@@ -222,10 +222,10 @@ class API(unittest.TestCase):
         self.root=Path(self.tmp.name);(self.root/'installer').mkdir();(self.root/'data').mkdir()
         self.calls=[]
 
-    def call(self,action,body,printer='idle',origin='http://192.168.1.3:8088',allowed=True,busy=False):
+    def call(self,action,body,printer='idle',origin='http://192.168.1.3:8888',allowed=True,busy=False):
         data=json.dumps(body).encode()
-        endpoint=types.SimpleNamespace(headers={'Host':'192.168.1.3:8088','Origin':origin,'X-X4-Action':action,'Content-Length':str(len(data))},
-            connection=types.SimpleNamespace(getsockname=lambda:('192.168.1.3',8088)),rfile=io.BytesIO(data),_send_json=lambda code,payload:(code,payload))
+        endpoint=types.SimpleNamespace(headers={'Host':'192.168.1.3:8888','Origin':origin,'X-X4-Action':action,'Content-Length':str(len(data))},
+            connection=types.SimpleNamespace(getsockname=lambda:('192.168.1.3',8888)),rfile=io.BytesIO(data),_send_json=lambda code,payload:(code,payload))
         def authorized(handler):
             if not allowed:raise PermissionError
         def run(args,**kw):

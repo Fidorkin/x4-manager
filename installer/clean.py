@@ -109,9 +109,9 @@ if __name__=='__main__':
         if opt.check:
             version=check(root,HERE.parent)
             privileged('check')
-            print(json.dumps(dict(candidate=version,host=host,port=8088,client=str(client),core_only=opt.core_only)))
+            print(json.dumps(dict(candidate=version,host=host,port=8888,client=str(client),core_only=opt.core_only)))
         else:
             install(root,HERE.parent,host,str(client),opt.core_only)
-            print('X4 Manager http://{}:8088/'.format(host))
+            print('X4 Manager http://{}:8888/'.format(host))
     finally:
         os.close(fd)

@@ -114,4 +114,4 @@ class TerminalProgress(unittest.TestCase):
                 def request(self,method,path):self.path=path
                 def getresponse(self):return Response()
                 def close(self):pass
-            self.assertEqual(manager_url(root,lambda:['192.168.1.2'],Connection),'http://192.168.1.2:8088/')
+            self.assertEqual(manager_url(root,lambda:['192.168.1.2'],Connection),'http://192.168.1.2:8888/')

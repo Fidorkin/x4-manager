@@ -12,12 +12,13 @@ import time
 # The builder embeds the exact unit and helper checked in the distribution.
 SERVICE_TEXT = None
 HELPER_TEXT = None
+PORT_MIGRATION_SOURCE = None
 EMMC_PERMISSION = False
 
 
-def service_ready(host,version):
+def service_ready(host,version,port=8888):
     for _ in range(12):
-        conn=HTTPConnection(host,8088,timeout=2)
+        conn=HTTPConnection(host,port,timeout=2)
         try:
             for path,marker in (('/api/system',None),('/',b'id="app-shell"'),('/app.js',b'X4PublishedLayout'),('/app.css',b'.card')):
                 conn.request('GET',path)
@@ -60,9 +61,9 @@ def check_system(u):
                 stdout=subprocess.PIPE,text=True,timeout=10).stdout.strip()
     if state!='not-found':
         raise RuntimeError('Manager service already exists')
-    listeners=u.run('ss','-H','-ltn','sport = :8088',stdout=subprocess.PIPE,text=True,timeout=5).stdout
+    listeners=u.run('ss','-H','-ltn','sport = :8888',stdout=subprocess.PIPE,text=True,timeout=5).stdout
     if listeners.strip():
-        raise RuntimeError('Port 8088 already in use')
+        raise RuntimeError('Port 8888 already in use')
     if hashlib.sha256(SERVICE_TEXT.encode()).hexdigest()!=u.SERVICE_HASH:
         raise ValueError('Unexpected service content')
     u.idle()
@@ -194,7 +195,7 @@ def upgrade_helper(u,check=False,owner=0):
         trusted(path,owner)
     if u.RULE.exists() or u.RULE.is_symlink():
         trusted(u.RULE,owner)
-    if u.digest(u.SERVICE)!=u.SERVICE_HASH:
+    if u.digest(u.SERVICE) not in (u.SERVICE_HASH,getattr(u,"LEGACY_SERVICE_HASH",None)):
         raise ValueError('Unknown Manager unit')
     def rollback():
         saved=json.loads(trusted(journal,owner))
@@ -284,7 +285,19 @@ def main():
     u=types.ModuleType('x4_maintenance')
     exec(compile(HELPER_TEXT,'maintenance','exec'),u.__dict__)
     if sys.argv[1:] in (['check-helper'],['upgrade-helper']):
+        migration=types.ModuleType('x4_port_migration')
+        exec(compile(PORT_MIGRATION_SOURCE,'port_migration.py','exec'),migration.__dict__)
+        p=sys.modules[__name__]
+        journal=u.LEDGER.parent/migration.JOURNAL
+        if journal.exists() or journal.is_symlink():
+            if sys.argv[1]=='check-helper':
+                return  # The immediately following privileged retry recovers.
+            migration.recover(u,p)
         upgrade_helper(u,check=sys.argv[1]=='check-helper')
+        if sys.argv[1]=='check-helper':
+            migration.preflight(u,p)
+        else:
+            migration.migrate(u,p)
         return
     if sys.argv[1:]==['check']:
         check_system(u)

@@ -162,7 +162,7 @@ def run(archive: Path, model: Optional[str] = None) -> int:
         return 2
     print("\nУстановка завершена:")
     print(json.dumps(result, ensure_ascii=False, indent=2))
-    print("Доступ к X4 Manager: http://IP_ПРИНТЕРА:8088/")
+    print("Доступ к X4 Manager: http://IP_ПРИНТЕРА:8888/")
     return 0
 
 

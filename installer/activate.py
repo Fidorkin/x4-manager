@@ -84,7 +84,7 @@ class Service:
     def verify(self,app):
         info=p.read(p.release_file(app,'build_info.json'))
         for _ in range(12):
-            if health(self.host,8088,info):
+            if health(self.host,8888,info):
                 return
             time.sleep(1)
         raise RuntimeError('X4 service check failed')
@@ -186,7 +186,7 @@ def preflight(root,service,source):
     c.idle()
     return {'current':current['installer_version'],'candidate':incoming['installer_version'],
             'free_mib':shutil.disk_usage(str(root)).free//1048576,
-            'required_mib':(required+1048575)//1048576+8,'port':8088,'printer_idle':True}
+            'required_mib':(required+1048575)//1048576+8,'port':8888,'printer_idle':True}
 
 
 def activate(root,service,prepare=stage.stage,upgrade=False):

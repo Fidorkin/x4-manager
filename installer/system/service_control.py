@@ -8,6 +8,17 @@ import time
 
 HELPER='/usr/local/sbin/x4-manager-maintenance'
 UNIT='x4-manager-home.service'
+PORT=8888
+LEGACY_PORT=8088
+
+def service_port(unit=Path('/etc/systemd/system')/UNIT):
+    # The owned legacy unit used its runtime default; the new unit pins 8888.
+    try:
+        text=unit.read_text()
+        if 'home_install.py start\n' in text:return LEGACY_PORT
+    except OSError:pass
+    return PORT
+
 ACTIONS={'stop':'online-service-stop','start':'online-service-start',
          'rollback-stop':'online-rollback-stop','rollback-start':'online-rollback-start'}
 
@@ -43,7 +54,7 @@ class Service:
                             stderr=subprocess.DEVNULL,timeout=5).returncode==0
             if active:
                 for host in self.addresses():
-                    conn=self.connection(host,8088,timeout=2)
+                    conn=self.connection(host,service_port(),timeout=2)
                     try:
                         for path,marker in (('/api/system',None),('/',b'id="app-shell"'),
                                             ('/app.js',b'X4PublishedLayout'),('/app.css',b'.card')):
@@ -71,7 +82,8 @@ def manager_url(root, addresses=local_addresses, connection=HTTPConnection):
         expected = {'manager_id':'x4-manager','installer_version':info['installer_version'],
                     'version':info['core_version'],'api_version':info['api_version']}
         for host in addresses():
-            conn = connection(host,8088,timeout=2)
+            port=service_port()
+            conn = connection(host,port,timeout=2)
             try:
                 conn.request('GET','/api/system')
                 response = conn.getresponse()
@@ -79,7 +91,7 @@ def manager_url(root, addresses=local_addresses, connection=HTTPConnection):
                 if response.status == 200 and len(raw) <= 2097152:
                     payload = json.loads(raw)
                     if all(payload.get(k) == v for k,v in expected.items()):
-                        return 'http://{}:8088/'.format(host)
+                        return 'http://{}:{}/'.format(host,port)
             except (HTTPException,OSError,ValueError,TypeError,AttributeError):
                 pass
             finally:

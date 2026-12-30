@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.52.12-dev",
+    "date": "2026-12-30",
+    "notes": {
+      "ru": "Порт Manager 8888; проверка свободного порта, транзакционный переход с 8088 через PuTTY и защита прежних правил UFW.",
+      "en": "Manager port 8888; port availability check, transactional PuTTY migration from 8088 and preservation of existing UFW policy."
+    }
+  },
+  {
     "version": "0.52.11-dev",
     "date": "2026-12-30",
     "notes": {

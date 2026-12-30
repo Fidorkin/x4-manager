@@ -301,7 +301,7 @@ assert home_install.SERVICE_UNIT and callable(test_install_executor._rename_dire
             return {f.relative_to(self.app):f.stat().st_mtime_ns for f in self.app.rglob('*')}
         before=snapshot()
         result=a.preflight(self.root,self.service,source)
-        self.assertEqual(result['port'],8088)
+        self.assertEqual(result['port'],8888)
         self.assertTrue(result['printer_idle'])
         self.assertTrue(self.service.running)
         self.assertEqual(snapshot(),before)

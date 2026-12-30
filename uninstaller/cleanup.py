@@ -54,7 +54,9 @@ def idle():
 LEDGER = RULE.parent / "changes.json"
 SERVICE = Path("/etc/systemd/system", UNIT)
 SUDOERS = Path("/etc/sudoers.d/x4-manager-maintenance")
-SERVICE_HASH = "6b61bb91ceb533c70e7834be93abb8452220c915296d7b319f6032ee67b8cec5"
+LEGACY_SERVICE_HASH = "6b61bb91ceb533c70e7834be93abb8452220c915296d7b319f6032ee67b8cec5"
+SERVICE_HASH = "5691fa6a980eceb282b00bcfdecc45d5ffa2a77abceaebad1235cde95db416e8"
+PORT = 8888
 
 
 def digest(path):
@@ -100,26 +102,33 @@ def ufw_rules(ufw):
             if line.startswith("ufw ")]
 
 
-def remove_firewall():
-    if not RULE.exists():
+def remove_firewall(receipt=None):
+    receipt=RULE if receipt is None else receipt
+    if receipt.is_symlink():
+        raise ValueError("Invalid firewall receipt")
+    if not receipt.exists():
         return
-    args = json.loads(RULE.read_text())
+    args = json.loads(receipt.read_text())
     if not isinstance(args,list) or not args or not all(isinstance(x,str) for x in args):
         raise ValueError("Invalid firewall receipt")
     if "comment" in args:
         if not re.fullmatch(r"x4-manager-[0-9a-f]{32}",args[-1]):
             raise ValueError("Invalid firewall marker")
         # A manually replaced rule no longer belongs to this installation.
-        if not any(row[-2:]==["comment",args[-1]] and any(t in ("8088","8088/tcp") for t in row)
+        if not any(row[-2:]==["comment",args[-1]] and any(t in ("8088","8088/tcp","8888","8888/tcp") for t in row)
                    for row in ufw_rules("ufw")):
-            RULE.unlink()
+            receipt.unlink()
             return
     run("ufw", "--force", "delete", "allow", *args)
-    RULE.unlink()
+    receipt.unlink()
 
 
-def firewall():
-    if RULE.is_symlink() or RULE.exists():
+def firewall(port=PORT,receipt=None):
+    receipt=RULE if receipt is None else receipt
+    if port not in (8088,8888):
+        raise ValueError("Unexpected Manager port")
+    port=str(port)
+    if receipt.is_symlink() or receipt.exists():
         raise ValueError("Existing firewall receipt")
     ufw = shutil.which("ufw")
     if not ufw:
@@ -129,11 +138,13 @@ def firewall():
     if "Status: active" not in status:
         return
     # Never rewrite an existing allow, deny, or user comment for this port.
-    for rule in ufw_rules(ufw):
-        if any(re.search(r"(?<![0-9])8088(?![0-9])",token) for token in rule):
-            print("Existing UFW policy for port 8088 retained.")
-            return
-    sockets = run("ss", "-H", "-4", "-ltn", "sport = :8088",
+    existing=[rule for rule in ufw_rules(ufw) if any(re.search(r"(?<![0-9])"+port+r"(?![0-9])",token) for token in rule)]
+    if any(rule[0] in ("deny","reject") for rule in existing):
+        raise ValueError("Existing UFW policy blocks Manager port "+port)
+    if existing:
+        print("Existing UFW policy for port "+port+" retained.")
+        return
+    sockets = run("ss", "-H", "-4", "-ltn", "sport = :"+port,
                   stdout=subprocess.PIPE, text=True, timeout=3).stdout
     listeners = {row.split()[3].rsplit(":", 1)[0] for row in sockets.splitlines()}
     addresses = run("ip", "-o", "-4", "addr", "show", "scope", "global",
@@ -149,21 +160,26 @@ def firewall():
         if any(address.network.subnet_of(network) for network in private_networks):
             matches.append((dev.split("@",1)[0],str(address.network)))
     if len(matches)!=1:
-        raise ValueError("Could not identify the private LAN for Manager port 8088")
+        raise ValueError("Could not identify the private LAN for Manager port "+port)
     dev,network=matches[0]
-    args=["in","on",dev,"proto","tcp","from",network,"to","any","port","8088",
+    args=["in","on",dev,"proto","tcp","from",network,"to","any","port",port,
           "comment","x4-manager-"+uuid.uuid4().hex]
-    RULE.parent.mkdir(mode=0o700,exist_ok=True)
-    with RULE.open("x") as f:
+    receipt.parent.mkdir(mode=0o700,exist_ok=True)
+    with receipt.open("x") as f:
         json.dump(args,f)
         f.flush()
         os.fsync(f.fileno())
+    fd=os.open(str(receipt.parent),os.O_DIRECTORY|os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
     try:
         run(ufw,"allow",*args,stdout=subprocess.PIPE,text=True,env=dict(os.environ,LC_ALL="C"))
         if not any(row[-2:]==args[-2:] for row in ufw_rules(ufw)):
             raise ValueError("Cannot verify the X4 firewall marker")
     except BaseException:
-        remove_firewall()
+        remove_firewall(receipt=receipt)
         raise
 
 
@@ -291,6 +307,8 @@ def remove_emmc_backups():
 
 
 def cleanup_locked(mask):
+    if (LEDGER.parent/"port_migration.json").exists() or (LEDGER.parent/"port_migration.json").is_symlink():
+        raise ValueError("Finish the pending Manager port migration through PuTTY first")
     if (ROOT/".x4-switch.json").exists() or (ROOT/".x4-switch.json").is_symlink():
         raise ValueError("Finish the pending application switch first")
     if mask & 1:
@@ -350,6 +368,8 @@ def device_maintenance(action):
     # an implementation or trusted key from the mks-writable runtime.
     if EMMC_SOURCES is None or os.geteuid()!=0:
         raise RuntimeError('eMMC cleanup unavailable')
+    if (LEDGER.parent/'port_migration.json').exists() or (LEDGER.parent/'port_migration.json').is_symlink():
+        raise RuntimeError('port_migration_requires_putty')
     verify()
     fd=os.open(str(ROOT),os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
     try:
@@ -395,7 +415,7 @@ def main():
             firewall()
             record()
         except (OSError, ValueError, KeyError, IndexError, StopIteration, subprocess.SubprocessError) as error:
-            raise SystemExit("Manager port 8088: could not configure UFW ({})".format(error))
+            raise SystemExit("Manager port 8888: could not configure UFW ({})".format(error))
     elif action in ("uninstall", "apply") and len(sys.argv) == 3 and sys.argv[2] in "1 2 3 4 5 6 7".split():
         if action == "uninstall":
             if int(sys.argv[2]) & 1:

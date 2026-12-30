@@ -32,6 +32,9 @@ def verify_unit(u,run):
     # run as mks, with no administrator-supplied overrides or stale unit reload.
     for path in (u.SERVICE,u.SUDOERS,Path(u.HELPER),u.LEDGER):trusted(path)
     trusted(u.LEDGER.parent,True);u.verify()
+    migration=u.LEDGER.parent/'port_migration.json'
+    if migration.exists() or migration.is_symlink():
+        raise RuntimeError('port_migration_requires_putty')
     body=run(['/bin/systemctl','show',u.UNIT,'--all','-p','FragmentPath','-p','DropInPaths',
               '-p','User','-p','NeedDaemonReload','-p','LoadState'],check=True,text=True,
              stdout=subprocess.PIPE,timeout=8).stdout

@@ -32,7 +32,7 @@ class Firewall(unittest.TestCase):
         elif args==('ufw','show','added'):
             out='Added user rules:\n'+'\n'.join('ufw '+' '.join(shlex.quote(s) for s in r) for r in self.rules)
         elif args[0]=='ss':
-            out='LISTEN 0 5 '+self.address+':8088 0.0.0.0:*'
+            out='LISTEN 0 5 '+self.address+':8888 0.0.0.0:*'
         elif args[0]=='ip':
             out='2: eth0 inet '+self.address+'/24 scope global'
         elif args[:2]==('ufw','allow'):
@@ -48,12 +48,17 @@ class Firewall(unittest.TestCase):
         return SimpleNamespace(stdout=out)
 
     def test_existing(self):
-        for row in (['allow','8088/tcp'],['deny','in','to','any','port','8088'],['allow','8088','comment','manual']):
+        for row in (['allow','8888/tcp'],['allow','8888','comment','manual']):
             self.rules=[row[:]]
             u.firewall()
             u.remove_firewall()
             self.assertEqual(self.rules,[row])
             self.assertEqual(self.changes,[])
+
+    def test_denied(self):
+        self.rules=[['deny','in','to','any','port','8888']]
+        with self.assertRaises(ValueError):u.firewall()
+        self.assertEqual(self.changes,[])
 
     def test_owned(self):
         self.rules=[['allow','22/tcp']]
@@ -61,7 +66,7 @@ class Firewall(unittest.TestCase):
         data=json.loads(self.receipt.read_text())
         self.assertIn('192.168.1.0/24',data)
         self.assertIn('eth0',data)
-        self.assertIn('8088',data)
+        self.assertIn('8888',data)
         u.remove_firewall()
         u.remove_firewall()
         self.assertEqual(self.changes,['add','delete'])
@@ -69,7 +74,7 @@ class Firewall(unittest.TestCase):
 
     def test_replaced(self):
         u.firewall()
-        self.rules=[['allow','8088/tcp','comment','user']]
+        self.rules=[['allow','8888/tcp','comment','user']]
         u.remove_firewall()
         self.assertEqual(self.changes,['add'])
         self.assertEqual(self.rules[0][-1],'user')

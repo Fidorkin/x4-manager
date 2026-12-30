@@ -122,7 +122,7 @@ class Clean(unittest.TestCase):
     def test_links_include_ufw_receipt_when_created(self):
         def firewall():
             u.RULE.parent.mkdir()
-            u.RULE.write_text('["8088/tcp"]')
+            u.RULE.write_text('["8888/tcp"]')
         with patch.object(provision,'service_ready'),patch.object(u,'firewall',side_effect=firewall):
             self.invoke()
         link=self.root/'Link'/u.RULE.relative_to('/')

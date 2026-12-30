@@ -82,7 +82,7 @@ def _kit_sources(package_path: Path, kit_root: str) -> list[tuple[str, bytes]]:
         "up all of /home/mks, and overlays those paths; files absent from the archive are preserved.\n"
         "Neither operation restores Linux/eMMC or printer firmware.\n\n"
         "If the checks block the operation, stop and keep the printer unchanged. After a successful\n"
-        "install, open http://<printer-ip>:8088/ from a device on the same LAN.\n"
+        "install, open http://<printer-ip>:8888/ from a device on the same LAN.\n"
     )
     sources.append((kit_root + "/INSTALL-PUTTY.txt", instructions.encode("utf-8")))
     checksum_lines = []
