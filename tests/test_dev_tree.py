@@ -92,7 +92,7 @@ assert b'emmc-delete' in js and b'data-emmc-tab="clean"' in html
         for code,item in r.scan(self.app)[1].items():
             self.assertEqual(item['history'][0]['version'],item['version'])
             if code in ('home-printer','system-linux'):
-                self.assertEqual(item['history'][0]['date'],'2026-12-29')
+                self.assertEqual(item['history'][0]['date'],'2027-01-01' if code=='home-printer' else '2026-12-29')
                 self.assertEqual(item['history'][-1]['dateKind'],'migration')
             elif code in ('equipment-emmc','system-diagnostics','system-rdp','development-diagnostic-export'):
                 self.assertEqual(item['history'][0]['date'],'2027-01-01' if code=='equipment-emmc' else '2026-12-27' if code in ('system-rdp','settings-file-catalog') else '2026-12-20')

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.52.16-dev",
+    "date": "2027-01-01",
+    "notes": {
+      "ru": "Комплект с обязательным модальным выбором принтера и проверкой признаков.",
+      "en": "Kit with mandatory printer selection dialog and identification evidence."
+    }
+  },
+  {
     "version": "0.52.15-dev",
     "date": "2027-01-01",
     "notes": {

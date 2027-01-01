@@ -794,6 +794,10 @@
       "ru": "Получение высоты Z из Moonraker и определение модели",
       "en": "Read Z height from Moonraker and detect model"
     },
+    "api/printer_profiles/criteria.py": {
+      "ru": "Сопоставление признаков выбранной модели для модального окна",
+      "en": "Model evidence comparison for the selection dialog"
+    },
     "api/printer_profiles/printer_selection.py": {
       "ru": "Подтверждение, сохранение выбора и HTTP API",
       "en": "Confirm and save selection; HTTP API"

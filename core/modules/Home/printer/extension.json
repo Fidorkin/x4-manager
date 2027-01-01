@@ -1,10 +1,7 @@
 {
   "id": "x4.extension.printer",
-  "fields": [
-    "address",
-    "os"
-  ],
-  "version": "0.1.14-dev",
+  "fields": [],
+  "version": "0.1.15-dev",
   "core": "0.1.2-dev",
   "schema": 1
 }

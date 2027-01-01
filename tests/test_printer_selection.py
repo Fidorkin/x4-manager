@@ -9,7 +9,7 @@ from installer.installation.place_runtime import split
 
 class PrinterSelection(unittest.TestCase):
     def test_ui(self):
-        subprocess.run(["node", str(Path(__file__).with_name("printer_selection_ui.mjs")), str(Path(__file__).resolve().parents[1]/"core/printer_selection.js")],check=True)
+        subprocess.run(["node", str(Path(__file__).with_name("printer_selection_ui.mjs"))],check=True)
 
     def test_api_and_persistence(self):
         for external in (False, True):
@@ -39,6 +39,8 @@ observed=dict(board='Makerbase mks-pi',z_max=260,kinematics='cartesian',klipper_
 with patch.object(model,'observation',return_value=observed):
     assert call()[1]['status']=='unselected'
     assert call()[1]['detected']['model']=='x4-pro'
+    assert call()[1]['checks']['x4-pro']['status']=='match'
+    assert call()[1]['checks']['x4-plus']['rows'][-1]['status']=='mismatch'
     selection=dict(manufacturer='artillery',model='x4-pro',confirm=True)
     assert call('POST',selection,'https://other.invalid')[0]==403
     assert call('POST',dict(selection,confirm=False))[0]==409

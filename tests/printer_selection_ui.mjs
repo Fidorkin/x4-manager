@@ -1,44 +1,58 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {runInNewContext} from "node:vm";
-const code=readFileSync(process.argv[2],"utf8");
+const root=new URL("../core/printer_selection/",import.meta.url);
+const labels=Object.fromEntries(["ru","en"].map(lang=>[lang,JSON.parse(readFileSync(new URL("languages/"+lang+".json",root),"utf8"))]));
+const code="const X4PrinterSelectionLabels="+JSON.stringify(labels)+";\n"+["modal.js","client.js"].map(p=>readFileSync(new URL(p,root),"utf8")).join("\n");
 const profile={manufacturer:{id:"artillery",name:"Artillery"},models:[{id:"x4-pro",name:"Sidewinder X4 Pro"},{id:"x4-plus",name:"Sidewinder X4 Plus"},{id:"other",name:"Other model"}]};
 const other={manufacturer:{id:"other",name:"Other"},models:[{id:"other",name:"Other model"}]};
-let selected=null, detected={manufacturer:"artillery",model:"x4-pro"}, z=260;
-const elements=[], handlers={};
-function el(tag){
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+function session(saved=null,detected={manufacturer:"artillery",model:"x4-pro"}){
+ let selected=saved, z=detected?.model==="x4-plus"?400:260,offline=false;
+ const elements=[],handlers={};
+ function el(tag){
   let value="";
-  const element={tagName:tag.toUpperCase(),children:[],textContent:"",hidden:false,attrs:{},
-    classList:{toggle(name,on){element[name]=on},add(name){element[name]=true}},
-    setAttribute(k,v){this.attrs[k]=v},removeAttribute(k){delete this.attrs[k]},append(...nodes){this.children.push(...nodes)},prepend(node){this.children.unshift(node)},
-    replaceChildren(...nodes){this.children=nodes;value=nodes[0]?.value||""},
-    insertBefore(node){this.children.unshift(node)},get options(){return this.children},
-    get value(){return value},set value(v){value=v},querySelector(){return actions}};
+  const element={tagName:tag.toUpperCase(),children:[],textContent:"",hidden:false,attrs:{},dataset:{},open:false,events:{},
+   classList:{toggle(name,on){element[name]=on},add(name){element[name]=true}},
+   setAttribute(k,v){this.attrs[k]=v},append(...nodes){this.children.push(...nodes)},
+   replaceChildren(...nodes){this.children=nodes;value=nodes[0]?.value||""},
+   insertBefore(node){this.children.unshift(node)},get options(){return this.children},
+   get value(){return value},set value(v){value=v},querySelector(){return actions},
+   showModal(){this.open=true},close(){this.open=false;this.events.close?.()},addEventListener(k,fn){this.events[k]=fn}};
   elements.push(element);return element;
-}
-const home=el("section"),top=el("header"),actions=el("div"),diagnostic=el("input"),printerHeading=el("h2");
-const document={documentElement:{lang:"ru"},hidden:false,querySelector:q=>q.includes("home")?home:top,createElement:el,getElementById:id=>id==="report-model"?diagnostic:id==="board-name"?printerHeading:null,addEventListener:(k,fn)=>handlers[k]=fn};
-const location={hash:"#system"};
-async function fetch(url,options){
+ }
+ const body=el("body"),top=el("header"),actions=el("div"),diagnostic=el("input");
+ const document={documentElement:{lang:"ru"},hidden:false,body,querySelector:()=>top,createElement:el,getElementById:id=>id==="report-model"?diagnostic:null,addEventListener:(k,fn)=>handlers[k]=fn};
+ const location={hash:"#system"};
+ async function fetch(url,options){
   assert.equal(url,"/api/printer-model");
+  if(offline)throw Error("network");
   if(options?.method==="POST"){let body=JSON.parse(options.body);assert.equal(body.confirm,true);selected={manufacturer:body.manufacturer,model:body.model};}
   const status=!selected?"unselected":selected.model==="other"?"other":!detected?"unknown":selected.model===detected.model?"match":"mismatch";
-  return {ok:true,json:async()=>({profiles:[profile,other],selected,detected,z_max:z,status})};
+  const observation={board:"Makerbase MKS PI",klipper_state:"ready",kinematics:"cartesian",z_max:z};
+  const checks=Object.fromEntries(["x4-pro","x4-plus"].map(model=>{
+   const match=!detected?"unknown":detected.model===model?"match":"mismatch";
+   return [model,{status:match,rows:[{id:"board",actual:observation.board,expected:"Makerbase MKS PI",status:"match"},{id:"klipper",actual:"ready",expected:"ready",status:"match"},{id:"kinematics",actual:"cartesian",expected:"cartesian",status:"match"},{id:"z_max",actual:z,expected:model==="x4-pro"?"100–300":">300–600",status:match}]}];
+  }));
+  return {ok:true,json:async()=>({profiles:[profile,other],selected,detected,z_max:z,status,checks,observation})};
+ }
+ runInNewContext(code,{document,location,fetch,window:{addEventListener:(k,fn)=>handlers[k]=fn},MutationObserver:class{observe(){}}});
+ const find=key=>elements.find(e=>e.id===key||e.className===key);
+ return {header:find("printer-model-title"),dialog:find("printer-model-picker"),maker:find("printer-manufacturer"),model:find("printer-model"),confirm:elements.filter(e=>e.className==="secondary-button")[1],retry:elements.filter(e=>e.className==="secondary-button")[0],overall:find("printer-model-overall"),checks:find("printer-model-checks"),location,diagnostic,handlers,select:()=>selected,setDetected(value){detected=value;z=value?.model==="x4-plus"?400:value?260:null;},setOffline(value){offline=value}};
 }
-runInNewContext(code,{document,location,fetch,window:{addEventListener:(k,fn)=>handlers[k]=fn},MutationObserver:class{observe(){}}});
-const tick=()=>new Promise(resolve=>setImmediate(resolve));
-await tick();
-const header=elements.find(e=>e.className==="printer-model-title"), picker=elements.find(e=>e.id==="printer-model-picker"), maker=elements.find(e=>e.id==="printer-manufacturer"), model=elements.find(e=>e.id==="printer-model"), confirm=elements.find(e=>e.className==="secondary-button");
-assert.equal(header['printer-model-required'],true);
-assert.equal(printerHeading.textContent,"Принтер");
-assert.equal(picker.children[0].children[0]['printer-model-required'],true);
-assert.equal(confirm.type,"button");assert.ok(!elements.some(e=>e.tagName==="FORM"));
-assert.equal(location.hash,"#home");assert.equal(picker.hidden,false);assert.equal(maker.value,"artillery");assert.equal(model.value,"x4-pro");
-confirm.onclick();await tick();assert.equal(picker.hidden,true);assert.equal(header.textContent,"Artillery X4 Pro");assert.equal(printerHeading.textContent,"Artillery X4 Pro");assert.equal(header["printer-model-required"],false);assert.equal(picker.children[0].children[0]["printer-model-required"],false);assert.equal(diagnostic.value,"x4-pro");assert.equal(header["printer-model-warning"],false);assert.equal(header["printer-model-match"],true);
-detected={manufacturer:"artillery",model:"x4-plus"};z=400;handlers.visibilitychange();await tick();assert.equal(header["printer-model-warning"],true);assert.equal(header.textContent,"Artillery X4 Pro");assert.equal(picker.hidden,true);assert.equal(diagnostic.value,"");
-location.hash="#system";header.onclick();assert.equal(location.hash,"#home");assert.equal(picker.hidden,false);model.value="x4-plus";confirm.onclick();await tick();assert.equal(header["printer-model-warning"],false);
-detected=null;z=null;handlers.visibilitychange();await tick();assert.equal(header["printer-model-warning"],true);assert.equal(header.textContent,"Artillery X4 Plus");
-header.onclick();maker.value="other";maker.onchange();assert.equal(model.value,"other");confirm.onclick();await tick();
-assert.equal(header.textContent,"Unknown");assert.equal(header["printer-model-other"],true);assert.equal(header["printer-model-warning"],false);assert.equal(diagnostic.value,"");
-header.onclick();maker.value="artillery";maker.onchange();model.value="other";confirm.onclick();await tick();assert.equal(header["printer-model-other"],true);
-console.log("Direct click, first selection, match, mismatch, missing data, other manufacturer/model and header navigation OK");
+let s=session();await tick();
+assert.equal(s.dialog.tagName,"DIALOG");assert.equal(s.dialog.open,true);assert.equal(s.location.hash,"#system");
+assert.equal(s.maker.value,"artillery");assert.equal(s.model.value,"x4-pro");assert.equal(s.overall.dataset.status,"match");assert.equal(s.checks.children.length,4);
+assert.equal(s.select(),null);
+s.model.value="x4-plus";s.model.onchange();assert.equal(s.overall.dataset.status,"mismatch");assert.equal(s.checks.children[3].children[1].dataset.status,"mismatch");assert.equal(s.select(),null);
+s.model.value="x4-pro";s.model.onchange();s.confirm.onclick();await tick();assert.equal(s.dialog.open,false);assert.equal(s.header.textContent,"Artillery X4 Pro");assert.equal(s.diagnostic.value,"x4-pro");
+s.setDetected({manufacturer:"artillery",model:"x4-plus"});s.handlers.visibilitychange();await tick();assert.equal(s.dialog.open,false);assert.equal(s.header["printer-model-warning"],true);
+s.handlers.pageshow({persisted:true});await tick();assert.equal(s.dialog.open,true);assert.equal(s.model.value,"x4-plus");s.confirm.onclick();await tick();assert.equal(s.header.textContent,"Artillery X4 Plus");
+s.header.onclick();assert.equal(s.dialog.open,true);assert.equal(s.location.hash,"#system");s.dialog.close();assert.equal(s.dialog.open,false);
+s=session({manufacturer:"artillery",model:"x4-pro"});await tick();assert.equal(s.dialog.open,false);
+s=session({manufacturer:"artillery",model:"x4-plus"});await tick();assert.equal(s.dialog.open,true);assert.equal(s.model.value,"x4-pro");
+s=session({manufacturer:"artillery",model:"x4-pro"},null);await tick();assert.equal(s.dialog.open,true);assert.equal(s.overall.dataset.status,"unknown");
+s.maker.value="other";s.maker.onchange();assert.equal(s.model.value,"other");s.confirm.onclick();await tick();assert.equal(s.dialog.open,false);assert.equal(s.header.textContent,"Unknown");
+s.handlers.pageshow({persisted:true});await tick();assert.equal(s.dialog.open,true);
+s.dialog.close();s.setOffline(true);s.handlers.pageshow({persisted:true});await tick();assert.equal(s.dialog.open,true);assert.equal(s.confirm.disabled,true);s.setOffline(false);s.retry.onclick();await tick();assert.equal(s.confirm.disabled,false);
+console.log("Modal: first entry, saved match/mismatch, four criteria, explicit confirmation, unknown, other, retry, no navigation");

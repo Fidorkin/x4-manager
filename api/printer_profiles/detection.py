@@ -66,16 +66,25 @@ def observation(connection=None,board_reader=read_board):
     return result
 
 
+def board_supported(board):
+    return isinstance(board,str) and re.sub(r'[\s_-]+',' ',board.strip().lower()) in KNOWN_BOARDS
+
+
+def z_supported(z):
+    # Broad plausibility guard, not a nominal specification or model boundary.
+    return valid_z(z) and 100<=z<=600
+
+
 def evidence_status(observed):
     """Fail closed on missing/conflicting evidence; never infer model from board alone."""
     board=observed.get('board')
-    if not isinstance(board,str) or re.sub(r'[\s_-]+',' ',board.strip().lower()) not in KNOWN_BOARDS:
+    if not board_supported(board):
         return 'board_unknown'
     if observed.get('klipper_state')!='ready':return 'klipper_unavailable'
     if observed.get('kinematics')!='cartesian':return 'kinematics_unknown'
     z=observed.get('z_max')
     # Broad plausibility guard, not a nominal specification or model boundary.
-    if not valid_z(z) or not 100<=z<=600:return 'z_unknown'
+    if not z_supported(z):return 'z_unknown'
     return 'supported'
 
 

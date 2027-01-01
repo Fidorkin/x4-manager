@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.1.15-dev",
+    "date": "2027-01-01",
+    "notes": {
+      "ru": "Карточка «Принтер» оставлена пустой; выбор выполняется ядром в модальном окне.",
+      "en": "Keep the Printer card empty; selection is performed in the core dialog."
+    }
+  },
+  {
     "version": "0.1.14-dev",
     "date": "2026-12-29",
     "notes": {

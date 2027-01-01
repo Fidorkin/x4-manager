@@ -4,6 +4,7 @@ import fcntl
 import portable as p
 from runtime_paths import APP
 from printer_profiles.catalog import profiles, valid
+from printer_profiles.criteria import checks
 from printer_profiles.detection import detect, observation, evidence_status, x4_model
 
 def selection_file(app):
@@ -30,7 +31,7 @@ def state(app, entries=None):
     candidate = detect(z, entries)
     detected = candidate if (evidence == "supported" and candidate == {"manufacturer":"artillery","model":x4_model(observed)}) else None
     status = "unselected" if selected is None else "other" if selected["model"] == "other" else "unknown" if detected is None else "match" if selected == detected else "mismatch"
-    return dict(profiles=entries, selected=selected, detected=detected, candidate=candidate, z_max=z, status=status, evidence=evidence, observation=observed)
+    return dict(profiles=entries, selected=selected, detected=detected, candidate=candidate, z_max=z, status=status, evidence=evidence, observation=observed, checks=checks(observed))
 
 def handle(handler, lock, save=False):
     try:

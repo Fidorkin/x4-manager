@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.23.2-dev",
+    "date": "2027-01-01",
+    "notes": {
+      "ru": "Общие проверки признаков определения принтера; ограничения системных действий сохранены.",
+      "en": "Shared printer evidence checks; system action restrictions remain intact."
+    }
+  },
+  {
     "version": "0.23.1-dev",
     "date": "2027-01-01",
     "notes": {
