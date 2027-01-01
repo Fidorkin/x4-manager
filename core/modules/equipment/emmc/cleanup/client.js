@@ -38,8 +38,8 @@
             const state=policy.disabled===true?label("Отключено","Disabled"):policy.disabled===false?label("Разрешено","Enabled"):label("Не подтверждено","Not verified");
             panel.append(el("p",label("Создание бинарного кэша APT: ","APT binary cache creation: ")+state,"emmc-result"));
             if(conflict)panel.append(el("p",label("Файл настройки занят другой конфигурацией. X4 Manager его не изменит.","Configuration file belongs to another configuration. X4 Manager will not change it."),"emmc-result"));
-            else if(managed||policy.disabled!==true){
-              const button=btn(managed?label("Вернуть настройку APT","Restore APT setting"):label("Не создавать кэш","Prevent cache creation"),()=>setCachePrevention(!managed));
+            else if(managed){
+              const button=btn(label("Вернуть настройку APT","Restore APT setting"),()=>setCachePrevention(false));
               button.disabled=busy||!checked.can_change_cache_policy||policy.managed==="unavailable";
               panel.append(button);
             }
