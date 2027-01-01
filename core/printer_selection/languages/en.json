@@ -26,5 +26,9 @@
   "overall": "Overall match",
   "match": "Matches",
   "mismatch": "Does not match",
-  "unknown": "Not verified"
+  "unknown": "Not verified",
+  "architecture": "Architecture",
+  "required": "Required",
+  "additional": "Additional",
+  "table_unavailable": "Printer identification table unavailable. Check the component in Update and Recovery."
 }

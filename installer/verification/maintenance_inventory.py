@@ -5,7 +5,8 @@ from installer.verification.local_inventory import Inventory, read_json, safe_pa
 
 PROTECTED={'x4.module.home','x4.module.settings','x4.extension.update-recovery','x4.extension.printer'}
 NAMES={'x4.core':('Ядро','Core'),'x4.api':('API','API'),'x4.adapter':('Адаптеры','Adapters'),
-       'x4.printer-data':('Данные принтеров','Printer data'),'x4.installer':('Установщик','Installer'),
+       'x4.printer-data':('Данные принтеров','Printer data'),
+       'x4.printer-detection':('Определение принтера','Printer detection'),'x4.installer':('Установщик','Installer'),
        'x4.uninstaller':('Удаление Manager','Uninstaller'),'x4.updater':('Обновление','Updater')}
 RECEIPT='.maintenance-installed.json'
 

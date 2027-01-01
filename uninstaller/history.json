@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.24.0-dev",
+    "notes": {
+      "ru": "Проверка и обновление независимого компонента определения принтера.",
+      "en": "Verify and update the independent printer detection component."
+    }
+  },
+  {
     "version": "0.23.2-dev",
     "date": "2027-01-01",
     "notes": {

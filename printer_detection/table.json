@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "models": {
+    "x4-pro": [
+      {
+        "id": "board",
+        "mode": "required",
+        "value": "Makerbase MKS PI"
+      },
+      {
+        "id": "klipper",
+        "mode": "required",
+        "value": "ready"
+      },
+      {
+        "id": "kinematics",
+        "mode": "required",
+        "value": "cartesian"
+      },
+      {
+        "id": "architecture",
+        "mode": "additional",
+        "value": "aarch64"
+      },
+      {
+        "id": "z_max",
+        "mode": "required",
+        "value": {
+          "min": 100,
+          "max": 300,
+          "exclusive_min": false
+        }
+      }
+    ],
+    "x4-plus": [
+      {
+        "id": "board",
+        "mode": "required",
+        "value": "Makerbase MKS PI"
+      },
+      {
+        "id": "klipper",
+        "mode": "required",
+        "value": "ready"
+      },
+      {
+        "id": "kinematics",
+        "mode": "required",
+        "value": "cartesian"
+      },
+      {
+        "id": "architecture",
+        "mode": "additional",
+        "value": "aarch64"
+      },
+      {
+        "id": "z_max",
+        "mode": "required",
+        "value": {
+          "min": 300,
+          "max": 600,
+          "exclusive_min": true
+        }
+      }
+    ]
+  }
+}

@@ -32,6 +32,8 @@ def select(root,catalog,requested):
             # build_info belongs to the installer; never lie about core/API versions.
             if uid in ('x4.core','x4.api') and observed[uid]['installed']!=rows[uid]['version']:
                 add('x4.installer')
+            if uid in ('x4.core','x4.api','x4.installer') and 'x4.printer-detection' in rows and observed['x4.printer-detection']['installed'] is None:
+                add('x4.printer-detection')
             if uid=='x4.installer':
                 for dep in ('x4.core','x4.api'):
                     if observed[dep]['installed']!=rows[dep]['version']:add(dep)

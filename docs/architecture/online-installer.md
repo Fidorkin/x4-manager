@@ -164,3 +164,22 @@ HTTP-проверка отсутствия журнала выполняется
 ## Выбор принтера (0.52.16-dev)
 
 Интерфейс ядра: core/printer_selection/{client.js,modal.js,css/modal.css,languages/}; при сборке объединяется в app.js/app.css. API: api/printer_profiles/{detection.py,criteria.py,printer_selection.py,catalog.py}. Выбор хранится в прежнем data/printer_selection.json (или совместимом прежнем имени), автоматического подтверждения нет. Модальное окно открывается при входе без совпадения и по нажатию на название в шапке; проверка при смене вкладки браузера не прерывает работу. Четыре признака показывают фактическое и ожидаемое значение, статус каждого и итог выбранной модели. Закрытие окна не меняет выбор. Карточка «Принтер» остаётся пустой.
+
+### Independent printer identification
+The data-only `x4.printer-detection` component lives in
+`app/printer_detection/` on the printer. It owns `table.json`,
+`printer_detection.json` and `history.json`. Its version is independent
+of the installer, core and API. Required criteria must match, additional
+criteria are informational, and ignored criteria are not displayed. The
+fixed privileged hardware check and explicit user confirmation remain
+independent; the table cannot authorize new hardware or operations.
+Missing or invalid data leaves identification unverified.
+
+Admin publishes validated edits through the main-only
+`publish-printer-detection.yml` workflow. The workflow checks the current
+component version, creates one content-addressed ZIP, verifies that every
+other component record is identical, and commits only table source,
+catalog/history and that package. The catalog release ID increases
+independently of the installer version. Full releases must use a catalog
+ID newer than the most recent table-only catalog. Existing installations
+require one initial installer/helper update to understand the new component.

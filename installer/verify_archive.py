@@ -55,7 +55,7 @@ def embedded(z,files):
     for name in files:
         path=Path(name)
         parts=path.parts
-        if parts[0] in ('installer','uninstaller','updater'):
+        if parts[0] in ('installer','uninstaller','updater','printer_detection'):
             if name!=parts[0]+'/'+parts[0]+'.json':
                 continue
         elif parts[:2]==('core','modules'):
@@ -80,7 +80,7 @@ def embedded(z,files):
                 break
             parent=parent.parent
         else:
-            if name.startswith(('modules/','core/modules/','core/Home/','core/Settings/','installer/','updater/','uninstaller/')):
+            if name.startswith(('modules/','core/modules/','core/Home/','core/Settings/','installer/','updater/','uninstaller/','printer_detection/')):
                 raise ValueError('File without a component: '+name)
     return result
 
@@ -115,7 +115,7 @@ def verify(root,previous=()):
             hashes=contents(z)
             if uid!='x4.manager':
                 standalone[uid,v]=hashes
-            entry='installer/installer.json' if uid=='x4.manager' else uid.split('.')[1]+'.json'
+            entry='installer/installer.json' if uid=='x4.manager' else 'printer_detection.json' if uid=='x4.printer-detection' else uid.split('.')[1]+'.json'
             data=json.loads(z.read(entry))
             if data['version']!=v or data['id']!=('x4.installer' if uid=='x4.manager' else uid):
                 raise ValueError('Wrong component identity: '+path.name)

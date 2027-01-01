@@ -37,7 +37,7 @@
     checks.replaceChildren(...visible.map(row=>{
       const line=node("div","printer-model-check");line.setAttribute("role","listitem");
       const info=node("div","printer-model-check-info");
-      info.append(node("strong","",tr(row.id)),node("span","printer-model-actual",row.actual==null?tr("no_data"):String(row.actual)+(row.id==="z_max"?" mm":"")));
+      info.append(node("strong","",tr(row.id)+(row.mode?" · "+tr(row.mode):"")),node("span","printer-model-actual",row.actual==null?tr("no_data"):String(row.actual)+(row.id==="z_max"?" mm":"")));
       if(row.expected!=null)info.append(node("span","printer-model-expected",tr("expected")+": "+row.expected+(row.id==="z_max"?" mm":"")));
       const result=node("span","printer-model-check-status",tr(statusKey(row.status)));result.dataset.status=statusKey(row.status);
       line.append(info,result);return line;
@@ -63,6 +63,7 @@
     title.title=other?tr("unsupported"):failed?tr("error"):state?.status==="mismatch"?tr("saved_mismatch"):state?.status==="unknown"?tr("unknown"):tr("heading");
     sample.hidden=!state?.sample;sample.textContent=tr("sample");
     status.textContent=pending?tr("checking"):failed?tr("error"):detected?tr("detected")+": "+detected:tr("manual");
+    if(!pending&&!failed&&state?.table_status==="unavailable")status.textContent=tr("table_unavailable");
     if(!pending&&!failed&&selected)status.textContent+=" · "+tr("saved")+": "+selected;
     maker.disabled=model.disabled=pending||!state||failed;
     retry.disabled=pending;confirm.disabled=maker.disabled||!model.value;

@@ -44,11 +44,14 @@ def packed(folder, uid, version, files):
         if path.exists():path.unlink()
 
 
-def build_release(dist, output, previous=None):
+def build_release(dist, output, previous=None, catalog_release=None):
     """No publication. Output must be a new directory; previous catalog prevents silent version reuse."""
     verify(dist)
     entries=index(dist/'catalog.json')
     release=next(v for uid,v in entries if uid=='x4.manager')
+    kit_version=release
+    release=catalog_release or release
+    if m.version_key(release)<m.version_key(kit_version):raise ValueError('catalog_before_kit')
     prior=m.validate(previous) if previous is not None else {}
     if previous is not None and m.version_key(release)<=m.version_key(previous['release']):
         raise ValueError('new_release_version_required')
@@ -56,7 +59,7 @@ def build_release(dist, output, previous=None):
     with tempfile.TemporaryDirectory(dir=str(output.parent)) as tmp:
         target=Path(tmp)/'release'; target.mkdir()
         packages=target/'packages'; packages.mkdir()
-        with zipfile.ZipFile(str(dist/('x4.manager-'+release+'.zip'))) as full:
+        with zipfile.ZipFile(str(dist/('x4.manager-'+kit_version+'.zip'))) as full:
             files={name:full.read(name) for name in full.namelist() if not name.endswith('/')}
         # Server mode is a personal state flag; the orchestrator initializes it separately.
         files.pop('.server-mode',None)
@@ -65,11 +68,11 @@ def build_release(dist, output, previous=None):
         files['core/online_manager_cards_seed.json']=seed
         info=json.loads(files['installer/build_info.json'])
         versions={'x4.core':info['core_version'],'x4.api':info['api_version'],
-                  'x4.adapter':release,'x4.printer-data':release}
+                  'x4.adapter':kit_version,'x4.printer-data':kit_version}
         roots={k:v for k,v in m.ROOTS.items() if k != 'x4.updater'}
         for path,raw in files.items():
             parts=PurePosixPath(path).parts
-            if (parts[0] in ('installer','updater','uninstaller') and len(parts)==2 and parts[1]==parts[0]+'.json'
+            if (parts[0] in ('installer','updater','uninstaller','printer_detection') and len(parts)==2 and parts[1]==parts[0]+'.json'
                     or parts[:2]==('core','modules') and (len(parts),parts[-1]) in ((4,'module.json'),(5,'extension.json'))):
                 meta=json.loads(raw); uid=meta['id']
                 if uid in versions:raise ValueError('duplicate_component: '+uid)
@@ -103,6 +106,8 @@ def build_release(dist, output, previous=None):
             # Exact compatible signed-off release set. Dependencies form an acyclic graph.
             if uid!='x4.core' and uid!='x4.installer':
                 row['requires']['x4.core']=rows['x4.core']['version']
+            if uid=='x4.printer-detection':
+                row['requires']['x4.api']=rows['x4.api']['version']
             if uid.startswith('x4.extension.'):
                 parent=next(r for r in catalog if r['id'].startswith('x4.module.') and
                             r['root']==row['root'].rsplit('/',1)[0])
@@ -122,5 +127,6 @@ if __name__=='__main__':
     import argparse
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('dist',type=Path);p.add_argument('output',type=Path);p.add_argument('--previous',type=Path)
+    p.add_argument('--catalog-release')
     a=p.parse_args()
-    print(len(build_release(a.dist,a.output,m.parse(a.previous.read_bytes()) if a.previous else None)['components']))
+    print(len(build_release(a.dist,a.output,m.parse(a.previous.read_bytes()) if a.previous else None,a.catalog_release)['components']))

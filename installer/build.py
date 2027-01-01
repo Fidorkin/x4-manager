@@ -20,7 +20,7 @@ from installer.build_tools import printer_selection_assets
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.52.16-dev'
+VERSION = '0.53.0-dev'
 
 
 def unpack(raw):
@@ -105,7 +105,7 @@ def build(dest,previous=None,include_online_engine=True):
             for name in ('update_recovery','trash_card','user_backups','work_mode','interface_transfer'):
                 path=core/'modules/Settings'/name
                 if path.exists():shutil.rmtree(str(path))
-        for name in ('api','installer','uninstaller'):
+        for name in ('api','installer','uninstaller','printer_detection'):
             patterns=['__pycache__','build.py','package.py','layout_runtime.py','embedded_maintenance.py','build_tools']
             if name=='installer' and not include_online_engine:
                 # An explicit minimal build can omit the online engine.
@@ -200,7 +200,7 @@ def build(dest,previous=None,include_online_engine=True):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.28.16-dev',api_version='0.35.2-dev',
+        info.update(installer_version=VERSION, core_version='0.29.0-dev',api_version='0.36.0-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)

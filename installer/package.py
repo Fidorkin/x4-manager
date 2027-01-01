@@ -69,7 +69,7 @@ def package(dest,include_online_engine=True):
         from installer.build_tools.layout_runtime import write_service_manifest
         write_service_manifest(app)
         service_rows=[]
-        for kind in ('installer','uninstaller'):
+        for kind in ('installer','uninstaller','printer_detection'):
             metadata=p.read(app/kind/(kind+'.json'))
             service_rows.append(pack(app/kind,stage,metadata['id'],metadata['version']))
         rows=service_rows+rows

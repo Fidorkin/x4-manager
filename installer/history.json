@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.53.0-dev",
+    "notes": {
+      "ru": "Добавлен независимый компонент определения принтера и отдельная публикация таблицы.",
+      "en": "Independent printer detection component and table-only publication."
+    }
+  },
+  {
     "version": "0.52.16-dev",
     "date": "2027-01-01",
     "notes": {

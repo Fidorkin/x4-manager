@@ -93,6 +93,7 @@ class Inventory:
             pass
         for name in ('installer','updater','uninstaller'):
             self.record(safe_path(self.root,name+'/'+name+'.json'), 'x4.'+name)
+        self.record(safe_path(self.app,'printer_detection/printer_detection.json'), 'x4.printer-detection')
         modules=safe_path(self.app,'core/modules')
         if modules.is_dir():
             for folder in sorted(modules.iterdir()):

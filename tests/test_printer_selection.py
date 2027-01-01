@@ -1,5 +1,6 @@
 """Verify the model threshold and persisted selection through real local Manager HTTP."""
 import subprocess
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -16,6 +17,7 @@ class PrinterSelection(unittest.TestCase):
             with self.subTest(external=external), tempfile.TemporaryDirectory() as work:
                 app=Path(work)/'app'
                 build(app)
+                shutil.copyfile(Path(__file__).with_name("fixtures")/"printer_detection.json",app/"printer_detection/table.json")
                 if external: split(app)
                 script=r"""
 import json

@@ -1,11 +1,13 @@
 """Persist only the user's confirmed Manager selection and serve its HTTP API."""
 import json
 import fcntl
+import platform
 import portable as p
 from runtime_paths import APP
 from printer_profiles.catalog import profiles, valid
 from printer_profiles.criteria import checks
-from printer_profiles.detection import detect, observation, evidence_status, x4_model
+from printer_profiles.rule_table import read as read_rules
+from printer_profiles.detection import detect, observation, evidence_status
 
 def selection_file(app):
     data = p.storage(app, "data")
@@ -25,13 +27,22 @@ def state(app, entries=None):
         selected = p.read(path)
         if not valid(selected, entries):
             raise ValueError("Invalid saved printer selection")
-    observed = observation()
+    observed = dict(observation(), architecture=platform.machine())
     z = observed["z_max"]
     evidence = evidence_status(observed)
     candidate = detect(z, entries)
-    detected = candidate if (evidence == "supported" and candidate == {"manufacturer":"artillery","model":x4_model(observed)}) else None
+    try:
+        reports = checks(observed, read_rules(app / "printer_detection"))
+        table_status = "available"
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError):
+        reports = {}
+        table_status = "unavailable"
+    matches = [model for model, report in reports.items() if report["status"] == "match"]
+    detected = {"manufacturer":"artillery","model":matches[0]} if len(matches) == 1 else None
+    if table_status != "available":
+        evidence = "detection_table_unavailable"
     status = "unselected" if selected is None else "other" if selected["model"] == "other" else "unknown" if detected is None else "match" if selected == detected else "mismatch"
-    return dict(profiles=entries, selected=selected, detected=detected, candidate=candidate, z_max=z, status=status, evidence=evidence, observation=observed, checks=checks(observed))
+    return dict(profiles=entries, selected=selected, detected=detected, candidate=candidate, z_max=z, status=status, evidence=evidence, observation=observed, checks=reports, table_status=table_status)
 
 def handle(handler, lock, save=False):
     try:

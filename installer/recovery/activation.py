@@ -65,7 +65,7 @@ def verify_factory(candidate,catalog,guard):
         folder=strict_folder(candidate,name)
         if any(folder.iterdir()):raise ValueError('candidate_storage_not_empty')
     info=read_json(candidate/'installer/build_info.json')
-    if (info.get('installer_version')!=catalog['release'] or info.get('core_version')!=rows['x4.core']['version'] or
+    if (info.get('installer_version')!=rows['x4.installer']['version'] or info.get('core_version')!=rows['x4.core']['version'] or
             info.get('api_version')!=rows['x4.api']['version']):
         raise ValueError('candidate_version_mismatch')
     return info

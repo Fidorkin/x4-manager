@@ -1,0 +1,62 @@
+name: Publish printer detection table
+on:
+  workflow_dispatch:
+    inputs:
+      expected_version:
+        description: Current printer detection component version
+        required: true
+        type: string
+      table:
+        description: Validated printer detection table JSON
+        required: true
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: printer-detection-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate and prepare one component
+        env:
+          TABLE: ${{ inputs.table }}
+          EXPECTED_VERSION: ${{ inputs.expected_version }}
+        run: |
+          set -eu
+          printf '%s' "$TABLE" > /tmp/printer-detection.json
+          python -B -m installer.build_tools.publish_printer_detection /tmp/printer-detection.json "$EXPECTED_VERSION"
+          python -B -m unittest tests.test_printer_criteria tests.test_printer_detection_release
+          python -B installer/package.py /tmp/x4-table-dist
+          python -B -m installer.build_tools.release_builder /tmp/x4-table-dist /tmp/x4-table-release --previous releases/previous.json --catalog-release "$(python -c 'import json;print(json.load(open("releases/current_v2.json"))["release"])')"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from installer.verification.manifest import parse, artifact_name, digest
+          current=parse(Path('releases/current_v2.json').read_bytes())
+          prior=parse(Path('releases/previous.json').read_bytes())
+          rebuilt=parse(Path('/tmp/x4-table-release/current.json').read_bytes())
+          assert current['release'] == rebuilt['release']
+          assert {r['id']: (r['version'],r['files'],r['requires']) for r in current['components']} == {r['id']: (r['version'],r['files'],r['requires']) for r in rebuilt['components']}
+          assert [r for r in current['components'] if r['id']!='x4.printer-detection'] == [r for r in prior['components'] if r['id']!='x4.printer-detection']
+          for row in current['components']:
+              raw=(Path('releases/packages')/artifact_name(row['id'],row['version'],row['sha256'])).read_bytes()
+              assert len(raw)==row['size'] and digest(raw)==row['sha256']
+          PY
+      - name: Publish verified table on main
+        run: |
+          set -eu
+          git config user.name 'X4 Manager release'
+          git config user.email '122464107+Fidorkin@users.noreply.github.com'
+          git add printer_detection releases/current_v2.json releases/previous.json releases/history releases/packages
+          git diff --cached --check
+          git commit -m "Publish independent printer detection table"
+          git push origin HEAD:main

@@ -9,13 +9,13 @@ MAX_MANIFEST = 4 * 1024 * 1024
 MAX_PACKAGE = 32 * 1024 * 1024
 MAX_RELEASE = 128 * 1024 * 1024
 VERSION = re.compile(r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-(dev|test|rc)(?:[.-]([0-9]+))?)?')
-ID = re.compile(r'x4\.(?:core|api|adapter|printer-data|installer|updater|uninstaller|(?:module|extension)\.[a-z0-9][a-z0-9.-]{0,80})')
+ID = re.compile(r'x4\.(?:core|api|adapter|printer-data|printer-detection|installer|updater|uninstaller|(?:module|extension)\.[a-z0-9][a-z0-9.-]{0,80})')
 SHA = re.compile(r'[a-f0-9]{64}')
 REQUIRED = {'x4.core','x4.api','x4.adapter','x4.printer-data','x4.installer',
             'x4.uninstaller','x4.module.home','x4.module.settings'}
 RESERVED = {'data','logs','temp','trash','backups','__pycache__'}
 ROOTS = {'x4.core':'core','x4.api':'api','x4.adapter':'adapter','x4.printer-data':'printer_data',
-         'x4.installer':'installer','x4.updater':'updater','x4.uninstaller':'uninstaller'}
+         'x4.printer-detection':'printer_detection','x4.installer':'installer','x4.updater':'updater','x4.uninstaller':'uninstaller'}
 
 
 def version_key(value):
@@ -96,6 +96,8 @@ def validate(data):
         checksums=row['files']
         if not isinstance(checksums,dict) or not 1<=len(checksums)<=4096:
             raise ValueError('invalid_file_index')
+        if uid == 'x4.printer-detection' and set(checksums) != {'printer_detection.json','table.json','history.json'}:
+            raise ValueError('invalid_detection_package')
         for name,checksum in checksums.items():
             path=file_name(name)
             if not isinstance(checksum,str) or not SHA.fullmatch(checksum):
@@ -125,8 +127,13 @@ def validate(data):
         raise ValueError('incomplete_or_oversized_release')
     if (data['schema']==1) != ('x4.updater' in seen):
         raise ValueError('invalid_updater_layout')
-    if seen['x4.installer']['version'] != data['release']:
-        raise ValueError('installer_release_mismatch')
+    installer_version = seen['x4.installer']['version']
+    if installer_version != data['release']:
+        # A data-only publication has its own monotonically increasing catalog
+        # identity; the installer bytes and its component version stay intact.
+        if ('x4.printer-detection' not in seen or data['schema'] != SCHEMA
+                or version_key(installer_version) > version_key(data['release'])):
+            raise ValueError('installer_release_mismatch')
     done=set()
     def visit(uid, stack):
         if uid in done:return

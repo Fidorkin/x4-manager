@@ -1,0 +1,9 @@
+[
+  {
+    "version": "0.1.0-dev",
+    "notes": {
+      "ru": "Самостоятельная таблица обязательных и дополнительных признаков определения принтера.",
+      "en": "Independent table of required and additional printer identification criteria."
+    }
+  }
+]
