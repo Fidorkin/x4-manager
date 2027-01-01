@@ -35,6 +35,7 @@ jobs:
           printf '%s' "$TABLE" > /tmp/printer-detection.json
           python -B -m installer.build_tools.publish_printer_detection /tmp/printer-detection.json "$EXPECTED_VERSION"
           python -B -m unittest tests.test_printer_criteria tests.test_printer_detection_release
+          PYTHONPATH=tests python -B -m unittest test_selected_maintenance.Selected.test_printer_detection_only_download_and_activation
           python -B installer/package.py /tmp/x4-table-dist
           python -B -m installer.build_tools.release_builder /tmp/x4-table-dist /tmp/x4-table-release --previous releases/previous.json --catalog-release "$(python -c 'import json;print(json.load(open("releases/current_v2.json"))["release"])')"
           python - <<'PY'

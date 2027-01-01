@@ -88,7 +88,7 @@ class PreviousLayout(unittest.TestCase):
         candidate=root/'temp/candidate'
         tasks=assemble(self.catalog,Inventory(root),candidate,lambda:True,lambda:None,self.download)
         self.assertEqual({task['id'] for task in tasks if task['download']},
-                         {'x4.core','x4.api','x4.installer','x4.uninstaller',
+                         {'x4.core','x4.api','x4.installer','x4.uninstaller','x4.printer-detection',
                           'x4.extension.file-catalog','x4.extension.emmc','x4.extension.rdp',
                           'x4.module.settings','x4.extension.update-recovery',
                           'x4.extension.klipper','x4.extension.fluidd','x4.extension.trash',
@@ -105,6 +105,7 @@ class PreviousLayout(unittest.TestCase):
         self.assertFalse((root/'api/printer_selection.py').exists())
         self.assertTrue((backup/'api/printer_selection.py').exists())
         self.assertEqual(json.loads((root/'data/printer_selection.json').read_text())['model'],'x4-pro')
+        self.assertTrue((root/'app/printer_detection/table.json').is_file())
         self.assert_selection(root,'x4-pro')
 
     def assert_selection(self, root, model):
@@ -126,7 +127,7 @@ class PreviousLayout(unittest.TestCase):
         candidate=root/'temp/candidate'
         tasks=assemble(self.catalog,Inventory(root),candidate,lambda:True,lambda:None,self.download)
         self.assertEqual({task['id'] for task in tasks if task['download']},
-                         {'x4.core','x4.api','x4.installer','x4.uninstaller',
+                         {'x4.core','x4.api','x4.installer','x4.uninstaller','x4.printer-detection',
                           'x4.extension.file-catalog','x4.extension.emmc','x4.extension.rdp',
                           'x4.module.settings','x4.extension.update-recovery',
                           'x4.extension.klipper','x4.extension.fluidd','x4.extension.trash',
@@ -140,4 +141,5 @@ class PreviousLayout(unittest.TestCase):
         self.assertFalse((root/'api/routes.py').exists())
         self.assertTrue((backup/'api/routes.py').is_file())
         self.assertEqual(json.loads(selection.read_text())['model'],'x4-plus')
+        self.assertTrue((root/'app/printer_detection/table.json').is_file())
         self.assert_selection(root,'x4-plus')

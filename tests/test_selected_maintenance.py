@@ -61,6 +61,46 @@ class Selected(unittest.TestCase):
         self.assertEqual(service.calls,['stop','start'])
         self.assertFalse((root/JOURNAL).exists())
 
+    def test_printer_detection_only_download_and_activation(self):
+        import shutil
+        from installer.verification import manifest as m
+        from installer.verification.local_inventory import Inventory, file_hash
+        from installer.build_tools.publish_printer_detection import publish
+        from api.printer_profiles.rule_table import read, UID
+        root=self.setup_tree()
+        inv=Inventory(root)
+        original={uid:{name:file_hash(inv.path(row,name)) for name in row['files']}
+                  for uid,row in m.validate(self.catalog).items() if uid!=UID}
+        selected=root/'data/printer_selection.json'
+        selected.write_text('{"manufacturer":"artillery","model":"x4-pro"}')
+        publication=self.work/'publication'
+        publication.mkdir()
+        shutil.copytree(root/'app/printer_detection', publication/'printer_detection')
+        releases=publication/'releases';releases.mkdir()
+        (releases/'packages').mkdir();(releases/'history').mkdir()
+        (releases/'current_v2.json').write_text(json.dumps(self.catalog))
+        table=read(publication/'printer_detection')
+        arch=next(rule for rule in table['models']['x4-pro'] if rule['id']=='architecture')
+        arch['value']='arm64' if arch['value']!='arm64' else 'aarch64'
+        new_version=publish(publication,table,m.validate(self.catalog)[UID]['version'])
+        target=m.parse((releases/'current_v2.json').read_bytes())
+        order,aliases,previous=select(root,target,[UID])
+        self.assertEqual(order,[UID])
+        def download(row,dest,online,guard):
+            self.downloads.append(row['id'])
+            self.assertTrue(online());guard()
+            shutil.copyfile(releases/'packages'/m.artifact_name(row['id'],row['version'],row['sha256']),dest)
+        apply(root,target,order,aliases,previous,FakeService(root),lambda:True,lambda:None,download=download)
+        self.assertEqual(self.downloads,[UID])
+        self.assertEqual(read(root/'app/printer_detection'),table)
+        self.assertEqual(json.loads(selected.read_text())['model'],'x4-pro')
+        inv=Inventory(root)
+        self.assertEqual(original,{uid:{name:file_hash(inv.path(row,name)) for name in row['files']}
+                        for uid,row in m.validate(target).items() if uid!=UID})
+        after={row['id']:row for row in report(root,target,verify=True,online=True)}
+        self.assertEqual(after[UID]['installed'],new_version)
+        self.assertEqual(after[UID]['state'],'current')
+
     def test_selected_failure_rolls_back(self):
         root=self.setup_tree();api=root/'api/start_HTTP_server.py';api.write_text('broken')
         ids,aliases,previous=select(root,self.catalog,['x4.api'])
