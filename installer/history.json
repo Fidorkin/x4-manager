@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.52.13-dev",
+    "date": "2027-01-01",
+    "notes": {
+      "ru": "Повторное завершение переноса на порт 8888 при существующем Link; сохранение правильных ссылок и пользовательских файлов.",
+      "en": "Retry port 8888 migration with an existing Link directory; preserve valid links and user files."
+    }
+  },
+  {
     "version": "0.52.12-dev",
     "date": "2026-12-30",
     "notes": {

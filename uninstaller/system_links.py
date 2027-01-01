@@ -6,16 +6,21 @@ from pathlib import Path
 _DIRECTORY = os.O_DIRECTORY | os.O_NOFOLLOW
 
 
-def _change(parent, parts, target, create):
+def _change(parent, parts, target, create, prune=True):
     name = parts[0]
     if len(parts) == 1:
         if create:
             try:
                 os.symlink(str(target), name, dir_fd=parent)
             except FileExistsError:
-                if os.readlink(name, dir_fd=parent) != str(target):
-                    raise
-                return False
+                try:
+                    existing = os.readlink(name, dir_fd=parent)
+                except OSError:
+                    existing = None
+                if existing == str(target):
+                    return False
+                # A conflicting entry may belong to the user. Never replace it.
+                raise FileExistsError("Conflicting Manager link: " + str(target))
             return True
         else:
             try:
@@ -42,10 +47,10 @@ def _change(parent, parts, target, create):
     try:
         if created:
             os.fchmod(child, 0o755)
-        changed = _change(child, parts[1:], target, create)
+        changed = _change(child, parts[1:], target, create, prune)
     finally:
         os.close(child)
-    if not create:
+    if not create and prune:
         try:
             os.rmdir(name, dir_fd=parent)
         except OSError:
@@ -58,14 +63,17 @@ def create(workspace, targets):
     root = os.open(str(workspace), _DIRECTORY)
     try:
         created_targets = []
+        created = False
         try:
             os.mkdir('Link', 0o755, dir_fd=root)
+            created = True
         except FileExistsError:
             pass
         try:
             link_dir = os.open('Link', _DIRECTORY, dir_fd=root)
             try:
-                os.fchmod(link_dir, 0o755)
+                if created:
+                    os.fchmod(link_dir, 0o755)
             finally:
                 os.close(link_dir)
             for target in targets:
@@ -73,7 +81,7 @@ def create(workspace, targets):
                     created_targets.append(target)
         except BaseException:
             for target in reversed(created_targets):
-                _change(root, ('Link', *Path(target).parts[1:]), target, False)
+                _change(root, ('Link', *Path(target).parts[1:]), target, False, prune=False)
             raise
     finally:
         os.close(root)

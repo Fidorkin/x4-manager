@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.22.8-dev",
+    "date": "2027-01-01",
+    "notes": {
+      "ru": "Системные ссылки создаются повторно без ошибки, откат не удаляет ранее существовавшие ссылки.",
+      "en": "Idempotent system link creation; rollback preserves existing links."
+    }
+  },
+  {
     "version": "0.22.7-dev",
     "date": "2026-12-30",
     "notes": {

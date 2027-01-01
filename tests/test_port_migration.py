@@ -38,10 +38,11 @@ class PortMigration(unittest.TestCase):
         for mock in (patch.multiple(u,ROOT=root,SERVICE=service,SUDOERS=sudoers,HELPER=str(helper),RULE=receipt,LEDGER=ledger,
                                       LEGACY_SERVICE_HASH=old_hash,SERVICE_HASH=new_hash),
                      patch.object(u,'run',side_effect=self.command),patch.object(u,'idle'),
-                     patch.object(u.shutil,'which',return_value='ufw'),patch.object(u.system_links,'create'),
+                     patch.object(u.shutil,'which',return_value='ufw'),
                      patch.object(p,'SERVICE_TEXT',self.new_unit),patch.object(p,'service_ready',side_effect=self.health),
                      patch.object(m,'installed_version',return_value='0.52.11-dev')):
             mock.start();self.addCleanup(mock.stop)
+        u.system_links.create(u.ROOT, u.link_targets())
 
     def command(self,*args,**kwargs):
         self.commands.append(args)
@@ -98,6 +99,8 @@ class PortMigration(unittest.TestCase):
         self.assertIn('8888',rule)
         self.assertEqual(self.rules,[self.manual,['allow',*rule]])
         self.assertFalse(self.journal.exists())
+        for target in u.link_targets(include_firewall=u.RULE.is_file()):
+            self.assertEqual(os.readlink(u.ROOT/'Link'/Path(target).relative_to('/')),str(target))
         u.verify()
 
     def test_move_and_repeat(self):
@@ -151,6 +154,20 @@ class PortMigration(unittest.TestCase):
             with self.assertRaises(OSError):self.migrate()
         self.assertEqual(json.loads(self.journal.read_text())['phase'],'committed')
         self.recover();self.assert_new()
+
+    def test_committed_retry_after_link_failure(self):
+        target = u.ROOT/'Link'/u.SERVICE.relative_to('/')
+        target.unlink()
+        target.write_text('user file')
+        with self.assertRaises(FileExistsError):
+            self.migrate()
+        self.assertEqual(json.loads(self.journal.read_text())['phase'],'committed')
+        self.assertEqual(target.read_text(),'user file')
+        # Preserve the conflicting user file and retry the transaction.
+        target.rename(target.with_name(target.name+'.saved'))
+        self.migrate()
+        self.assert_new()
+        self.assertEqual(target.with_name(target.name+'.saved').read_text(),'user file')
 
     def test_manual_policy_never_removed(self):
         self.rules=[['allow','8088/tcp'],['allow','8888/tcp'],self.manual]
