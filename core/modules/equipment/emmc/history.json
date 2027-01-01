@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.3.1-dev",
+    "date": "2027-01-01",
+    "notes": {
+      "ru": "Убрана возможность запретить создание кэша APT; оставлено восстановление прежней настройки.",
+      "en": "Remove APT cache prevention; retain legacy setting restoration."
+    }
+  },
+  {
     "version": "0.3.0-dev",
     "date": "2027-01-01",
     "notes": {

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.52.15-dev",
+    "date": "2027-01-01",
+    "notes": {
+      "ru": "Обновление комплекта: только восстановление прежней настройки кэша APT.",
+      "en": "Release kit: restore-only legacy APT cache setting."
+    }
+  },
+  {
     "version": "0.52.14-dev",
     "date": "2027-01-01",
     "notes": {

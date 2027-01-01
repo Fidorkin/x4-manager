@@ -90,11 +90,12 @@ def check(app):
     if can_delete and not maintenance_available():
         status='maintenance_unavailable'
         can_delete=False
+    cache_policy=apt_cache_policy.status()
     return dict(status=status,revision=policy['revision'] if policy else None,
                 checked_at=datetime.now(timezone.utc).isoformat(),
                 catalog_published_at=policy.get('published_at') if policy else None,
-                files=rows,can_delete=can_delete,cache_policy=apt_cache_policy.status(),
-                can_change_cache_policy=bool(version and model and maintenance_available('emmc-cache-policy')))
+                files=rows,can_delete=can_delete,cache_policy=cache_policy,
+                can_change_cache_policy=bool(cache_policy['managed']=='managed' and version and model and maintenance_available('emmc-cache-policy')))
 
 
 def delete(app,body):
@@ -198,7 +199,7 @@ def health_report(report):
 
 
 def cache_prevention(app,body):
-    if (set(body)!={'confirm','enabled'} or body['confirm'] is not True or type(body['enabled']) is not bool):
+    if (set(body)!={'confirm','enabled'} or body['confirm'] is not True or body['enabled'] is not False):
         raise ValueError('explicit_confirmation_required')
     state=printer_selection.state(app)
     if debian_version() is None or state['status']!='match' or state['selected']['manufacturer']!='artillery':

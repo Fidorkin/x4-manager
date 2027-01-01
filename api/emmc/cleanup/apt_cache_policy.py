@@ -1,8 +1,7 @@
-"""Opt-in prevention of APT's two regenerable binary index files."""
+"""Inspect APT binary cache policy and restore only the legacy Manager setting."""
 import os
 from pathlib import Path
 import re
-import secrets
 import subprocess
 
 from emmc.cleanup.emmc_executor import apt_locks, directory, trusted, CleanupError
@@ -58,7 +57,7 @@ def status(root=Path('/'),owner=0,reader=config_dump):
 
 
 def change(enabled,idle,root=Path('/'),owner=0,reader=config_dump):
-    if type(enabled) is not bool:
+    if enabled is not False:
         raise CleanupError('invalid_cache_policy')
     idle()
     with apt_locks(root,owner),directory(root,PARTS,owner) as (fd,dev):
@@ -66,30 +65,7 @@ def change(enabled,idle,root=Path('/'),owner=0,reader=config_dump):
         if old=='conflict':
             raise CleanupError('cache_config_conflict')
         idle()
-        if enabled and old=='absent':
-            # Write a complete fsynced file, then publish without overwriting an
-            # existing entry. A power cut cannot expose an incomplete APT config.
-            temp='.x4-cache-'+secrets.token_hex(8)
-            entry=os.open(temp,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o644,dir_fd=fd)
-            published=False
-            try:
-                with os.fdopen(entry,'wb') as out:
-                    out.write(CONTENT);out.flush();os.fsync(out.fileno())
-                os.link(temp,NAME,src_dir_fd=fd,dst_dir_fd=fd,follow_symlinks=False)
-                published=True
-                os.unlink(temp,dir_fd=fd)
-                os.fsync(fd)
-                if effective(reader()) is not True:
-                    raise CleanupError('cache_config_not_effective')
-            except BaseException:
-                if published and owned(fd,dev,owner)=='managed':
-                    os.unlink(NAME,dir_fd=fd)
-                raise
-            finally:
-                try:os.unlink(temp,dir_fd=fd)
-                except FileNotFoundError:pass
-                os.fsync(fd)
-        elif not enabled and old=='managed':
+        if old=='managed':
             os.unlink(NAME,dir_fd=fd);os.fsync(fd)
     return status(root,owner,reader)
 

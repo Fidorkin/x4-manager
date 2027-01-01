@@ -14,13 +14,13 @@
       finally{selected.clear();opened=false;categoryEnabled=false;task?.finish();busy=false;render();}
     }
 
-    async function setCachePrevention(enabled){
-      if(busy||!checked?.can_change_cache_policy)return;
-      if(!await confirmAction(enabled?label("Отключить создание двух бинарных индексов APT? Это не отключит обновления списков пакетов и не удалит существующие файлы.","Disable creation of the two APT binary indexes? This will not disable package-list updates or delete existing files."):label("Удалить только настройку X4 Manager и вернуть стандартное поведение APT?","Remove only the X4 Manager setting and restore standard APT behavior?")))return;
+    async function restoreCacheSetting(){
+      if(busy||!checked?.can_change_cache_policy||checked.cache_policy?.managed!=="managed")return;
+      if(!await confirmAction(label("Удалить только настройку X4 Manager и вернуть стандартное поведение APT?","Remove only the X4 Manager setting and restore standard APT behavior?")))return;
       busy=true;stage="check";render();
       const task=typeof x4StartProgress==="function"?x4StartProgress():null;
       try{
-        await request("emmc-cache-policy",{confirm:true,enabled});
+        await request("emmc-cache-policy",{confirm:true,enabled:false});
         checked=await request("emmc-check");saveCheck(checked);selected.clear();opened=false;categoryEnabled=false;
       }catch{checked=null;warning(label("Изменение не подтверждено. Повторите проверку; возможно, APT занят или есть другая настройка.","Change not verified. Check again; APT may be busy or another setting may exist."));}
       finally{task?.finish();busy=false;render();}
@@ -39,7 +39,7 @@
             panel.append(el("p",label("Создание бинарного кэша APT: ","APT binary cache creation: ")+state,"emmc-result"));
             if(conflict)panel.append(el("p",label("Файл настройки занят другой конфигурацией. X4 Manager его не изменит.","Configuration file belongs to another configuration. X4 Manager will not change it."),"emmc-result"));
             else if(managed){
-              const button=btn(label("Вернуть настройку APT","Restore APT setting"),()=>setCachePrevention(false));
+              const button=btn(label("Вернуть настройку APT","Restore APT setting"),()=>restoreCacheSetting());
               button.disabled=busy||!checked.can_change_cache_policy||policy.managed==="unavailable";
               panel.append(button);
             }

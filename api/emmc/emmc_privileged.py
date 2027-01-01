@@ -150,6 +150,6 @@ def cache_prevention(idle):
         raise CleanupError('invalid_request')
     request=strict_json(raw)
     if (not isinstance(request,dict) or set(request)!={'confirm','enabled'}
-            or request['confirm'] is not True or type(request['enabled']) is not bool):
+            or request['confirm'] is not True or request['enabled'] is not False):
         raise CleanupError('invalid_request')
     print(json.dumps(change(request['enabled'],idle),ensure_ascii=False))

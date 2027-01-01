@@ -20,7 +20,7 @@ assert.ok(panel.items.some(x=>x.text.includes("ядра: Нет данных")))
 runInNewContext(read("cleanup/client.js"),context);
 context.checked={cache_policy:{managed:"absent",disabled:false},can_change_cache_policy:true,files:[]};
 panel.items=[];context.renderCleanup();
-assert.ok(panel.items.some(x=>x.name==="Не создавать кэш"&&!x.disabled));
+assert.ok(!panel.items.some(x=>x.name==="Не создавать кэш"||x.name==="Вернуть настройку APT"));
 context.checked={cache_policy:{managed:"managed",disabled:true},can_change_cache_policy:true,files:[]};
 panel.items=[];context.renderCleanup();
 assert.ok(panel.items.some(x=>x.name==="Вернуть настройку APT"));
@@ -32,4 +32,4 @@ runInNewContext(read("partition/client.js"),context);panel.items=[];context.rend
 assert.ok(panel.items.some(x=>x.text.includes("Системный резерв сохранён")));
 context.checked={plan_status:"missing_growpart"};panel.items=[];context.renderPartition();
 assert.ok(panel.items.some(x=>x.text.includes("cloud-guest-utils")));
-console.log("eMMC maintenance UI: actual counts, unavailable logs, reversible cache control, reserve and growpart explanation");
+console.log("eMMC maintenance UI: actual counts, unavailable logs, restore-only cache control, reserve and growpart explanation");

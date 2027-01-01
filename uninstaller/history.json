@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.23.1-dev",
+    "date": "2027-01-01",
+    "notes": {
+      "ru": "Защищённый помощник отклоняет запрет создания кэша APT; разрешено лишь восстановление собственной настройки.",
+      "en": "Privileged helper rejects APT cache prevention; only restoration of its own setting is allowed."
+    }
+  },
+  {
     "version": "0.23.0-dev",
     "date": "2027-01-01",
     "notes": {

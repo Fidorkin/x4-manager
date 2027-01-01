@@ -337,8 +337,8 @@
       "en": "User backup handling"
     },
     "apt_cache_policy.py": {
-      "ru": "Обратимое управление созданием двух бинарных индексов APT без изменения таймеров",
-      "en": "Reversible control of two APT binary indexes without changing timers"
+      "ru": "Проверка кэша APT и восстановление прежней настройки Manager",
+      "en": "Inspect APT cache policy and restore the legacy Manager setting"
     },
     "storage_health.py": {
       "ru": "Чтение счётчика ext4 и ошибок конкретного eMMC из доступного журнала ядра",
