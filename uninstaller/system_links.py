@@ -10,7 +10,13 @@ def _change(parent, parts, target, create):
     name = parts[0]
     if len(parts) == 1:
         if create:
-            os.symlink(str(target), name, dir_fd=parent)
+            try:
+                os.symlink(str(target), name, dir_fd=parent)
+            except FileExistsError:
+                if os.readlink(name, dir_fd=parent) != str(target):
+                    raise
+                return False
+            return True
         else:
             try:
                 if os.readlink(name, dir_fd=parent) == str(target):
@@ -36,7 +42,7 @@ def _change(parent, parts, target, create):
     try:
         if created:
             os.fchmod(child, 0o755)
-        _change(child, parts[1:], target, create)
+        changed = _change(child, parts[1:], target, create)
     finally:
         os.close(child)
     if not create:
@@ -45,11 +51,17 @@ def _change(parent, parts, target, create):
         except OSError:
             pass
 
+    return changed
+
 
 def create(workspace, targets):
     root = os.open(str(workspace), _DIRECTORY)
     try:
-        os.mkdir('Link', 0o755, dir_fd=root)
+        created_targets = []
+        try:
+            os.mkdir('Link', 0o755, dir_fd=root)
+        except FileExistsError:
+            pass
         try:
             link_dir = os.open('Link', _DIRECTORY, dir_fd=root)
             try:
@@ -57,9 +69,10 @@ def create(workspace, targets):
             finally:
                 os.close(link_dir)
             for target in targets:
-                _change(root, ('Link', *Path(target).parts[1:]), target, True)
+                if _change(root, ('Link', *Path(target).parts[1:]), target, True):
+                    created_targets.append(target)
         except BaseException:
-            for target in targets:
+            for target in reversed(created_targets):
                 _change(root, ('Link', *Path(target).parts[1:]), target, False)
             raise
     finally:
