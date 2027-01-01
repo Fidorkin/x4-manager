@@ -11,9 +11,11 @@ from emmc.cleanup.emmc_executor import validate_selection
 from emmc.policy.emmc_trust import TRUSTED_KEYS
 from printer_profiles import printer_selection
 from emmc import emmc_diagnostics, emmc_capacity
+from emmc.diagnostics import storage_health
+from emmc.cleanup import apt_cache_policy
 import portable as p
 
-ACTIONS = ('emmc-catalog-sync','emmc-check', 'emmc-delete', 'emmc-diagnose', 'emmc-expansion-check', 'emmc-expand')
+ACTIONS = ('emmc-catalog-sync','emmc-check', 'emmc-delete', 'emmc-diagnose', 'emmc-expansion-check', 'emmc-expand', 'emmc-cache-policy')
 HELPER = '/usr/local/sbin/x4-manager-maintenance'
 
 
@@ -34,7 +36,7 @@ def context(app):
 
 
 def maintenance_available(action='emmc-cleanup'):
-    if action not in ('emmc-cleanup','emmc-policy-check','emmc-expansion-check','emmc-expand'):
+    if action not in ('emmc-cleanup','emmc-policy-check','emmc-expansion-check','emmc-expand','emmc-health','emmc-cache-policy'):
         return False
     try:
         info=os.lstat(HELPER)
@@ -91,7 +93,8 @@ def check(app):
     return dict(status=status,revision=policy['revision'] if policy else None,
                 checked_at=datetime.now(timezone.utc).isoformat(),
                 catalog_published_at=policy.get('published_at') if policy else None,
-                files=rows,can_delete=can_delete)
+                files=rows,can_delete=can_delete,cache_policy=apt_cache_policy.status(),
+                can_change_cache_policy=bool(version and model and maintenance_available('emmc-cache-policy')))
 
 
 def delete(app,body):
@@ -173,6 +176,45 @@ def expand(app,body):
         raise RuntimeError('expansion_failed_recheck') from err
 
 
+def health_report(report):
+    result=storage_health.report(report)
+    if not maintenance_available('emmc-health'):
+        return result
+    try:
+        proc=subprocess.run(['/usr/bin/sudo','-n',HELPER,'emmc-health'],cwd='/',
+                            stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=12)
+        if proc.returncode or len(proc.stdout)>4096:
+            return result
+        data=json.loads(proc.stdout)
+        if (isinstance(data,dict) and all(data.get(k)==result.get(k) for k in ('device','partition'))
+                and all(data.get(k) is None or type(data.get(k)) is int and data[k]>=0
+                        for k in ('filesystem_errors','kernel_error_events'))):
+            for key in ('filesystem_errors','kernel_error_events'):
+                if data.get(key) is not None:
+                    result[key]=data[key]
+    except (OSError,ValueError,TypeError,subprocess.TimeoutExpired):
+        pass
+    return result
+
+
+def cache_prevention(app,body):
+    if (set(body)!={'confirm','enabled'} or body['confirm'] is not True or type(body['enabled']) is not bool):
+        raise ValueError('explicit_confirmation_required')
+    state=printer_selection.state(app)
+    if debian_version() is None or state['status']!='match' or state['selected']['manufacturer']!='artillery':
+        raise ValueError('printer_or_os_unknown')
+    if not maintenance_available('emmc-cache-policy'):
+        raise ValueError('maintenance_unavailable')
+    try:
+        proc=subprocess.run(['/usr/bin/sudo','-n',HELPER,'emmc-cache-policy'],cwd='/',
+                             input=json.dumps(body).encode(),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=30)
+        if proc.returncode or len(proc.stdout)>4096:
+            raise RuntimeError('cache_policy_failed_recheck')
+        return json.loads(proc.stdout)
+    except (OSError,ValueError,subprocess.TimeoutExpired) as err:
+        raise RuntimeError('cache_policy_failed_recheck') from err
+
+
 def handle(app,command,body):
     if not isinstance(body,dict):
         raise ValueError('invalid_request')
@@ -184,12 +226,15 @@ def handle(app,command,body):
         if body:
             raise ValueError('invalid_request')
         return check(app)
+    if command=='emmc-cache-policy':
+        return cache_prevention(app,body)
     if command=='emmc-diagnose':
         if body:
             raise ValueError('invalid_request')
         report=emmc_diagnostics.inspect()
         summary=emmc_capacity.summary(report.get("filesystem_bytes"),inspector=lambda:report)
         report["partition_table_verified"]=summary["unallocated_bytes"] is not None
+        report["health"]=health_report(report)
         return report
     if command=='emmc-expansion-check':
         if set(body)-{'mode'} or body.get('mode','recommended') not in ('recommended','maximum'):

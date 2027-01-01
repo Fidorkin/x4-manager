@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.3.0-dev",
+    "date": "2027-01-01",
+    "notes": {
+      "ru": "Реальная диагностика ext4 и доступного журнала ядра; настройка создания кэша APT; точные МиБ резерва и причина блокировки расширения без growpart.",
+      "en": "Actual ext4 and available kernel-log diagnostics; APT cache creation setting; exact MiB reserve and missing-growpart explanation."
+    }
+  },
+  {
     "version": "0.2.13-dev",
     "date": "2026-12-29",
     "notes": {

@@ -25,20 +25,20 @@
           const items=[[label("Физический объём","Physical capacity"),formatStorageBytes(checked.physical_bytes)],
             [label("Объём раздела","Partition size"),formatStorageBytes(checked.partition_bytes)],
             [label("Объём файловой системы","Filesystem capacity"),formatStorageBytes(checked.filesystem_bytes)],
-            [label("Свободная область после раздела","Adjacent raw space"),formatStorageBytes(checked.adjacent_bytes)]];
+            [label("Свободная область после раздела","Adjacent raw space"),formatUnallocatedBytes(checked.adjacent_bytes)]];
           items.push([label("Таблица разделов","Partition table"),checked.table_label||"—"],
-            [label("Оставляемый резерв","Reserved space"),formatStorageBytes(checked.reserve_bytes)],
-            [label("Планируемое увеличение","Planned growth"),formatStorageBytes(checked.planned_growth_bytes)],
+            [label("Оставляемый резерв","Reserved space"),formatUnallocatedBytes(checked.reserve_bytes)],
+            [label("Планируемое увеличение","Planned growth"),formatUnallocatedBytes(checked.planned_growth_bytes)],
             [label("Утилита разметки","Partition tool"),checked.partition_tool||"—"],
             [label("Утилита файловой системы","Filesystem tool"),checked.filesystem_tool||"—"]);
           items.forEach(([name,value])=>panel.append(el("p",name+": "+value,"emmc-result")));
           if(status&&!["verified_plan","nothing_to_expand"].includes(checked.plan_status))panel.append(el("p",status,"emmc-result"));
           const planStatus={
             verified_plan:checked.can_expand?label("Расширение доступно после подтверждения резервной копии.","Expansion is available after confirming a backup."):label("План проверен. Разрешение на выполнение отсутствует.","Plan verified. Execution permission unavailable."),
-            nothing_to_expand:label("Расширение не требуется.","No expansion needed."),
+            nothing_to_expand:checked.mode==="recommended"&&checked.reserve_bytes>0?label("Раздел уже занимает рекомендуемый объём. Системный резерв сохранён.","The partition already uses the recommended size. The system reserve is retained."):label("Расширение не требуется.","No expansion needed."),
             maintenance_unavailable:label("Разрешение на проверку таблицы разделов не настроено.","Partition-table inspection permission is not configured."),
             printer_or_os_unknown:label("Подтвердите модель принтера и поддерживаемый Debian.","Confirm the printer model and supported Debian."),
-            missing_growpart:label("Не найден проверенный способ расширения раздела.","No verified partition growth method found."),
+            missing_growpart:label("Для безопасного расширения установите пакет cloud-guest-utils (growpart). Запись через sfdisk на смонтированном корневом разделе не разрешена.","Install cloud-guest-utils (growpart) for safe expansion. Direct sfdisk writes to the mounted root partition are not allowed."),
             reserve_unknown:label("Правило резерва не подтверждено.","Reserve policy not verified."),
             method_requires_validation:label("Утилиты найдены. Способ изменения раздела требует проверки на принтере.","Tools found. Partition growth method requires device validation."),
             missing_resize2fs:label("Утилита resize2fs отсутствует.","resize2fs is not installed."),

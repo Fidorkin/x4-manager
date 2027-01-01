@@ -319,6 +319,9 @@ def cleanup_locked(mask):
             info=receipt.lstat()
             if not stat.S_ISREG(info.st_mode) or info.st_uid!=0 or info.st_nlink!=1 or info.st_mode&0o077:
                 raise ValueError("Unexpected eMMC revision receipt")
+    if mask & 1 and EMMC_SOURCES is not None:
+        load_embedded_maintenance()
+        sys.modules['apt_cache_policy'].restore_owned(idle)
     if mask & 2:
         if not mask & 1:
             runtime_cleanup("downloads")
@@ -363,6 +366,13 @@ def cleanup_locked(mask):
             ROOT.rmdir()
 
 
+def load_embedded_maintenance():
+    for name,source in EMMC_SOURCES:
+        module=types.ModuleType(name)
+        sys.modules[name]=module
+        exec(compile(source,name+'.py','exec'),module.__dict__)
+
+
 def device_maintenance(action):
     # Only the built, root-owned helper may execute this action. Never import
     # an implementation or trusted key from the mks-writable runtime.
@@ -376,10 +386,7 @@ def device_maintenance(action):
         fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
         if (ROOT/'.x4-switch.json').exists() or (ROOT/'.x4-switch.json').is_symlink():
             raise RuntimeError('Finish the pending application switch first')
-        for name,source in EMMC_SOURCES:
-            module=types.ModuleType(name)
-            sys.modules[name]=module
-            exec(compile(source,name+'.py','exec'),module.__dict__)
+        load_embedded_maintenance()
         # The HTTP API is not the final trust boundary: recheck the same
         # hardware evidence inside the root-owned helper.
         if action.startswith('rdp-'):
@@ -400,6 +407,10 @@ def device_maintenance(action):
             print(json.dumps(sys.modules['emmc_capacity'].verified_tail(),ensure_ascii=False))
         elif action=='emmc-expansion-check':
             sys.modules['emmc_privileged'].expansion_check(idle)
+        elif action=='emmc-health':
+            sys.modules['emmc_privileged'].storage_diagnose()
+        elif action=='emmc-cache-policy':
+            sys.modules['emmc_privileged'].cache_prevention(idle)
         elif action=='emmc-expand':
             sys.modules['emmc_privileged'].expansion_apply(idle)
         else:
@@ -425,7 +436,7 @@ def main():
                 "--on-active=4s", HELPER, "apply", sys.argv[2])
         else:
             cleanup(int(sys.argv[2]))
-    elif action in ("emmc-cleanup","emmc-policy-check","emmc-expansion-check","emmc-expand","emmc-capacity","rdp-log-fix","rdp-install","rdp-remove","rdp-repositories") and len(sys.argv) == 2:
+    elif action in ("emmc-cleanup","emmc-policy-check","emmc-expansion-check","emmc-expand","emmc-capacity","emmc-health","emmc-cache-policy","rdp-log-fix","rdp-install","rdp-remove","rdp-repositories") and len(sys.argv) == 2:
         device_maintenance(action)
     else:
         raise SystemExit(2)

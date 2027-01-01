@@ -59,6 +59,7 @@ assert b'emmc-delete' in js and b'data-emmc-tab="clean"' in html
         subprocess.check_call([sys.executable,'-c',code],cwd=str(self.app/'core'))
         subprocess.check_call(['node','--check',str(self.app/'rendered.js')])
         subprocess.check_call(['node',str(Path(__file__).with_name('emmc_capacity_ui.mjs')),str(self.app/'rendered.js')])
+        subprocess.check_call(['node',str(Path(__file__).with_name('emmc_maintenance_ui.mjs'))])
 
     def test_favorites(self):
         target=self.mods/'Печать'
@@ -94,7 +95,7 @@ assert b'emmc-delete' in js and b'data-emmc-tab="clean"' in html
                 self.assertEqual(item['history'][0]['date'],'2026-12-29')
                 self.assertEqual(item['history'][-1]['dateKind'],'migration')
             elif code in ('equipment-emmc','system-diagnostics','system-rdp','development-diagnostic-export'):
-                self.assertEqual(item['history'][0]['date'],'2026-12-29' if code=='equipment-emmc' else '2026-12-27' if code in ('system-rdp','settings-file-catalog') else '2026-12-20')
+                self.assertEqual(item['history'][0]['date'],'2027-01-01' if code=='equipment-emmc' else '2026-12-27' if code in ('system-rdp','settings-file-catalog') else '2026-12-20')
                 self.assertNotEqual(item['history'][0].get('dateKind'),'migration')
                 self.assertEqual(item['history'][-1]['date'],'2026-12-14')
             elif code in ('system-klipper','system-fluidd'):

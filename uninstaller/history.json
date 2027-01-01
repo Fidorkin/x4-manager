@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.23.0-dev",
+    "date": "2027-01-01",
+    "notes": {
+      "ru": "Проверка ошибок eMMC, обратимая настройка кэша APT; удаление только собственной конфигурации при удалении Manager.",
+      "en": "eMMC error diagnostics, reversible APT cache configuration; remove only the owned configuration during uninstall."
+    }
+  },
+  {
     "version": "0.22.8-dev",
     "date": "2027-01-01",
     "notes": {

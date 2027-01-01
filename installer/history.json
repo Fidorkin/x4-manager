@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.52.14-dev",
+    "date": "2027-01-01",
+    "notes": {
+      "ru": "Установка разрешений защищённой диагностики eMMC и управления бинарным кэшем APT.",
+      "en": "Install protected eMMC diagnostics and APT binary cache management permissions."
+    }
+  },
+  {
     "version": "0.52.13-dev",
     "date": "2027-01-01",
     "notes": {

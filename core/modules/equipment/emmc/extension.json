@@ -1,7 +1,7 @@
 {
   "id": "x4.extension.emmc",
   "fields": [],
-  "version": "0.2.13-dev",
+  "version": "0.3.0-dev",
   "core": "0.1.2-dev",
   "schema": 1
 }

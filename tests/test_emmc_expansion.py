@@ -70,7 +70,7 @@ class Expansion(unittest.TestCase):
         self.assertEqual(recommended['plan_status'],'nothing_to_expand')
         self.assertEqual(recommended['reserve_bytes'],160*1024**2)
         maximum=e.plan(self.diagnostic,runner,lambda *a:None,lambda n:None,mode='maximum')
-        self.assertEqual(maximum['plan_status'],'method_requires_validation')
+        self.assertEqual(maximum['plan_status'],'missing_growpart')
         self.assertEqual(maximum['planned_growth_bytes'],160*1024**2)
         self.assertFalse(maximum['can_expand'])
         self.assertEqual(maximum['partition_tool'],'sfdisk')

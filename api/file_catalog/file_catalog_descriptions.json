@@ -336,6 +336,14 @@
       "ru": "Работа с пользовательскими резервными копиями",
       "en": "User backup handling"
     },
+    "apt_cache_policy.py": {
+      "ru": "Обратимое управление созданием двух бинарных индексов APT без изменения таймеров",
+      "en": "Reversible control of two APT binary indexes without changing timers"
+    },
+    "storage_health.py": {
+      "ru": "Чтение счётчика ext4 и ошибок конкретного eMMC из доступного журнала ядра",
+      "en": "Read the ext4 error counter and device-specific eMMC errors from the available kernel log"
+    },
     "emmc_actions.py": {
       "ru": "Локальные операции обслуживания eMMC",
       "en": "Local eMMC maintenance operations"

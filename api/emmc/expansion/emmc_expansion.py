@@ -233,7 +233,7 @@ def plan(diagnostic=None,runner=run_readonly,check_device=device_node,find_tool=
                 if str(err)=='missing_growpart':
                     # sfdisk already verified the full table. This is a geometric
                     # proposal only, not authorization to modify a mounted root.
-                    raise PlanError('method_requires_validation')
+                    raise PlanError('missing_growpart')
                 if str(err)!='growpart_no_space':
                     raise
         if target*SECTOR-actual_fs<MIN_GROW_BYTES:

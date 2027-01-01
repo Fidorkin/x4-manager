@@ -142,7 +142,7 @@ class Upgrade(unittest.TestCase):
                                 run=lambda *a,**k:None),patch.multiple(provision,HELPER_TEXT='new',EMMC_PERMISSION=False):
                 helper.write_text('old')
                 u.SERVICE.write_text('unit')
-                u.SUDOERS.write_bytes(provision.sudo_policy(u,False,False,capacity=False))
+                u.SUDOERS.write_bytes(provision.sudo_policy(u,False,False,capacity=False,emmc_tools=False))
                 with patch.object(u,'SERVICE_HASH',u.digest(u.SERVICE)):
                     u.record()
                     provision.upgrade_helper(u,owner=os.geteuid())

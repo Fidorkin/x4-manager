@@ -130,3 +130,26 @@ def policy_check():
     policy=verify(raw,TRUSTED_KEYS)
     with revision_guard(policy,raw.decode('utf-8')):
         print(json.dumps({'revision':policy['revision']}))
+
+
+def storage_diagnose():
+    from emmc.diagnostics.storage_health import report
+    if os.geteuid()!=0 or debian_version() is None:
+        raise CleanupError('unsupported_os')
+    model()
+    print(json.dumps(report(),ensure_ascii=False))
+
+
+def cache_prevention(idle):
+    from emmc.cleanup.apt_cache_policy import change
+    if os.geteuid()!=0 or debian_version() is None:
+        raise CleanupError('unsupported_os')
+    model()
+    raw=sys.stdin.buffer.read(257)
+    if len(raw)>256:
+        raise CleanupError('invalid_request')
+    request=strict_json(raw)
+    if (not isinstance(request,dict) or set(request)!={'confirm','enabled'}
+            or request['confirm'] is not True or type(request['enabled']) is not bool):
+        raise CleanupError('invalid_request')
+    print(json.dumps(change(request['enabled'],idle),ensure_ascii=False))
