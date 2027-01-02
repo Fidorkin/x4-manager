@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.0",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Добавлена общая карточка «Файлы klipper_config» независимо от выбора модели.",
+      "en": "Added common klipper_config files card independent of selected model."
+    }
+  },
+  {
     "version": "0.1.0",
     "date": "2027-01-02",
     "notes": {

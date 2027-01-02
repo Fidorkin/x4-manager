@@ -24,7 +24,7 @@ class DevTree(unittest.TestCase):
         self.assertEqual((self.app / 'api/rdp/rdp_diagnostics.py').read_bytes(), source.read_bytes())
 
     def test_move(self):
-        self.assertEqual(len(r.scan(self.app)[1]),19)
+        self.assertEqual(len(r.scan(self.app)[1]),20)
         dest = self.mods / 'Мои карточки'
         dest.mkdir()
         original = r.scan(self.app)
@@ -37,7 +37,7 @@ class DevTree(unittest.TestCase):
         self.assertEqual(items['system-klipper']['module'],r.alias(uid))
         self.assertEqual((paths['x4.extension.klipper'] / 'data/preferences').read_text(),'kept')
         code = """import runtime_paths; from card_management import manager_cards as m
-assert len(m.sync()['items'])==19
+assert len(m.sync()['items'])==20
 for name in ['index.html','app.js']:
  data=m.web_asset(m.ROOT/'web'/name)
  (m.ROOT.parent/name).write_bytes(data)"""
@@ -146,7 +146,7 @@ assert b'emmc-delete' in js and b'data-emmc-tab="clean"' in html
                 target.write_text('broken test content')
                 problems=[]
                 _,active,_,_=r.snapshot(self.app,{},problems=problems,initialize=False)
-                self.assertEqual(len(active),18)
+                self.assertEqual(len(active),19)
                 self.assertEqual(problems,[dict(path='core/modules/system/klipper/'+file,reason=reason)])
                 self.assertEqual(target.read_text(),'broken test content')
                 target.write_bytes(old)
@@ -162,7 +162,7 @@ assert b'emmc-delete' in js and b'data-emmc-tab="clean"' in html
         r.write(copy/'extension.json',meta)
         problems=[]
         _,items,paths,_=r.scan(self.app,problems=problems)
-        self.assertEqual(len(items),19)
+        self.assertEqual(len(items),20)
         self.assertEqual(paths['x4.extension.klipper'],self.src)
         self.assertEqual(problems[0]['path'],'core/modules/equipment/BadCopy/extension.json')
 
@@ -183,7 +183,7 @@ assert b'emmc-delete' in js and b'data-emmc-tab="clean"' in html
         (self.mods/'system/Broken').mkdir()
         (self.mods/'link').symlink_to(self.src)
         _,items,_,issues = r.scan(self.app)
-        self.assertEqual(len(items),19)
+        self.assertEqual(len(items),20)
         self.assertEqual(len(issues),2)
         self.assertTrue(any('equipment/Copy' in x and 'system/klipper' in x for x in issues))
         r.write(self.src/'languages/de.json',{'custom':'Hallo'})
@@ -203,7 +203,7 @@ assert b'emmc-delete' in js and b'data-emmc-tab="clean"' in html
         data = r.read(p/'languages/en.json')
         data['title'] = {}
         r.write(p/'languages/en.json',data)
-        self.assertEqual(len(r.scan(self.app)[1]),18)
+        self.assertEqual(len(r.scan(self.app)[1]),19)
 
     def test_partial_nested_translation(self):
         core=self.app/'core'

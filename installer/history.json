@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.56.0-dev",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Новая общая карточка файлов klipper_config в модуле «Макросы».",
+      "en": "New common klipper_config files card in Macros."
+    }
+  },
+  {
     "version": "0.55.2-dev",
     "date": "2027-01-02",
     "notes": {

@@ -34,6 +34,15 @@ assert model.detect(300,profiles)['model']=='x4-pro'
 assert model.detect(300.01,profiles)['model']=='x4-plus'
 for invalid in (None,False,0,-1,'400',float('nan'),float('inf')):
     assert model.detect(invalid,profiles) is None
+from card_management import manager_cards
+from pathlib import Path
+web=Path(runtime_paths.APP)/'core/web'
+markup=manager_cards.web_asset(web/'index.html').decode()
+assert markup.count('data-order-id="macros-klipper-config"')==1
+card=markup.split('data-order-id="macros-klipper-config"',1)[1].split('</article>',1)[0]
+assert 'data-macros-model' not in card and 'Файлы klipper_config' in card
+assert 'klipper_config files' in manager_cards.web_asset(web/'app.js').decode()
+assert manager_cards.installed_state(runtime_paths.APP/'manager-cards.json')['items']['macros-klipper-config']['local_only'] is True
 http=api_server.ThreadingHTTPServer(('127.0.0.1',0),api_server.ManagerAPIHandler)
 Thread(target=http.serve_forever,daemon=True).start()
 def call(method='GET',body=None,origin=None):

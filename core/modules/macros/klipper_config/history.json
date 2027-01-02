@@ -1,0 +1,10 @@
+[
+  {
+    "version": "0.1.0",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Добавлена общая карточка файлов klipper_config. Работа с файлами будет согласована отдельно.",
+      "en": "Added common klipper_config files card. File operations will be agreed separately."
+    }
+  }
+]

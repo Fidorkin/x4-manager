@@ -942,6 +942,10 @@
       "ru": "Модуль Макросы",
       "en": "Macros module"
     },
+    "app/core/modules/macros/klipper_config": {
+      "ru": "Общая карточка файлов klipper_config",
+      "en": "Common klipper_config files card"
+    },
     "app/core/modules/macros/x4_pro": {
       "ru": "Карточка заводского X4 Pro",
       "en": "Stock X4 Pro card"

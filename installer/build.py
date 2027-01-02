@@ -20,7 +20,7 @@ from installer.build_tools import printer_selection_assets
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.55.2-dev'
+VERSION = '0.56.0-dev'
 
 
 def unpack(raw):
@@ -200,7 +200,7 @@ def build(dest,previous=None,include_online_engine=True):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.31.2-dev',api_version='0.38.0-dev',
+        info.update(installer_version=VERSION, core_version='0.32.0-dev',api_version='0.39.0-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
@@ -436,6 +436,7 @@ def installed_state(path):
             previous_hashes['equipment-emmc'][name]=None
         for model in ('x4-pro','x4-plus','m1-pro'):
             previous_hashes['macros-'+model]={'card.html':None}
+        previous_hashes['macros-klipper-config']={'card.html':None,'init.js':None}
         previous_hashes['settings-file-catalog']={'card.html':None,'init.js':None,'css/file_catalog.css':None}
         if include_online_engine:
             previous_hashes['settings-update-recovery']={'card.html':None,'init.js':None,'css/update_recovery.css':None}

@@ -14,5 +14,6 @@
   "x4.extension.file-catalog": "settings-file-catalog",
   "x4.extension.macros-x4-pro": "macros-x4-pro",
   "x4.extension.macros-x4-plus": "macros-x4-plus",
-  "x4.extension.macros-m1-pro": "macros-m1-pro"
+  "x4.extension.macros-m1-pro": "macros-m1-pro",
+  "x4.extension.macros-klipper-config": "macros-klipper-config"
 }

@@ -59,18 +59,18 @@ st,uploaded=call('POST',route,'user-backup-upload',data=archive,extra={'X-X4-Con
 assert st==200 and json.loads(uploaded)['name']!=name,(st,uploaded)
 assert call('POST',route,'user-backup-plan',data=uploaded)[0]==200
 st,data=call('POST','/api/components','list')
-assert st==200 and len(json.loads(data)['rows'])==19,(st,len(data))
+assert st==200 and len(json.loads(data)['rows'])==20,(st,len(data))
 target=json.dumps({'path':'core/modules/system/klipper','confirm':True})
 st,blob=call('POST','/api/components','export',data=target)
 assert st==200 and blob[:2]==b'PK'
 with patch.object(controls.c,'idle'):
     assert call('POST','/api/components','install',data=blob,extra={'X-X4-Module':b'core/modules/system'.hex()})[0]==200
-    assert len(m.sync()['items'])==20
+    assert len(m.sync()['items'])==21
     assert call('POST','/api/components','trash',data=target)[0]==200
-    assert len(m.sync()['items'])==19
+    assert len(m.sync()['items'])==20
     token=next((m.STATE.parent/'trash').iterdir()).name
     assert call('POST','/api/components','restore',data=json.dumps({'path':token,'confirm':True}))[0]==200
-    assert len(m.sync()['items'])==20
+    assert len(m.sync()['items'])==21
     def op(command,**fields):
         return call('POST','/api/components',command,data=json.dumps(dict(fields,confirm=True)))[0]
     assert op('create-module',path='Tools')==200
