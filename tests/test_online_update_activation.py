@@ -108,7 +108,7 @@ class Activation(unittest.TestCase):
         actual=Inventory(root)
         self.assertNotIn(old_id,actual.paths)
         self.assertEqual(actual.paths[new_id],target)
-        self.assertEqual(actual.versions[new_id],'0.1.1')
+        self.assertEqual(actual.versions[new_id],self.rows[new_id]['version'])
         self.assertEqual(json.loads((target/'data/personal.json').read_text()),{'keep':True})
         self.assertEqual(json.loads(labels.read_bytes())['personal'],'мой текст')
         self.assertEqual(json.loads((backup/'app/core/modules/macros/My_config/extension.json').read_text())['id'],old_id)
