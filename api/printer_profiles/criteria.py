@@ -30,11 +30,11 @@ def checks(observed, table=None):
     trusted_model = x4_model(observed)
     for model in MODELS:
         rows = [comparison(rule, observed.get('klipper_state' if rule['id'] == 'klipper' else rule['id']))
-                for rule in table['models'][model] if rule['mode'] != 'ignore']
+                for rule in table['models'].get(model, []) if rule['mode'] != 'ignore']
         required = [row['status'] for row in rows if row['mode'] == 'required']
         # The table may withhold identification, but cannot override the
         # independently verified X4 hardware boundary used for system actions.
-        overall = ('unknown' if not rows or trusted_model is None or 'unknown' in required else
+        overall = ('unknown' if model == 'm1-pro' or not rows or trusted_model is None or 'unknown' in required else
                    'mismatch' if trusted_model != model or 'mismatch' in required else
                    'match' if required or any(row['status'] == 'match' for row in rows) else 'unknown')
         result[model] = dict(rows=rows, status=overall)

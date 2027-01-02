@@ -933,6 +933,26 @@
     "data/installer/terminal_language.json": {
       "ru": "Выбранный язык терминала",
       "en": "Selected terminal language"
+    },
+    "api/printer_profiles/profiles/Artillery/models/m1_pro.json": {
+      "ru": "Профиль M1 Pro без проверенных признаков",
+      "en": "M1 Pro profile without validated evidence"
+    },
+    "app/core/modules/macros": {
+      "ru": "Модуль Макросы",
+      "en": "Macros module"
+    },
+    "app/core/modules/macros/x4_pro": {
+      "ru": "Карточка заводского X4 Pro",
+      "en": "Stock X4 Pro card"
+    },
+    "app/core/modules/macros/x4_plus": {
+      "ru": "Карточка X4 Plus",
+      "en": "X4 Plus card"
+    },
+    "app/core/modules/macros/m1_pro": {
+      "ru": "Карточка M1 Pro",
+      "en": "M1 Pro card"
     }
   },
   "types": {

@@ -54,7 +54,7 @@ class Clean(unittest.TestCase):
         with patch.object(provision,'service_ready'):
             self.invoke()
         u.verify()
-        self.assertEqual(len(p.scan(self.root/'app')[1]),16)
+        self.assertEqual(len(p.scan(self.root/'app')[1]),19)
         self.assertEqual(p.read(self.root/'uninstaller/.uninstall-client')['address'],'192.168.1.2')
         self.assertTrue(p.server_online(self.root/'app'))
         self.assertFalse((self.root/'installer/.server-mode').exists())

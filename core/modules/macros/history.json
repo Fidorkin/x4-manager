@@ -1,0 +1,10 @@
+[
+  {
+    "version": "0.1.0",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Карточки выбранной модели принтера; управление макросами пока не подключено.",
+      "en": "Cards for the selected printer; macro management is not implemented yet."
+    }
+  }
+]

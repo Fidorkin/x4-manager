@@ -48,5 +48,7 @@
   "cpu": "CPU and cores",
   "ram": "RAM",
   "emmc_model": "eMMC model and capacity",
-  "no_criteria": "No enabled criteria"
+  "no_criteria": "No enabled criteria",
+  "warning_title": "Printer not verified",
+  "warning_unknown": "The selected model has not been verified."
 }

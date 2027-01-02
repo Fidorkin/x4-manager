@@ -20,7 +20,7 @@ from installer.build_tools import printer_selection_assets
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.54.0-dev'
+VERSION = '0.55.0-dev'
 
 
 def unpack(raw):
@@ -200,7 +200,7 @@ def build(dest,previous=None,include_online_engine=True):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.30.0-dev',api_version='0.37.0-dev',
+        info.update(installer_version=VERSION, core_version='0.31.0-dev',api_version='0.38.0-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
@@ -235,6 +235,8 @@ def build(dest,previous=None,include_online_engine=True):
         page_source, count = re.subn(r'(<div class="card-grid" id="standard-settings">\s*<article class="card card-wide")>', r'\1 data-order-id="settings-layout" data-layout-only>', page_source, count=1)
         if count != 1:
             raise ValueError("Missing Settings layout card anchor")
+        home_grid = page_source.index('<div class="card-grid">', page_source.index('data-view="home"'))
+        page_source = page_source[:home_grid]+(ROOT/'core/printer_selection/warning.html').read_text()+page_source[home_grid:]
         page.write_text(page_source)
         shell = core / 'web/app.js'
         js = re.sub('var translations = .*;', 'var translations = /*core-labels*/;',shell.read_text(),count=1)
@@ -429,6 +431,8 @@ def installed_state(path):
         previous_hashes['equipment-emmc']={k:v for k,v in previous_hashes['equipment-emmc'].items() if k!='style.css'}
         for name in ('partition/client.js','cleanup/client.js','diagnostics/client.js','css/emmc.css'):
             previous_hashes['equipment-emmc'][name]=None
+        for model in ('x4-pro','x4-plus','m1-pro'):
+            previous_hashes['macros-'+model]={'card.html':None}
         previous_hashes['settings-file-catalog']={'card.html':None,'init.js':None,'css/file_catalog.css':None}
         if include_online_engine:
             previous_hashes['settings-update-recovery']={'card.html':None,'init.js':None,'css/update_recovery.css':None}

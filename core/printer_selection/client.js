@@ -70,6 +70,7 @@
     maker.disabled=model.disabled=pending||!state||failed;
     retry.disabled=pending;confirm.disabled=maker.disabled||!model.value;
     paintChecks();
+    if(typeof x4PaintSelectedMacros==="function")x4PaintSelectedMacros(state,failed,selected,tr,()=>title.click());
     const diagnostic=document.getElementById("report-model");
     const value=!failed&&state?.status==="match"?state.selected.model:"";
     if(diagnostic&&diagnostic.value!==value){diagnostic.value=value;document.getElementById("run-report")?.click();}
@@ -94,7 +95,7 @@
       if(!Array.isArray(next.profiles)||!["unselected","match","mismatch","unknown","other"].includes(next.status))throw Error("invalid");
       state=next;failed=false;
       if(save){if(dialog.open)dialog.close();}
-      else if(offerPending&&state.status!=="match"){open(state.detected||state.selected);}
+      else if(offerPending&&state.status!=="match"){open(state.selected||state.detected);}
       else if(dialog.open)fill(maker.value?{manufacturer:maker.value,model:model.value}:state.selected||state.detected);
     }catch{failed=true;if(offerPending&&!dialog.open)open(state?.selected);}
     finally{offerPending=false;task?.finish();pending=false;paint();}

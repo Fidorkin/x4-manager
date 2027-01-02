@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.3.0-dev",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Добавлена модель M1 Pro без неподтверждённых признаков.",
+      "en": "Added M1 Pro with no unverified criteria."
+    }
+  },
+  {
     "version": "0.2.0-dev",
     "date": "2027-01-02",
     "notes": {

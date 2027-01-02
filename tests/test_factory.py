@@ -36,19 +36,19 @@ class Factory(unittest.TestCase):
 
     def test_fill_core(self):
         self.assertEqual(len(p.scan(self.app)[1]),5)
-        for key in ('system','equipment','development'):
+        for key in ('system','equipment','development','macros'):
             self.install('module.'+key)
         for key in p.read(p.release_file(self.app,'factory.json')).values():
             if key['kind']=='extension':
-                self.install(key['id'][3:],'core/modules/equipment')
+                self.install(key['id'][3:],'core/modules/macros' if key['id'].startswith('x4.extension.macros-') else 'core/modules/equipment')
         modules,items,_,issues=p.scan(self.app)
-        self.assertEqual(len(modules),5)
-        self.assertEqual(len(items),16)
+        self.assertEqual(len(modules),6)
+        self.assertEqual(len(items),19)
         self.assertFalse(issues)
         self.assertEqual(items['system-klipper']['module'],'equipment')
         subprocess.check_call([sys.executable,'-B','-c',"""import runtime_paths; from card_management import manager_cards as m
 assert m.sync()['issues']==[]
-assert len(m.sync()['items'])==16
+assert len(m.sync()['items'])==19
 assert m.web_asset(m.ROOT/'web/index.html').count(b'data-order-id="system-klipper"')==1
 """],cwd=str(self.app/'core'))
 

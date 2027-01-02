@@ -47,11 +47,11 @@ from emmc import emmc_actions
 from rdp import rdp_actions
 from backup_operations import user_backups
 profiles=m.profiles()
-assert [[v['id'] for v in x['models']] for x in profiles]==[['x4-pro','x4-plus','other'],['other']]
+assert [[v['id'] for v in x['models']] for x in profiles]==[['x4-pro','x4-plus','m1-pro','other'],['other']]
 assert m.detect(300,profiles)['model']=='x4-pro'
 assert m.detect(301,profiles)['model']=='x4-plus'
 rows=directory(runtime_paths.ROOT,'api/printer_profiles/profiles/Artillery/models')['entries']
-assert len(rows)==2 and all('X4' in r['description']['ru'] for r in rows)
+assert len(rows)==3 and any('M1 Pro' in r['description']['ru'] for r in rows)
 """
             subprocess.run([sys.executable,'-I','-B','-c','import sys;sys.path.insert(0,sys.argv[1]);'+code,str(app/'core')],check=True)
             helper=ast.parse((app/'uninstaller/cleanup.py').read_text())
@@ -93,7 +93,8 @@ class PreviousLayout(unittest.TestCase):
                           'x4.module.settings','x4.extension.update-recovery',
                           'x4.extension.klipper','x4.extension.fluidd','x4.extension.trash',
                           'x4.extension.user-backups','x4.extension.work-mode','x4.extension.interface-transfer',
-                          'x4.extension.printer','x4.extension.linux'})
+                          'x4.extension.printer','x4.extension.linux','x4.module.macros',
+                          'x4.extension.macros-x4-pro','x4.extension.macros-x4-plus','x4.extension.macros-m1-pro'})
         self.assertFalse((candidate/'api/printer_selection.py').exists())
         self.assertTrue((candidate/'api/printer_profiles/printer_selection.py').is_file())
         # Transactional activation must replace the whole API directory, keeping the
@@ -132,7 +133,8 @@ class PreviousLayout(unittest.TestCase):
                           'x4.module.settings','x4.extension.update-recovery',
                           'x4.extension.klipper','x4.extension.fluidd','x4.extension.trash',
                           'x4.extension.user-backups','x4.extension.work-mode','x4.extension.interface-transfer',
-                          'x4.extension.printer','x4.extension.linux'})
+                          'x4.extension.printer','x4.extension.linux','x4.module.macros',
+                          'x4.extension.macros-x4-pro','x4.extension.macros-x4-plus','x4.extension.macros-m1-pro'})
         from test_online_update_activation import FakeService
         from installer.recovery.activation import activate
         backup=activate(root,candidate,self.catalog,FakeService(root),lambda:True,lambda:None,lambda *a:None)

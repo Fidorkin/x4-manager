@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.55.0-dev",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Модуль Макросы, выбор M1 Pro и закреплённое предупреждение.",
+      "en": "Macros module, M1 Pro selection and fixed warning."
+    }
+  },
+  {
     "version": "0.54.0-dev",
     "date": "2027-01-02",
     "notes": {

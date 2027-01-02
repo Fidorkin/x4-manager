@@ -187,3 +187,8 @@ require one initial installer/helper update to understand the new component.
 ### Flexible identification (0.54.0-dev)
 
 Manager API supports 22 allowlisted read-only facts. Each model can have any subset (including none), with required/additional/ignored modes. No enabled criteria or no positive additional match when there are no required criteria leaves identification unverified. Required criteria must match, additional criteria never block a valid required match. New values are never inferred from untested hardware; the five factory rules are unchanged. Extra local observations come from configfile.settings, optional MCU constants, and bounded Linux files. Connection type is shared instead of a unique MCU identifier; no network addresses, CIDs or serial numbers are collected. The privileged helper still uses its unchanged independent hardware check. The first compatible API/core/installer update enables the new schema; later changes can update only x4.printer-detection.
+
+### Macros module (0.55.0-dev)
+- The three independent extensions live under `app/core/modules/macros/{x4_pro,x4_plus,m1_pro}`. The saved selection (not the tentative selection or automatic detection) controls visibility.
+- A non-sortable warning above the Home grid appears for a selected model that is not verified; it disappears when the evidence matches. Selection and warning do not grant any maintenance permissions.
+- M1 Pro is selectable; its independent table starts empty and remains automatically unverified until separately validated hardware identification is implemented. No motion, heaters, macro/configuration writes or modified Pro variant are provided.

@@ -1,0 +1,5 @@
+/* Outside the sortable desktop grid; always above the movable cards. */
+.printer-selection-warning { border-inline-start:4px solid var(--amber); margin-bottom:16px; }
+.printer-selection-warning[hidden], [data-macros-model][hidden] { display:none !important; }
+.printer-warning-body { padding:12px 16px; display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+.printer-warning-body p { margin:0; flex:1 1 220px; }

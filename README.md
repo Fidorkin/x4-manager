@@ -2,7 +2,7 @@
 
 This is the rebuilt X4 Manager. The active project is maintained in `main`. The previous application remains available in Git history at `462c212`.
 
-## Онлайн-установщик 0.54.0-dev (комплект для испытаний)
+## Онлайн-установщик 0.55.0-dev (комплект для испытаний)
 
 Для Artillery X4 Pro / Plus, вход в PuTTY под пользователем `mks`:
 

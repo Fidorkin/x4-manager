@@ -12,6 +12,9 @@ class PrinterSelection(unittest.TestCase):
     def test_ui(self):
         subprocess.run(["node", str(Path(__file__).with_name("printer_selection_ui.mjs"))],check=True)
 
+    def test_macros_visibility_ui(self):
+        subprocess.run(["node", str(Path(__file__).with_name("macros_visibility_ui.mjs"))],check=True)
+
     def test_api_and_persistence(self):
         for external in (False, True):
             with self.subTest(external=external), tempfile.TemporaryDirectory() as work:
@@ -64,6 +67,9 @@ with patch.object(model,'observation',return_value=observed):
     assert call()[1]['status']=='unknown'
     assert call()[1]['selected']['model']=='x4-pro'
     assert call('POST',dict(selection,manufacturer='other',model='x4-pro'))[0]==409
+    assert call('POST',dict(selection,model='m1-pro'))[1]['status']=='unknown'
+    assert call()[1]['selected']['model']=='m1-pro'
+    assert call()[1]['checks']['m1-pro']['status']=='unknown'
     assert call('POST',dict(selection,model='other'))[1]['status']=='other'
     assert call('POST',dict(selection,manufacturer='other',model='other'))[1]['status']=='other'
     assert call()[1]['selected']=={'manufacturer':'other','model':'other'}

@@ -12,7 +12,7 @@ def profiles():
         manufacturer = p.read(folder / "manufacturer.json")
         models = [p.read(path) for path in sorted((folder / "models").glob("*.json"))]
         # Stable order for the existing model selector (Pro before Plus).
-        models.sort(key=lambda model: (model.get("z_max", {}).get("lte", float("inf")), model["id"]))
+        models.sort(key=lambda model: (not bool(model.get("z_max")), model.get("z_max", {}).get("lte", float("inf")), model["id"]))
         entries.append({"manufacturer": manufacturer, "models": models})
     for entry in entries:
         entry["models"].append({"id":"other","name":"Other model"})

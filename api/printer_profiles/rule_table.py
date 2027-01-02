@@ -4,7 +4,8 @@ import math
 import re
 from pathlib import Path
 
-MODELS = ('x4-pro', 'x4-plus')
+MODELS = ('x4-pro', 'x4-plus', 'm1-pro')
+LEGACY_MODELS = frozenset(MODELS[:2])
 # Allowlisted facts only. A model may use any subset, including an empty list.
 RANGES = {'z_max': (0, 2000), 'x_max': (0, 2000), 'y_max': (0, 2000),
           'ram': (0, 1048576)}
@@ -28,7 +29,7 @@ def number(value):
 def validate(table):
     if (not isinstance(table, dict) or set(table) != {'schema', 'models'}
             or type(table['schema']) is not int or table['schema'] != 1
-            or not isinstance(table['models'], dict) or set(table['models']) != set(MODELS)):
+            or not isinstance(table['models'], dict) or set(table['models']) not in (LEGACY_MODELS, set(MODELS))):
         raise ValueError('invalid_detection_table')
     for rules in table['models'].values():
         if not isinstance(rules, list) or len(rules) > len(FIELDS):
