@@ -24,7 +24,7 @@ function x4PrinterSelectionModal(node) {
   const buttons=node("div","printer-model-actions");
   const retry=node("button","secondary-button"),confirm=node("button","secondary-button");
   retry.type="button";confirm.type="button";buttons.append(retry,confirm);
-  body.append(sample,status,form,checksHeading,checks,overall,buttons);dialog.append(head,body);
+  body.append(sample,status,form,buttons,checksHeading,checks,overall);dialog.append(head,body);
   document.body.append(dialog);
   return {dialog,heading,close,status,sample,makerText,modelText,maker,model,checksHeading,checks,overall,retry,confirm};
 }

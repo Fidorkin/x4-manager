@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.55.2-dev",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Кнопки Проверить и Подтвердить перенесены над признаками определения.",
+      "en": "Moved Check and Confirm above identification criteria."
+    }
+  },
+  {
     "version": "0.55.1-dev",
     "date": "2027-01-02",
     "notes": {

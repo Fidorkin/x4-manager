@@ -44,6 +44,8 @@ let s=session();await tick();
 assert.equal(s.dialog.tagName,"DIALOG");assert.equal(s.dialog.open,true);assert.equal(s.location.hash,"#system");
 assert.equal(s.maker.value,"artillery");assert.equal(s.model.value,"x4-pro");assert.equal(s.overall.dataset.status,"match");assert.equal(s.checks.children.length,4);
 assert.equal(s.select(),null);
+const modalBody=s.dialog.children[1].children;
+assert.deepEqual(modalBody.map(node=>node.className||node.tagName),["printer-model-status","printer-model-status","printer-model-form","printer-model-actions","H3","printer-model-checks","printer-model-overall"]);
 s.model.value="x4-plus";s.model.onchange();assert.equal(s.overall.dataset.status,"mismatch");assert.equal(s.checks.children[3].children[1].dataset.status,"mismatch");assert.equal(s.select(),null);
 s.model.value="x4-pro";s.model.onchange();s.confirm.onclick();await tick();assert.equal(s.dialog.open,false);assert.equal(s.header.textContent,"Artillery X4 Pro");assert.equal(s.diagnostic.value,"x4-pro");
 s.setDetected({manufacturer:"artillery",model:"x4-plus"});s.handlers.visibilitychange();await tick();assert.equal(s.dialog.open,false);assert.equal(s.header["printer-model-warning"],true);
