@@ -102,8 +102,12 @@ with patch.object(controls.c,'idle'):
     for folder in controls.p.movable_entries(root):
         shutil.rmtree(folder)
     assert json.loads(call('POST','/api/components','list')[1])['factory']
+    def archive_for(key):
+        dist=root.parent/'dist'
+        row=next(row for row in json.loads((dist/'catalog.json').read_text()) if row['id']=='x4.'+key)
+        return dist/row['filename']
     def bundled(key,destination):
-        archive=next((root.parent/'dist').glob('x4.'+key+'-*.zip'))
+        archive=archive_for(key)
         return call('POST','/api/components','factory',data=archive.read_bytes(),
                     extra={'X-X4-Module':destination.encode().hex()})[0]
     assert bundled('module.system','modules')==200
@@ -157,7 +161,7 @@ with patch.object(controls.c,'idle'):
     assert op('detach-module',path='core/modules/Copy')==400
     assert len(m.sync()['items'])==7 and not m.sync()['issues']
     path='core/modules/system/klipper'
-    archive=next((root.parent/'dist').glob('x4.extension.klipper-*.zip'))
+    archive=archive_for('extension.klipper')
     c=controls.c
     c.install(root,archive,path,True,expected=c.checksum(archive))
     rows=json.loads(call('POST','/api/components','list')[1])['rows']

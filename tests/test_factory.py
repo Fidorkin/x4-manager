@@ -32,7 +32,8 @@ class Factory(unittest.TestCase):
         self.addCleanup(guard.stop)
 
     def install(self,identity,target='modules'):
-        return c.action(self.app,'factory',target,next(self.dist.glob('x4.'+identity+'-*.zip')))
+        row=next(row for row in p.read(self.dist/'catalog.json') if row['id']=='x4.'+identity)
+        return c.action(self.app,'factory',target,self.dist/row['filename'])
 
     def test_fill_core(self):
         self.assertEqual(len(p.scan(self.app)[1]),5)
@@ -40,7 +41,7 @@ class Factory(unittest.TestCase):
             self.install('module.'+key)
         for key in p.read(p.release_file(self.app,'factory.json')).values():
             if key['kind']=='extension':
-                self.install(key['id'][3:],'core/modules/macros' if key['id'].startswith('x4.extension.macros-') else 'core/modules/equipment')
+                self.install(key['id'][3:],'core/modules/macros' if key['id'].startswith(('x4.extension.macros-','x4.extension.klipper-config_')) else 'core/modules/equipment')
         modules,items,_,issues=p.scan(self.app)
         self.assertEqual(len(modules),6)
         self.assertEqual(len(items),21)

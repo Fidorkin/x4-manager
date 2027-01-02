@@ -130,7 +130,8 @@ class Distribution(unittest.TestCase):
             for folder in p.movable_entries(app):
                 shutil.rmtree(folder)
             def install(uid,to):
-                return c.action(app,'factory',to,next(dist.glob(uid+'-*.zip')))
+                row=next(row for row in p.read(dist/'catalog.json') if row['id']==uid)
+                return c.action(app,'factory',to,dist/row['filename'])
             dest=install('x4.module.system','modules')
             self.assertEqual(dest,'core/modules/Моя система')
             ext=install('x4.extension.klipper',dest)
