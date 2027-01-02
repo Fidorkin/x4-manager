@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.3.0",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Новая самостоятельная карточка «Резервное копирование klipper_config».",
+      "en": "New independent klipper_config backup card."
+    }
+  },
+  {
     "version": "0.2.0",
     "date": "2027-01-02",
     "notes": {

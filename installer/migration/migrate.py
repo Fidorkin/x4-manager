@@ -186,7 +186,7 @@ def portable(previous,app):
                     allowed = ('client.js','card.html')
                     if uid == 'x4.extension.emmc':
                         allowed += ('partition/client.js','cleanup/client.js','diagnostics/client.js','css/emmc.css')
-                    if uid == 'x4.extension.klipper-config_files':
+                    if uid in ('x4.extension.klipper-config_files','x4.extension.klipper-config_backup'):
                         allowed += ('init.js',)
                     if name not in allowed:
                         raise ValueError('Unknown renderer')

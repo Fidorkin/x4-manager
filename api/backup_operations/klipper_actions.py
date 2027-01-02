@@ -1,4 +1,4 @@
-"""Same-origin local API operations for the common Klipper files card."""
+"""Same-origin local API operations for the independent Klipper backup card."""
 import json
 from . import klipper_files as files
 from .klipper_paths import config_root

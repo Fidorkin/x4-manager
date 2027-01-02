@@ -44,8 +44,14 @@ markup=manager_cards.web_asset(web/'index.html').decode()
 assert markup.count('data-order-id="macros-klipper-config"')==1
 card=markup.split('data-order-id="macros-klipper-config"',1)[1].split('</article>',1)[0]
 assert 'data-macros-model' not in card and 'Файлы klipper_config' in card
+assert 'data-klipper-config' not in card and '<div class="card-body"></div>' in card
+assert markup.count('data-order-id="macros-klipper-config-backup"')==1
+backup=markup.split('data-order-id="macros-klipper-config-backup"',1)[1].split('</article>',1)[0]
+assert 'Резервное копирование klipper_config' in backup and 'data-klipper-config-backup' in backup and 'data-macros-model' not in backup
 assert 'klipper_config files' in manager_cards.web_asset(web/'app.js').decode()
-assert manager_cards.installed_state(runtime_paths.APP/'manager-cards.json')['items']['macros-klipper-config']['local_only'] is True
+items=manager_cards.installed_state(runtime_paths.APP/'manager-cards.json')['items']
+assert items['macros-klipper-config']['local_only'] is True
+assert items['macros-klipper-config-backup']['local_only'] is True
 http=api_server.ThreadingHTTPServer(('127.0.0.1',0),api_server.ManagerAPIHandler)
 Thread(target=http.serve_forever,daemon=True).start()
 def call(method='GET',body=None,origin=None):

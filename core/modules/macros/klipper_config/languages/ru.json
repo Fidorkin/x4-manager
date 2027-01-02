@@ -1,22 +1,3 @@
 {
-  "title": "Файлы klipper_config",
-  "snapshots": "Создано резервных копий настроек",
-  "current": "Файлы в klipper_config (можно перенести)",
-  "stored": "Файлы в хранилище printer-cfg",
-  "last": "Последняя резервная копия настроек",
-  "never": "Нет",
-  "backup": "Создать резервную копию настроек Klipper",
-  "transfer": "Перенести файлы printer-YYYYMMDD_HHMMSS.cfg в хранилище",
-  "working": "Работа с файлами Klipper…",
-  "created": "Резервная копия создана.",
-  "moved": "Перенесено:",
-  "duplicates": "Дубликаты:",
-  "renamed": "Переименовано:",
-  "errors": "Ошибки:",
-  "unavailable": "Операция недоступна или прервана. Проверьте конфигурацию, права доступа и состояние принтера.",
-  "idleOnly": "Операции доступны только в простое принтера.",
-  "configTitle": "Резервные копии настроек Klipper",
-  "printerTitle": "Автоматические резервные копии printer.cfg",
-  "configPath": "Хранилище: x4-manager/backups/klipper_config/Дата.Время/",
-  "printerPath": "Хранилище: x4-manager/backups/klipper_config/printer-cfg/"
+  "title": "Файлы klipper_config"
 }

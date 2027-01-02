@@ -1,5 +1,29 @@
 [
   {
+    "version": "0.58.0-dev",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Разделение карточки файлов и резервного копирования klipper_config.",
+      "en": "Separate klipper_config files and backups into independent cards."
+    }
+  },
+  {
+    "version": "0.40.2-dev",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "API резервирования привязан к новому расширению.",
+      "en": "Backup API is gated by the new extension."
+    }
+  },
+  {
+    "version": "0.33.0-dev",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Две независимые карточки файлов и резервного копирования Klipper.",
+      "en": "Independent Klipper files and backup cards."
+    }
+  },
+  {
     "version": "0.57.1-dev",
     "date": "2027-01-02",
     "notes": {

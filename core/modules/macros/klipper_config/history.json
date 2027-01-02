@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.3.0",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Функции резервного копирования перенесены в отдельную карточку. Карточка файлов оставлена пустой.",
+      "en": "Backup functions moved to a separate card. Files card remains empty."
+    }
+  },
+  {
     "version": "0.2.1",
     "date": "2027-01-02",
     "notes": {

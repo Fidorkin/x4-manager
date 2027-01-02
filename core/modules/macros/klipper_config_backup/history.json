@@ -1,0 +1,10 @@
+[
+  {
+    "version": "0.1.0",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Самостоятельная карточка резервного копирования: все функции перенесены из карточки «Файлы klipper_config», пути хранения не изменены.",
+      "en": "Independent backup card: all backup functions moved from klipper_config files, keeping existing storage paths."
+    }
+  }
+]

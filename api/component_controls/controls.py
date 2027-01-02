@@ -150,8 +150,8 @@ def handle(handler,guard,lock):
                 result=emmc_actions.handle(APP,command,body)
             return handler._send_json(200,result)
         if command in klipper_actions.ACTIONS:
-            if "macros-klipper-config" not in active(APP)[1]:
-                raise ValueError("Klipper files extension unavailable")
+            if "macros-klipper-config-backup" not in active(APP)[1]:
+                raise ValueError("Klipper backup extension unavailable")
             return klipper_actions.handle(handler,APP,command,length,lock)
         if command in user_backups.ACTIONS:
             return user_backups.handle(handler,APP,command,length,lock)

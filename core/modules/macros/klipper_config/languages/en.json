@@ -1,22 +1,3 @@
 {
-  "title": "klipper_config files",
-  "snapshots": "Settings backups created",
-  "current": "Files in klipper_config (ready to move)",
-  "stored": "Files in printer-cfg storage",
-  "last": "Last settings backup",
-  "never": "None",
-  "backup": "Create Klipper settings backup",
-  "transfer": "Move printer-YYYYMMDD_HHMMSS.cfg files to storage",
-  "working": "Working with Klipper files…",
-  "created": "Backup created.",
-  "moved": "Moved:",
-  "duplicates": "Duplicates:",
-  "renamed": "Renamed:",
-  "errors": "Errors:",
-  "unavailable": "Operation unavailable or interrupted. Check configuration, permissions and printer status.",
-  "idleOnly": "Operations are only available when the printer is idle.",
-  "configTitle": "Klipper settings backups",
-  "printerTitle": "Automatic printer.cfg backups",
-  "configPath": "Storage: x4-manager/backups/klipper_config/Date.Time/",
-  "printerPath": "Storage: x4-manager/backups/klipper_config/printer-cfg/"
+  "title": "klipper_config files"
 }

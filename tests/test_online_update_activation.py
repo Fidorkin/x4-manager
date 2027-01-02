@@ -114,6 +114,39 @@ class Activation(unittest.TestCase):
         self.assertEqual(json.loads((backup/'app/core/modules/macros/My_config/extension.json').read_text())['id'],old_id)
         self.assertFalse(folder.exists())
 
+    def test_split_klipper_backup_card_preserves_existing_storage(self):
+        import io
+        import zipfile
+        from installer.installation.place_runtime import split
+        root=self.work/'previous_backup';root.mkdir()
+        app=root/'app';app.mkdir()
+        with zipfile.ZipFile(fixtures.ROOT/'artifacts/x4-manager-test-kit-0.57.1-dev.zip') as kit:
+            with zipfile.ZipFile(io.BytesIO(kit.read('x4.manager-0.57.1-dev.zip'))) as old:
+                old.extractall(app)
+        split(app)
+        old_card=app/'core/modules/macros/klipper_config'
+        (old_card/'data/personal.json').write_text('{"keep":true}')
+        folder=root/'backups/klipper_config'
+        saved=folder/'2027-01-02.10-00-00';saved.mkdir(parents=True)
+        (saved/'printer.cfg').write_text('saved config')
+        moved=folder/'printer-cfg';moved.mkdir()
+        (moved/'printer-20270102_100000.cfg').write_text('automatic backup')
+        before=identity(folder)
+        self.run_activation(root,self.staged(root))
+        actual=Inventory(root)
+        old_id='x4.extension.klipper-config_files'
+        new_id='x4.extension.klipper-config_backup'
+        self.assertEqual(actual.versions[old_id],self.rows[old_id]['version'])
+        self.assertEqual(actual.versions[new_id],self.rows[new_id]['version'])
+        self.assertEqual(actual.paths[old_id],old_card)
+        self.assertEqual(actual.paths[new_id],old_card.with_name('klipper_config_backup'))
+        self.assertEqual((old_card/'data/personal.json').read_text(),'{"keep":true}')
+        self.assertNotIn('klipper-config-backup',(old_card/'init.js').read_text())
+        self.assertIn('klipper-config-'+ "'",(actual.paths[new_id]/'init.js').read_text())
+        self.assertEqual(identity(folder),before)
+        self.assertEqual((saved/'printer.cfg').read_text(),'saved config')
+        self.assertEqual((moved/'printer-20270102_100000.cfg').read_text(),'automatic backup')
+
     def test_repair_missing_api_directory(self):
         root=self.installed();shutil.rmtree(root/'api');candidate=self.staged(root)
         self.assertEqual(self.downloads,['x4.api'])
