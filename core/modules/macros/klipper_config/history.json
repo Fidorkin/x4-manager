@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.1",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Разделены резервные копии настроек и автоматические копии printer.cfg; уточнены кнопки, счётчики и пути хранения.",
+      "en": "Separate settings and automatic printer.cfg backups; clarify buttons, counts and paths."
+    }
+  },
+  {
     "version": "0.2.0",
     "date": "2027-01-02",
     "notes": {

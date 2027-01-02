@@ -4,18 +4,31 @@
   const card=panel.closest('.card'),locales=/*component-locales*/;
   const t=key=>(locales[document.documentElement.lang]||locales.en)[key]||locales.en[key]||key;
   const make=(tag,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;return e};
-  const rows=make('div'),fields=new Map(),status=make('p','muted');
+  const fields=new Map(),titles=new Map(),paths=new Map(),status=make('p','muted');
   status.setAttribute('role','status');
-  for(const key of ['snapshots','current','stored','last']){
-    const row=make('p'),label=make('strong'),value=make('span');
-    row.append(label,document.createTextNode(' '),value);rows.append(row);
-    fields.set(key,{label,value});
+  function section(key,keys,button,pathKeys){
+    const group=make('section'),title=make('h3');
+    titles.set(key,title);group.append(title);
+    for(const k of keys){
+      const row=make('p'),label=make('strong'),value=make('span');
+      row.append(label,document.createTextNode(' '),value);group.append(row);
+      fields.set(k,{label,value});
+    }
+    for(const k of pathKeys){
+      const row=make('p','muted');
+      paths.set(k,row);group.append(row);
+    }
+    const actions=make('div','file-toolbar');
+    actions.append(button);group.append(actions);return group;
   }
-  const actions=make('div','file-toolbar');
   const backup=make('button'),transfer=make('button','secondary-button');
   backup.type=transfer.type='button';
-  actions.append(backup,transfer);
-  panel.append(rows,actions,status);
+  panel.append(
+    section('configTitle',['snapshots','last'],backup,['configPath']),
+    make('hr'),
+    section('printerTitle',['current','stored'],transfer,['printerPath']),
+    status
+  );
   let busy=false,loaded=false,state=null,message='',result=null;
   function size(bytes){
     if(bytes<1024)return bytes+' B';
@@ -24,6 +37,8 @@
   }
   function paint(){
     card.querySelector('h2').textContent=t('title');
+    for(const [key,title] of titles)title.textContent=t(key);
+    for(const [key,path] of paths)path.textContent=t(key);
     for(const [key,row] of fields){
       row.label.textContent=t(key)+':';
       row.value.textContent=!state?'—':key==='last'?(state.snapshots.last||t('never')):
@@ -40,7 +55,7 @@
   }
   async function send(action,button){
     if(busy)return;
-    busy=true;message='';result=null;paint();
+    busy=true;if(action!=='list'){message='';result=null;}paint();
     const progress=button&&typeof x4BeginOperation==='function'?x4BeginOperation(button,t('working'),t('working')):null;
     try{
       const response=await fetch('/api/components',{method:'POST',
@@ -49,8 +64,8 @@
       const data=await response.json();
       if(!data.snapshots||!data.current||!data.stored)throw Error('response');
       state=data;
-      message=action==='backup'?'created':action==='transfer'?'moved':'';
-      result=data.result;
+      if(action!=='list'){message=action==='backup'?'created':'moved';result=data.result;}
+      else if(message==='unavailable')message='';
     }catch(_){state=null;message='unavailable';}
     finally{progress?.finish();busy=false;paint();}
   }

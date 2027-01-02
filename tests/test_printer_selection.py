@@ -15,6 +15,9 @@ class PrinterSelection(unittest.TestCase):
     def test_macros_visibility_ui(self):
         subprocess.run(["node", str(Path(__file__).with_name("macros_visibility_ui.mjs"))],check=True)
 
+    def test_klipper_config_ui(self):
+        subprocess.run(["node", str(Path(__file__).with_name("klipper_config_ui.mjs"))],check=True)
+
     def test_api_and_persistence(self):
         for external in (False, True):
             with self.subTest(external=external), tempfile.TemporaryDirectory() as work:

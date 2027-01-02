@@ -1,5 +1,29 @@
 [
   {
+    "version": "0.57.1-dev",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Уточнена карточка Файлы klipper_config.",
+      "en": "Clarify klipper_config files card."
+    }
+  },
+  {
+    "version": "0.40.1-dev",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Обновлены проверочные данные интерфейса карточки файлов Klipper.",
+      "en": "Update trusted Klipper files card interface metadata."
+    }
+  },
+  {
+    "version": "0.32.3-dev",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Обновлена совместимость с карточкой файлов Klipper 0.2.1.",
+      "en": "Update compatibility with Klipper files card 0.2.1."
+    }
+  },
+  {
     "version": "0.57.0-dev",
     "date": "2027-01-02",
     "notes": {
