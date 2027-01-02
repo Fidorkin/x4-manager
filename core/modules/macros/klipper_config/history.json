@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.1.1",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Код расширения изменён на x4.extension.klipper-config_files.",
+      "en": "Extension identifier renamed to x4.extension.klipper-config_files."
+    }
+  },
+  {
     "version": "0.1.0",
     "date": "2027-01-02",
     "notes": {

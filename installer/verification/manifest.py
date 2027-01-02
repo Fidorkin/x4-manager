@@ -9,7 +9,7 @@ MAX_MANIFEST = 4 * 1024 * 1024
 MAX_PACKAGE = 32 * 1024 * 1024
 MAX_RELEASE = 128 * 1024 * 1024
 VERSION = re.compile(r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-(dev|test|rc)(?:[.-]([0-9]+))?)?')
-ID = re.compile(r'x4\.(?:core|api|adapter|printer-data|printer-detection|installer|updater|uninstaller|(?:module|extension)\.[a-z0-9][a-z0-9.-]{0,80})')
+ID = re.compile(r'x4\.(?:core|api|adapter|printer-data|printer-detection|installer|updater|uninstaller|(?:module|extension)\.[a-z0-9][a-z0-9._-]{0,80})')
 SHA = re.compile(r'[a-f0-9]{64}')
 REQUIRED = {'x4.core','x4.api','x4.adapter','x4.printer-data','x4.installer',
             'x4.uninstaller','x4.module.home','x4.module.settings'}

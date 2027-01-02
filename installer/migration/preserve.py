@@ -13,7 +13,7 @@ from installer.recovery.fs_ops import copy_file,copy_tree,identity
 from installer.verification.local_inventory import read_json,safe_path
 from installer.migration.overrides import Overrides, valid_json
 
-LOCAL=re.compile(r'local\.(module|extension)\.[a-z0-9][a-z0-9.-]{0,80}')
+LOCAL=re.compile(r'local\.(module|extension)\.[a-z0-9][a-z0-9._-]{0,80}')
 FIXED={'x4.module.home':'Home','x4.module.settings':'Settings'}
 RESOURCES={'languages','data','scripts','assets'}
 
@@ -112,6 +112,13 @@ def personal(uid,old,target,overrides,guard,previous):
 
 def merge(previous,candidate,catalog,guard):
     rows=m.validate(catalog);old=old_components(previous,rows)
+    # The card keeps its UI/order ID and any locally moved folder or data.
+    previous_id='x4.extension.macros-klipper-config'
+    renamed_id='x4.extension.klipper-config_files'
+    if renamed_id in rows and previous_id in old and previous_id not in rows:
+        if renamed_id in old:
+            raise ValueError('duplicate_local_component: '+renamed_id)
+        old[renamed_id]=old.pop(previous_id)
     stock={uid:row for uid,row in rows.items() if uid.startswith(('x4.module.','x4.extension.'))}
     mods=candidate/'core/modules';factory=candidate/'core/.factory-modules';mods.rename(factory);mods.mkdir()
     overrides=Overrides(candidate)

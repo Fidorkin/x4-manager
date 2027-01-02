@@ -95,7 +95,7 @@ class PreviousLayout(unittest.TestCase):
                           'x4.extension.user-backups','x4.extension.work-mode','x4.extension.interface-transfer',
                           'x4.extension.printer','x4.extension.linux','x4.module.macros',
                           'x4.extension.macros-x4-pro','x4.extension.macros-x4-plus','x4.extension.macros-m1-pro',
-                          'x4.extension.macros-klipper-config'})
+                          'x4.extension.klipper-config_files'})
         self.assertFalse((candidate/'api/printer_selection.py').exists())
         self.assertTrue((candidate/'api/printer_profiles/printer_selection.py').is_file())
         # Transactional activation must replace the whole API directory, keeping the
@@ -136,7 +136,7 @@ class PreviousLayout(unittest.TestCase):
                           'x4.extension.user-backups','x4.extension.work-mode','x4.extension.interface-transfer',
                           'x4.extension.printer','x4.extension.linux','x4.module.macros',
                           'x4.extension.macros-x4-pro','x4.extension.macros-x4-plus','x4.extension.macros-m1-pro',
-                          'x4.extension.macros-klipper-config'})
+                          'x4.extension.klipper-config_files'})
         from test_online_update_activation import FakeService
         from installer.recovery.activation import activate
         backup=activate(root,candidate,self.catalog,FakeService(root),lambda:True,lambda:None,lambda *a:None)

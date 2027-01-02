@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.24.1-dev",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Поддержка подчёркиваний в кодах компонентов при проверке каталога.",
+      "en": "Support underscores in component IDs during catalog validation."
+    }
+  },
+  {
     "version": "0.24.0-dev",
     "notes": {
       "ru": "Проверка и обновление независимого компонента определения принтера.",

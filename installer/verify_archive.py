@@ -24,7 +24,7 @@ def index(path):
     known={}
     for row in rows:
         uid,version,sha=row['id'],row['version'],row['sha256']
-        if (not re.fullmatch(r'(?:x4|local)[.][a-z0-9][a-z0-9.-]*',uid)
+        if (not re.fullmatch(r'(?:x4|local)[.][a-z0-9][a-z0-9._-]*',uid)
                 or not re.fullmatch(r'\d+[.]\d+[.]\d+(?:-[a-z0-9.-]+)?',version)
                 or not re.fullmatch('[a-f0-9]{64}',sha)
                 or row['filename']!=uid+'-'+version+'.zip' or (uid,version) in known):

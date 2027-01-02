@@ -91,6 +91,29 @@ class Activation(unittest.TestCase):
         self.staged(root)
         self.assertEqual(self.downloads,[])
 
+    def test_rename_klipper_config_component_preserves_data(self):
+        root=self.installed()
+        old_id='x4.extension.macros-klipper-config'
+        new_id='x4.extension.klipper-config_files'
+        folder=root/'app/core/modules/macros/klipper_config'
+        target=folder.with_name('My_config')
+        folder.rename(target)
+        info=target/'extension.json'
+        meta=json.loads(info.read_bytes());meta.update(id=old_id,version='0.1.0')
+        info.write_text(json.dumps(meta))
+        (target/'data/personal.json').write_text('{"keep":true}')
+        labels=target/'languages/ru.json'
+        local=json.loads(labels.read_bytes());local['personal']='мой текст';labels.write_text(json.dumps(local))
+        backup=self.run_activation(root,self.staged(root))
+        actual=Inventory(root)
+        self.assertNotIn(old_id,actual.paths)
+        self.assertEqual(actual.paths[new_id],target)
+        self.assertEqual(actual.versions[new_id],'0.1.1')
+        self.assertEqual(json.loads((target/'data/personal.json').read_text()),{'keep':True})
+        self.assertEqual(json.loads(labels.read_bytes())['personal'],'мой текст')
+        self.assertEqual(json.loads((backup/'app/core/modules/macros/My_config/extension.json').read_text())['id'],old_id)
+        self.assertFalse(folder.exists())
+
     def test_repair_missing_api_directory(self):
         root=self.installed();shutil.rmtree(root/'api');candidate=self.staged(root)
         self.assertEqual(self.downloads,['x4.api'])

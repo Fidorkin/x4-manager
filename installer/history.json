@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.56.1-dev",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Код карточки изменён на x4.extension.klipper-config_files; обновление с предыдущего кода через PuTTY.",
+      "en": "Renamed card ID to x4.extension.klipper-config_files; migrate from old ID using PuTTY."
+    }
+  },
+  {
     "version": "0.56.0-dev",
     "date": "2027-01-02",
     "notes": {

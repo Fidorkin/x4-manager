@@ -10,7 +10,7 @@ import uuid
 
 FIXED = ('home', 'settings')
 STANDARD = ('development', 'system', 'equipment', 'macros')
-IDENT = re.compile(r'(x4|local)\.(module|extension)\.[a-z0-9][a-z0-9.-]{0,95}')
+IDENT = re.compile(r'(x4|local)\.(module|extension)\.[a-z0-9][a-z0-9._-]{0,95}')
 ERRORS = (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError)
 
 

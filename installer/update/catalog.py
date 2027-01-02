@@ -14,7 +14,7 @@ import releases
 HOST = 'x4-api.fidorkin.workers.dev'
 MODES = ('standard','tester','developer')
 ASSETS = {'release-assets.githubusercontent.com','objects.githubusercontent.com','github-releases.githubusercontent.com'}
-EXTENSION = re.compile(r'x4\.extension\.[a-z][a-z0-9.-]{0,80}')
+EXTENSION = re.compile(r'x4\.extension\.[a-z][a-z0-9._-]{0,80}')
 VERSION = re.compile(r'[0-9]+\.[0-9]+\.[0-9]+(?:-[a-zA-Z0-9.-]+)?')
 
 
