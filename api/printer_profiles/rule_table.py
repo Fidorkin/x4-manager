@@ -5,14 +5,24 @@ import re
 from pathlib import Path
 
 MODELS = ('x4-pro', 'x4-plus')
-FIELDS = ('board', 'klipper', 'kinematics', 'architecture', 'z_max')
+# Allowlisted facts only. A model may use any subset, including an empty list.
+RANGES = {'z_max': (0, 2000), 'x_max': (0, 2000), 'y_max': (0, 2000),
+          'ram': (0, 1048576)}
+FIELDS = ('board', 'klipper', 'kinematics', 'architecture', 'z_max',
+          'x_max', 'y_max', 'axis_min', 'endstops', 'probe', 'bed_mesh',
+          'mcu_serial', 'mcu_info', 'drivers', 'extruder_config', 'heater_config',
+          'filament_sensor', 'fans_config', 'device_compatible', 'cpu', 'ram', 'emmc_model')
+TEXT_PATTERN = r'[A-Za-z0-9][A-Za-z0-9 _.,:;=+()/\-]{0,239}'
 MODES = ('required', 'additional', 'ignore')
 UID = 'x4.printer-detection'
-MAX_BYTES = 16384
+MAX_BYTES = 32768
 
 
 def number(value):
-    return type(value) in (int, float) and math.isfinite(value)
+    try:
+        return type(value) in (int, float) and math.isfinite(value)
+    except OverflowError:
+        return False
 
 
 def validate(table):
@@ -21,7 +31,7 @@ def validate(table):
             or not isinstance(table['models'], dict) or set(table['models']) != set(MODELS)):
         raise ValueError('invalid_detection_table')
     for rules in table['models'].values():
-        if not isinstance(rules, list) or len(rules) != len(FIELDS):
+        if not isinstance(rules, list) or len(rules) > len(FIELDS):
             raise ValueError('invalid_detection_rules')
         seen = set()
         for rule in rules:
@@ -30,16 +40,15 @@ def validate(table):
                 raise ValueError('invalid_detection_rule')
             seen.add(rule['id'])
             value = rule['value']
-            if rule['id'] == 'z_max':
+            if rule['id'] in RANGES:
+                lower, upper = RANGES[rule['id']]
                 if (not isinstance(value, dict) or set(value) != {'min', 'max', 'exclusive_min'}
                         or not number(value['min']) or not number(value['max'])
-                        or not 0 < value['min'] < value['max'] <= 2000
+                        or not lower <= value['min'] < value['max'] <= upper
                         or type(value['exclusive_min']) is not bool):
-                    raise ValueError('invalid_z_range')
-            elif not isinstance(value, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9 _.-]{0,99}', value):
+                    raise ValueError('invalid_detection_range')
+            elif not isinstance(value, str) or not re.fullmatch(TEXT_PATTERN, value):
                 raise ValueError('invalid_detection_value')
-        if not any(r['mode'] == 'required' for r in rules):
-            raise ValueError('required_detection_rule_missing')
     return table
 
 

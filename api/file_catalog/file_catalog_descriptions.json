@@ -798,6 +798,22 @@
       "ru": "Сопоставление признаков выбранной модели для модального окна",
       "en": "Model evidence comparison for the selection dialog"
     },
+    "api/printer_profiles/observations.py": {
+      "ru": "Сбор доступных наблюдений без изменения принтера",
+      "en": "Read available observations without changing printer"
+    },
+    "api/printer_profiles/config_facts.py": {
+      "ru": "Извлечение признаков из конфигурации Klipper",
+      "en": "Extract criteria from Klipper configuration"
+    },
+    "api/printer_profiles/hardware_facts.py": {
+      "ru": "Чтение аппаратных признаков Linux без уникальных идентификаторов",
+      "en": "Read Linux hardware facts without unique identifiers"
+    },
+    "api/printer_profiles/rule_table.py": {
+      "ru": "Проверка независимой таблицы произвольного набора признаков",
+      "en": "Validate independent table of optional criteria"
+    },
     "api/printer_profiles/printer_selection.py": {
       "ru": "Подтверждение, сохранение выбора и HTTP API",
       "en": "Confirm and save selection; HTTP API"

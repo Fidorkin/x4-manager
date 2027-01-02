@@ -33,15 +33,17 @@
   function paintChecks(){
     const report=!pending&&!failed&&maker.value==="artillery"?state?.checks?.[model.value]:null;
     const rows=Array.isArray(report?.rows)?report.rows:[];
-    const visible=rows.length?rows:["board","klipper","kinematics","z_max"].map(id=>({id,actual:!pending&&!failed?state?.observation?.[id==="klipper"?"klipper_state":id]:null,status:"unknown"}));
+    const visible=rows;
+    const unit=id=>["x_max","y_max","z_max"].includes(id)?" mm":id==="ram"?" MiB":"";
     checks.replaceChildren(...visible.map(row=>{
       const line=node("div","printer-model-check");line.setAttribute("role","listitem");
       const info=node("div","printer-model-check-info");
-      info.append(node("strong","",tr(row.id)+(row.mode?" · "+tr(row.mode):"")),node("span","printer-model-actual",row.actual==null?tr("no_data"):String(row.actual)+(row.id==="z_max"?" mm":"")));
-      if(row.expected!=null)info.append(node("span","printer-model-expected",tr("expected")+": "+row.expected+(row.id==="z_max"?" mm":"")));
+      info.append(node("strong","",tr(row.id)+(row.mode?" · "+tr(row.mode):"")),node("span","printer-model-actual",row.actual==null?tr("no_data"):String(row.actual)+unit(row.id)));
+      if(row.expected!=null)info.append(node("span","printer-model-expected",tr("expected")+": "+row.expected+unit(row.id)));
       const result=node("span","printer-model-check-status",tr(statusKey(row.status)));result.dataset.status=statusKey(row.status);
       line.append(info,result);return line;
     }));
+    if(!visible.length)checks.append(node("div","printer-model-check",tr(report?"no_criteria":"no_data")));
     const result=statusKey(report?.status);
     overall.dataset.status=result;overall.textContent=tr("overall")+": "+tr(result);
   }

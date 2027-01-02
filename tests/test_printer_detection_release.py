@@ -40,8 +40,10 @@ class PrinterDetectionRelease(unittest.TestCase):
             (release/'packages').mkdir();(release/'history').mkdir()
             (release/'current_v2.json').write_bytes((ROOT/'releases/current_v2.json').read_bytes())
             table=read(root/'printer_detection')
-            rule=next(r for r in table['models']['x4-pro'] if r['id']=='architecture')
-            rule['value']='arm64' if rule['value']!='arm64' else 'aarch64'
+            # Works for any published subset, including an empty model.
+            previous=table['models']['x4-pro']
+            new_rules=[{'id':'x_max','mode':'additional','value':{'min':0,'max':500,'exclusive_min':False}}]
+            table['models']['x4-pro']=[] if previous==new_rules else new_rules
             version=publish(root,table,prior['version'])
             new=m.parse((release/'current_v2.json').read_bytes())
             after=m.validate(new)

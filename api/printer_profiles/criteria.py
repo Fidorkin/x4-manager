@@ -2,7 +2,7 @@
 import re
 from pathlib import Path
 from .detection import x4_model
-from .rule_table import read, validate, number, MODELS
+from .rule_table import read, validate, number, MODELS, RANGES
 
 
 def normalize(value):
@@ -11,7 +11,7 @@ def normalize(value):
 
 def comparison(rule, actual):
     expected = rule['value']
-    if rule['id'] == 'z_max':
+    if rule['id'] in RANGES:
         lo, hi = expected['min'], expected['max']
         display = ('>' if expected['exclusive_min'] else '') + str(lo) + '–' + str(hi)
         matched = number(actual) and (actual > lo if expected['exclusive_min'] else actual >= lo) and actual <= hi
@@ -34,7 +34,8 @@ def checks(observed, table=None):
         required = [row['status'] for row in rows if row['mode'] == 'required']
         # The table may withhold identification, but cannot override the
         # independently verified X4 hardware boundary used for system actions.
-        overall = ('unknown' if trusted_model is None or 'unknown' in required else
-                   'mismatch' if trusted_model != model or 'mismatch' in required else 'match')
+        overall = ('unknown' if not rows or trusted_model is None or 'unknown' in required else
+                   'mismatch' if trusted_model != model or 'mismatch' in required else
+                   'match' if required or any(row['status'] == 'match' for row in rows) else 'unknown')
         result[model] = dict(rows=rows, status=overall)
     return result

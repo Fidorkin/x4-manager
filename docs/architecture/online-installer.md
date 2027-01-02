@@ -183,3 +183,7 @@ catalog/history and that package. The catalog release ID increases
 independently of the installer version. Full releases must use a catalog
 ID newer than the most recent table-only catalog. Existing installations
 require one initial installer/helper update to understand the new component.
+
+### Flexible identification (0.54.0-dev)
+
+Manager API supports 22 allowlisted read-only facts. Each model can have any subset (including none), with required/additional/ignored modes. No enabled criteria or no positive additional match when there are no required criteria leaves identification unverified. Required criteria must match, additional criteria never block a valid required match. New values are never inferred from untested hardware; the five factory rules are unchanged. Extra local observations come from configfile.settings, optional MCU constants, and bounded Linux files. Connection type is shared instead of a unique MCU identifier; no network addresses, CIDs or serial numbers are collected. The privileged helper still uses its unchanged independent hardware check. The first compatible API/core/installer update enables the new schema; later changes can update only x4.printer-detection.

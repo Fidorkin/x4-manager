@@ -80,8 +80,9 @@ class Selected(unittest.TestCase):
         (releases/'packages').mkdir();(releases/'history').mkdir()
         (releases/'current_v2.json').write_text(json.dumps(self.catalog))
         table=read(publication/'printer_detection')
-        arch=next(rule for rule in table['models']['x4-pro'] if rule['id']=='architecture')
-        arch['value']='arm64' if arch['value']!='arm64' else 'aarch64'
+        previous_rules=table['models']['x4-pro']
+        new_rules=[{'id':'x_max','mode':'additional','value':{'min':0,'max':500,'exclusive_min':False}}]
+        table['models']['x4-pro']=[] if previous_rules==new_rules else new_rules
         new_version=publish(publication,table,m.validate(self.catalog)[UID]['version'])
         target=m.parse((releases/'current_v2.json').read_bytes())
         order,aliases,previous=select(root,target,[UID])

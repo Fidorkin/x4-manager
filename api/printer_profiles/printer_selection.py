@@ -7,7 +7,8 @@ from runtime_paths import APP
 from printer_profiles.catalog import profiles, valid
 from printer_profiles.criteria import checks
 from printer_profiles.rule_table import read as read_rules
-from printer_profiles.detection import detect, observation, evidence_status
+from printer_profiles.detection import detect, evidence_status
+from printer_profiles.observations import observation
 
 def selection_file(app):
     data = p.storage(app, "data")
