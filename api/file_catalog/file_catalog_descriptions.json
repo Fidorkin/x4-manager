@@ -938,25 +938,29 @@
       "ru": "Профиль M1 Pro без проверенных признаков",
       "en": "M1 Pro profile without validated evidence"
     },
-    "app/core/modules/macros": {
-      "ru": "Модуль Макросы",
-      "en": "Macros module"
+    "app/core/modules/klipper_config": {
+      "ru": "Модуль klipper_config",
+      "en": "klipper_config module"
     },
-    "app/core/modules/macros/klipper_config": {
+    "app/core/modules/klipper_config/klipper_config": {
       "ru": "Общая карточка файлов klipper_config",
       "en": "Common klipper_config files card"
     },
-    "app/core/modules/macros/x4_pro": {
+    "app/core/modules/klipper_config/x4_pro": {
       "ru": "Карточка заводского X4 Pro",
       "en": "Stock X4 Pro card"
     },
-    "app/core/modules/macros/x4_plus": {
+    "app/core/modules/klipper_config/x4_plus": {
       "ru": "Карточка X4 Plus",
       "en": "X4 Plus card"
     },
-    "app/core/modules/macros/m1_pro": {
+    "app/core/modules/klipper_config/m1_pro": {
       "ru": "Карточка M1 Pro",
       "en": "M1 Pro card"
+    },
+    "app/core/modules/klipper_config/klipper_config_backup": {
+      "ru": "Карточка резервного копирования klipper_config",
+      "en": "klipper_config backup card"
     }
   },
   "types": {

@@ -364,6 +364,7 @@ def scan(app,exclude=None,initialize=True,problems=None,include_inactive=False):
                 init(folder)
             module = metadata(folder, 'module',codes)
             key = module['id'].split('.',2)[2] if module['id'].startswith('x4.') else alias(module['id'])
+            if module['id']=='x4.module.klipper-config':key='macros'  # Stable workspace/order key.
             if key not in FIXED + STANDARD:
                 key = alias(module['id'])
             if (key in FIXED and folder != fixed[key]) or (folder in fixed.values() and fixed.get(key) != folder):
@@ -371,6 +372,7 @@ def scan(app,exclude=None,initialize=True,problems=None,include_inactive=False):
             children = sorted(folder.iterdir())
             if (not include_inactive and (module.get('development') is True or (module.get('disabled') and key not in FIXED))) or not claim(module["id"], folder):
                 continue
+            if key in modules:raise ValueError('duplicate_module_key')
             module['pinned'] = key in FIXED or pinned_name(folder.name)
             modules[key] = module
             paths[module['id']] = folder

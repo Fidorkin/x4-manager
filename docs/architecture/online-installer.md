@@ -192,3 +192,7 @@ Manager API supports 22 allowlisted read-only facts. Each model can have any sub
 - The three independent extensions live under `app/core/modules/macros/{x4_pro,x4_plus,m1_pro}`. The saved selection (not the tentative selection or automatic detection) controls visibility.
 - A non-sortable warning above the Home grid appears for a selected model that is not verified; it disappears when the evidence matches. Selection and warning do not grant any maintenance permissions.
 - M1 Pro is selectable; its independent table starts empty and remains automatically unverified until separately validated hardware identification is implemented. No motion, heaters, macro/configuration writes or modified Pro variant are provided.
+
+### klipper_config module (0.59.0-dev)
+
+The former module x4.module.macros is now x4.module.klipper-config (0.4.0), located at `app/core/modules/klipper_config`. Extension identities and the internal workspace/order key remain unchanged. Upgrade once through the full PuTTY installer: its transactional merge maps the old module and its children to the new identity and retains user data, custom placements and external backups. The compatibility helper prevents an older selective updater from creating a second module.

@@ -106,6 +106,9 @@ def build_release(dist, output, previous=None, catalog_release=None):
             # Exact compatible signed-off release set. Dependencies form an acyclic graph.
             if uid!='x4.core' and uid!='x4.installer':
                 row['requires']['x4.core']=rows['x4.core']['version']
+            if uid in ('x4.installer','x4.module.klipper-config') and 'x4.module.klipper-config' in rows:
+                # Older selective updaters cannot migrate the permanent module ID.
+                row['requires']['x4.uninstaller']=rows['x4.uninstaller']['version']
             if uid=='x4.printer-detection':
                 row['requires']['x4.api']=rows['x4.api']['version']
             if uid.startswith('x4.extension.'):

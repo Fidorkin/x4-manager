@@ -1,5 +1,29 @@
 [
   {
+    "version": "0.59.0-dev",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Переименование модуля с транзакционным переносом данных и прежних карточек.",
+      "en": "Rename module with transactional preservation of data and cards."
+    }
+  },
+  {
+    "version": "0.34.0-dev",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Новый код модуля, прежний ключ раскладки.",
+      "en": "New module identity, stable workspace key."
+    }
+  },
+  {
+    "version": "0.40.3-dev",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Обновлён каталог файлов модуля klipper_config.",
+      "en": "Update klipper_config file catalog."
+    }
+  },
+  {
     "version": "0.58.0-dev",
     "date": "2027-01-02",
     "notes": {

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.4.0",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Переименование модуля в klipper_config с сохранением карточек и настроек.",
+      "en": "Rename module to klipper_config; preserve cards and preferences."
+    }
+  },
+  {
     "version": "0.3.0",
     "date": "2027-01-02",
     "notes": {

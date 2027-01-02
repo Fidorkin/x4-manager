@@ -11,6 +11,8 @@ def select(root,catalog,requested):
     previous,old=installed(root)
     if previous is None:raise ValueError('installed_receipt_required')
     rows=m.validate(catalog)
+    if 'x4.module.macros' in old and 'x4.module.klipper-config' in rows:
+        raise ValueError('helper_upgrade_requires_putty')
     observed={r['id']:r for r in report(root,catalog,verify=True,online=True)}
     chosen=set()
     def add(uid):

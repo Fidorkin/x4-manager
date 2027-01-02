@@ -37,11 +37,11 @@ class Factory(unittest.TestCase):
 
     def test_fill_core(self):
         self.assertEqual(len(p.scan(self.app)[1]),5)
-        for key in ('system','equipment','development','macros'):
+        for key in ('system','equipment','development','klipper-config'):
             self.install('module.'+key)
         for key in p.read(p.release_file(self.app,'factory.json')).values():
             if key['kind']=='extension':
-                self.install(key['id'][3:],'core/modules/macros' if key['id'].startswith(('x4.extension.macros-','x4.extension.klipper-config_')) else 'core/modules/equipment')
+                self.install(key['id'][3:],'core/modules/klipper_config' if key['id'].startswith(('x4.extension.macros-','x4.extension.klipper-config_')) else 'core/modules/equipment')
         modules,items,_,issues=p.scan(self.app)
         self.assertEqual(len(modules),6)
         self.assertEqual(len(items),21)

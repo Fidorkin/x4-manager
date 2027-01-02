@@ -68,7 +68,7 @@ def merged_labels(new,old,baseline):
     return result
 
 
-def preserve_languages(uid,source,target,overrides,guard,previous):
+def preserve_languages(uid,source,target,overrides,guard,previous,prior_uid=None):
     local=source/'languages';dest=target/'languages'
     if local.is_symlink():raise ValueError('unsafe_language_directory')
     if not local.is_dir():return
@@ -88,10 +88,13 @@ def preserve_languages(uid,source,target,overrides,guard,previous):
         new=valid_json(out.read_bytes());name=('core/' if uid=='x4.core' else '')+'languages/'+file.name
         base=defaults.get(file.stem,{})
         try:
-            prior=safe_path(previous,'.online-factory/'+uid+'/'+name)
+            prior=safe_path(previous,'.online-factory/'+(prior_uid or uid)+'/'+name)
             if prior.is_file():base=valid_json(prior.read_bytes())
         except (OSError,ValueError,TypeError):pass
         if not isinstance(base,dict):base={}
+        if prior_uid=='x4.module.macros' and uid=='x4.module.klipper-config' and file.stem in ('ru','en'):
+            base=dict(base)
+            base.setdefault('title',{'ru':'Макросы','en':'Macros'}[file.stem])
         combined=merged_labels(new,old,base)
         # Avoid changing the encoding or hashes of unchanged files.
         if combined!=new:overrides.write(uid,name,out,(json.dumps(combined,ensure_ascii=False,indent=2)+'\n').encode())
@@ -101,7 +104,7 @@ def personal(uid,old,target,overrides,guard,previous):
     if old is None:return
     source=old['path'];data=safe_path(source,'data')
     if data.is_dir():copy_tree(data,target/'data',guard)
-    preserve_languages(uid,source,target,overrides,guard,previous)
+    preserve_languages(uid,source,target,overrides,guard,previous,old.get("previous_id"))
     info=old['info'] or {}
     if info.get('disabled') is True and uid not in FIXED and uid not in ('x4.extension.printer','x4.extension.update-recovery'):
         name=uid.split('.')[1]+'.json';out=target/name
@@ -119,6 +122,14 @@ def merge(previous,candidate,catalog,guard):
         if renamed_id in old:
             raise ValueError('duplicate_local_component: '+renamed_id)
         old[renamed_id]=old.pop(previous_id)
+    previous_module='x4.module.macros'
+    renamed_module='x4.module.klipper-config'
+    if renamed_module in rows and previous_module in old and previous_module not in rows:
+        if renamed_module in old:raise ValueError('duplicate_local_component: '+renamed_module)
+        old[renamed_module]=old.pop(previous_module)
+        old[renamed_module]['previous_id']=previous_module
+        for record in old.values():
+            if record['parent']==previous_module:record['parent']=renamed_module
     stock={uid:row for uid,row in rows.items() if uid.startswith(('x4.module.','x4.extension.'))}
     mods=candidate/'core/modules';factory=candidate/'core/.factory-modules';mods.rename(factory);mods.mkdir()
     overrides=Overrides(candidate)
@@ -127,6 +138,8 @@ def merge(previous,candidate,catalog,guard):
         if uid.split('.')[1]!='module':continue
         guard();prior=old.get(uid);row=stock.get(uid)
         folder=FIXED.get(uid) or (prior['path'].name if prior else Path(row['root']).name)
+        if prior and prior.get('previous_id')==previous_module and folder=='macros':
+            folder=Path(row['root']).name
         dest=mods/folder
         if dest.exists():raise ValueError('module_destination_collision: '+folder)
         dest.mkdir();destinations[uid]=dest

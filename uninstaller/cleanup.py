@@ -1,4 +1,5 @@
 #!/usr/bin/python3
+# Compatibility boundary for the klipper_config module identity migration.
 import ipaddress
 import hashlib
 import fcntl

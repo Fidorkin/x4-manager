@@ -95,7 +95,7 @@ class Activation(unittest.TestCase):
         root=self.installed()
         old_id='x4.extension.macros-klipper-config'
         new_id='x4.extension.klipper-config_files'
-        folder=root/'app/core/modules/macros/klipper_config'
+        folder=root/'app/core/modules/klipper_config/klipper_config'
         target=folder.with_name('My_config')
         folder.rename(target)
         info=target/'extension.json'
@@ -111,7 +111,7 @@ class Activation(unittest.TestCase):
         self.assertEqual(actual.versions[new_id],self.rows[new_id]['version'])
         self.assertEqual(json.loads((target/'data/personal.json').read_text()),{'keep':True})
         self.assertEqual(json.loads(labels.read_bytes())['personal'],'мой текст')
-        self.assertEqual(json.loads((backup/'app/core/modules/macros/My_config/extension.json').read_text())['id'],old_id)
+        self.assertEqual(json.loads((backup/'app/core/modules/klipper_config/My_config/extension.json').read_text())['id'],old_id)
         self.assertFalse(folder.exists())
 
     def test_split_klipper_backup_card_preserves_existing_storage(self):
@@ -134,6 +134,7 @@ class Activation(unittest.TestCase):
         before=identity(folder)
         self.run_activation(root,self.staged(root))
         actual=Inventory(root)
+        old_card=app/'core/modules/klipper_config/klipper_config'
         old_id='x4.extension.klipper-config_files'
         new_id='x4.extension.klipper-config_backup'
         self.assertEqual(actual.versions[old_id],self.rows[old_id]['version'])
@@ -146,6 +147,56 @@ class Activation(unittest.TestCase):
         self.assertEqual(identity(folder),before)
         self.assertEqual((saved/'printer.cfg').read_text(),'saved config')
         self.assertEqual((moved/'printer-20270102_100000.cfg').read_text(),'automatic backup')
+
+    def test_rename_macros_module_preserves_cards_preferences_and_storage(self):
+        import io
+        import zipfile
+        from installer.installation.place_runtime import split
+        from installer.verification.maintenance_inventory import report, receipt, RECEIPT
+        from installer.update.selection import select
+        root=self.work/'previous_module';root.mkdir()
+        app=root/'app';app.mkdir()
+        with zipfile.ZipFile(fixtures.ROOT/'artifacts/x4-manager-test-kit-0.58.0-dev.zip') as kit:
+            with zipfile.ZipFile(io.BytesIO(kit.read('x4.manager-0.58.0-dev.zip'))) as old:
+                old.extractall(app)
+        split(app)
+        prior=json.loads((fixtures.ROOT/'releases/history/0.58.0-dev.json').read_text())
+        (app/RECEIPT).write_text(json.dumps(receipt(prior)))
+        with self.assertRaisesRegex(ValueError,'helper_upgrade_requires_putty'):
+            select(root,self.catalog,['x4.module.klipper-config'])
+        old=app/'core/modules/macros'
+        (old/'data').mkdir(exist_ok=True)
+        (old/'data/custom.json').write_text('{"keep":true}')
+        labels=old/'languages/ru.json'
+        ru=json.loads(labels.read_text());ru['personal']='свой текст';labels.write_text(json.dumps(ru))
+        moved=old/'renamed_card';(old/'klipper_config_backup').rename(moved)
+        (moved/'data/personal.json').write_text('{"keep":true}')
+        saved=root/'backups/klipper_config/printer-cfg'
+        saved.mkdir(parents=True)
+        (saved/'printer-20270102_100000.cfg').write_text('backup')
+        before=identity(saved)
+        (root/'data/preferences.json').write_text('{"macros":"keep"}')
+        self.run_activation(root,self.staged(root))
+        actual=Inventory(root);new=app/'core/modules/klipper_config'
+        self.assertNotIn('x4.module.macros',actual.paths)
+        self.assertFalse(old.exists())
+        self.assertEqual(actual.paths['x4.module.klipper-config'],new)
+        self.assertEqual(actual.paths['x4.extension.klipper-config_backup'],new/'renamed_card')
+        self.assertEqual((new/'renamed_card/data/personal.json').read_text(),'{"keep":true}')
+        self.assertEqual((new/'data/custom.json').read_text(),'{"keep":true}')
+        self.assertEqual(json.loads((new/'languages/ru.json').read_text()),{'title':'klipper_config','personal':'свой текст'})
+        self.assertEqual(json.loads((new/'languages/en.json').read_text())['title'],'klipper_config')
+        self.assertEqual((root/'data/preferences.json').read_text(),'{"macros":"keep"}')
+        self.assertEqual(identity(saved),before)
+        self.assertEqual((saved/'printer-20270102_100000.cfg').read_text(),'backup')
+        observed={row['id']:row for row in report(root,self.catalog,verify=True,online=True)}
+        self.assertNotIn('x4.module.macros',observed)
+        self.assertEqual(observed['x4.module.klipper-config']['state'],'current')
+        self.assertEqual(observed['x4.extension.klipper-config_backup']['parent'],'x4.module.klipper-config')
+        result=subprocess.run([sys.executable,'-I','-B','-c',
+            "import sys; sys.path.insert(0,sys.argv[1]); import portable as p; from pathlib import Path; mods,items,paths,issues=p.scan(Path(sys.argv[2])); assert not issues,issues; assert mods['macros']['en']=='klipper_config'; assert items['macros-klipper-config-backup']['module']=='macros'",
+            str(app/'core'),str(app)],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        self.assertEqual(result.returncode,0,result.stderr)
 
     def test_repair_missing_api_directory(self):
         root=self.installed();shutil.rmtree(root/'api');candidate=self.staged(root)

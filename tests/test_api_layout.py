@@ -105,7 +105,7 @@ class PreviousLayout(unittest.TestCase):
                           'x4.module.settings','x4.extension.update-recovery',
                           'x4.extension.klipper','x4.extension.fluidd','x4.extension.trash',
                           'x4.extension.user-backups','x4.extension.work-mode','x4.extension.interface-transfer',
-                          'x4.extension.printer','x4.extension.linux','x4.module.macros',
+                          'x4.extension.printer','x4.extension.linux','x4.module.klipper-config',
                           'x4.extension.macros-x4-pro','x4.extension.macros-x4-plus','x4.extension.macros-m1-pro',
                           'x4.extension.klipper-config_files','x4.extension.klipper-config_backup'})
         self.assertFalse((candidate/'api/printer_selection.py').exists())
@@ -146,7 +146,7 @@ class PreviousLayout(unittest.TestCase):
                           'x4.module.settings','x4.extension.update-recovery',
                           'x4.extension.klipper','x4.extension.fluidd','x4.extension.trash',
                           'x4.extension.user-backups','x4.extension.work-mode','x4.extension.interface-transfer',
-                          'x4.extension.printer','x4.extension.linux','x4.module.macros',
+                          'x4.extension.printer','x4.extension.linux','x4.module.klipper-config',
                           'x4.extension.macros-x4-pro','x4.extension.macros-x4-plus','x4.extension.macros-m1-pro',
                           'x4.extension.klipper-config_files','x4.extension.klipper-config_backup'})
         from test_online_update_activation import FakeService

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-const folder=new URL('../core/modules/macros/klipper_config_backup/',import.meta.url);
+const folder=new URL('../core/modules/klipper_config/klipper_config_backup/',import.meta.url);
 const ru=JSON.parse(readFileSync(new URL('languages/ru.json',folder),'utf8'));
 const en=JSON.parse(readFileSync(new URL('languages/en.json',folder),'utf8'));
 class Element {

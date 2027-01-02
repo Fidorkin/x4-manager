@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.24.2-dev",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Граница совместимости перехода на новый код модуля; системные операции не изменены.",
+      "en": "Compatibility boundary for module identity migration; system operations unchanged."
+    }
+  },
+  {
     "version": "0.24.1-dev",
     "date": "2027-01-02",
     "notes": {
