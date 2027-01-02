@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.55.1-dev",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Исправлен показ карточек макросов; предупреждение закреплено над всеми модулями.",
+      "en": "Fixed model-specific macro visibility; warning pinned above all modules."
+    }
+  },
+  {
     "version": "0.55.0-dev",
     "date": "2027-01-02",
     "notes": {

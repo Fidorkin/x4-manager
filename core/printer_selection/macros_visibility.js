@@ -2,7 +2,9 @@
 function x4PaintSelectedMacros(selection, failed, name, tr, openPicker){
   const model=selection?.selected?.manufacturer==="artillery"?selection.selected.model:null;
   for(const card of document.querySelectorAll?.("[data-macros-model]")||[]){
-    card.hidden=card.dataset.macrosModel!==model;
+    const active=card.dataset.macrosModel===model;
+    card.toggleAttribute("data-macros-active",active);
+    card.hidden=!active;
   }
   const warning=document.getElementById("printer-selection-warning");
   if(!warning)return;

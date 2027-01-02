@@ -20,7 +20,7 @@ from installer.build_tools import printer_selection_assets
 sys.path.insert(0,str(ROOT/'installer'))
 
 PIN = '17e1047df8b83d950552cdd71731fdd769a7bdd0e134f5aa90c40b8603475a16'
-VERSION = '0.55.0-dev'
+VERSION = '0.55.1-dev'
 
 
 def unpack(raw):
@@ -200,7 +200,7 @@ def build(dest,previous=None,include_online_engine=True):
         for manifest in app.rglob('extension.json'):
             (manifest.parent / 'data').mkdir(exist_ok=True)
         info = registry.read(core / 'build_info.json')
-        info.update(installer_version=VERSION, core_version='0.31.0-dev',api_version='0.38.0-dev',
+        info.update(installer_version=VERSION, core_version='0.31.1-dev',api_version='0.38.0-dev',
                     base_core=info['core_version'],base_commit=info.pop('source_commit'))
         info.pop('core_published_on',None)
         registry.write(app / 'installer/build_info.json',info)
@@ -235,8 +235,11 @@ def build(dest,previous=None,include_online_engine=True):
         page_source, count = re.subn(r'(<div class="card-grid" id="standard-settings">\s*<article class="card card-wide")>', r'\1 data-order-id="settings-layout" data-layout-only>', page_source, count=1)
         if count != 1:
             raise ValueError("Missing Settings layout card anchor")
-        home_grid = page_source.index('<div class="card-grid">', page_source.index('data-view="home"'))
-        page_source = page_source[:home_grid]+(ROOT/'core/printer_selection/warning.html').read_text()+page_source[home_grid:]
+        workspace = '<main class="workspace" id="workspace">'
+        if page_source.count(workspace) != 1:
+            raise ValueError("Missing workspace anchor")
+        page_source = page_source.replace(workspace, workspace+'\n'+(ROOT/'core/printer_selection/warning.html').read_text(), 1)
+        page_source = page_source.replace('/app.js?v=modules1','/app.js?v='+VERSION).replace('/app.css?v=modules1','/app.css?v='+VERSION)
         page.write_text(page_source)
         shell = core / 'web/app.js'
         js = re.sub('var translations = .*;', 'var translations = /*core-labels*/;',shell.read_text(),count=1)
