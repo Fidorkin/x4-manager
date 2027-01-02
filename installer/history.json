@@ -1,5 +1,29 @@
 [
   {
+    "version": "0.57.0-dev",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Резервирование файлов Klipper, перенос автоматических копий.",
+      "en": "Klipper configuration backup and automatic backup transfer."
+    }
+  },
+  {
+    "version": "0.40.0-dev",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Локальный API резервирования Klipper.",
+      "en": "Local Klipper backup API."
+    }
+  },
+  {
+    "version": "0.32.2-dev",
+    "date": "2027-01-02",
+    "notes": {
+      "ru": "Обновлена совместимость с API резервирования Klipper.",
+      "en": "Updated compatibility with Klipper backup API."
+    }
+  },
+  {
     "version": "0.56.1-dev",
     "date": "2027-01-02",
     "notes": {

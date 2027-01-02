@@ -15,7 +15,7 @@ from runtime_paths import APP, UPDATER
 sys.path.insert(0,str(UPDATER))
 import components as c
 import catalog
-from backup_operations import user_backups
+from backup_operations import user_backups, klipper_actions
 from emmc import emmc_actions
 from rdp import rdp_actions
 from operations import operation_progress
@@ -149,6 +149,10 @@ def handle(handler,guard,lock):
                 p.require_no_user_restore(APP)
                 result=emmc_actions.handle(APP,command,body)
             return handler._send_json(200,result)
+        if command in klipper_actions.ACTIONS:
+            if "macros-klipper-config" not in active(APP)[1]:
+                raise ValueError("Klipper files extension unavailable")
+            return klipper_actions.handle(handler,APP,command,length,lock)
         if command in user_backups.ACTIONS:
             return user_backups.handle(handler,APP,command,length,lock)
         if command in ('release-mode-status','release-mode','release-list','release-apply'):

@@ -1,3 +1,18 @@
 {
-  "title": "klipper_config files"
+  "title": "klipper_config files",
+  "snapshots": "Full backups",
+  "current": "Klipper backups in configuration folder",
+  "stored": "Klipper backups in storage",
+  "last": "Last full backup",
+  "never": "None",
+  "backup": "Create Klipper settings backup",
+  "transfer": "Move files to storage",
+  "working": "Working with Klipper files…",
+  "created": "Backup created.",
+  "moved": "Moved:",
+  "duplicates": "Duplicates:",
+  "renamed": "Renamed:",
+  "errors": "Errors:",
+  "unavailable": "Operation unavailable or interrupted. Check configuration, permissions and printer status.",
+  "idleOnly": "Operations are only available when the printer is idle."
 }

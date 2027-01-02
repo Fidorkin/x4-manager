@@ -45,7 +45,8 @@ from file_catalog.file_catalog import directory
 from update_recovery import online_updates
 from emmc import emmc_actions
 from rdp import rdp_actions
-from backup_operations import user_backups
+from backup_operations import user_backups, klipper_actions
+assert "klipper-config-backup" in klipper_actions.ACTIONS
 profiles=m.profiles()
 assert [[v['id'] for v in x['models']] for x in profiles]==[['x4-pro','x4-plus','m1-pro','other'],['other']]
 assert m.detect(300,profiles)['model']=='x4-pro'
